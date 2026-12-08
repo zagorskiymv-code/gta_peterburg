@@ -3,6 +3,7 @@ extends Node3D
 enum Pose { IDLE, WALK, RUN, JUMP, FALL, LAND }
 
 const Detail = preload("res://scripts/player/character_detail.gd")
+const Materials = preload("res://scripts/player/character_materials.gd")
 
 const HIP_HEIGHT := 0.934
 const THIGH := 0.425
@@ -54,6 +55,10 @@ func _ready() -> void:
 
 func configure_portrait(profile: int, skin: Color, hair: Color) -> void:
 	Detail.configure_face(head, profile, skin, hair)
+	var skin_material := Materials.get_material(skin, Materials.Finish.SKIN)
+	for elbow in elbows:
+		for part in ["Hand", "Thumb"]:
+			elbow.get_node(part).material_override = skin_material
 	_blink_frame = 0
 
 

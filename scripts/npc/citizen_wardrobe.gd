@@ -7,6 +7,7 @@ enum Hat { BOWLER, CAP, BARE, TOP_HAT, LADIES_HAT, BONNET, FORAGE_CAP }
 
 const G = preload("res://scripts/world/district_geometry.gd")
 const SectionMesh = preload("res://scripts/world/section_mesh.gd")
+const Head = preload("res://scripts/player/character_head.gd")
 const Materials = preload("res://scripts/player/character_materials.gd")
 const Visual = preload("res://scripts/player/historical_character_visual.gd")
 const PRESETS := {
@@ -25,8 +26,25 @@ const PRESETS := {
 	Outfit.COACHMAN: [1.0, 1.0, Hat.TOP_HAT, "#2d3f51", "#464b50", "#343333"],
 }
 
+const PORTRAITS := {
+	Outfit.FROCK_COAT: [2, "#ba8972", "#534038"],
+	Outfit.OVERCOAT: [1, "#b67d64", "#614237"],
+	Outfit.LADY_IN_DRESS: [4, "#c89883", "#42312b"],
+	Outfit.LADY_IN_CAPE: [8, "#b7846d", "#674532"],
+	Outfit.SENTRY: [3, "#a87559", "#3c2d27"],
+	Outfit.PATROLMAN: [6, "#b68068", "#4b392f"],
+	Outfit.WORKER: [7, "#a16b52", "#473326"],
+	Outfit.MERCHANT: [11, "#ba8268", "#625345"],
+	Outfit.CLERK: [12, "#be9382", "#615144"],
+	Outfit.TOWNSWOMAN: [9, "#a87460", "#392c28"],
+	Outfit.ELDER: [5, "#a77c6c", "#827b72"],
+	Outfit.VENDOR: [13, "#a57058", "#4e3b2e"],
+	Outfit.COACHMAN: [6, "#aa775e", "#4b392f"],
+}
+
 static var _skirt_mesh: ArrayMesh
 static var _coat_skirt_mesh: ArrayMesh
+static var _apron_mesh: ArrayMesh
 
 var _cloth: Material
 var _accent: Material
@@ -78,35 +96,11 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 
 
 func _portrait(visual: Visual, outfit: Outfit) -> void:
-	var face := 0
-	var complexion := Color("#ad785e")
-	var hair := Color("#413026")
-	match outfit:
-		Outfit.MERCHANT, Outfit.OVERCOAT:
-			face = 1
-			complexion = Color("#b67d64")
-			hair = Color("#4c3429")
-		Outfit.FROCK_COAT, Outfit.CLERK:
-			face = 2
-			complexion = Color("#ba8972")
-			hair = Color("#534038")
-		Outfit.WORKER, Outfit.SENTRY, Outfit.PATROLMAN, Outfit.VENDOR, Outfit.COACHMAN:
-			face = 3
-			complexion = Color("#a66f56")
-			hair = Color("#3c2d27")
-		Outfit.LADY_IN_DRESS, Outfit.LADY_IN_CAPE, Outfit.TOWNSWOMAN:
-			face = 4
-			complexion = Color("#bc8c76")
-			hair = Color("#51382c") if outfit == Outfit.LADY_IN_CAPE else Color("#3d3029")
-		Outfit.ELDER:
-			face = 5
-			complexion = Color("#a77c6c")
-			hair = Color("#827b72")
+	var portrait: Array = PORTRAITS[outfit]
+	var face: int = portrait[0]
+	var complexion := Color(portrait[1])
+	var hair := Color(portrait[2])
 	visual.configure_portrait(face, complexion, hair)
-	var skin := Materials.get_material(complexion, Materials.Finish.SKIN)
-	for elbow in visual.elbows:
-		for name in ["Hand", "Thumb"]:
-			elbow.get_node(name).material_override = skin
 	if outfit in [Outfit.CLERK, Outfit.WORKER, Outfit.VENDOR]:
 		visual.head.get_node("Moustache").hide()
 
@@ -115,7 +109,7 @@ func _headwear(head: Node3D, style: Hat, outfit: Outfit) -> void:
 	var brim: MeshInstance3D = head.get_node("BowlerBrim")
 	var crown: MeshInstance3D = head.get_node("BowlerCrown")
 	var band: MeshInstance3D = head.get_node("BowlerBand")
-	if style in [Hat.CAP, Hat.FORAGE_CAP, Hat.LADIES_HAT, Hat.BONNET]:
+	if style in [Hat.CAP, Hat.FORAGE_CAP]:
 		brim.mesh = brim.get_meta(&"solid_brim")
 	match style:
 		Hat.TOP_HAT:
@@ -137,7 +131,8 @@ func _headwear(head: Node3D, style: Hat, outfit: Outfit) -> void:
 			cap.rotation.x = -0.10 if not service else 0.0
 			if service:
 				_cylinder(head, "ColoredCapBand", Vector3(0, 0.241, 0), 0.039, 0.096, 0.094, _accent)
-				G.box(head, "Cockade", Vector3(0, 0.255, -0.101), Vector3(0.022, 0.027, 0.013), _brass)
+				var cockade := _cylinder(head, "Cockade", Vector3(0, .255, -.101), .008, .012, .012, _brass)
+				cockade.rotation.x = PI * .5
 				# The sentry wears a visorless lower-rank forage cap.
 				brim.visible = outfit == Outfit.PATROLMAN
 			brim.position.z = -0.082
@@ -145,19 +140,32 @@ func _headwear(head: Node3D, style: Hat, outfit: Outfit) -> void:
 		Hat.LADIES_HAT, Hat.BONNET:
 			brim.material_override = _accent
 			brim.rotation.z = -0.12
-			brim.scale = Vector3(0.38, 0.033, 0.35) if style == Hat.LADIES_HAT else Vector3(0.23, 0.035, 0.27)
+			brim.scale = Vector3(0.38, 0.064, 0.35) if style == Hat.LADIES_HAT else Vector3(0.23, 0.055, 0.27)
 			crown.material_override = _cloth
 			crown.scale = Vector3(0.179, 0.126, 0.18)
 			band.hide()
 			if style == Hat.LADIES_HAT:
-				var ribbon := G.box(head, "HatRibbon", Vector3(0.094, 0.283, -0.027), Vector3(0.12, 0.040, 0.062), _linen)
-				ribbon.rotation.z = 0.5
+				_hat_bow(head)
+				var ribbon := _cylinder(head, "GrosgrainBand", Vector3(0, .263, 0), .023, .087, .094, _linen)
+				ribbon.rotation.z = -.12
 			else:
 				_cylinder(head, "BonnetBack", Vector3(0, 0.175, 0.065), 0.179, 0.085, 0.067, _cloth)
 		Hat.BARE:
 			brim.hide()
 			crown.hide()
 			band.hide()
+
+
+func _hat_bow(head: Node3D) -> void:
+	var mesh := SphereMesh.new()
+	mesh.radial_segments = 16
+	mesh.rings = 8
+	for side in [-1.0, 1.0]:
+		var loop := G.mesh_part(head, "RibbonLoop", Vector3(.079 + side*.026, .285 + side*.011, -.060), mesh, _linen)
+		loop.scale = Vector3(.070, .033, .031)
+		loop.rotation.z = .4 + side*.19
+	var knot := G.mesh_part(head, "RibbonKnot", Vector3(.079, .285, -.073), mesh, _accent)
+	knot.scale = Vector3(.024, .031, .025)
 
 
 func _dress(visual: Visual, outfit: Outfit) -> void:
@@ -187,8 +195,9 @@ func _dress(visual: Visual, outfit: Outfit) -> void:
 		_skirt_mesh = SectionMesh.build([
 			Vector4(0.0, 0.004, 0.155, 0.144), Vector4(0.13, 0.009, 0.205, 0.173),
 			Vector4(0.32, 0.015, 0.23, 0.200), Vector4(0.53, 0.023, 0.249, 0.232),
+			Vector4(0.66, 0.023, 0.273, 0.250),
 			Vector4(0.71, 0.028, 0.288, 0.263), Vector4(0.82, 0.030, 0.341, 0.291),
-			Vector4(0.825, 0.030, 0.325, 0.275)], 32, 8, 0.065)
+			Vector4(0.825, 0.030, 0.325, 0.275)], 48, 9, 0.085)
 	G.mesh_part(visual.body, "GoredSkirt", Vector3(0, 0.091, 0.006), _skirt_mesh, skirt_color).rotation.x = PI * 0.5
 	_cylinder(upper, "WaistSash", Vector3(0, 0.084, 0), 0.059, 0.180, 0.181, _accent, 0.94)
 	if outfit == Outfit.LADY_IN_CAPE:
@@ -251,11 +260,7 @@ func _civilian(visual: Visual, outfit: Outfit) -> void:
 				if outfit == Outfit.OVERCOAT:
 					_cylinder(upper, "TurnedOvercoatCollar", Vector3(0, 0.453, 0.003), 0.161, 0.103, 0.192, _accent, 0.72)
 		Outfit.VENDOR:
-			_cylinder(upper, "ApronTies", Vector3(0, 0.098, 0.003), 0.038, 0.169, 0.168, _accent, 0.86)
-			G.box(upper, "ApronBib", Vector3(0, 0.245, -0.160), Vector3(0.202, 0.336, 0.037), _accent)
-			var apron := G.box(upper, "ApronSkirt", Vector3(0, -0.116, -0.211), Vector3(0.306, 0.423, 0.032), _accent)
-			apron.rotation.x = 0.25
-			G.box(apron, "ApronPocket", Vector3(0.045, 0.019, -0.021), Vector3(0.137, 0.101, 0.024), _linen)
+			_vendor_apron(upper)
 		Outfit.WORKER:
 			_hide_parts(upper, ["Cravat", "LeftLapel", "RightLapel"])
 			for sign_x in [-1.0, 1.0]:
@@ -275,6 +280,35 @@ func _civilian(visual: Visual, outfit: Outfit) -> void:
 			_cylinder(upper, "WoolScarf", Vector3(0, 0.484, 0), 0.095, 0.088, 0.107, _accent)
 
 
+func _vendor_apron(upper: Node3D) -> void:
+	if _apron_mesh == null:
+		var rows: Array[PackedVector3Array] = []
+		# Heights, half widths, and front depths from the hem to the bib.
+		for section: Vector3 in [Vector3(-.32,.161,-.253), Vector3(-.25,.167,-.238),
+				Vector3(-.16,.163,-.222), Vector3(-.05,.153,-.204), Vector3(.045,.146,-.176),
+				Vector3(.098,.143,-.165), Vector3(.134,.112,-.174),
+				Vector3(.245,.090,-.181), Vector3(.393,.098,-.174)]:
+			var row := PackedVector3Array()
+			for column in 21:
+				var u := column / 10.0 - 1.0
+				var drape := 1.0 - smoothstep(-.26,.14,section.x)
+				var folds := cos(u*15.0 + section.x*9.0) * (.002 + .007*drape)
+				row.append(Vector3(u*section.y, section.x + absf(u)*.021*drape,
+						section.z + .052*u*u + folds))
+			rows.append(row)
+		_apron_mesh = Head.mesh_rings(rows, true, false, false)
+	_hide_parts(upper, ["Cravat", "LeftLapel", "RightLapel", "LeftPocketWelt", "RightPocketWelt"])
+	var canvas := Materials.get_material(Color("#b1a184"), Materials.Finish.COTTON)
+	G.mesh_part(upper, "GatheredApron", Vector3.ZERO, _apron_mesh, canvas)
+	_cylinder(upper, "ApronTies", Vector3(0, .105, .004), .021, .171, .170, _accent, .89)
+	for side in [-1.0, 1.0]:
+		var strap := G.box(upper, "ApronStrap", Vector3(side*.096, .429, -.138),
+				Vector3(.024, .100, .014), canvas)
+		strap.rotation = Vector3(.56, 0, side*.24)
+	var pocket := G.box(upper, "ApronPocket", Vector3(.047, -.075, -.212), Vector3(.115, .101, .012), _linen)
+	pocket.rotation = Vector3(-.17, .14, -.04)
+
+
 func _gloves(visual: Visual) -> void:
 	for elbow in visual.elbows:
 		for path in ["Hand", "Thumb"]:
@@ -289,7 +323,7 @@ func _hide_parts(anchor: Node3D, paths: Array) -> void:
 func _cylinder(anchor: Node3D, title: String, center: Vector3, height: float, top: float, bottom: float,
 		material: Material, depth := 1.0) -> MeshInstance3D:
 	var mesh := CylinderMesh.new()
-	mesh.radial_segments = 10
+	mesh.radial_segments = 24
 	mesh.rings = 0
 	mesh.height = height
 	mesh.top_radius = top

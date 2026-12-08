@@ -227,6 +227,10 @@ static func _weighted_sleeve(joint_y: float, side: float) -> ArrayMesh:
 		for segment in 16:
 			var point := _ring(section,segment,16)
 			point.x -= side*.034*smoothstep(-.22,.069,point.y)
+			var angle := TAU*segment/16.0
+			var elbow_fold := exp(-pow((point.y-joint_y)/.063, 2.0))
+			var crease := .0032 * elbow_fold * sin(point.y*128.0 + 1.8*cos(angle))
+			point += Vector3(cos(angle)*crease, 0, sin(angle)*crease)
 			row.append(point)
 		rows.append(row)
 	var geometry := Head.mesh_rings(rows,true,true)
@@ -265,7 +269,7 @@ static func configure_face(head: Node3D, character: int, skin: Color, hair_color
 		}
 	var face: Dictionary = _faces[character]
 	var skin_material := Materials.get_material(skin, Materials.Finish.SKIN)
-	var face_material := Materials.get_material(skin, Materials.Finish.FACE)
+	var face_material := Materials.get_material(skin, Materials.Finish.FACE, character)
 	var hair_material := Materials.get_material(hair_color, Materials.Finish.HAIR)
 	for part_name in ["Skull", "Hair", "LeftEar", "RightEar", "Moustache"]:
 		var part: MeshInstance3D = head.get_node(part_name)
@@ -285,11 +289,24 @@ static func configure_face(head: Node3D, character: int, skin: Color, hair_color
 		eyebrows.mesh = face["Eyebrows"]
 		eyebrows.material_override = brow_material
 	head.get_node("Neck").material_override = skin_material
+	var beard := head.get_node_or_null("Beard") as MeshInstance3D
+	if character in [5, 10]:
+		if not face.has("Beard"):
+			face["Beard"] = Head.beard(character, .029 if character == 10 else .009)
+		if beard == null:
+			beard = _part(head, "Beard", face["Beard"], hair_material)
+		beard.mesh = face["Beard"]
+		beard.material_override = hair_material
+		beard.show()
+	elif beard != null:
+		beard.hide()
 	var eye_key := skin.to_html(false)
 	var eye_frames: Dictionary = face["Eyes"]
 	if not eye_frames.has(eye_key):
 		var iris_colors := [Color("#524338"), Color("#524338"), Color("#485559"),
-			Color("#504936"), Color("#4c4a38"), Color("#4c5547")]
+			Color("#504936"), Color("#4c4a38"), Color("#4c5547"),
+			Color("#63726a"), Color("#665041"), Color("#59666e"), Color("#6a5241"),
+			Color("#554741"), Color("#5d6656"), Color("#617078"), Color("#514239")]
 		var eyes := Materials.get_material(iris_colors[character], Materials.Finish.EYE)
 		var frames: Array[ArrayMesh] = []
 		for frame in 5:
@@ -478,7 +495,7 @@ static func _tail_vertex(ring: Vector4, angle: float) -> Vector3:
 
 static func _cached_profile(key: String, levels: Array) -> ArrayMesh:
 	if not _meshes.has(key):
-		_meshes[key] = _profile(levels, 16)
+		_meshes[key] = _profile(levels, 24)
 	return _meshes[key]
 
 
