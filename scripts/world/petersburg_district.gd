@@ -1,6 +1,7 @@
 @tool
 extends Node3D
 
+const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const MissionManager = preload("res://scripts/systems/mission_manager.gd")
 const WALK_TEST := preload("res://resources/missions/walk_test.tres")
 const OPENING_MISSION := preload("res://resources/missions/again_twenty_five.tres")
@@ -96,7 +97,7 @@ func _ready() -> void:
 		riding.configure($PlayerSpawn/Player, $PalaceStables)
 		var hud := HUD.instantiate()
 		add_child(hud)
-		hud.configure($PlayerSpawn/Player, driving, riding)
+		hud.configure($PlayerSpawn/Player, driving, riding, $Lighting)
 		var pause_menu := PAUSE_MENU.instantiate()
 		add_child(pause_menu)
 		pause_menu.configure(self, $PlayerSpawn/Player, hud.get_node("Layout/Minimap")._plan)
@@ -229,7 +230,9 @@ func _build_square() -> void:
 	for center: Vector3 in [Vector3(12, 0, -51), Vector3(34, 0, -51), Vector3(12, 0, -38), Vector3(34, 0, -38)]:
 		Geometry.box(square, "TreeBed", center + Vector3.UP * 0.11, Vector3(4, 0.18, 3.5), coping)
 		Geometry.box(square, "Planting", center + Vector3.UP * 0.19, Vector3(3.75, 0.10, 3.25), turf)
-		_add_tree(square, center)
+		Vegetation.tree(square, center + Vector3.UP * 0.24, 5.3, Vector3(0.43, 2.9, 0.43))
+		for x in [-1.12, 1.12]:
+			Vegetation.shrub(square, center + Vector3(x, 0.24, 0.80), 0.62)
 	Geometry.box(square, "MonumentBase", Vector3(23, 0.19, -44.5), Vector3(3.3, 0.36, 3.3), coping, true)
 	Geometry.box(square, "MonumentPlinth", Vector3(23, 0.96, -44.5), Vector3(1.84, 1.32, 1.84), masonry, true)
 	Geometry.box(square, "MonumentCrown", Vector3(23, 1.68, -44.5), Vector3(2.02, 0.21, 2.02), coping)
@@ -239,25 +242,6 @@ func _build_square() -> void:
 	obelisk.height = 2.25
 	obelisk.radial_segments = 4
 	Geometry.mesh_part(square, "StoneObelisk", Vector3(23, 2.9, -44.5), obelisk, masonry).rotation_degrees.y = 45
-
-
-func _add_tree(parent: Node3D, center: Vector3) -> void:
-	var tree := Geometry.group(parent, "Linden", center)
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.14
-	trunk.bottom_radius = 0.24
-	trunk.height = 3.3
-	trunk.radial_segments = 7
-	Geometry.mesh_part(tree, "Trunk", Vector3.UP * 1.65, trunk, wood)
-	Geometry.collider(tree, "TrunkCollision", Vector3.UP * 1.45, Vector3(0.43, 2.9, 0.43))
-	var leaves := Geometry.solid_material(Color("#586d43"))
-	var crown := SphereMesh.new()
-	crown.radius = 1.8
-	crown.height = 3.1
-	crown.radial_segments = 9
-	crown.rings = 5
-	Geometry.mesh_part(tree, "MainCrown", Vector3(0, 3.95, 0), crown, leaves)
-	Geometry.mesh_part(tree, "UpperCrown", Vector3(0.65, 4.62, 0.3), crown, leaves).scale = Vector3.ONE * 0.72
 
 
 func _build_canal() -> void:

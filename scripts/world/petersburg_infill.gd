@@ -1,14 +1,13 @@
 @tool
 extends RefCounted
 
+const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Facades = preload("res://scripts/world/district_facades.gd")
 const BENCH := preload("res://scenes/world/props/wooden_bench.tscn")
 const LAMP := preload("res://scenes/world/props/gas_lamp.tscn")
 
 var lawn := Geometry.solid_material(Color("#686f4a"))
-var leaves := Geometry.solid_material(Color("#4e6542"))
-var bark := Geometry.solid_material(Color("#584637"))
 
 
 func build(parent: Node3D, paving: Material, stone: Material) -> void:
@@ -80,7 +79,11 @@ func _garden(parent: Node3D, center: Vector2, size: Vector2, stone: Material) ->
 		var position := Vector2(0, side * size.y * 0.24)
 		_surface(garden, "GrassBed", position, bed_size, 0.105, lawn)
 		for x in [-0.28, 0.28]:
-			_tree(garden, Vector3(x * bed_size.x, 0.105, position.y))
+			var at := Vector3(x * bed_size.x, 0.105, position.y)
+			Vegetation.tree(garden, at, 4.8, Vector3(0.38, 2.5, 0.38))
+		for x in [-0.32, 0.0, 0.32]:
+			var at := Vector3(x * bed_size.x, 0.105, position.y - side * bed_size.y * 0.31)
+			Vegetation.shrub(garden, at, 0.82 if x == 0.0 else 0.68)
 		_prop(garden, BENCH, Vector3(side * (size.x * 0.5 - 1.25), 0.04, side * 1.25), side * 90.0)
 	_prop(garden, LAMP, Vector3(size.x * 0.5 - 0.65, 0.04, size.y * 0.5 - 0.65))
 
@@ -96,19 +99,3 @@ func _prop(parent: Node3D, scene: PackedScene, center: Vector3, yaw := 0.0) -> v
 	prop.position = center
 	prop.rotation_degrees.y = yaw
 	parent.add_child(prop, true)
-
-
-func _tree(parent: Node3D, center: Vector3) -> void:
-	var trunk := CylinderMesh.new()
-	trunk.radial_segments = 7
-	trunk.bottom_radius = 0.21
-	trunk.top_radius = 0.12
-	trunk.height = 2.7
-	Geometry.mesh_part(parent, "LindenTrunk", center + Vector3.UP * 1.35, trunk, bark)
-	Geometry.collider(parent, "LindenTrunk", center + Vector3.UP * 1.25, Vector3(0.38, 2.5, 0.38))
-	var crown := SphereMesh.new()
-	crown.radial_segments = 9
-	crown.rings = 5
-	crown.radius = 1.54
-	crown.height = 3.2
-	Geometry.mesh_part(parent, "LindenCrown", center + Vector3.UP * 3.25, crown, leaves)

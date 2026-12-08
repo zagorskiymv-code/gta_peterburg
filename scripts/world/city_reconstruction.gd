@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
 const F = preload("res://scripts/world/district_facades.gd")
 const Courtyards = preload("res://scripts/world/petersburg_courtyards.gd")
@@ -137,12 +138,10 @@ func _garden(garden: Node3D) -> void:
 			var bed := Vector2(side*9.8,end*4.31)
 			_slab(garden,"Lawn",bed,Vector2(10.5,5.6),lawn,0.076)
 			for i in 3:
-				_tree(garden,Vector3(bed.x-3.32+i*3.32,0.083,bed.y+sin(i*2.1)),2.65+i*0.48)
-			var shrub := SphereMesh.new()
-			shrub.radial_segments = 8
-			shrub.rings = 4
-			for dx in [-4.15,4.15]:
-				G.mesh_part(garden,"ClippedShrub",Vector3(bed.x+dx,0.43,bed.y-0.90),shrub,lawn).scale = Vector3(0.72,0.77,0.63)
+				var at := Vector3(bed.x - 3.32 + i * 3.32, 0.083, bed.y + sin(i * 2.1))
+				Vegetation.tree(garden, at, 4.05 + i * 0.56, Vector3(0.32, (2.65 + i * 0.48) * 0.72, 0.32))
+			for dx in [-4.15, -1.65, 1.65, 4.15]:
+				Vegetation.shrub(garden, Vector3(bed.x + dx, 0.076, bed.y - end * 1.7), 0.86)
 			_prop(garden,BENCH,Vector3(side*8.4,0.04,end*0.95),0 if end<0 else 180)
 			_prop(garden,LAMP,Vector3(side*3.6,0.04,end*5.97))
 		_link(garden,"LowIronFence",Vector3(side*15.9,0.39,-7.8),Vector3(side*15.9,0.39,-2.8),0.11,iron)
@@ -251,15 +250,6 @@ func _gateway(parent: Node3D, label: String, pos: Vector3, half_open: float, dep
 					Vector3((half_open+0.14)*cos(theta),3.0+1.75*sin(theta),side*(depth*0.5+0.07))))
 	G.batch(gate,"ShapedStoneVoussoirs",box,trim,trim_blocks)
 	G.box(gate,"GatewayCornice",Vector3(0,height-0.23,0),Vector3(half_open*2+2.75,0.35,depth+0.30),trim)
-
-
-func _tree(root: Node3D, at: Vector3, height: float) -> void:
-	_cylinder(root,"LindenTrunk",at+Vector3.UP*height*0.36,height*0.73,0.13,0.21,wood,8)
-	G.collider(root,"LindenTrunk",at+Vector3.UP*height*0.36,Vector3(0.32,height*0.72,0.32))
-	var crown := SphereMesh.new()
-	crown.radial_segments = 9
-	crown.rings = 6
-	G.mesh_part(root,"VariedLindenCrown",at+Vector3.UP*height*0.92,crown,lawn).scale = Vector3(height*0.57,height*0.68,height*0.55)
 
 
 func _cart(root: Node3D, at: Vector3) -> void:

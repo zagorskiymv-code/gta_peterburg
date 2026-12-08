@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Headquarters = preload("res://scripts/world/landmarks/general_staff.gd")
 const CATHEDRAL := preload("res://scenes/world/landmarks/isaac/cathedral.tscn")
@@ -33,6 +34,9 @@ func build(parent: Node3D, paving: Material, flagstone: Material, ground: Materi
 	_tile(parent, "AdmiraltyForecourt", Vector2(-49, -184.5), Vector2(25, 13), flagstone, 0.017)
 	for x in [-59.0, -39.0]:
 		_tile(parent, "ForecourtPlanting", Vector2(x, -181), Vector2(3.4, 5.5), grass, 0.065)
+		Vegetation.tree(parent, Vector3(x, 0.065, -181.2), 4.65, Vector3(0.38, 2.5, 0.38))
+		for z in [-182.65, -179.45]:
+			Vegetation.shrub(parent, Vector3(x, 0.065, z), 0.90)
 		_prop(parent, BENCH, Vector3(x, 0.017, -184.5), 180)
 	_tile(parent, "IsaacEastWalk", Vector2(-14.5, -117), Vector2(7, 7), flagstone, 0.017)
 	Headquarters.new().build(parent, paving)
@@ -55,8 +59,12 @@ func _isaac_garden(garden: Node3D, stone: Material) -> void:
 	for x in [-16.0, 16.0]:
 		for z in [-2.9, 8.5]:
 			_tile(garden, "Lawn", Vector2(x, z), Vector2(18.5, 6), grass, 0.067)
-			_tree(garden, Vector3(x - 4.5, 0.067, z))
-			_tree(garden, Vector3(x + 4.5, 0.067, z))
+			for offset in [-4.5, 0.0, 4.5]:
+				var height := 4.45 if offset == 0.0 else 5.15
+				Vegetation.tree(garden, Vector3(x + offset, 0.067, z), height, Vector3(0.42, 2.4, 0.42))
+			var border: float = z - 1.9 if z > 0.0 else z + 1.9
+			for offset in [-7.3, -2.0, 2.0, 7.3]:
+				Vegetation.shrub(garden, Vector3(x + offset, 0.067, border), 1.03)
 		_prop(garden, BENCH, Vector3(x - 2, 0.028, 1.55))
 		_prop(garden, BENCH, Vector3(x + 2, 0.028, 4.4), 180)
 		_prop(garden, LAMP, Vector3(x * 0.42, 0.028, -4))
@@ -162,18 +170,6 @@ func _prop(parent: Node3D, scene: PackedScene, center: Vector3, yaw := 0.0) -> v
 	prop.position = center
 	prop.rotation_degrees.y = yaw
 	parent.add_child(prop, true)
-
-
-func _tree(parent: Node3D, center: Vector3) -> void:
-	var tree := Geometry.group(parent, "Linden", center)
-	_cylinder(tree, "Trunk", Vector3.UP * 1.42, 0.12, 0.24, 2.84, granite, 7)
-	Geometry.collider(tree, "TrunkCollision", Vector3.UP * 1.2, Vector3(0.42, 2.4, 0.42))
-	var crown := SphereMesh.new()
-	crown.radius = 1.6
-	crown.height = 3.6
-	crown.radial_segments = 9
-	crown.rings = 5
-	Geometry.mesh_part(tree, "Crown", Vector3.UP * 3.45, crown, grass)
 
 
 func _cross(parent: Node3D, center: Vector3, height: float, material: Material) -> void:
