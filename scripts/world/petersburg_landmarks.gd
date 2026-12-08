@@ -27,9 +27,9 @@ func build(parent: Node3D, paving: Material, flagstone: Material, ground: Materi
 
 	_isaac_garden(Geometry.group(parent, "SaintIsaacGarden", Vector3(-49, 0, -93)), flagstone)
 	var cathedral := CATHEDRAL.instantiate() as Node3D
-	cathedral.position = Vector3(-49, 0, -136)
+	cathedral.position = Vector3(-48.2, 0, -145.6)
 	parent.add_child(cathedral)
-	_tile(parent, "IsaacStoneParvis", Vector2(-49.5, -136), Vector2(79, 73), flagstone, 0.018)
+	_tile(parent, "IsaacStoneParvis", Vector2(-48.5, -142), Vector2(79, 76), flagstone, 0.018)
 	_tile(parent, "IsaacNorthWalk", Vector2(-49, -174.5), Vector2(15, 7), flagstone, 0.017)
 	_tile(parent, "AdmiraltyForecourt", Vector2(-49, -184.5), Vector2(25, 13), flagstone, 0.017)
 	for x in [-59.0, -39.0]:
@@ -47,11 +47,11 @@ func build(parent: Node3D, paving: Material, flagstone: Material, ground: Materi
 
 	var facades := Facades.new()
 	var blocks := Geometry.group(parent, "ConnectingFrontages")
-	facades.add_building(blocks, "VoznesenskyHouse", Vector2(17, -110), -90, Vector2(13, 10), 3, Facades.Kind.MERCHANT, Color("#c8b895"))
-	facades.add_building(blocks, "AdmiraltyTenement", Vector2(17, -137), -90, Vector2(24, 11), 4, Facades.Kind.TENEMENT, Color("#aebb9f"))
-	facades.add_building(blocks, "Bookseller", Vector2(16, -160), -90, Vector2(15, 9), 2, Facades.Kind.SHOP, Color("#d2b19a"))
-	facades.add_building(blocks, "WestAdmiraltyHouse", Vector2(31, -130), -90, Vector2(10, 7), 3, Facades.Kind.TENEMENT, Color("#d4b88d"))
-	facades.add_building(blocks, "MorskayaHouse", Vector2(20, -78), -90, Vector2(10, 8), 4, Facades.Kind.MERCHANT, Color("#b7bda5"))
+	facades.add_building(blocks, "VoznesenskyHouse", Vector2(16.7, -105.8), -90, Vector2(20.8, 10.4), 3, Facades.Kind.MERCHANT, Color("#c8b895"))
+	facades.add_building(blocks, "AdmiraltyTenement", Vector2(17, -138.2), -90, Vector2(23.6, 11), 4, Facades.Kind.TENEMENT, Color("#aebb9f"))
+	facades.add_building(blocks, "Bookseller", Vector2(17, -158.75), -90, Vector2(17.5, 11), 2, Facades.Kind.SHOP, Color("#d2b19a"))
+	facades.add_building(blocks, "WestAdmiraltyHouse", Vector2(34.15, -145.75), -90, Vector2(39.1, 7.3), 3, Facades.Kind.TENEMENT, Color("#d4b88d"))
+	facades.add_building(blocks, "MorskayaHouse", Vector2(17.2, -78.3), -90, Vector2(17.6, 9.0), 4, Facades.Kind.MERCHANT, Color("#b7bda5"))
 
 
 func _isaac_garden(garden: Node3D, stone: Material) -> void:
@@ -100,12 +100,14 @@ func _palace_square(square: Node3D, paving: Material, stone: Material) -> void:
 	_cylinder(monument, "FigurePlinth", Vector3(0, 20.49, 0), 0.83, 1.30, 0.39, bronze, 24)
 	Geometry.mesh_part(monument, "WingedAngelAndSerpent", Vector3(0, 20.68, 0), sculpture.angel(), bronze)
 	_cross(monument, Vector3(0.61, 22.04, 0.10), 2.69, bronze)
-	for x in [-4.42, 4.42]:
-		for z in [-4.42, 4.42]:
-			_prop(monument, LAMP, Vector3(42.0 if x > 0 and z > 0 else x, 0.015, z))
 	for x in [-48.0, 48.0]:
 		for z in [-29.0, 29.0]:
-			_prop(square, LAMP, Vector3(42.0 if x > 0 and z > 0 else x, 0.015, z))
+			_prop(square, LAMP, Vector3(x, 0.015, z))
+	for x in [-48.4, 48.4]:
+		for z in [-17.2, 17.2]:
+			Vegetation.tree(square, Vector3(x, 0.015, z), 4.65, Vector3(0.38, 2.5, 0.38))
+		for z in [-12.0, 11.5]:
+			_prop(square, BENCH, Vector3(x, 0.015, z), -90.0 if x < 0 else 90.0)
 
 
 func _palace(palace: Node3D) -> void:

@@ -2,6 +2,8 @@ extends SceneTree
 
 ## godot --headless --path . --fixed-fps 60 --script res://scripts/tools/test_district_edges.gd
 
+const RouteLinks = preload("res://scripts/world/district_route_links.gd")
+
 var failures := 0
 var space: PhysicsDirectSpaceState3D
 var player: CharacterBody3D
@@ -24,7 +26,12 @@ func _run() -> void:
 	_sweep(edges.get_node("South"), -89.8, 23.80, -1.0, 1.0)
 	_sweep(edges.get_node("South"), 29.2, 47.9, -1.0, 1.0)
 	_sweep(edges.get_node("South"), 62.1, 89.8, -1.0, 2.0)
-	_sweep(edges.get_node("WestQuay"), -89.8, 93.8, -1.0, 1.0)
+	var access := -RouteLinks.WATER_STEPS_Z
+	var half_width := RouteLinks.WATER_STEPS_HALF_WIDTH
+	_sweep(edges.get_node("WestQuay"), -89.8, access - half_width - 0.04, -1.0, 1.0)
+	_sweep(edges.get_node("WestQuay"), access + half_width + 0.04, 93.8, -1.0, 1.0)
+	_expect(not _ray(Vector3(-96.9, -1.12, RouteLinks.WATER_STEPS_Z),
+			Vector3(-98.2, -1.12, RouteLinks.WATER_STEPS_Z)).is_empty(), "Neva stair landing retains its water guard")
 	_sweep(edges.get_node("WestQuay"), 226.85, 289.8, -1.0, 1.0)
 
 	# Sample the full usable width of the island bridge at both approaches.
@@ -39,13 +46,16 @@ func _run() -> void:
 				previous = hit.position.y
 	# Every dry road approach has a floor up to its visible gate or quay.
 	for from: Vector3 in [Vector3(82,0,-27), Vector3(84,0,-251.4), Vector3(0,0,75.5),
-			Vector3(71,0,84), Vector3(-77,0,-27), Vector3(-52.5,0,85), Vector3(-39,0,-285)]:
+			Vector3(71,0,84), Vector3(-52.5,0,85), Vector3(-39,0,-285)]:
 		var outward := Vector3.RIGHT if from.x > 80 else Vector3.BACK
 		if from.x < -70:
 			outward = Vector3.LEFT
 		elif from.z < -280:
 			outward = Vector3.FORWARD
 		_approach(from, outward)
+
+	for side: float in [-1.0, 1.0]:
+		_approach(Vector3(-77, 0, RouteLinks.WATER_STEPS_Z + side * RouteLinks.STAIR_BOLLARD_OFFSET), Vector3.LEFT)
 
 	await _walk(Vector3(0,0.12,79), Vector3.BACK, 89.26, true)
 	await _walk(Vector3(82,0.12,-27), Vector3.RIGHT, 89.26, true)

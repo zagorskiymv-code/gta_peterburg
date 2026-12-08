@@ -34,7 +34,82 @@ func build(parent: Node3D, paving: Material, stone: Material) -> void:
 	_garden(Geometry.group(blocks, "OuterQuayGarden", Vector3(80, 0, 79)), Vector2(15, 14), stone)
 	_frontages(blocks)
 	_rebuild_west_blocks(blocks, paving, stone)
+	_perimeter_blocks(blocks, paving, stone)
 	_southwest_corner(blocks, stone)
+
+
+func _perimeter_blocks(blocks: Node3D, paving: Material, stone: Material) -> void:
+	var facades := Facades.new()
+	var courts := Courtyards.new()
+
+	# West/north/east/south bounds describe the street walls. Houses within each
+	# block share edges, while the alleys and garden entrances stay outside the lots.
+	var isaac := Geometry.group(blocks, "IsaacSouthCourtyard")
+	_lot(facades, isaac, "WestCourtRange", Vector4(-62, -70.8, -56.5, -43.1), 90, 4, "#c8b699")
+	_lot(facades, isaac, "EastCourtRange", Vector4(-31.5, -70.8, -24, -45), 90, 4, "#bcb493")
+	_lot(facades, isaac, "NorthCourtReturn", Vector4(-54.8, -79.5, -31.5, -70.8), 180, 4, "#bba78d")
+	_lot(facades, isaac, "NorthEastCorner", Vector4(-31.5, -79.5, -24, -70.8), 90, 4, "#c4af94")
+	_slab(isaac, "CourtGateFootway", Vector2(-40.65, -46.6), Vector2(2.55, 11.6), 0.043, stone)
+	courts.add_passage(isaac, "IsaacCourtSouthArch", Vector2(-40.65, -38.55), 0, 3, 8.9)
+
+	var river := Geometry.group(blocks, "NevaResidentialCourts")
+	_lot(facades, river, "QuayNorthReturn", Vector4(-86.5, -21.4, -69.4, -19.0), 180, 3, "#c4ae8f")
+	_court_garden(river, Vector2(-77.85, -4.9), Vector2(4.0, 4.8), stone)
+
+	var southern := Geometry.group(blocks, "SouthQuayCourtyard")
+	_lot(facades, southern, "QuayCourtRange", Vector4(-86.2, 35, -82.8, 57.1), -90, 3, "#c5b28f")
+	_lot(facades, southern, "LaneCourtRange", Vector4(-61.0, 35, -56.8, 57.7), 90, 4, "#bba98f")
+	_lot(facades, southern, "NorthQuayWing", Vector4(-83, 34, -73.3, 37.6), 180, 3, "#c5b28f")
+	_lot(facades, southern, "NorthLaneWing", Vector4(-66.7, 34, -61.0, 37.6), 180, 3, "#bba98f")
+	courts.add_passage(southern, "SouthernGardenGate", Vector2(-70, 35.8), 0, 3, 3.6)
+	_slab(southern, "SouthQuayGardenEntry", Vector2(-70, 35.6), Vector2(2.7, 7.4), 0.045, stone)
+	_court_garden(southern, Vector2(-26, 46.9), Vector2(12.5, 10.1), stone)
+	_lot(facades, southern, "TailorCourtSouthReturn", Vector4(-22.5, 84.9, -8.0, 88.4), 0, 3, "#c4aa8e")
+
+	var central := Geometry.group(blocks, "MorskayaCourtyards")
+	_lot(facades, central, "AdmiraltyNorthReturn", Vector4(26.0, -165.3, 30.5, -158.7), 180, 4, "#c5ad8e")
+	_lot(facades, central, "AdmiraltySouthRange", Vector4(22.5, -132.0, 30.5, -126.2), 0, 4, "#bdb296")
+	_lot(facades, central, "VoznesenskyNorthRange", Vector4(21.9, -116.2, 26.0, -110.8), 180, 3, "#cbb795")
+	_lot(facades, central, "VoznesenskySouthRange", Vector4(21.9, -100.4, 26.0, -95.4), 0, 3, "#bdab92")
+	_court_garden(central, Vector2(23.95, -105.8), Vector2(3.9, 8.5), stone)
+	_lot(facades, central, "MorskayaNorthRange", Vector4(21.7, -87.1, 32.8, -82.0), 180, 4, "#b6ae93")
+	_lot(facades, central, "MorskayaCanalRange", Vector4(32.8, -87.1, 39.95, -69.6), -90, 4, "#bdac95")
+	_court_garden(central, Vector2(27.1, -76.15), Vector2(9.0, 10.1), stone)
+
+	var canal := Geometry.group(blocks, "CanalCourtRanges")
+	_lot(facades, canal, "NorthCourtRange", Vector4(25.9, -19.85, 30.7, -14.65), 180, 3, "#c6b295")
+	_lot(facades, canal, "LowerCourtNorthRange", Vector4(26.3, 26.25, 40.55, 30.35), 180, 3, "#bfa98e")
+	_lot(facades, canal, "LowerCourtSouthRange", Vector4(23.0, 57.5, 31.1, 63.8), 0, 4, "#b5ac92")
+	_lot(facades, canal, "SouthCourtRange", Vector4(24.35, 7.65, 30.7, 14.75), 0, 3, "#c0ad89")
+	_slab(canal, "CanalCourtFloor", Vector2(23.8, -3.2), Vector2(4, 18.1), 0.023, paving)
+
+	var palace := Geometry.group(blocks, "EastPalaceCourt")
+	_lot(facades, palace, "MuseumWestRange", Vector4(67.5, -241.15, 74.4, -222.6), 90, 4, "#c8b090")
+	_lot(facades, palace, "GardenEastRange", Vector4(84.6, -220.3, 88.5, -204.0), -90, 4, "#cab498")
+	_lot(facades, palace, "GardenSouthReturn", Vector4(80.45, -198.0, 88.5, -193.5), 180, 3, "#b8ab92")
+	_lot(facades, palace, "MuseumNorthRange", Vector4(67.5, -246.9, 88.7, -241.15), 180, 4, "#b7ad95")
+	_slab(palace, "MuseumCourtWalk", Vector2(70.9, -219.5), Vector2(6.7, 5.2), 0.04, stone)
+
+	var east := Geometry.group(blocks, "OuterCanalCourts")
+	_lot(facades, east, "NorthernCourtEastWing", Vector4(85.3, 2.8, 88.9, 20.4), -90, 3, "#c4b197")
+	_lot(facades, east, "NorthernCourtNorthWing", Vector4(76.3, 2.8, 85.3, 6.7), 180, 3, "#c4b197")
+	_lot(facades, east, "MiddleCourtEastWing", Vector4(86.05, 25.5, 88.9, 45.35), -90, 4, "#c0b097")
+	_lot(facades, east, "SouthernCourtEastWing", Vector4(85, 50.85, 88.9, 64.15), -90, 3, "#b8a88c")
+	_lot(facades, east, "SouthernCourtSouthWing", Vector4(81, 64.15, 88.9, 67.65), 0, 3, "#b8a88c")
+	_slab(east, "PlantingBed", Vector2(85.35, 37.5), Vector2(1.05, 9.2), 0.058, grass)
+	for z in [34.0, 37.5, 41.0]:
+		Vegetation.shrub(east, Vector3(85.35, 0.058, z), 0.55)
+
+func _court_garden(parent: Node3D, at: Vector2, dimensions: Vector2, stone: Material) -> void:
+	var garden := Geometry.group(parent, "CourtGarden", Vector3(at.x, 0, at.y))
+	_slab(garden, "GardenCourt", Vector2.ZERO, dimensions, 0.037, stone)
+	for side: float in [-1.0, 1.0]:
+		var bed := Vector2(0, side * dimensions.y * 0.28)
+		_slab(garden, "PlantingBed", bed, Vector2(dimensions.x * 0.70, dimensions.y * 0.21), 0.063, grass)
+		Vegetation.tree(garden, Vector3(bed.x, 0.063, bed.y), 3.8, Vector3(0.28, 1.9, 0.28))
+		if dimensions.x > 6.0:
+			for x: float in [-1.0, 1.0]:
+				Vegetation.shrub(garden, Vector3(x * dimensions.x * 0.24, 0.063, bed.y), 0.62)
 
 
 func _rebuild_west_blocks(parent: Node3D, paving: Material, stone: Material) -> void:
@@ -44,7 +119,9 @@ func _rebuild_west_blocks(parent: Node3D, paving: Material, stone: Material) -> 
 	# Rectangles use west/north/east/south bounds. Shared edges are party walls.
 	_lot(facades, west, "CrossStreetHouse", Vector4(-52.6, -20, -33.4, -12), 180, 4, "#c8b89d")
 	_lot(facades, west, "WestStreetTenement", Vector4(-52.6, -12, -45.35, 2), -90, 5, "#bdad98")
-	_lot(facades, west, "WestStreetMerchant", Vector4(-52.6, 2, -45.35, 17), -90, 3, "#c9ad91", true)
+	_lot(facades, west, "WestStreetMerchant", Vector4(-52.6, 2, -45.35, 6.68), -90, 3, "#c9ad91", true)
+	_lot(facades, west, "WestStreetMerchantReturn", Vector4(-52.6, 10.32, -45.35, 17), -90, 3, "#c9ad91", true)
+	arches.add_passage(west, "MerchantCourtArch", Vector2(-48.98, 8.5), 90, 3, 7.25)
 	_lot(facades, west, "LaneTenement", Vector4(-40.65, -12, -33.4, 5), 90, 4, "#c8aea1")
 	_lot(facades, west, "LaneLodgings", Vector4(-40.65, 5, -33.4, 17), 90, 3, "#b3b69e")
 	_lot(facades, west, "SouthWestReturn", Vector4(-52.6, 17, -46.19, 24), 0, 4, "#b9b49b")
@@ -118,27 +195,25 @@ func _streets(parent: Node3D, paving: Material, stone: Material) -> void:
 
 
 func _frontages(parent: Node3D) -> void:
+	Courtyards.new().add_passage(parent, "NevaQuayArch", Vector2(-82, 1.3), 90, 3, 9.0)
 	var facades := Facades.new()
 	var lots := [
 		["MarketCorner", -73, -71.3, 90, 13, 8, 3, "#c6b695"],
-		["GardenFrontage", -85, -239, 90, 13, 6, 4, "#c4ab92"],
+		["GardenFrontage", -85, -240.75, 90, 9.5, 6, 4, "#c4ab92"],
 		["WestBoundaryFrontage", -81, -272, 90, 18, 9, 5, "#b7ab92"],
 		["PalaceServiceHouse", -53, -285, 0, 14, 6, 3, "#bda78c"],
 		["GardenGateHouse", -79, -89, 0, 11, 7, 2, "#c6b398"],
 		["IsaacWestFrontage", -17, -85, 90, 10, 8, 4, "#bdb196"],
-		["AdmiraltyBackLane", -25, -76, 0, 14, 7, 4, "#c5ac95"],
 		["QuayLodging", 85, -201, 180, 7, 6, 3, "#beaa94"],
 		["QuayEastHouse", 80, -223.8, -90, 7, 11, 4, "#b3b197"],
 		["CanalNorthEnd", 32, -92, 180, 10, 5.3, 3, "#baa98b"],
 		["WestCrossingFrontage", -82, -34, 0, 12, 7, 3, "#d0b68e"],
-		["WestSideWorkshop", -82, -8, 90, 22, 9, 3, "#b99983"],
-		["WestSideLodgings", -82, 19, 90, 21, 10, 4, "#c8b494"],
+		["WestSideWorkshop", -83.4, -9.7, 90, 18.4, 6.2, 3, "#b99983"],
+		["WestSideLodgings", -83.4, 17.4, 90, 17.8, 6.2, 4, "#c8b494"],
 		["SouthWestCorner", -83, 32, 0, 10, 3.5, 3, "#b8a78f"],
-		["InnerCanalNorthHouse", 33, -78, 180, 14, 8, 4, "#c0ae94"],
-		["InnerCanalCourtyardHouse", 31, -108, 90, 15, 10, 4, "#cbbba3"],
-		["WestGardenRow", -43, -72, 180, 19, 8, 4, "#c9ad8d"],
+		["InnerCanalCourtyardHouse", 31.75, -105.8, 90, 20.8, 11.5, 4, "#cbbba3"],
 		["WestAdmiraltyWorkshop", -72, -278, 90, 15, 8, 2, "#bca586"],
-		["SouthStreetCorner", -27, 36, 180, 13, 8, 4, "#c4b497"],
+		["SouthStreetCorner", -26.15, 36.1, 180, 16.3, 7.2, 4, "#c4b497"],
 	]
 	for lot in lots:
 		var kind := Facades.Kind.TENEMENT if int(lot[6]) >= 4 else Facades.Kind.MERCHANT

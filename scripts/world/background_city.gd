@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
 const WATER := preload("res://materials/canal_water.gdshader")
 const DEATH = preload("res://scripts/world/water_death_zone.gd")
@@ -12,6 +13,7 @@ var gabled := PrismMesh.new()
 var pavement := G.solid_material(Color("#8b8c81"))
 var road := G.solid_material(Color("#646a68"))
 var walk := G.solid_material(Color("#a39b89"))
+var courtyard_grass := G.solid_material(Color("#728053"))
 var granite := G.solid_material(Color("#8a8d85"))
 var trim := G.solid_material(Color("#baaf97"))
 var windows := G.solid_material(Color("#454f51"))
@@ -67,9 +69,9 @@ func _base(city: Node3D) -> void:
 
 
 func _east(near: Node3D, middle: Node3D, far: Node3D) -> void:
-	var bands := [Vector2(78, 139), Vector2(23, 64), Vector2(-20, 16),
-			Vector2(-77, -34), Vector2(-115, -84), Vector2(-172, -128),
-			Vector2(-228, -194), Vector2(-286, -257), Vector2(-246, -235)]
+	var bands := [Vector2(75.0, 130.0), Vector2(27.2, 64.0), Vector2(-20.0, 22.8),
+			Vector2(-84.5, -34.2), Vector2(-115.5, -89.5), Vector2(-176.0, -127.3),
+			Vector2(-244.0, -194.5), Vector2(-287.5, -257.7)]
 	for band: Vector2 in bands:
 		var start := Vector2(98, band.y)
 		var end := Vector2(98, band.x)
@@ -88,16 +90,16 @@ func _east(near: Node3D, middle: Node3D, far: Node3D) -> void:
 
 
 func _north(near: Node3D, middle: Node3D, far: Node3D) -> void:
-	var bands := [Vector2(-82,-42),Vector2(-35,4),Vector2(15,57),Vector2(65,106),
-			Vector2(114,155),Vector2(165,207)]
+	var bands := [Vector2(-86.0,-43.0),Vector2(-35.0,4.0),Vector2(12.0,56.0),Vector2(64.0,107.0),
+			Vector2(115.0,157.0),Vector2(165.0,211.0)]
 	for band: Vector2 in bands:
 		var start := Vector2(band.y,-299)
 		var end := Vector2(band.x,-299)
 		_perimeter(near, middle, start, end, 31, Detail.NEAR, int(band.y)+94)
 		_perimeter(middle, middle, start + Vector2(0,-42), end + Vector2(0,-42),
 				30, Detail.MIDDLE, int(band.y)+954)
-	for line: Vector2 in [Vector2(-42,-35),Vector2(4,15),Vector2(57,65),
-			Vector2(106,114),Vector2(155,165)]:
+	for line: Vector2 in [Vector2(-43,-35),Vector2(4,12),Vector2(56,64),
+			Vector2(107,115),Vector2(157,165)]:
 		_surface(near, "NorthernLaneContinuation", Vector4(line.x,-371,line.y,-290), road,-0.06)
 	for lane_z in [Vector2(-339, -332), Vector2(-380, -373)]:
 		_surface(near, "NorthernCrossStreet", Vector4(-90, lane_z.x, 209, lane_z.y), road, -0.061)
@@ -153,6 +155,16 @@ func _perimeter(front: Node3D, rear: Node3D, start: Vector2, end: Vector2,
 	_row(rear, end + inward * house_depth, end + inward * (block_depth - house_depth - 3.5),
 			rear_detail, seed_value + 3, return_depth)
 
+	if detail == Detail.NEAR and length >= 29.0:
+		var center := (start + end) * 0.5 + inward * block_depth * 0.5
+		var courtyard := G.group(front, "PlantedCourtyard", Vector3(center.x, -0.07, center.y))
+		courtyard.basis = _frame(tangent)
+		var garden_depth := block_depth - house_depth * 2.0 - 1.2
+		for side: float in [-1.0, 1.0]:
+			var x := side * (length - return_depth * 2.0) * 0.23
+			G.box(courtyard, "Lawn", Vector3(x, 0.03, 0),
+					Vector3(3.7, 0.06, garden_depth), courtyard_grass)
+			Vegetation.tree(courtyard, Vector3(x, 0.06, 0), 4.8, Vector3(0.32, 2.30, 0.32))
 
 func _river(city: Node3D, near: Node3D, middle: Node3D, far: Node3D) -> void:
 	# The tip of the opposite bank meets the unopened west landing of the Palace Bridge.

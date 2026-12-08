@@ -1,6 +1,7 @@
 @tool
 extends Node3D
 
+const RouteLinks = preload("res://scripts/world/district_route_links.gd")
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const MissionManager = preload("res://scripts/systems/mission_manager.gd")
 const WALK_TEST := preload("res://resources/missions/walk_test.tres")
@@ -80,6 +81,7 @@ func _ready() -> void:
 	BackgroundCity.new().build(self)
 	Edges.new().build(self, paving, flagstone)
 	StreetDetails.new().build(self)
+	RouteLinks.new().build(self, paving, flagstone)
 	if not Engine.is_editor_hint():
 		var traffic := Traffic.new()
 		traffic.name = "DistrictTraffic"
@@ -195,17 +197,17 @@ func _build_frontages() -> void:
 	var buildings: Node3D = $Buildings
 	var facades := Facades.new()
 	facades.add_building(buildings, "MainStreetSixthHouse", Vector2(11.5, 14), -90, Vector2(10, 8), 3, Facades.Kind.MERCHANT, Color("#e0c3a5"))
-	facades.add_building(buildings, "NorthernTenement", Vector2(-17, -44), 90, Vector2(15, 9.5), 4, Facades.Kind.TENEMENT, Color("#c2cdb0"))
-	facades.add_building(buildings, "NorthernMerchantHouse", Vector2(-17, -63), 90, Vector2(15, 10), 3, Facades.Kind.MERCHANT, Color("#dfb5a7"))
-	facades.add_building(buildings, "SquareCivicHall", Vector2(23.5, -63.5), 0, Vector2(23, 13), 3, Facades.Kind.CIVIC, Color("#d9caa6"))
+	facades.add_building(buildings, "NorthernTenement", Vector2(-16.55, -43.0), 90, Vector2(18.5, 9.1), 4, Facades.Kind.TENEMENT, Color("#c2cdb0"))
+	facades.add_building(buildings, "NorthernMerchantHouse", Vector2(-16.55, -62.1), 90, Vector2(19.7, 9.1), 3, Facades.Kind.MERCHANT, Color("#dfb5a7"))
+	facades.add_building(buildings, "SquareCivicHall", Vector2(25.95, -63.3), 0, Vector2(28.0, 12.6), 3, Facades.Kind.CIVIC, Color("#d9caa6"))
 	facades.add_building(buildings, "WestCrossStreetShops", Vector2(-30.8, -38.5), 0, Vector2(17, 9), 2, Facades.Kind.SHOP, Color("#e3c790"))
-	facades.add_building(buildings, "WestCrossStreetTenement", Vector2(-52, -38.5), 0, Vector2(20, 10), 4, Facades.Kind.TENEMENT, Color("#c7cbb8"))
-	facades.add_building(buildings, "SouthMerchantHouse", Vector2(14, 34), -90, Vector2(17, 11), 3, Facades.Kind.MERCHANT, Color("#c1cbbb"))
-	facades.add_building(buildings, "SouthTenement", Vector2(-13, 41), 90, Vector2(17, 10), 4, Facades.Kind.TENEMENT, Color("#dbc098"))
-	facades.add_building(buildings, "SouthCornerHouse", Vector2(14, 54), -90, Vector2(16, 11), 4, Facades.Kind.TENEMENT, Color("#d5b4a7"))
-	facades.add_building(buildings, "InnerQuayWarehouse", Vector2(35, -12), 90, Vector2(14, 10), 2, Facades.Kind.WAREHOUSE, Color("#aa8976"))
-	facades.add_building(buildings, "OuterQuayWarehouse", Vector2(75.5, -11), -90, Vector2(18, 11), 2, Facades.Kind.WAREHOUSE, Color("#b39a7f"))
-	facades.add_building(buildings, "OuterBankCustodian", Vector2(77.5, -40.5), 0, Vector2(13, 10), 3, Facades.Kind.MERCHANT, Color("#d9c6a3"))
+	facades.add_building(buildings, "WestCrossStreetTenement", Vector2(-53.05, -38.3), 0, Vector2(21.1, 9.6), 4, Facades.Kind.TENEMENT, Color("#c7cbb8"))
+	facades.add_building(buildings, "SouthMerchantHouse", Vector2(14, 34.2), -90, Vector2(17.4, 11), 3, Facades.Kind.MERCHANT, Color("#c1cbbb"))
+	facades.add_building(buildings, "SouthTenement", Vector2(-13, 41.15), 90, Vector2(17.3, 10), 4, Facades.Kind.TENEMENT, Color("#dbc098"))
+	facades.add_building(buildings, "SouthCornerHouse", Vector2(14, 54.9), -90, Vector2(17.8, 11), 4, Facades.Kind.TENEMENT, Color("#d5b4a7"))
+	facades.add_building(buildings, "InnerQuayWarehouse", Vector2(35.35, -12.1), 90, Vector2(13.4, 9.3), 2, Facades.Kind.WAREHOUSE, Color("#aa8976"))
+	facades.add_building(buildings, "OuterQuayWarehouse", Vector2(76.75, -11.15), -90, Vector2(17.9, 10.1), 2, Facades.Kind.WAREHOUSE, Color("#b39a7f"))
+	facades.add_building(buildings, "OuterBankCustodian", Vector2(79.4, -40.75), 0, Vector2(12.8, 10.0), 3, Facades.Kind.MERCHANT, Color("#d9c6a3"))
 
 
 func _place_workshop_signs() -> void:
@@ -262,12 +264,20 @@ func _build_canal() -> void:
 		var wall_x: float = x - 0.26 if x == WEST_BANK else x + 0.26
 		Geometry.box(canal, "GraniteEmbankment", Vector3(wall_x, -1.48, 0), Vector3(0.52, 3.0, 180), masonry)
 		_quay_railing(canal, x, -90, north)
-		if x == WEST_BANK:
-			_quay_railing(canal, x, south, 61.0)
-			_quay_railing(canal, x, 62.2, 90)
-		else:
-			_quay_railing(canal, x, south, 32.0)
-			_quay_railing(canal, x, 33.2, 90)
+		var existing_landing: float = 61.0 if x == WEST_BANK else 32.0
+		var openings: Array[Vector2] = [
+			Vector2(existing_landing, existing_landing + 1.2),
+			Vector2(RouteLinks.FOOTBRIDGE_Z - RouteLinks.FOOTBRIDGE_HALF_WIDTH,
+					RouteLinks.FOOTBRIDGE_Z + RouteLinks.FOOTBRIDGE_HALF_WIDTH),
+			Vector2(RouteLinks.SOUTH_BRIDGE_Z - RouteLinks.SOUTH_BRIDGE_HALF_WIDTH,
+					RouteLinks.SOUTH_BRIDGE_Z + RouteLinks.SOUTH_BRIDGE_HALF_WIDTH),
+		]
+		openings.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+		var start := south
+		for gap in openings:
+			_quay_railing(canal, x, start, gap.x)
+			start = gap.y
+		_quay_railing(canal, x, start, 90)
 
 	Bridge.build(canal, WEST_BANK, EAST_BANK, north, south, paving, masonry, coping)
 	Geometry.box(canal, "CanalEndWall", Vector3(55, -0.68, -90.1), Vector3(14, 3.5, 0.48), masonry, true)

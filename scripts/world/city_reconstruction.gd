@@ -23,10 +23,10 @@ func south(root: Node3D, paving: Material) -> void:
 	var group := G.group(root, "SouthernPerimeterBlocks")
 	var f := F.new()
 	for lot in [
-		["WestLaneCorner",-38.15,44,90,18,7.7,4,F.Kind.TENEMENT,"#c6b391"],
-		["PerimeterLink",-38.15,58.72,180,7.7,11.44,3,F.Kind.MERCHANT,"#cbb49c"],
-		["MerchantReturn",14.0,44.0,-90,3.0,11.0,3,F.Kind.MERCHANT,"#baac9d"],
-		["SouthTenementReturn",-11.45,57.0,90,14.5,7.9,5,F.Kind.TENEMENT,"#b8b399"],
+		["WestLaneCorner",-38.15,43.3,90,20.2,7.7,4,F.Kind.TENEMENT,"#c6b391"],
+		["PerimeterLink",-38.15,58.85,180,7.7,10.9,3,F.Kind.MERCHANT,"#cbb49c"],
+		["MerchantReturn",14.0,44.4,-90,3.0,11.0,3,F.Kind.MERCHANT,"#baac9d"],
+		["SouthTenementReturn",-12.8,57.05,90,14.5,10.0,4,F.Kind.TENEMENT,"#b8b399"],
 	]:
 		f.add_building(group,lot[0],Vector2(lot[1],lot[2]),lot[3],Vector2(lot[4],lot[5]),lot[6],lot[7],Color(lot[8]))
 	_slab(group,"WorkshopCourtyard",Vector2(-39.5,31.4),Vector2(18.1,4.7),paving,0.017)
@@ -44,12 +44,12 @@ func _close_residual_lots(root: Node3D, facades: RefCounted, paving: Material) -
 	# Close the street fronts at existing party walls and leave entrances to the rear courts.
 	for lot in [
 		["GardenMerchantAnnex", 34.55, 22.75, 180, 8.3, 5.5, 3, F.Kind.MERCHANT, "#c5b294"],
-		["MainStreetNorthWing", 18.0, -12.5, 90, 9.0, 6.0, 3, F.Kind.TENEMENT, "#beb5a2"],
-		["MainStreetSouthWing", 18.0, 3.8, 90, 7.5, 6.0, 2, F.Kind.MERCHANT, "#c9b59f"],
-		["WesternCornerBackWing", -73.15, -10.0, -90, 10.0, 8.3, 3, F.Kind.TENEMENT, "#aea99b"],
-		["GrocerStoreWing", -72.7, 12.8, -90, 10.4, 7.4, 2, F.Kind.WAREHOUSE, "#ae8a72"],
-		["OuterQuayFrontLink", 81.0, 23.75, -90, 5.5, 8.0, 3, F.Kind.TENEMENT, "#c1b19c"],
-		["OuterQuayMerchantLink", 80.5, 47.75, -90, 4.5, 8.0, 3, F.Kind.MERCHANT, "#b3b39c"],
+		["MainStreetNorthWing", 20.3, -17.25, 180, 11.2, 5.2, 3, F.Kind.TENEMENT, "#beb5a2"],
+		["MainStreetSouthWing", 19.85, 11.7, 0, 9.0, 6.1, 3, F.Kind.MERCHANT, "#c9b59f"],
+		["WesternCornerBackWing", -73.35, -13.1, 180, 8.0, 10.4, 3, F.Kind.TENEMENT, "#aea99b"],
+		["GrocerStoreWing", -73.0, 15.175, 0, 7.2, 6.65, 3, F.Kind.WAREHOUSE, "#ae8a72"],
+		["OuterQuayFrontLink", 83.0, 22.95, 0, 11.5, 5.1, 3, F.Kind.TENEMENT, "#c1b19c"],
+		["OuterQuayMerchantLink", 82.25, 48.1, 0, 11.9, 5.5, 3, F.Kind.MERCHANT, "#b3b39c"],
 	]:
 		facades.add_building(blocks, lot[0], Vector2(lot[1], lot[2]), lot[3],
 				Vector2(lot[4], lot[5]), lot[6], lot[7], Color(lot[8]))
@@ -145,7 +145,7 @@ func _garden(garden: Node3D) -> void:
 			_prop(garden,BENCH,Vector3(side*8.4,0.04,end*0.95),0 if end<0 else 180)
 			_prop(garden,LAMP,Vector3(side*3.6,0.04,end*5.97))
 		_link(garden,"LowIronFence",Vector3(side*15.9,0.39,-7.8),Vector3(side*15.9,0.39,-2.8),0.11,iron)
-		_link(garden,"LowIronFence",Vector3(side*15.9,0.39,2.8),Vector3(side*15.9,0.39,7.8),0.11,iron)
+		_link(garden,"LowIronFence",Vector3(side*15.9,0.39,2.8),Vector3(side*15.9,0.39,4.9),0.11,iron)
 	var base := Vector3(0,0.04,0)
 	_cylinder(garden,"FountainBasin",base+Vector3.UP*0.28,0.52,2.0,2.12,salt_stone,24)
 	_cylinder(garden,"FountainPedestal",base+Vector3.UP*0.81,1.3,0.33,0.20,salt_stone,12)
@@ -201,10 +201,10 @@ func holland(root: Node3D, paving: Material) -> void:
 func squares(root: Node3D, paving: Material) -> void:
 	var square := G.group(root,"SquareDetails")
 	var contrast := G.solid_material(Color("#9b9184"))
-	_slab(square,"IsaacAxialPaving",Vector2(-49,-108.5),Vector2(9,7.5),paving,0.025)
-	for x in [-69.8,-27.6]:
-		_slab(square,"IsaacGraniteWalk",Vector2(x,-113.25),Vector2(4.8,3.25),contrast,0.028)
-		_prop(square,LAMP,Vector3(x,0.028,-114.1))
+	_slab(square,"IsaacAxialPaving",Vector2(-48.2,-114.0),Vector2(9,7.5),paving,0.025)
+	for x in [-69.0,-26.8]:
+		_slab(square,"IsaacGraniteWalk",Vector2(x,-122.85),Vector2(4.8,3.25),contrast,0.028)
+		_prop(square,LAMP,Vector3(x,0.028,-123.7))
 	for x in [-31.8,63.7]:
 		_slab(square,"PalaceStoneBorder",Vector2(x,-223),Vector2(3.15,55),contrast,0.030)
 		for z in [-248.5,-205.4]:
