@@ -27,7 +27,8 @@ func _run() -> void:
 	await _route(Vector3(24,0.05,-199), [Vector3(24,0,-175),Vector3(24,0,-165)], "Staff arch and rear gallery")
 	await _route(Vector3(-59,0.05,32.65), [Vector3(-69,0,32.65)], "Merchant corner garden approach")
 	await _route(Vector3(-88.3,0.12,1.3), [Vector3(-56.25,0,1.3),Vector3(-56.25,0,8.5),
-		Vector3(-43,0,8.5),Vector3(-43,0,24),Vector3(24.8,0,24),Vector3(24.8,0,39.6),
+		Vector3(-43,0,8.5),Vector3(-43,0,24.68),Vector3(-6,0,24.68),Vector3(7,0,24),
+		Vector3(24.8,0,24),Vector3(24.8,0,39.6),
 		Vector3(46,0,40),Vector3(71.3,0,40)], "Neva to canal via courtyard arches and footbridge")
 	await _route(Vector3(-71,0.12,-108.5), [Vector3(-23,0,-108.5)], "Clear south walk beyond Isaac steps")
 	await _route(Vector3(-65,0.12,-180.1), [Vector3(-50,0,-180.1),Vector3(-33.7,0,-179.6)],
