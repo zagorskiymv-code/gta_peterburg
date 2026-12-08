@@ -20,7 +20,9 @@ var leaf_walk := Geometry.solid_material(Color("#9c917f"))
 var box := BoxMesh.new()
 
 
-func build(parent: Node3D, paving: Material, flagstone: Material) -> void:
+func build(parent: Node3D, paving: ShaderMaterial, flagstone: Material) -> void:
+	var bridge_paving := paving.duplicate() as ShaderMaterial
+	bridge_paving.set_shader_parameter(&"shadow_fill", 0.47)
 	var curve := Curve3D.new()
 	curve.bake_interval = 1.6
 	curve.add_point(Vector3(0, 0, -22))
@@ -32,13 +34,13 @@ func build(parent: Node3D, paving: Material, flagstone: Material) -> void:
 	var crossings := _with_crossings(points)
 	for point in crossings:
 		widths.append(lerpf(4.0, 7.0, smoothstep(22.0, 48.0, -point.z) if point.z > -48.0 else 1.0))
-	_build_avenue(centerline, crossings, widths, paving, flagstone)
+	_build_avenue(centerline, crossings, widths, bridge_paving, flagstone)
 	_build_bypass(parent, points, paving, flagstone)
 
 	var bridge := Geometry.group(parent, "NevaBridge", points[-1])
 	var direction := Vector3(-33, 0, -12).normalized()
 	bridge.rotation.y = atan2(-direction.x, -direction.z)
-	_build_bridge(bridge, paving, flagstone)
+	_build_bridge(bridge, bridge_paving, flagstone)
 	_build_landing(bridge)
 	var water := PlaneMesh.new()
 	water.size = Vector2(172, 300)

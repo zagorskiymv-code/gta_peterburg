@@ -16,7 +16,7 @@ static var _bark: StandardMaterial3D
 static var _foliage: ShaderMaterial
 
 
-static func tree(parent: Node3D, at: Vector3, height: float, trunk_size: Vector3 = Vector3.ZERO) -> void:
+static func tree(parent: Node3D, at: Vector3, height: float, trunk_size: Vector3 = Vector3.ZERO, spread := 1.0) -> void:
 	var seed_value := hash(parent.position + at)
 	var variant := posmod(seed_value, VARIANTS)
 	if _trees.is_empty():
@@ -28,7 +28,7 @@ static func tree(parent: Node3D, at: Vector3, height: float, trunk_size: Vector3
 	var trunk := Geometry.group(parent, "Linden", at)
 	var visual := Geometry.mesh_part(trunk, "TreeMesh", Vector3.ZERO, _trees[variant], null)
 	var size := height / 5.0
-	visual.scale = Vector3.ONE * size
+	visual.scale = Vector3(spread, 1.0, spread) * size
 	visual.rotation.y = TAU * float(posmod(seed_value, 101)) / 101.0
 	visual.extra_cull_margin = 0.15
 	if trunk_size != Vector3.ZERO:

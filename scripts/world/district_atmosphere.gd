@@ -112,7 +112,7 @@ func _sun_height() -> float:
 
 func set_overview_lighting(enabled: bool) -> void:
 	if enabled:
-		_apply_lighting(start_hour, 0.0, 0.0)
+		_apply_lighting(start_hour, 0.0, 0.0, 39.0)
 	else:
 		_last_time_usec = Time.get_ticks_usec()
 		_update_lighting()
@@ -122,12 +122,13 @@ func _update_lighting() -> void:
 	_apply_lighting(hour, _cloud_cover, _rain_strength)
 
 
-func _apply_lighting(lighting_hour: float, cloud_cover: float, rain_strength: float) -> void:
+func _apply_lighting(lighting_hour: float, cloud_cover: float, rain_strength: float, overview_elevation := 0.0) -> void:
 	var height := sin((lighting_hour - 6.0) * TAU / 24.0)
 	var day := smoothstep(-0.15, 0.23, height)
 	var twilight := (1.0 - smoothstep(0.02, 0.42, absf(height))) * (1.0 - 0.82 * cloud_cover)
 	var azimuth := 16.0 + (lighting_hour - 16.0) * 15.0
-	_sun.rotation_degrees = Vector3(-height * 48.0, azimuth, 0.0)
+	var elevation := overview_elevation if overview_elevation > 0.0 else height * 48.0
+	_sun.rotation_degrees = Vector3(-elevation, azimuth, 0.0)
 	_sun.light_energy = 1.06 * smoothstep(0.0, 0.48, height) * (1.0 - 0.84 * cloud_cover)
 	var sun_color_blend := smoothstep(0.05, 0.72, height)
 	_sun.light_color = Color(1.0, 0.68, 0.43).lerp(Color(1.0, 0.96, 0.86), sun_color_blend)

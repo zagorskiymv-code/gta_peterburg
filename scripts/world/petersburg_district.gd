@@ -199,13 +199,10 @@ func _build_frontages() -> void:
 	facades.add_building(buildings, "EastNorth", Vector2(10.85, -12), -90, Vector2(12, 7.7), 3, Facades.Kind.MERCHANT, Color("#dcc5a6"))
 	facades.add_building(buildings, "EastCenter", Vector2(11, 2), -90, Vector2(12, 8), 3, Facades.Kind.SHOP, Color("#d1bea0"))
 	facades.add_building(buildings, "MainStreetSixthHouse", Vector2(11.4, 14), -90, Vector2(10, 7.8), 3, Facades.Kind.MERCHANT, Color("#e0c3a5"))
-	facades.add_building(buildings, "NorthernTenement", Vector2(-16.55, -43.0), 90, Vector2(18.5, 9.1), 4, Facades.Kind.TENEMENT, Color("#c2cdb0"))
-	facades.add_building(buildings, "NorthernMerchantHouse", Vector2(-16.55, -62.1), 90, Vector2(19.7, 9.1), 3, Facades.Kind.MERCHANT, Color("#dfb5a7"))
 	facades.add_building(buildings, "SquareCivicHall", Vector2(25.95, -63.3), 0, Vector2(28.0, 12.6), 3, Facades.Kind.CIVIC, Color("#d9caa6"))
-	facades.add_building(buildings, "WestCrossStreetShops", Vector2(-30.8, -38.5), 0, Vector2(17, 9), 2, Facades.Kind.SHOP, Color("#e3c790"))
-	facades.add_building(buildings, "WestCrossStreetTenement", Vector2(-53.05, -38.3), 0, Vector2(21.1, 9.6), 4, Facades.Kind.TENEMENT, Color("#c7cbb8"))
+	facades.add_building(buildings, "WestCrossStreetShops", Vector2(-30.8, -38.5), 0, Vector2(17, 9), 4, Facades.Kind.SHOP, Color("#e3c790"), true)
 	facades.add_building(buildings, "SouthMerchantHouse", Vector2(14, 34.2), -90, Vector2(17.4, 11), 3, Facades.Kind.MERCHANT, Color("#c1cbbb"))
-	facades.add_building(buildings, "SouthTenement", Vector2(-13, 41.15), 90, Vector2(17.3, 10), 4, Facades.Kind.TENEMENT, Color("#dbc098"))
+	facades.add_building(buildings, "SouthTenement", Vector2(-13, 42), 90, Vector2(15.6, 10), 4, Facades.Kind.TENEMENT, Color("#dbc098"), true)
 	facades.add_building(buildings, "SouthCornerHouse", Vector2(14, 54.9), -90, Vector2(17.8, 11), 4, Facades.Kind.TENEMENT, Color("#d5b4a7"))
 	facades.add_building(buildings, "InnerQuayWarehouse", Vector2(35.35, -12.1), 90, Vector2(13.4, 9.3), 2, Facades.Kind.WAREHOUSE, Color("#aa8976"))
 	facades.add_building(buildings, "OuterQuayWarehouse", Vector2(76.75, -11.15), -90, Vector2(17.9, 10.1), 2, Facades.Kind.WAREHOUSE, Color("#b39a7f"))
@@ -252,6 +249,8 @@ func _build_canal() -> void:
 	var canal: Node3D = $Canal
 	var water_material := ShaderMaterial.new()
 	water_material.shader = WATER
+	water_material.set_shader_parameter(&"water_tint", Color("#375465"))
+	water_material.set_shader_parameter(&"canal_glints", 0.84)
 	var water_plane := PlaneMesh.new()
 	water_plane.size = Vector2(EAST_BANK - WEST_BANK, LAND_EDGE * 2)
 	Geometry.mesh_part(canal, "Water", Vector3((WEST_BANK + EAST_BANK) * 0.5, -2.35, 0), water_plane, water_material).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

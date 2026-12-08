@@ -20,8 +20,8 @@ var box := BoxMesh.new()
 func build(world: Node3D) -> void:
 	var street := G.group(world, "StreetDetails")
 	var buildings: Node3D = world.get_node("Buildings")
-	var shop := G.group(world.get_node("Infill/UrbanBlocks/MainStreetWesternBlock/LaneShop"),
-			"ShopDetails", Vector3(0, 0, 3.25))
+	var shop := G.group(world.get_node("Infill/UrbanBlocks/NevaResidentialCourtyard/QuayShop"),
+			"ShopDetails", Vector3(0, 0, 3.5))
 	_shop(shop)
 	var house := G.group(buildings.get_node("SouthMerchantHouse"), "DoorDetails", Vector3(0, 0, 5.5))
 	_entrance(house)
@@ -30,7 +30,8 @@ func build(world: Node3D) -> void:
 	_plate(books, Vector3(-5.8, 2.91, 0.18), "НЕВСКІЙ ПРОСПЕКТЪ", 2.1, enamel)
 	_clock(books, Vector3(0, 4.2, 0.17))
 	_news_board(books, Vector3(5.9, 1.50, 0.17))
-	var north := G.group(buildings.get_node("NorthernTenement"), "BasementDetails", Vector3(0, 0, 4.75))
+	var north := G.group(world.get_node("Infill/UrbanBlocks/IsaacSouthCourtyard/NorthernTenement"),
+			"BasementDetails", Vector3(0, 0, 3.5))
 	for x in [-3.4, 3.4]:
 		_cellar_window(north, Vector3(x, 0.37, 0.12))
 	_plate(north, Vector3(1.14, 1.92, 0.16), "№ 18", 0.55, enamel)

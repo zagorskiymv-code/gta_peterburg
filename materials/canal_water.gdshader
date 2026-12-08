@@ -1,7 +1,8 @@
 shader_type spatial;
 
 uniform vec3 festival_glimmer = vec3(0.0);
-uniform vec4 water_tint : source_color = vec4(0.151, 0.231, 0.273, 1.0);
+uniform vec4 water_tint : source_color = vec4(0.168, 0.254, 0.289, 1.0);
+uniform float canal_glints : hint_range(0.0, 1.0) = 0.0;
 
 varying vec2 world_position;
 
@@ -34,14 +35,22 @@ void fragment() {
 
 	float surface_ripple = cos(dot(current, vec2(2.1, 2.7)) - TIME * 0.9)
 		* sin(dot(current, vec2(-1.6, 1.3)) + TIME * 0.55);
-	float small_ripple = 0.075 * surface_ripple * (1.0 - smoothstep(0.38, 0.82, footprint));
-	ALBEDO = water_tint.rgb * (0.96 + 0.64 * slope.y + small_ripple);
-	ROUGHNESS = mix(0.36, 0.27, medium_detail);
+	float small_ripple = 0.028 * surface_ripple * (1.0 - smoothstep(0.38, 0.82, footprint));
+	float bands = sin(dot(world_position, vec2(0.43, -0.31)) + 0.75
+		* sin(dot(world_position, vec2(0.06, 0.14))) - TIME * 0.22);
+	float band_strength = 0.68 + 0.32 * sin(dot(world_position, vec2(-0.09, 0.07)) + TIME * 0.13);
+	float water_brightness = 0.96 + 0.40 * slope.y + small_ripple + 0.047 * bands * band_strength;
+	ALBEDO = water_tint.rgb * water_brightness;
+	float crest = sin(dot(current, vec2(1.75, -1.30)) - TIME * 1.26);
+	float streak = 0.5 + 0.5 * sin(dot(current, vec2(-0.54, 2.45)) + TIME * 0.45);
+	float glint = canal_glints * smoothstep(0.42, 0.98, crest) * smoothstep(0.28, 0.94, streak);
+	ROUGHNESS = mix(0.36, 0.27, medium_detail) - 0.16 * canal_glints;
 	SPECULAR = 0.44;
 
 	// Preserve the red light on the Neva and break it up across the wave faces.
 	vec2 ship_offset = (world_position - festival_glimmer.xy) / vec2(22.0, 30.0);
 	float glimmer = exp(-dot(ship_offset, ship_offset) * 2.4) * festival_glimmer.z;
 	float broken_light = smoothstep(-0.045, 0.09, slope.x + slope.y * 0.55);
-	EMISSION = water_tint.rgb * 0.12 + vec3(0.22, 0.025, 0.012) * glimmer * mix(0.16, 1.0, broken_light);
+	EMISSION = water_tint.rgb * 0.12 + vec3(0.20, 0.24, 0.25) * glint
+		+ vec3(0.22, 0.025, 0.012) * glimmer * mix(0.16, 1.0, broken_light);
 }

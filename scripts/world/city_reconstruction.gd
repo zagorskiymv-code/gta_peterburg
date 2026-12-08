@@ -22,13 +22,8 @@ var salvaged_wood := G.solid_material(Color("#997552"))
 func south(root: Node3D, paving: Material) -> void:
 	var group := G.group(root, "SouthernPerimeterBlocks")
 	var f := F.new()
-	for lot in [
-		["WestLaneCorner",-38.15,43.3,90,20.2,7.7,4,F.Kind.TENEMENT,"#c6b391"],
-		["PerimeterLink",-38.15,58.85,180,7.7,10.9,3,F.Kind.MERCHANT,"#cbb49c"],
-		["MerchantReturn",14.0,44.4,-90,3.0,11.0,3,F.Kind.MERCHANT,"#baac9d"],
-		["SouthTenementReturn",-12.8,57.05,90,14.5,10.0,4,F.Kind.TENEMENT,"#b8b399"],
-	]:
-		f.add_building(group,lot[0],Vector2(lot[1],lot[2]),lot[3],Vector2(lot[4],lot[5]),lot[6],lot[7],Color(lot[8]))
+	f.add_building(group, "MerchantReturn", Vector2(14.0, 44.4), -90,
+			Vector2(3.0, 11.0), 3, F.Kind.MERCHANT, Color("#baac9d"))
 	_slab(group,"WorkshopCourtyard",Vector2(-39.5,31.4),Vector2(18.1,4.7),paving,0.017)
 	_slab(group,"MerchantServiceLane",Vector2(21.25,46.0),Vector2(3.3,40),paving,0.018)
 	_slab(group,"CanalLoadingLane",Vector2(40.6,24),Vector2(2.4,55),paving,0.019)
@@ -46,8 +41,6 @@ func _close_residual_lots(root: Node3D, facades: RefCounted, paving: Material) -
 		["GardenMerchantAnnex", 34.55, 22.75, 180, 8.3, 5.5, 3, F.Kind.MERCHANT, "#c5b294"],
 		["MainStreetNorthWing", 20.3, -17.25, 180, 11.2, 5.2, 3, F.Kind.TENEMENT, "#beb5a2"],
 		["MainStreetSouthWing", 19.85, 11.7, 0, 9.0, 6.1, 3, F.Kind.MERCHANT, "#c9b59f"],
-		["WesternCornerBackWing", -73.35, -13.1, 180, 8.0, 10.4, 3, F.Kind.TENEMENT, "#aea99b"],
-		["GrocerStoreWing", -73.0, 15.175, 0, 7.2, 6.65, 3, F.Kind.WAREHOUSE, "#ae8a72"],
 		["OuterQuayFrontLink", 83.0, 22.95, 0, 11.5, 5.1, 3, F.Kind.TENEMENT, "#c1b19c"],
 		["OuterQuayMerchantLink", 82.25, 48.1, 0, 11.9, 5.5, 3, F.Kind.MERCHANT, "#b3b39c"],
 	]:
@@ -164,6 +157,8 @@ func holland(root: Node3D, paving: Material) -> void:
 	var island := G.group(root,"NewHolland")
 	var water := ShaderMaterial.new()
 	water.shader = WATER
+	water.set_shader_parameter(&"water_tint", Color("#375465"))
+	water.set_shader_parameter(&"canal_glints", 0.84)
 	for feature: Vector4 in [Vector4(26.5,93,43,6), Vector4(9,121,8,50),
 			Vector4(55,119.5,14,59), Vector4(30.5,141.5,35,15)]:
 		var plane := PlaneMesh.new()

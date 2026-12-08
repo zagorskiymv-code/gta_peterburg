@@ -64,7 +64,10 @@ func _base(city: Node3D) -> void:
 	DEATH.add_at_surface(city, at, sea.size)
 	var southern_cut := PlaneMesh.new()
 	southern_cut.size = Vector2(14, 122)
-	var canal := G.mesh_part(city, "DistantCanal", Vector3(55,-2.35,207), southern_cut, material)
+	var canal_material := material.duplicate() as ShaderMaterial
+	canal_material.set_shader_parameter(&"water_tint", Color("#375465"))
+	canal_material.set_shader_parameter(&"canal_glints", 0.84)
+	var canal := G.mesh_part(city, "DistantCanal", Vector3(55,-2.35,207), southern_cut, canal_material)
 	canal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	DEATH.add_at_surface(city, canal.position, southern_cut.size)
 
@@ -112,11 +115,11 @@ func _north(near: Node3D, middle: Node3D, far: Node3D) -> void:
 
 
 func _south(near: Node3D, middle: Node3D, far: Node3D) -> void:
-	for band: Vector2 in [Vector2(-88,-57),Vector2(-48,-8),Vector2(75,88)]:
+	for band: Vector2 in [Vector2(-88,-8),Vector2(75,88)]:
 		_perimeter(near, middle, Vector2(band.x,101),Vector2(band.y,101),
 				35,Detail.NEAR,int(band.y)+91)
 	for z in [151.0,192.0,233.0]:
-		for band: Vector2 in [Vector2(-88,-57),Vector2(-48,-10),Vector2(8,46),Vector2(64,99)]:
+		for band: Vector2 in [Vector2(-88,-8),Vector2(8,46),Vector2(64,99)]:
 			_perimeter(middle,middle,Vector2(band.x,z),Vector2(band.y,z),
 					30,Detail.MIDDLE,int(z)+int(band.y))
 	for z in [284.0,350.0,428.0,526.0]:

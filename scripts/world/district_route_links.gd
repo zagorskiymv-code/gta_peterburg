@@ -6,7 +6,7 @@ const Geometry = preload("res://scripts/world/district_geometry.gd")
 const BENCH := preload("res://scenes/world/props/wooden_bench.tscn")
 const LAMP := preload("res://scenes/world/props/gas_lamp.tscn")
 const FOOTBRIDGE_Z := 40.0
-const FOOTBRIDGE_HALF_WIDTH := 1.55
+const FOOTBRIDGE_HALF_WIDTH := 3.25
 const SOUTH_BRIDGE_Z := 68.0
 const SOUTH_BRIDGE_HALF_WIDTH := 3.25
 const WATER_STEPS_Z := -27.0
@@ -16,7 +16,6 @@ const CROSSWALK_Z := 24.0
 
 var granite := Geometry.solid_material(Color("#9a9284"))
 var iron := Geometry.solid_material(Color("#494742"))
-var wood := Geometry.solid_material(Color("#786550"))
 var inlay := Geometry.solid_material(Color("#cab99d"))
 var unit_box := BoxMesh.new()
 
@@ -25,7 +24,7 @@ func build(world: Node3D, paving: Material, stone: Material) -> void:
 	var routes := Geometry.group(world, "QuayAndCourtyardRoutes")
 	_promenade(routes, stone)
 	_water_steps(routes)
-	_courtyard_walk(routes, stone)
+	_courtyard_walk(routes, stone, paving)
 	_bridges(routes, paving)
 	_southern_loop(routes, paving)
 
@@ -51,7 +50,7 @@ func _promenade(parent: Node3D, stone: Material) -> void:
 		for z in range(reach.x, reach.y, 13):
 			var x := -89.0
 			Geometry.box(quay, "LindenBed", Vector3(x, 0.09, z), Vector3(1.65, 0.1, 1.9), granite)
-			Vegetation.tree(quay, Vector3(x, 0.14, z), 4.65 + float(posmod(z, 4)) * 0.24)
+			Vegetation.tree(quay, Vector3(x, 0.14, z), 4.9 + float(posmod(z, 4)) * 0.24, Vector3.ZERO, 1.52)
 
 
 func _water_steps(parent: Node3D) -> void:
@@ -82,7 +81,7 @@ func _water_steps(parent: Node3D) -> void:
 			Vector3(-97.57, lower.y, width * 0.5))
 
 
-func _courtyard_walk(parent: Node3D, stone: Material) -> void:
+func _courtyard_walk(parent: Node3D, stone: Material, paving: Material) -> void:
 	var paths := Geometry.group(parent, "CourtyardWalkToCanal")
 	_slab(paths, "QuayArchApproach", Rect2(-89.25, 0.02, 34.85, 2.55), 0.06, stone)
 	_slab(paths, "MerchantArchApproach", Rect2(-56.8, 1.25, 2.4, 8.5), 0.055, stone)
@@ -91,11 +90,11 @@ func _courtyard_walk(parent: Node3D, stone: Material) -> void:
 	_slab(paths, "WestCrossingApproach", Rect2(-7.3, 22.92, 3.3, 2.73), 0.071, stone)
 	_slab(paths, "EastCrossingApproach", Rect2(4, 22.65, 22.1, 2.45), 0.071, stone)
 	_slab(paths, "CanalGardenWalk", Rect2(23.55, 23.8, 2.55, 17.45), 0.065, stone)
-	_slab(paths, "WestFootbridgeApproach", Rect2(24, 38.8, 17.4, 2.5), 0.112, stone)
-	_slab(paths, "WestFootbridgeQuay", Rect2(41.4, 38.8, 5.0, 2.5), 0.026, stone)
+	_slab(paths, "WestFootbridgeApproach", Rect2(24, FOOTBRIDGE_Z - FOOTBRIDGE_HALF_WIDTH, 17.4, FOOTBRIDGE_HALF_WIDTH * 2), 0.112, paving)
+	_slab(paths, "WestFootbridgeQuay", Rect2(41.4, FOOTBRIDGE_Z - FOOTBRIDGE_HALF_WIDTH, 5.0, FOOTBRIDGE_HALF_WIDTH * 2), 0.026, paving)
 	_footpath_ramp(paths, "GardenApproachRamp", Vector2(41.34, 43.1), Vector2(0.112, 0.021), stone)
 	_footpath_ramp(paths, "FootbridgeApproachRamp", Vector2(46.32, 47.32), Vector2(0.026, 0.127), stone)
-	_slab(paths, "EastFootbridgeApproach", Rect2(61.65, 38.8, 11.6, 2.5), 0.10, stone)
+	_slab(paths, "EastFootbridgeApproach", Rect2(61.65, FOOTBRIDGE_Z - FOOTBRIDGE_HALF_WIDTH, 11.6, FOOTBRIDGE_HALF_WIDTH * 2), 0.10, paving)
 	# Granite setts mark the crossing without raising or redirecting the carriageway.
 	for i in 7:
 		var x := -3.4 + i * 1.13
@@ -109,7 +108,7 @@ func _footpath_ramp(parent: Node3D, label: String, run: Vector2, height: Vector2
 	var ramp := Geometry.group(parent, label, (start + end) * 0.5)
 	ramp.rotation.z = atan2(end.y - start.y, end.x - start.x)
 	Geometry.box(ramp, "StoneRamp", Vector3.DOWN * 0.055,
-			Vector3(start.distance_to(end), 0.11, 2.5), material, true)
+			Vector3(start.distance_to(end), 0.11, FOOTBRIDGE_HALF_WIDTH * 2.0), material, true)
 
 
 func _bridges(parent: Node3D, paving: Material) -> void:
@@ -117,13 +116,8 @@ func _bridges(parent: Node3D, paving: Material) -> void:
 	var foot_width := FOOTBRIDGE_HALF_WIDTH * 2.0
 	_slab(foot, "GraniteSpringing", Rect2(47.7, FOOTBRIDGE_Z - foot_width * 0.5, 14.6, foot_width),
 			0.10, granite, 0.52)
-	_slab(foot, "TimberDeck", Rect2(47.2, FOOTBRIDGE_Z - foot_width * 0.5, 15.6, foot_width),
-			0.127, wood)
-	var planks: Array[Transform3D] = []
-	for i in 63:
-		planks.append(Geometry.box_transform(Vector3(47.34 + 0.247 * i, 0.153, FOOTBRIDGE_Z),
-				Vector3(0.235, 0.054, foot_width - 0.10)))
-	Geometry.batch(foot, "DeckPlanks", unit_box, wood, planks)
+	_slab(foot, "PavedDeck", Rect2(47.2, FOOTBRIDGE_Z - foot_width * 0.5, 15.6, foot_width),
+			0.127, paving)
 	for side in [-1.0, 1.0]:
 		var z: float = FOOTBRIDGE_Z + side * (FOOTBRIDGE_HALF_WIDTH - 0.10)
 		_guard(foot, Vector3(47.35, 0.17, z), Vector3(62.65, 0.17, z))

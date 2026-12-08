@@ -1,6 +1,7 @@
 shader_type spatial;
 
 uniform vec4 paving_tint : source_color = vec4(0.316, 0.309, 0.291, 1.0);
+uniform float shadow_fill : hint_range(0.0, 1.0) = 0.21;
 uniform float stone_relief : hint_range(0.0, 1.0) = 1.0;
 
 varying vec2 ground_position;
@@ -30,6 +31,6 @@ void fragment() {
 	float texture_shade = mix(0.74, granite, stone);
 	float detail = stone_relief * (1.0 - distance_blend);
 	ALBEDO = paving_tint.rgb * mix(1.0, texture_shade, detail);
-	EMISSION = paving_tint.rgb * 0.21;
+	EMISSION = paving_tint.rgb * shadow_fill;
 	ROUGHNESS = 0.91;
 }
