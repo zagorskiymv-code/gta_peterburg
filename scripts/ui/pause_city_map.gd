@@ -3,7 +3,7 @@ extends Control
 const Period = preload("res://scripts/ui/period_theme.gd")
 
 const Plan = preload("res://scripts/ui/district_map_plan.gd")
-const DISTRICT := Rect2(-267, -298, 371, 452)
+const DISTRICT := Rect2(-267, -298, 477, 452)
 
 var _plan: Plan
 var _marker: Polygon2D

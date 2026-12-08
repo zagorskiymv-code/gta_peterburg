@@ -69,8 +69,7 @@ func _base(city: Node3D) -> void:
 
 
 func _east(near: Node3D, middle: Node3D, far: Node3D) -> void:
-	var bands := [Vector2(75.0, 130.0), Vector2(27.2, 64.0), Vector2(-20.0, 22.8),
-			Vector2(-84.5, -34.2), Vector2(-115.5, -89.5), Vector2(-176.0, -127.3),
+	var bands := [Vector2(80.0, 130.0), Vector2(-115.5, -91.5), Vector2(-176.0, -127.3),
 			Vector2(-244.0, -194.5), Vector2(-287.5, -257.7)]
 	for band: Vector2 in bands:
 		var start := Vector2(98, band.y)
@@ -270,9 +269,16 @@ func _row(parent: Node3D, start: Vector2, end: Vector2, detail: Detail, seed_val
 		if detail == Detail.NEAR:
 			_windows(panes,borders,x,width,floors)
 		elif detail == Detail.MIDDLE:
-			# One relief band per upper storey keeps distant fenestration legible.
-			for level in range(1,floors):
-				borders.append(G.box_transform(Vector3(x,level*2.62,-0.037),Vector3(width-0.30,0.12,0.12)))
+			for level in range(1, floors):
+				var y := 1.59 + level * 2.62
+				borders.append(G.box_transform(Vector3(x, y - 0.71, -0.037), Vector3(width - 0.30, 0.10, 0.12)))
+				var bays := maxi(2, floori(width / 2.7))
+				for bay in bays:
+					var window_x := x + (float(bay + 0.5) / bays - 0.5) * (width - 0.55)
+					panes.append(G.box_transform(Vector3(window_x, y, -0.067), Vector3(0.78, 1.33, 0.036)))
+			if lot % 4 == 1:
+				borders.append(G.box_transform(Vector3(x, h + 0.48, 1.75), Vector3(1.43, 0.87, 0.85)))
+				panes.append(G.box_transform(Vector3(x, h + 0.54, 1.285), Vector3(0.76, 0.55, 0.033)))
 		offset += width
 	section.set_meta(&"building_footprints", footprints)
 	for group in wall_groups.size():
@@ -325,6 +331,18 @@ func _skyline(far: Node3D) -> void:
 		var dome_color := G.solid_material(accent)
 		G.box(tower,"Belfry",Vector3.UP*8.5,Vector3(8.5,17,8.5),walls[3])
 		G.box(tower,"Cornice",Vector3.UP*16.7,Vector3(9.1,0.71,9.1),trim)
+		G.box(tower, "BelfryStringcourse", Vector3.UP * 11.6, Vector3(8.7, 0.28, 8.7), trim)
+		var openings: Array[Transform3D] = []
+		var ornaments: Array[Transform3D] = []
+		for facing in 4:
+			var face := Transform3D(Basis(Vector3.UP, facing * PI * 0.5), Vector3.ZERO)
+			for x in [-1.52, 1.52]:
+				openings.append(face * G.box_transform(Vector3(x, 14.18, 4.27), Vector3(1.64, 3.26, 0.10)))
+				ornaments.append(face * G.box_transform(Vector3(x, 15.92, 4.30), Vector3(1.85, 0.20, 0.24)))
+			for x in [-3.61, 0.0, 3.61]:
+				ornaments.append(face * G.box_transform(Vector3(x, 14.14, 4.28), Vector3(0.37, 4.47, 0.33)))
+		G.batch(tower, "DarkBelfryOpenings", unit, windows, openings)
+		G.batch(tower, "BelfryPilasters", unit, trim, ornaments)
 		var top := CylinderMesh.new()
 		top.radial_segments = 12
 		if site.x < -300 or site.z < -400:
@@ -345,6 +363,7 @@ func _skyline(far: Node3D) -> void:
 			dome.is_hemisphere = true
 			G.mesh_part(tower,"Dome",Vector3.UP*19.75,dome,dome_color)
 			G.box(tower,"Finial",Vector3.UP*23.42,Vector3(0.22,1.21,0.22),dome_color)
+			G.box(tower, "Crossbar", Vector3.UP * 23.63, Vector3(0.88, 0.19, 0.19), dome_color)
 
 
 func _frame(tangent: Vector2) -> Basis:

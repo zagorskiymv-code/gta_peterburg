@@ -2,6 +2,8 @@
 extends Node3D
 
 const Animal = preload("res://scripts/npc/district_animal.gd")
+const EastBank = preload("res://scripts/world/east_bank_quarter.gd")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Interiors = preload("res://scripts/world/district_interiors.gd")
 const RouteLinks = preload("res://scripts/world/district_route_links.gd")
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
@@ -52,9 +54,10 @@ const BRIDGE_HALF_WIDTH := 5.0
 var paving := ShaderMaterial.new()
 var turf := Geometry.solid_material(Color("#747b59"))
 var ground := Geometry.solid_material(Color("#8b867b"))
-var flagstone := Geometry.solid_material(Color("#ada394"))
+var flagstone := Surfaces.make(Color("#a69d8d"), Surfaces.Finish.PAVEMENT)
 var masonry := Geometry.solid_material(Color("#8b857a"))
-var coping := Geometry.solid_material(Color("#b5a899"))
+var coping := Surfaces.make(Color("#b5a899"), Surfaces.Finish.CUT_STONE)
+var quay_stone := Surfaces.make(Color("#8b857a"), Surfaces.Finish.QUAY_STONE)
 var iron := Geometry.solid_material(Color("#333c38"))
 var wood := Geometry.solid_material(Color("#584333"))
 var unit_box := BoxMesh.new()
@@ -82,6 +85,7 @@ func _ready() -> void:
 	reconstruction.squares($Landmarks,paving)
 	BackgroundCity.new().build(self)
 	Edges.new().build(self, paving, flagstone)
+	EastBank.new().build(self, paving)
 	StreetDetails.new().build(self)
 	RouteLinks.new().build(self, paving, flagstone)
 	if not Engine.is_editor_hint():
@@ -289,7 +293,7 @@ func _build_canal() -> void:
 		_slab(canal, "SouthQuay", bank_position.x, bank_position.y, south, 90, 0.02, 0.18, flagstone)
 	for x in [WEST_BANK, EAST_BANK]:
 		var wall_x: float = x - 0.26 if x == WEST_BANK else x + 0.26
-		Geometry.box(canal, "GraniteEmbankment", Vector3(wall_x, -1.48, 0), Vector3(0.52, 3.0, 180), masonry)
+		Geometry.box(canal, "GraniteEmbankment", Vector3(wall_x, -1.48, 0), Vector3(0.52, 3.0, 180), quay_stone)
 		_quay_railing(canal, x, -90, north)
 		var existing_landing: float = 61.0 if x == WEST_BANK else 32.0
 		var openings: Array[Vector2] = [
@@ -306,7 +310,7 @@ func _build_canal() -> void:
 			start = gap.y
 		_quay_railing(canal, x, start, 90)
 
-	Bridge.build(canal, WEST_BANK, EAST_BANK, north, south, paving, masonry, coping)
+	Bridge.build(canal, WEST_BANK, EAST_BANK, north, south, paving, quay_stone, coping)
 	Geometry.box(canal, "CanalEndWall", Vector3(55, -0.68, -90.1), Vector3(14, 3.5, 0.48), masonry, true)
 	# The canal terminates where the northern extension begins.
 	Geometry.box(canal, "CanalEndCoping", Vector3(55, 1.085, -90.1), Vector3(14.05, 0.18, 0.57), coping)
@@ -320,10 +324,19 @@ func _quay_railing(parent: Node3D, x: float, start: float, end: float) -> void:
 	for y: float in [0.54, 1.09]:
 		Geometry.box(rail, "IronRail", Vector3(x, y, center), Vector3(0.08, 0.09, span), iron)
 	var posts: Array[Transform3D] = []
+	var bars: Array[Transform3D] = []
 	var count := ceili(span / 2.2)
 	for index in count + 1:
 		var z := lerpf(start + 0.09, end - 0.09, float(index) / count)
 		posts.append(Geometry.box_transform(Vector3(x, 0.65, z), Vector3(0.14, 0.93, 0.14)))
+		posts.append(Geometry.box_transform(Vector3(x, 1.15, z), Vector3(0.20, 0.08, 0.20)))
+		if index == count:
+			continue
+		var next := lerpf(start + 0.09, end - 0.09, float(index + 1) / count)
+		for bar in range(1, 7):
+			var bar_z := lerpf(z, next, bar / 7.0)
+			bars.append(Geometry.box_transform(Vector3(x, 0.81, bar_z), Vector3(0.032, 0.57, 0.035)))
+	Geometry.batch(rail, "IronBalusters", unit_box, iron, bars)
 	Geometry.batch(rail, "IronPosts", unit_box, iron, posts)
 	Geometry.collider(rail, "ContinuousGuard", Vector3(x, 0.57, center), Vector3(0.32, 1.14, span))
 

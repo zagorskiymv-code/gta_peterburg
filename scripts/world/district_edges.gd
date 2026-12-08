@@ -18,14 +18,13 @@ const WORKS_NOTICE := "ПРОХОДЪ ЗАКРЫТЪ\nПРОИЗВОДЯТСЯ �
 func build(parent: Node3D, paving: Material, flagstone: Material) -> void:
 	var edges := G.group(parent, "DistrictEdges")
 
-	# The cross street meets a service gate on the east and turns onto the quay in the west.
+	# The cross street continues into the east bank and turns onto the quay in the west.
 	var east := G.group(edges, "East", Vector3(89.65, 0, 0))
 	east.rotation.y = -PI / 2.0
 	var ends := [-290.0, -255.4, -247.4, -32.0, -22.0, 90.0]
 	for i in [0, 2, 4]:
 		_wall(east, ends[i], ends[i + 1], plaster if i == 2 else brick)
 	_gate(east, "MillionnayaWorks", -251.4, 8.0, WORKS_NOTICE)
-	_gate(east, "CrossStreetGate", -27.0, 10.0)
 	# Local +Z points into the district on the east edge.
 	_tile(east, "CrossStreetSeam", -32, -22, -0.6, 5.1, 0.004, paving)
 	_tile(east, "MillionnayaSeam", -255.4, -247.4, -0.6, 2.0, 0.037, paving)

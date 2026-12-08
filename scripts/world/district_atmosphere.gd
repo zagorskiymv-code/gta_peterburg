@@ -18,6 +18,7 @@ var weather := Weather.CLEAR
 var _weather_elapsed := 0.0
 var _cloud_cover := 0.0
 var _rain_strength := 0.0
+var _surface_wetness := 0.0
 var _lighting_elapsed := 0.0
 var _lamp_elapsed := 0.0
 var _lamps: Array[OmniLight3D] = []
@@ -37,9 +38,9 @@ func _ready() -> void:
 	_sky = _environment.sky.sky_material
 	for index in LAMP_COUNT:
 		var light := OmniLight3D.new()
-		light.light_color = Color(1.0, 0.62, 0.30)
-		light.omni_range = 6.5
-		light.omni_attenuation = 1.35
+		light.light_color = Color(1.0, 0.69, 0.40)
+		light.omni_range = 7.6
+		light.omni_attenuation = 1.65
 		light.hide()
 		add_child(light)
 		_lamps.append(light)
@@ -58,6 +59,8 @@ func _process(delta: float) -> void:
 
 	_cloud_cover = move_toward(_cloud_cover, WEATHER_CLOUD_COVER[weather], delta / 16.0)
 	_rain_strength = move_toward(_rain_strength, float(weather == Weather.RAIN), delta / 10.0)
+	var drying_time := 25.0 if _rain_strength > _surface_wetness else 95.0
+	_surface_wetness = move_toward(_surface_wetness, _rain_strength, delta / drying_time)
 	_lighting_elapsed += delta
 	if _lighting_elapsed >= 0.125:
 		_lighting_elapsed = 0.0
@@ -121,16 +124,18 @@ func _update_lighting() -> void:
 	_sun.light_energy = 1.25 * smoothstep(0.0, 0.48, height) * (1.0 - 0.84 * _cloud_cover)
 	var sun_color_blend := smoothstep(0.05, 0.72, height)
 	_sun.light_color = Color(1.0, 0.68, 0.43).lerp(Color(1.0, 0.96, 0.86), sun_color_blend)
-	_sun.visible = _sun.light_energy > 0.005
+	var camera := get_viewport().get_camera_3d()
+	var outdoors := camera == null or not camera.is_in_group(&"interior_camera")
+	_sun.visible = outdoors and _sun.light_energy > 0.005
 	_moon.rotation_degrees = Vector3(height * 42.0, azimuth + 180.0, 0.0)
 	_moon.light_energy = 0.25 * smoothstep(0.04, 0.65, -height) * (1.0 - 0.78 * _cloud_cover)
-	_moon.visible = _moon.light_energy > 0.005
+	_moon.visible = outdoors and _moon.light_energy > 0.005
 
-	var top := Color(0.045, 0.075, 0.15).lerp(Color(0.31, 0.49, 0.72), day)
-	var horizon := Color(0.12, 0.17, 0.26).lerp(Color(0.72, 0.77, 0.82), day)
+	var top := Color(0.041, 0.054, 0.089).lerp(Color(0.34, 0.50, 0.67), day)
+	var horizon := Color(0.12, 0.17, 0.26).lerp(Color(0.71, 0.76, 0.80), day)
 	var overcast := Color(0.10, 0.12, 0.16).lerp(Color(0.47, 0.52, 0.59), day)
 	top = top.lerp(overcast, _cloud_cover)
-	horizon = horizon.lerp(Color(0.90, 0.47, 0.28), twilight * 0.75)
+	horizon = horizon.lerp(Color(0.86, 0.57, 0.43), twilight * 0.68)
 	horizon = horizon.lerp(overcast.lightened(0.09), _cloud_cover)
 	var lit_cloud := Color("#3d4960").lerp(Color("#fff4e5"), day)
 	lit_cloud = lit_cloud.lerp(Color("#eea98b"), twilight * 0.65)
@@ -145,17 +150,23 @@ func _update_lighting() -> void:
 	_sky.set_shader_parameter(&"sun_strength", _sun.light_energy)
 	_sky.set_shader_parameter(&"moon_strength", _moon.light_energy)
 
-	_environment.ambient_light_color = Color(0.47, 0.57, 0.80).lerp(Color(0.78, 0.84, 0.92), day)
-	_environment.ambient_light_energy = lerpf(0.19, 0.52, day) * (1.0 - 0.18 * _cloud_cover)
+	_environment.ambient_light_color = Color(0.54, 0.59, 0.71).lerp(Color(0.78, 0.84, 0.92), day)
+	_environment.ambient_light_energy = lerpf(0.12, 0.44, day) * (1.0 - 0.11 * _cloud_cover)
 	_environment.fog_light_color = horizon.lerp(top, 0.4)
-	_environment.fog_density = 0.00115 + 0.0018 * _cloud_cover + 0.0026 * _rain_strength
+	_environment.fog_density = 0.0010 + 0.00165 * _cloud_cover + 0.0025 * _rain_strength
+	RenderingServer.global_shader_parameter_set(&"district_wetness", _surface_wetness)
+	RenderingServer.global_shader_parameter_set(&"district_lamplight", _lamp_level())
+
+
+func _lamp_level() -> float:
+	var effective_sun_height := _sun_height() - 0.18 * _cloud_cover
+	return 1.0 - smoothstep(-0.08, 0.24, effective_sun_height)
 
 
 func _update_lamps(camera: Camera3D) -> void:
-	var effective_sun_height := _sun_height() - 0.18 * _cloud_cover
-	var energy := lerpf(1.85, 0.0, smoothstep(-0.10, 0.28, effective_sun_height))
+	var energy := 2.45 * _lamp_level()
 	var nearby: Array[Node3D] = []
-	if camera != null and energy > 0.02:
+	if camera != null and not camera.is_in_group(&"interior_camera") and energy > 0.02:
 		var camera_position := camera.global_position
 		for lamp: Node3D in get_tree().get_nodes_in_group(&"district_lamp"):
 			if lamp.global_position.distance_squared_to(camera_position) < LAMP_DISTANCE * LAMP_DISTANCE:

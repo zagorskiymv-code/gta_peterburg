@@ -1,10 +1,14 @@
 extends Node3D
 
 const G = preload("res://scripts/world/district_geometry.gd")
+const SectionMesh = preload("res://scripts/world/section_mesh.gd")
 const Horse = preload("res://scripts/vehicles/horse_visual.gd")
 const Visual = preload("res://scripts/player/historical_character_visual.gd")
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
 const DRIVER := preload("res://scenes/player/historical_character_visual.tscn")
+
+static var _coach_body: ArrayMesh
+static var _mudguards: Dictionary = {}
 
 var livery := 0
 var _wood := G.solid_material(Color("#644533"))
@@ -27,9 +31,22 @@ var _bend := 0.0
 func _ready() -> void:
 	var colors := ["#354541", "#694030", "#343f54", "#4b3035"]
 	_paint = G.solid_material(Color(colors[livery % colors.size()]))
+	_paint.roughness = 0.43
+	_wood.roughness = 0.78
+	_iron.metallic = 0.64
+	_iron.roughness = 0.65
+	_leather.roughness = 0.75
+	_brass.metallic = 0.70
+	_brass.roughness = 0.48
 	var coach := G.group(self, "OpenCoach")
 	G.box(coach, "SprungUnderframe", Vector3(0, 0.53, 1.20), Vector3(1.36, 0.15, 2.33), _iron)
-	G.box(coach, "PassengerBox", Vector3(0, 0.79, 1.63), Vector3(1.40, 0.43, 1.31), _paint)
+	if _coach_body == null:
+		_coach_body = SectionMesh.build([
+			Vector4(0.963, 0.80, 0.001, 0.001), Vector4(0.985, 0.797, 0.60, 0.145),
+			Vector4(1.08, 0.786, 0.686, 0.209), Vector4(1.52, 0.777, 0.700, 0.230),
+			Vector4(1.95, 0.778, 0.695, 0.236), Vector4(2.16, 0.788, 0.662, 0.216),
+			Vector4(2.24, 0.802, 0.579, 0.185), Vector4(2.28, 0.81, 0.001, 0.001)], 24)
+	G.mesh_part(coach, "PassengerBox", Vector3.ZERO, _coach_body, _paint)
 	G.box(coach, "PassengerFloor", Vector3(0, 0.75, 0.97), Vector3(1.31, 0.09, 1.24), _wood)
 	G.box(coach, "PassengerBench", Vector3(0, 1.03, 1.84), Vector3(1.27, 0.19, 0.61), _leather)
 	var back := G.box(coach, "PaddedRearBackrest", Vector3(0, 1.26, 2.10), Vector3(1.36, 0.47, 0.16), _leather)
@@ -45,7 +62,7 @@ func _ready() -> void:
 	G.box(coach, "LeatherDash", Vector3(0, 1.09, -0.21), Vector3(1.25, 0.29, 0.10), _iron)
 
 	for side: float in [-1.0, 1.0]:
-		G.box(coach, "Pinstripe", Vector3(side * 0.705, 0.92, 1.64), Vector3(0.019, 0.037, 1.26), _brass)
+		G.box(coach, "Pinstripe", Vector3(side * 0.673, 0.888, 1.60), Vector3(0.024, 0.010, 1.06), _brass)
 		G.box(coach, "PassengerStep", Vector3(side * 0.75, 0.49, 1.14), Vector3(0.23, 0.07, 0.43), _iron)
 		G.box(coach, "BenchSide", Vector3(side * 0.655, 1.05, 1.76), Vector3(0.10, 0.25, 0.68), _paint)
 		G.box(coach, "LampCase", Vector3(side * 0.60, 1.25, -0.12), Vector3(0.16, 0.23, 0.13), _brass)
@@ -53,6 +70,11 @@ func _ready() -> void:
 				G.solid_material(Color("#e2bb77")))
 		_wheel(Vector3(side * 0.79, 0.40, 0.47), 0.40)
 		_wheel(Vector3(side * 0.79, 0.55, 1.97), 0.55)
+		G.mesh_part(coach, "FrontSplashGuard", Vector3(side * 0.79, 0.40, 0.47), _mudguard(0.47), _iron)
+		G.mesh_part(coach, "RearSplashGuard", Vector3(side * 0.79, 0.55, 1.97), _mudguard(0.62), _iron)
+		var rail := G.box(coach, "StepHanger", Vector3(side * 0.665, 0.56, 1.14),
+				Vector3(0.044, 0.28, 0.054), _iron)
+		rail.rotation.z = side * 0.28
 		_shafts.append(G.box(self, "WoodenShaft", Vector3.ZERO, Vector3.ONE, _wood))
 		_reins.append(G.box(self, "LeatherRein", Vector3.ZERO, Vector3.ONE, _iron))
 
@@ -66,7 +88,8 @@ func _ready() -> void:
 	_coachman.name = "Coachman"
 	add_child(_coachman)
 	_coachman.position = Vector3(-0.10, 1.34, 0.66)
-	Wardrobe.new().dress(_coachman, Wardrobe.Outfit.WORKER, -1, Color("#4d514b"), Color.TRANSPARENT, Color.TRANSPARENT)
+	Wardrobe.new().dress(_coachman, Wardrobe.Outfit.COACHMAN, -1,
+			Color.TRANSPARENT, Color.TRANSPARENT, Color.TRANSPARENT)
 	_coachman.pose_seated()
 	for elbow in _coachman.elbows:
 		_coachman_hands.append(elbow.get_node("Hand"))
@@ -104,14 +127,42 @@ func _beam(part: MeshInstance3D, a: Vector3, b: Vector3, width: float) -> void:
 			Vector3(width, width, a.distance_to(b))), (a + b) * 0.5)
 
 
+func _mudguard(radius: float) -> ArrayMesh:
+	if not _mudguards.has(radius):
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for index in 12:
+			var a := lerpf(-1.07, 1.07, float(index) / 12.0)
+			var b := lerpf(-1.07, 1.07, float(index + 1) / 12.0)
+			var u := Vector3(0, cos(a), sin(a))
+			var v := Vector3(0, cos(b), sin(b))
+			var lip := Vector3.RIGHT * 0.115
+			var top_a := u * radius
+			var top_b := v * radius
+			var edge_a := u * (radius - 0.036)
+			var edge_b := v * (radius - 0.036)
+			surface.add_triangle_fan(PackedVector3Array([top_a - lip, top_a + lip, top_b + lip, top_b - lip]))
+			surface.add_triangle_fan(PackedVector3Array([edge_a - lip, top_a - lip, top_b - lip, edge_b - lip]))
+			surface.add_triangle_fan(PackedVector3Array([edge_a + lip, edge_b + lip, top_b + lip, top_a + lip]))
+		surface.generate_normals()
+		_mudguards[radius] = surface.commit()
+	return _mudguards[radius]
+
+
 func _wheel(at: Vector3, radius: float) -> void:
 	var pivot := G.group(self, "Wheel", at)
 	var ring := TorusMesh.new()
-	ring.inner_radius = radius - 0.069
+	ring.inner_radius = radius - 0.033
 	ring.outer_radius = radius
 	ring.rings = 22
 	ring.ring_segments = 5
 	G.mesh_part(pivot, "IronTyre", Vector3.ZERO, ring, _iron).rotation.z = PI * 0.5
+	var felloe := TorusMesh.new()
+	felloe.inner_radius = radius - 0.077
+	felloe.outer_radius = radius - 0.014
+	felloe.rings = 22
+	felloe.ring_segments = 5
+	G.mesh_part(pivot, "WoodenFelloe", Vector3.ZERO, felloe, _wood).rotation.z = PI * 0.5
 	var spokes: Array[Transform3D] = []
 	var length := radius - 0.084
 	for index in 12:

@@ -2,14 +2,16 @@
 extends RefCounted
 
 const G = preload("res://scripts/world/district_geometry.gd")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
+const LANTERN := preload("res://materials/district_lantern.gdshader")
 const Period = preload("res://scripts/ui/period_theme.gd")
 
 var iron := G.solid_material(Color("#343a35"))
 var enamel := G.solid_material(Color("#263e43"))
 var brass := G.solid_material(Color("#a38856"))
-var oak := G.solid_material(Color("#634633"))
+var oak := Surfaces.make(Color("#634633"), Surfaces.Finish.WOOD)
 var pine := G.solid_material(Color("#997454"))
-var stone := G.solid_material(Color("#a99c89"))
+var stone := Surfaces.make(Color("#a99c89"), Surfaces.Finish.CUT_STONE)
 var dark := G.solid_material(Color("#292823"))
 var paper := G.solid_material(Color("#c6ae83"))
 var linen := G.solid_material(Color("#baad92"))
@@ -23,6 +25,7 @@ func build(world: Node3D) -> void:
 	var shop := G.group(world.get_node("Infill/UrbanBlocks/MainStreetWesternBlock/LaneShop"),
 			"ShopDetails", Vector3(0, 0, 3.25))
 	_shop(shop)
+	_awning(shop, Vector3(3.2, 2.86, 0.19), 2.65, Color("#6a5046"))
 	var house := G.group(buildings.get_node("SouthMerchantHouse"), "DoorDetails", Vector3(0, 0, 5.5))
 	_entrance(house)
 	var books := G.group(world.get_node("Landmarks/ConnectingFrontages/Bookseller"),
@@ -30,6 +33,12 @@ func build(world: Node3D) -> void:
 	_plate(books, Vector3(-5.8, 2.91, 0.18), "НЕВСКІЙ ПРОСПЕКТЪ", 2.1, enamel)
 	_clock(books, Vector3(0, 4.2, 0.17))
 	_news_board(books, Vector3(5.9, 1.50, 0.17))
+	_awning(books, Vector3(2.64, 2.74, 0.18), 2.48, Color("#435950"))
+	var printing_house: Node3D = world.get_node("Infill/AdditionalFrontages/SouthernPrintworks")
+	_plate(printing_house, Vector3(0, 3.04, 5.57), "ТИПОГРАФІЯ И ПЕРЕПЛЕТНАЯ", 3.48, enamel)
+	var tailor: Label3D = world.get_node("Infill/AdditionalFrontages/SouthernTailor/HandPaintedSign")
+	tailor.text = "ПОРТНОВСКАЯ МАСТЕРСКАЯ"
+	tailor.font = Period.typeface()
 	var north := G.group(buildings.get_node("NorthernTenement"), "BasementDetails", Vector3(0, 0, 4.75))
 	for x in [-3.4, 3.4]:
 		_cellar_window(north, Vector3(x, 0.37, 0.12))
@@ -96,6 +105,37 @@ func _shop(root: Node3D) -> void:
 	G.box(display, "Glass", Vector3(0, 0.56, 0.337), Vector3(0.86, 0.96, 0.013), glass).cast_shadow = 0
 
 
+func _awning(root: Node3D, at: Vector3, width: float, dyed: Color) -> void:
+	var awning := G.group(root, "CanvasAwning", at)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bands := 13
+	for index in bands:
+		var color := dyed if index % 2 == 0 else Color("#bcaa8f")
+		var left := width * (float(index) / bands - 0.5)
+		var right := width * (float(index + 1) / bands - 0.5)
+		var center := (left + right) * 0.5
+		var wall_left := Vector3(left, 0, 0)
+		var wall_right := Vector3(right, 0, 0)
+		var hem_left := Vector3(left, -0.29, 1.05)
+		var hem_right := Vector3(right, -0.29, 1.05)
+		var scallop := Vector3(center, -0.46, 1.05)
+		for point in [wall_left, hem_left, hem_right, wall_left, hem_right, wall_right,
+				hem_left, scallop, hem_right]:
+			surface.set_color(color)
+			surface.add_vertex(point)
+	surface.generate_normals()
+	var canvas := G.solid_material(Color.WHITE)
+	canvas.vertex_color_use_as_albedo = true
+	canvas.vertex_color_is_srgb = true
+	canvas.cull_mode = BaseMaterial3D.CULL_DISABLED
+	G.mesh_part(awning, "StripedCanvas", Vector3.ZERO, surface.commit(), canvas)
+	_beam(awning, "HemRail", Vector3(-width * 0.5, -0.30, 1.046),
+			Vector3(width * 0.5, -0.30, 1.046), 0.026, iron)
+	for x in [-width * 0.47, width * 0.47]:
+		_beam(awning, "FoldingBrace", Vector3(x, -0.68, 0.04), Vector3(x, -0.30, 1.03), 0.022, iron)
+
+
 func _entrance(root: Node3D) -> void:
 	_plate(root, Vector3(1.02, 1.92, 0.16), "№ 24", 0.48, enamel)
 	for i in 3:
@@ -116,12 +156,10 @@ func _entrance(root: Node3D) -> void:
 
 func _wall_lamp(root: Node3D, at: Vector3) -> void:
 	_beam(root, "LampArm", at + Vector3(0, -0.18, -0.14), at + Vector3(0, -0.18, 0.22), 0.038, iron)
-	var amber := G.solid_material(Color("#dbc18b"))
-	amber.emission_enabled = true
-	amber.emission = Color("#d1a259")
-	amber.emission_energy_multiplier = 0.32
+	var amber := ShaderMaterial.new()
+	amber.shader = LANTERN
 	var center := at + Vector3(0, 0, 0.20)
-	G.box(root, "LampGlass", center, Vector3(0.20, 0.28, 0.20), amber)
+	G.box(root, "LampGlass", center, Vector3(0.20, 0.28, 0.20), amber).add_to_group(&"district_lamp")
 	for x in [-0.10, 0.10]:
 		for z in [-0.10, 0.10]:
 			G.box(root, "LampFrame", center + Vector3(x, 0, z), Vector3(0.021, 0.30, 0.021), iron)

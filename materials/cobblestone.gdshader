@@ -1,31 +1,39 @@
 shader_type spatial;
+#include "res://materials/district_surface_detail.gdshaderinc"
 
+global uniform float district_wetness;
 varying vec2 ground_position;
 
 void vertex() {
 	ground_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 }
 
-float stone_variation(vec2 cell) {
-	return fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
-}
-
 void fragment() {
-	vec2 pattern = ground_position / vec2(0.32, 0.22);
-	vec2 footprint = fwidth(pattern);
-	float distance_blend = smoothstep(0.35, 0.95, max(footprint.x, footprint.y));
-	pattern.x += 0.5 * mod(floor(pattern.y), 2.0);
-	vec2 cell = floor(pattern);
-	vec2 local = abs(fract(pattern) - 0.5);
-	vec2 corners = max(local - vec2(0.31, 0.29), vec2(0.0));
-	float edge = length(corners) + min(max(local.x - 0.31, local.y - 0.29), 0.0);
-	float smoothing = clamp(fwidth(edge), 0.002, 0.16);
-	float stone = 1.0 - smoothstep(0.135 - smoothing, 0.135 + smoothing, edge);
-	float shade = stone_variation(cell);
-	vec3 granite = mix(vec3(0.135, 0.128, 0.121), vec3(0.238, 0.223, 0.204), shade);
-	float bevel = 1.0 - smoothstep(0.06, 0.14, edge);
-	granite *= mix(0.77, 1.0, bevel);
-	vec3 cobblestone = mix(vec3(0.077, 0.071, 0.064), granite, stone);
-	ALBEDO = mix(cobblestone, vec3(0.145, 0.135, 0.123), distance_blend);
-	ROUGHNESS = 0.91;
+	vec2 p = ground_position;
+	vec2 grid = vec2(p.x / 0.27, p.y / 0.185);
+	float distant = smoothstep(0.2, 0.85, max(fwidth(grid.x), fwidth(grid.y)));
+	float row = floor(grid.y);
+	grid.x += detail_hash(vec2(row, 45.0)) * 0.80;
+	vec2 cell = floor(grid);
+	float id = detail_hash(cell);
+	float variation = surface_noise(p * 4.7);
+	vec2 local = abs(fract(grid) - vec2(0.5 + (id - 0.5) * 0.055, 0.5));
+	vec2 edge = local - vec2(0.325 + 0.035 * id, 0.31 + 0.045 * id);
+	float rounded = length(max(edge, vec2(0.0))) + min(max(edge.x, edge.y), 0.0);
+	rounded += (variation - 0.5) * 0.105;
+	float bevel = 1.0 - smoothstep(0.045, 0.135, rounded);
+	float stone = 1.0 - smoothstep(0.131 - fwidth(rounded) * 0.45, 0.139 + fwidth(rounded) * 0.45, rounded);
+	float grain = surface_noise(p * 56.0);
+	float stain = surface_noise(p * vec2(0.68, 0.26)) * 0.64 + surface_noise(p * 2.35) * 0.36;
+	float dirt = smoothstep(0.46, 0.85, stain);
+	float wet = district_wetness * mix(0.52, 1.0, smoothstep(0.27, 0.73, stain));
+	vec3 granite = mix(vec3(0.112, 0.118, 0.114), vec3(0.257, 0.234, 0.203), id);
+	granite *= (0.76 + 0.24 * bevel) * (0.89 + 0.18 * grain) * (0.89 + 0.20 * variation);
+	vec3 joints = vec3(0.050, 0.044, 0.035) * (0.70 + stain * 0.6);
+	vec3 ground = mix(joints, granite, stone);
+	ground = mix(ground, vec3(0.123, 0.101, 0.075), dirt * 0.63);
+	ALBEDO = mix(ground, mix(vec3(0.129, 0.125, 0.113), vec3(0.15, 0.122, 0.082), dirt), distant)
+		* (1.0 - 0.31 * wet);
+	ROUGHNESS = mix(mix(0.97, 0.77, stone), mix(0.66, 0.28, stone), wet);
+	NORMAL = surface_normal(NORMAL, VERTEX, (bevel * 0.012 + grain * stone * 0.0015) * (1.0 - distant));
 }

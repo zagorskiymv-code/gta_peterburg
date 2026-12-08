@@ -22,6 +22,8 @@
 
 [ext_resource type="Material" path="res://scenes/world/landmarks/isaac/masonry.tres" id="masonry"]
 
+[ext_resource type="Shader" path="res://materials/isaac_dome_gold.gdshader" id="dome_gilding"]
+
 [sub_resource type="BoxMesh" id="BoxMesh_1"]
 size = Vector3(41.22, 18.72, 46.74)
 
@@ -425,6 +427,9 @@ bottom_radius = 8.63
 height = 0.21
 radial_segments = 96
 rings = 0
+
+[sub_resource type="ShaderMaterial" id="DomeGilding"]
+shader = ExtResource("dome_gilding")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_100"]
 resource_name = "gold"
@@ -5677,7 +5682,7 @@ material_override = SubResource("StandardMaterial3D_4")
 [node name="GildedDome" type="MeshInstance3D" parent="."]
 position = Vector3(0, 36.31, 0)
 script = ExtResource("dome")
-shell_material = SubResource("StandardMaterial3D_100")
+shell_material = SubResource("DomeGilding")
 rib_material = SubResource("StandardMaterial3D_114")
 
 [node name="LanternCupola" type="MeshInstance3D" parent="."]

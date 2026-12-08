@@ -21,7 +21,8 @@ func _run() -> void:
 	space = district.get_world_3d().direct_space_state
 	player = district.get_node("PlayerSpawn/Player")
 	var edges := district.get_node("DistrictEdges")
-	_sweep(edges.get_node("East"), -289.8, 89.8, 1.0, 2.0)
+	_sweep(edges.get_node("East"), -289.8, -32.05, 1.0, 2.0)
+	_sweep(edges.get_node("East"), -21.95, 89.8, 1.0, 2.0)
 	_sweep(edges.get_node("North"), -89.8, 89.8, 1.0, 2.0)
 	_sweep(edges.get_node("South"), -89.8, 23.80, -1.0, 1.0)
 	_sweep(edges.get_node("South"), 29.2, 47.9, -1.0, 1.0)
@@ -45,7 +46,7 @@ func _run() -> void:
 				_expect(absf(hit.position.y - previous) <= 0.12, "New Holland deck step at %s" % at)
 				previous = hit.position.y
 	# Every dry road approach has a floor up to its visible gate or quay.
-	for from: Vector3 in [Vector3(82,0,-27), Vector3(84,0,-251.4), Vector3(0,0,75.5),
+	for from: Vector3 in [Vector3(84,0,-251.4), Vector3(0,0,75.5),
 			Vector3(71,0,84), Vector3(-52.5,0,85), Vector3(-39,0,-285)]:
 		var outward := Vector3.RIGHT if from.x > 80 else Vector3.BACK
 		if from.x < -70:
@@ -58,7 +59,8 @@ func _run() -> void:
 		_approach(Vector3(-77, 0, RouteLinks.WATER_STEPS_Z + side * RouteLinks.STAIR_BOLLARD_OFFSET), Vector3.LEFT)
 
 	await _walk(Vector3(0,0.12,79), Vector3.BACK, 89.26, true)
-	await _walk(Vector3(82,0.12,-27), Vector3.RIGHT, 89.26, true)
+	await _walk(Vector3(82,0.12,-27), Vector3.RIGHT, 130.0, false)
+	await _walk(Vector3(192,0.12,-27), Vector3.RIGHT, 199.64, true)
 	await _walk(Vector3(26.5,0.12,86), Vector3.BACK, 98.0, false)
 	print("DISTRICT EDGES: %d failures" % failures)
 	quit(int(failures > 0))

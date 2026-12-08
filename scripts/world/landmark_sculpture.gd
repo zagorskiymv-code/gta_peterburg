@@ -82,6 +82,46 @@ func angel() -> Mesh:
 	return sculpt.commit()
 
 
+func roof_figure() -> Mesh:
+	var sculpt := SurfaceTool.new()
+	sculpt.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_link(sculpt, Vector3(0.02, 0.05, 0), Vector3(-0.05, 1.00, 0), 0.49, 0.26)
+	_oval(sculpt, Vector3(-0.035, 1.12, 0), Vector3(0.43, 0.65, 0.29), -7)
+	_oval(sculpt, Vector3(-0.06, 1.64, 0.025), Vector3(0.26, 0.34, 0.25), 6)
+	_oval(sculpt, Vector3(-0.085, 1.73, -0.035), Vector3(0.28, 0.24, 0.24))
+	_link(sculpt, Vector3(-0.21, 1.36, 0), Vector3(-0.30, 0.93, 0.10), 0.15, 0.095)
+	_link(sculpt, Vector3(0.15, 1.33, 0), Vector3(0.36, 1.08, 0.04), 0.15, 0.105)
+	_link(sculpt, Vector3(0.36, 1.08, 0.04), Vector3(0.24, 1.46, 0.17), 0.105, 0.076)
+	_link(sculpt, Vector3(0.33, 0.16, 0.14), Vector3(0.24, 1.50, 0.17), 0.052, 0.042)
+	for x in [-0.16, -0.04, 0.10, 0.20]:
+		_oval(sculpt, Vector3(x, 0.43, 0.17), Vector3(0.11, 0.85, 0.12), (x + 0.05) * 22)
+	return sculpt.commit()
+
+
+func processional_horse(raised: bool) -> Mesh:
+	var sculpt := SurfaceTool.new()
+	sculpt.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_oval(sculpt, Vector3(0, 0.87, 0.14), Vector3(0.57, 0.57, 1.31))
+	_oval(sculpt, Vector3(0, 0.86, 0.59), Vector3(0.56, 0.60, 0.57))
+	_link(sculpt, Vector3(0, 0.92, -0.24), Vector3(0, 1.55, -0.53), 0.47, 0.23)
+	_oval(sculpt, Vector3(0, 1.50, -0.65), Vector3(0.27, 0.38, 0.56))
+	_oval(sculpt, Vector3(0, 1.38, -0.86), Vector3(0.24, 0.22, 0.29))
+	_link(sculpt, Vector3(0, 0.93, 0.72), Vector3(0.08, 0.36, 0.99), 0.16, 0.06)
+	for side in [-1.0, 1.0]:
+		var x: float = side * 0.17
+		var knee := Vector3(x, 0.48, -0.52)
+		var foot := Vector3(x, 0.07, -0.59)
+		if raised and side < 0:
+			knee = Vector3(x, 0.64, -0.76)
+			foot = Vector3(x, 0.48, -0.89)
+		_link(sculpt, Vector3(x, 0.85, -0.29), knee, 0.17, 0.093)
+		_link(sculpt, knee, foot, 0.093, 0.113)
+		_link(sculpt, Vector3(x, 0.84, 0.58), Vector3(x, 0.39, 0.76), 0.23, 0.11)
+		_link(sculpt, Vector3(x, 0.39, 0.76), Vector3(x, 0.07, 0.64), 0.11, 0.133)
+		_link(sculpt, Vector3(x * 0.47, 1.61, -0.55), Vector3(x * 0.60, 1.81, -0.49), 0.09, 0.02)
+	return sculpt.commit()
+
+
 func _oval(sculpt: SurfaceTool, center: Vector3, size: Vector3, angle := 0.0) -> void:
 	var basis := Basis(Vector3.BACK, deg_to_rad(angle)).scaled_local(size)
 	sculpt.append_from(sphere, 0, Transform3D(basis, center))

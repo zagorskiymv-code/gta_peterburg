@@ -73,6 +73,13 @@ void fragment() {
 		float grain = cloth_grain(grain_uv * scale);
 		albedo *= 1.0 + grain * (finish == 0 ? .034 : .017);
 		rough += grain * (finish == 3 ? .055 : .035);
+		if (finish == 0) {
+			float angle = dot(grain_uv, vec2(430.0, 670.0));
+			float thread = cos(angle) * (1.0 - smoothstep(.5, 2.8, fwidth(angle)));
+			float dye = sin(p.y * 19.0 + p.z * 13.0) * sin(p.x * 17.0 - p.y * 7.0);
+			albedo *= 1.0 + thread * .018 + dye * .029;
+			rough += thread * .022;
+		}
 	}
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(rough, 0.15, 1.0);

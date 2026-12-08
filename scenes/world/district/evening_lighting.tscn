@@ -27,8 +27,8 @@ tonemap_mode = 2
 ssr_enabled = true
 ssr_max_steps = 48
 ssao_enabled = true
-ssao_radius = 1.35
-ssao_intensity = 0.85
+ssao_radius = 0.7
+ssao_intensity = 1.08
 fog_enabled = true
 fog_light_color = Color(0.49, 0.60, 0.71, 1)
 fog_density = 0.00155
@@ -46,14 +46,14 @@ gravity = Vector3(1.6, -6.0, 0)
 [sub_resource type="StandardMaterial3D" id="RainMaterial"]
 transparency = 1
 shading_mode = 0
-albedo_color = Color(0.67, 0.77, 0.88, 0.36)
+albedo_color = Color(0.60, 0.68, 0.77, 0.24)
 distance_fade_mode = 1
 distance_fade_min_distance = 1.0
 distance_fade_max_distance = 4.0
 
 [sub_resource type="BoxMesh" id="RainDrop"]
 material = SubResource("RainMaterial")
-size = Vector3(0.014, 0.34, 0.014)
+size = Vector3(0.008, 0.29, 0.008)
 
 [node name="EveningLighting" type="Node3D"]
 process_mode = 3
@@ -69,11 +69,11 @@ shadow_bias = 0.08
 shadow_normal_bias = 1.4
 shadow_blur = 1.15
 directional_shadow_mode = 2
-directional_shadow_split_1 = 0.09
-directional_shadow_split_2 = 0.23
+directional_shadow_split_1 = 0.075
+directional_shadow_split_2 = 0.20
 directional_shadow_split_3 = 0.48
 directional_shadow_blend_splits = true
-directional_shadow_max_distance = 150.0
+directional_shadow_max_distance = 132.0
 
 [node name="Moon" type="DirectionalLight3D" parent="."]
 visible = false

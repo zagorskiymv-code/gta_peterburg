@@ -3,6 +3,8 @@ extends RefCounted
 
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
+const Finish = Surfaces.Finish
 const Headquarters = preload("res://scripts/world/landmarks/general_staff.gd")
 const CATHEDRAL := preload("res://scenes/world/landmarks/isaac/cathedral.tscn")
 const Sculpture = preload("res://scripts/world/landmark_sculpture.gd")
@@ -10,12 +12,13 @@ const Facades = preload("res://scripts/world/district_facades.gd")
 const LAMP := preload("res://scenes/world/props/gas_lamp.tscn")
 const BENCH := preload("res://scenes/world/props/wooden_bench.tscn")
 
-var marble := Geometry.solid_material(Color("#a4a197"))
-var carved_stone := Geometry.solid_material(Color("#bdb6a4"))
-var granite := Geometry.solid_material(Color("#68423c"))
-var bronze := Geometry.solid_material(Color("#4b5946"))
-var shadow := Geometry.solid_material(Color("#302924"))
-var grass := Geometry.solid_material(Color("#686f48"))
+var marble := Surfaces.make(Color("#a4a197"), Finish.CUT_STONE)
+var carved_stone := Surfaces.make(Color("#bdb6a4"), Finish.CUT_STONE)
+var granite := Surfaces.make(Color("#68423c"), Finish.CUT_STONE)
+var bronze := Surfaces.make(Color("#4b5946"), Finish.BRONZE)
+var shadow := Surfaces.make(Color("#3a2c25"), Finish.WOOD)
+var glazing := Surfaces.glazing()
+var grass := Surfaces.make(Color("#686f48"), Finish.LAWN)
 var box := BoxMesh.new()
 var sculpture := Sculpture.new()
 
@@ -47,11 +50,11 @@ func build(parent: Node3D, paving: Material, flagstone: Material, ground: Materi
 
 	var facades := Facades.new()
 	var blocks := Geometry.group(parent, "ConnectingFrontages")
-	facades.add_building(blocks, "VoznesenskyHouse", Vector2(16.7, -105.8), -90, Vector2(20.8, 10.4), 3, Facades.Kind.MERCHANT, Color("#c8b895"))
+	facades.add_building(blocks, "VoznesenskyHouse", Vector2(16.7, -110.3), -90, Vector2(11.8, 10.4), 3, Facades.Kind.MERCHANT, Color("#c8b895"))
 	facades.add_building(blocks, "AdmiraltyTenement", Vector2(17, -138.2), -90, Vector2(23.6, 11), 4, Facades.Kind.TENEMENT, Color("#aebb9f"))
 	facades.add_building(blocks, "Bookseller", Vector2(17, -158.75), -90, Vector2(17.5, 11), 2, Facades.Kind.SHOP, Color("#d2b19a"))
 	facades.add_building(blocks, "WestAdmiraltyHouse", Vector2(34.15, -145.75), -90, Vector2(39.1, 7.3), 3, Facades.Kind.TENEMENT, Color("#d4b88d"))
-	facades.add_building(blocks, "MorskayaHouse", Vector2(17.2, -78.3), -90, Vector2(17.6, 9.0), 4, Facades.Kind.MERCHANT, Color("#b7bda5"))
+	facades.add_building(blocks, "MorskayaHouse", Vector2(17.2, -76.7), -90, Vector2(14.2, 9.0), 4, Facades.Kind.MERCHANT, Color("#b7bda5"))
 
 
 func _isaac_garden(garden: Node3D, stone: Material) -> void:
@@ -111,10 +114,11 @@ func _palace_square(square: Node3D, paving: Material, stone: Material) -> void:
 
 
 func _palace(palace: Node3D) -> void:
-	var brick := Geometry.solid_material(Color("#a76350"))
-	var trim := Geometry.solid_material(Color("#b2745f"))
-	var roof := Geometry.solid_material(Color("#524640"))
-	Geometry.box(palace, "WinterPalaceMasonry", Vector3(0, 6.3, 0), Vector3(102, 12.6, 25), brick, true)
+	var plaster := Surfaces.make(Color("#a46a54"), Finish.PLASTER)
+	plaster.set_shader_parameter(&"plaster_weathering", 0.42)
+	var trim := Surfaces.make(Color("#b57b63"), Finish.CUT_STONE)
+	var roof := Surfaces.make(Color("#565451"), Finish.SHEET_METAL)
+	Geometry.box(palace, "WinterPalaceMasonry", Vector3(0, 6.3, 0), Vector3(102, 12.6, 25), plaster, true)
 	Geometry.box(palace, "RusticatedGroundFloor", Vector3(0, 1.94, 0), Vector3(102.35, 3.88, 25.35), trim)
 	for y in [3.95, 11.82, 12.42]:
 		Geometry.box(palace, "ContinuousCornice", Vector3(0, y, 0), Vector3(102.7, 0.29, 25.7), trim)
@@ -123,6 +127,9 @@ func _palace(palace: Node3D) -> void:
 	var frames: Array[Transform3D] = []
 	var ornaments: Array[Transform3D] = []
 	var columns: Array[Transform3D] = []
+	var mullions: Array[Transform3D] = []
+	var curved: Array[Transform3D] = []
+	var peaked: Array[Transform3D] = []
 	for i in 35:
 		var x := (i - 17) * 2.86
 		for y in [2.16, 6.54, 9.64]:
@@ -130,11 +137,20 @@ func _palace(palace: Node3D) -> void:
 				continue
 			frames.append(Geometry.box_transform(Vector3(x, y, 12.59), Vector3(1.37, 2.28, 0.23)))
 			windows.append(Geometry.box_transform(Vector3(x, y, 12.735), Vector3(0.98, 1.83, 0.09)))
-			ornaments.append(Geometry.box_transform(Vector3(x, y + 1.19, 12.72), Vector3(1.52, 0.18, 0.31)))
+			ornaments.append(Geometry.box_transform(Vector3(x, y + 1.18, 12.75), Vector3(1.53, 0.13, 0.33)))
+			ornaments.append(Geometry.box_transform(Vector3(x, y - 1.12, 12.81), Vector3(1.59, 0.12, 0.40)))
+			mullions.append(Geometry.box_transform(Vector3(x, y, 12.80), Vector3(0.050, 1.85, 0.055)))
+			mullions.append(Geometry.box_transform(Vector3(x, y + 0.27, 12.80), Vector3(0.99, 0.055, 0.055)))
+			if y > 3.0:
+				var pediments := curved if (i + int(y)) % 2 == 0 else peaked
+				pediments.append(Transform3D(Basis.IDENTITY, Vector3(x, y + 1.20, 12.76)))
+				for side in [-1, 1]:
+					ornaments.append(Geometry.box_transform(Vector3(x + side * 0.64, y + 0.26, 12.75),
+							Vector3(0.14, 1.66, 0.23)))
 		if i % 2 == 0 or absi(i - 17) <= 3:
 			columns.append(Transform3D(Basis.IDENTITY, Vector3(x - 1.43, 7.97, 12.81)))
 		if i % 2 == 0:
-			ornaments.append(Geometry.box_transform(Vector3(x, 13.05, 12.43), Vector3(0.32, 1.02, 0.35)))
+			ornaments.append(Geometry.box_transform(Vector3(x, 13.05, 12.43), Vector3(0.37, 1.02, 0.39)))
 	for side in [-1, 1]:
 		for z in [-8.0, -4.0, 0.0, 4.0, 8.0]:
 			for y in [2.16, 6.54, 9.64]:
@@ -148,10 +164,13 @@ func _palace(palace: Node3D) -> void:
 					Geometry.box_transform(Vector3.ZERO, Vector3(1.37, 2.28, 0.24)))
 			windows.append(Geometry.box_transform(Vector3(x, y, -12.76), Vector3(0.98, 1.83, 0.10)))
 	Geometry.batch(palace, "BaroqueWindowFrames", box, trim, frames)
-	Geometry.batch(palace, "Windows", box, shadow, windows)
+	Geometry.batch(palace, "Windows", box, glazing, windows)
+	Geometry.batch(palace, "PaintedWindowMullions", box, shadow, mullions)
+	Geometry.batch(palace, "CurvedWindowPediments", _pediment(false), trim, curved)
+	Geometry.batch(palace, "AngularWindowPediments", _pediment(true), trim, peaked)
+	_palace_roofline(palace, trim)
 	Geometry.batch(palace, "SillsAndRoofOrnaments", box, trim, ornaments)
 	_batch_columns(palace, columns, 7.25, 0.26, trim)
-	Geometry.box(palace, "RoofBalustrade", Vector3(0, 12.96, 12.39), Vector3(102.1, 0.45, 0.26), trim)
 	for x in [-2.86, 0.0, 2.86]:
 		Geometry.box(palace, "MainGate", Vector3(x, 1.52, 12.73), Vector3(2.13, 3.0, 0.14), shadow)
 		var arch := CylinderMesh.new()
@@ -160,6 +179,75 @@ func _palace(palace: Node3D) -> void:
 		arch.height = 0.14
 		arch.radial_segments = 18
 		Geometry.mesh_part(palace, "GateArch", Vector3(x, 3.0, 12.73), arch, shadow).rotation_degrees.x = 90
+	_gate_details(palace, trim)
+
+
+func _pediment(angular: bool) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 12:
+		var x0 := lerpf(-0.74, 0.74, i / 12.0)
+		var x1 := lerpf(-0.74, 0.74, (i + 1) / 12.0)
+		var r0 := 1.0 - absf(x0 / 0.74)
+		var r1 := 1.0 - absf(x1 / 0.74)
+		var y0 := 0.31 * (r0 if angular else sqrt(maxf(0.0, 1.0 - pow(x0 / 0.74, 2.0))))
+		var y1 := 0.31 * (r1 if angular else sqrt(maxf(0.0, 1.0 - pow(x1 / 0.74, 2.0))))
+		for z in [0.06, 0.17]:
+			var height := 0.07 if z > 0.1 else 0.0
+			var a := Vector3(x0, y0 - height, z)
+			var b := Vector3(x1, y1 - height, z)
+			var c := b + Vector3.UP * 0.11
+			var d := a + Vector3.UP * 0.11
+			for vertex in [a, d, c, a, c, b]:
+				surface.add_vertex(vertex)
+	surface.generate_normals()
+	return surface.commit()
+
+
+func _palace_roofline(palace: Node3D, trim: Material) -> void:
+	var rails: Array[Transform3D] = []
+	var spindles: Array[Transform3D] = []
+	var figures: Array[Transform3D] = []
+	for z in [-12.39, 12.39]:
+		for y in [12.73, 13.20]:
+			rails.append(Geometry.box_transform(Vector3(0, y, z), Vector3(102.1, 0.16, 0.27)))
+		for i in 178:
+			spindles.append(Geometry.box_transform(Vector3((i - 88.5) * 0.565, 12.97, z),
+					Vector3(0.12, 0.40, 0.14)))
+		for i in 10:
+			var yaw := (0.0 if z > 0 else PI) + (0.14 if i % 2 == 0 else -0.14)
+			figures.append(Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3.ONE * 0.78),
+					Vector3((i - 4.5) * 10.77, 13.30, z)))
+	for x in [-50.8, 50.8]:
+		for y in [12.73, 13.20]:
+			rails.append(Geometry.box_transform(Vector3(x, y, 0), Vector3(0.26, 0.16, 25.0)))
+		for i in 43:
+			spindles.append(Geometry.box_transform(Vector3(x, 12.97, (i - 21) * 0.565),
+					Vector3(0.14, 0.40, 0.12)))
+	Geometry.batch(palace, "BalustradeRails", box, trim, rails)
+	Geometry.batch(palace, "BalustradeBalusters", box, trim, spindles)
+	Geometry.batch(palace, "RoofStatues", sculpture.roof_figure(), bronze, figures)
+
+
+func _gate_details(palace: Node3D, trim: Material) -> void:
+	var arch_stones: Array[Transform3D] = []
+	var doorwork: Array[Transform3D] = []
+	for gate_x in [-2.86, 0.0, 2.86]:
+		for i in 15:
+			var theta := PI * i / 14.0
+			var at := Vector3(gate_x + cos(theta) * 1.14, 3.0 + sin(theta) * 1.10, 12.84)
+			arch_stones.append(Transform3D(Basis(Vector3.BACK, theta).scaled_local(
+					Vector3(0.25, 0.22, 0.24)), at))
+		for side in [-1, 1]:
+			arch_stones.append(Geometry.box_transform(Vector3(gate_x + side * 1.135, 1.5, 12.83),
+					Vector3(0.23, 3.04, 0.24)))
+			for y in [0.48, 1.38, 2.46]:
+				doorwork.append(Geometry.box_transform(Vector3(gate_x + side * 0.52, y, 12.84),
+						Vector3(0.94, 0.069, 0.09)))
+			doorwork.append(Geometry.box_transform(Vector3(gate_x + side * 0.065, 1.35, 12.85),
+					Vector3(0.085, 2.67, 0.10)))
+	Geometry.batch(palace, "GateStoneArchitraves", box, trim, arch_stones)
+	Geometry.batch(palace, "ForgedGatework", box, bronze, doorwork)
 
 
 func _tile(parent: Node3D, title: String, center: Vector2, size: Vector2, material: Material, top: float) -> void:
@@ -186,7 +274,7 @@ func _batch_columns(parent: Node3D, transforms: Array[Transform3D], height: floa
 	column.top_radius = radius * 0.84
 	column.bottom_radius = radius
 	column.height = height
-	column.radial_segments = 10
+	column.radial_segments = 20
 	Geometry.batch(parent, "Columns", column, material, transforms)
 	var ends: Array[Transform3D] = []
 	for transform in transforms:
@@ -207,8 +295,8 @@ func _cylinder(parent: Node3D, title: String, center: Vector3, top: float, botto
 
 
 func _new_hermitage(museum: Node3D) -> void:
-	var facade := Geometry.solid_material(Color("#b4a183"))
-	var atlas_stone := Geometry.solid_material(Color("#4c5150"))
+	var facade := Surfaces.make(Color("#b4a183"), Finish.PLASTER)
+	var atlas_stone := Surfaces.make(Color("#4c5150"), Finish.CUT_STONE)
 	Geometry.box(museum, "MuseumBody", Vector3(0, 6.5, 0), Vector3(20, 13, 19), facade, true)
 	Geometry.box(museum, "UpperCornice", Vector3(0, 12.83, 0), Vector3(20.45, 0.43, 19.45), carved_stone)
 	Geometry.box(museum, "Frieze", Vector3(0, 11.85, 9.62), Vector3(20.16, 0.66, 0.29), carved_stone)
@@ -228,8 +316,13 @@ func _new_hermitage(museum: Node3D) -> void:
 				var placement := Transform3D(orientation, Vector3.ZERO)
 				frames.append(placement * Geometry.box_transform(Vector3(x, y, face + 0.07), Vector3(1.45, 2.38, 0.23)))
 				windows.append(placement * Geometry.box_transform(Vector3(x, y, face + 0.23), Vector3(1.05, 1.94, 0.14)))
+	var frieze_panels: Array[Transform3D] = []
+	for i in 21:
+		var x := (i - 10) * 0.91
+		frieze_panels.append(Geometry.box_transform(Vector3(x, 11.84, 9.79), Vector3(0.55, 0.34, 0.08)))
+	Geometry.batch(museum, "CarvedFacadeFrieze", box, marble, frieze_panels)
 	Geometry.batch(museum, "WindowSurrounds", box, carved_stone, frames)
-	Geometry.batch(museum, "MuseumWindows", box, shadow, windows)
+	Geometry.batch(museum, "MuseumWindows", box, glazing, windows)
 	Geometry.box(museum, "Portal", Vector3(0, 2.31, 9.64), Vector3(3.7, 4.61, 0.24), carved_stone)
 	Geometry.box(museum, "DoubleDoor", Vector3(0, 2.09, 9.79), Vector3(2.80, 4.13, 0.16), shadow)
 	_tile(museum, "PorticoPlatform", Vector2(0, 11.52), Vector2(12.2, 5.25), carved_stone, 0.21)

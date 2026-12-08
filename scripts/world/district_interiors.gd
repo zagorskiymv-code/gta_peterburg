@@ -1,6 +1,13 @@
 extends Node3D
 
 const G = preload("res://scripts/world/district_geometry.gd")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
+const Finish = Surfaces.Finish
+const Lighting = preload("res://scripts/world/interior_lighting.gd")
+const PARQUET := preload("res://materials/interior_parquet.gdshader")
+const TEXTILE := preload("res://materials/interior_textile.gdshader")
+const Basement = preload("res://scripts/world/palace_basement.gd")
+const Cathedral = preload("res://scripts/world/landmarks/isaac_interior.gd")
 const Period = preload("res://scripts/ui/period_theme.gd")
 const INTERACTION_RADIUS := 2.1
 const ROOM_HEIGHT := 1800.0
@@ -8,50 +15,92 @@ const ROOM_HEIGHT := 1800.0
 var _player: CharacterBody3D
 var _camera: Camera3D
 var _original_environment: Environment
-var _environment := Environment.new()
-var _doors: Array[Node3D] = []
-var _exits: Array[Node3D] = []
-var _prompts: Array[Label3D] = []
-var _exit_prompts: Array[Label3D] = []
-var _active := -1
-var _nearby := -1
-var _wood := G.solid_material(Color("#613c2c"))
-var _gold := G.solid_material(Color("#c7a361"))
-var _cream := G.solid_material(Color("#d4c2a1"))
+var _environments: Dictionary[Node3D, Environment] = {}
+class Portal:
+	var marker: Node3D
+	var prompt: Label3D
+	var inside: bool
+	var destination: int
+
+var _portals: Array[Portal] = []
+var _inside := false
+var _current_room: Node3D
+var _basement: Node3D
+var _avatar_hidden_by_camera := false
+var _nearby: Portal
+var _wood := Surfaces.make(Color("#604330"), Finish.WOOD)
+var _gold := G.solid_material(Color("#bd9750"))
+var _cream := Surfaces.make(Color("#d8cbb1"), Finish.CUT_STONE)
 var _lamp_glass := G.solid_material(Color("#ffe0a4"))
+var _fittings := G.solid_material(Color("#292c2a"))
 
 
 func configure(world: Node3D, player: CharacterBody3D) -> void:
 	_player = player
 	_camera = player.get_node("CameraPivot/SpringArm3D/Camera3D")
 	_original_environment = _camera.environment
-	_environment.background_energy_multiplier = 0.0
-	_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_environment.ambient_light_color = Color("#d0bed4")
-	_environment.ambient_light_energy = 0.46
-	_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_gold.metallic = 0.64
+	_gold.roughness = 0.39
+	_fittings.metallic = 0.35
+	_fittings.roughness = 0.32
 	_lamp_glass.emission_enabled = true
-	_lamp_glass.emission = Color("#ffcd84")
+	_lamp_glass.emission = Color("#ffcf82")
+	_lamp_glass.emission_energy_multiplier = 1.15
 
 	var singer: Node3D = world.get_node("Landmarks/SingerHouse")
 	var palace: Node3D = world.get_node("Landmarks/WinterPalace")
 	_add_room(singer, "Дом Зингера", Vector3(-7.9, 0.18, -1.392), -90.0, false)
-	_add_room(palace, "Зимний дворец", Vector3(0, 0.16, 13.95), 0.0, true)
+	var gallery := _add_room(palace, "Зимний дворец", Vector3(0, 0.16, 13.95), 0.0, true)
+	var basement := G.group(self, "PalaceBasement", palace.global_position + Vector3.UP * (ROOM_HEIGHT - 32.0))
+	_basement = basement
+	basement.set_meta(&"location", "Подвал Зимнего дворца")
+	_environments[basement] = Lighting.environment(Color("#c7ae9b"), 0.22, 0.53)
+	var cellar_builder := Basement.new()
+	cellar_builder.build(basement)
+	cellar_builder.gallery_door(gallery)
+	_link(gallery, Vector3(4.75, 0.08, -3.1), -90.0, "F — спуститься в подвал", true,
+			basement, Vector3(0, 1.48, 11.6), 180.0, "F — вернуться в галерею")
+
+	var cathedral: Node3D = world.get_node("Landmarks/SaintIsaacsCathedral")
+	var nave := G.group(self, "SaintIsaacsInterior", cathedral.global_position + Vector3.UP * (ROOM_HEIGHT + 48.0))
+	nave.set_meta(&"location", "Исаакиевский собор")
+	_environments[nave] = Lighting.environment(Color("#cfd4e0"), 0.31, 1.28)
+	nave.set_meta(&"allows_high_view", true)
+	nave.rotation_degrees.y = -90.0
+	Cathedral.new().build(nave)
+	_link(cathedral, Vector3(0, 1.03, 25.75), 0.0, "F — войти в Исаакиевский собор", false,
+			nave, Vector3(25.2, 0.08, 0), -90.0, "F — выйти из собора")
 	_player.died.connect(_on_player_died)
 
 
-func _add_room(building: Node3D, title: String, entry: Vector3, yaw: float, palace: bool) -> void:
-	var entrance := G.group(building, "InteriorEntrance", entry)
-	entrance.rotation_degrees.y = yaw
-	_doors.append(entrance)
-	_prompts.append(_prompt(entrance, "F — войти · " + title))
-
+func _add_room(building: Node3D, title: String, entry: Vector3, yaw: float, palace: bool) -> Node3D:
 	var room := G.group(self, "PalaceGallery" if palace else "SingerShowroom")
 	room.global_position = building.global_position + Vector3.UP * ROOM_HEIGHT
-	var exit := G.group(room, "StreetExit", Vector3(0, 0.08, 4.65))
-	_exits.append(exit)
-	_exit_prompts.append(_prompt(exit, "F — выйти на улицу"))
+	room.set_meta(&"location", "Парадная галерея" if palace else title)
+	_environments[room] = Lighting.environment(Color("#ebd2b0"), 0.43, 0.58) if palace \
+			else Lighting.environment(Color("#c4d2cc"), 0.41, 0.48)
 	_build_room(room, palace)
+	_link(building, entry, yaw, "F — войти · " + title, false,
+			room, Vector3(0, 0.08, 4.65), 180.0, "F — выйти на улицу")
+	return room
+
+
+func _link(from: Node3D, entry: Vector3, from_yaw: float, from_text: String, from_inside: bool,
+		to: Node3D, exit: Vector3, to_yaw: float, to_text: String) -> void:
+	var a := _portal(from, entry, from_yaw, from_text, from_inside)
+	var b := _portal(to, exit, to_yaw, to_text, true)
+	a.destination = _portals.size() - 1
+	b.destination = _portals.size() - 2
+
+
+func _portal(parent: Node3D, at: Vector3, yaw: float, title: String, inside: bool) -> Portal:
+	var portal := Portal.new()
+	portal.marker = G.group(parent, "InteriorDoor", at)
+	portal.marker.rotation_degrees.y = yaw
+	portal.prompt = _prompt(portal.marker, title)
+	portal.inside = inside
+	_portals.append(portal)
+	return portal
 
 
 func _prompt(parent: Node3D, message: String) -> Label3D:
@@ -68,91 +117,130 @@ func _prompt(parent: Node3D, message: String) -> Label3D:
 	return prompt
 
 
-func _physics_process(_delta: float) -> void:
-	_nearby = -1
-	if _active >= 0:
-		var exit := _exits[_active]
-		_exit_prompts[_active].visible = _can_enter() and _within_reach(exit)
+func _process(_delta: float) -> void:
+	if _current_room != _basement or not _inside:
+		_apply_stair_camera(INF)
 		return
-	for index in _doors.size():
-		var close := _can_enter() and _within_reach(_doors[index])
-		_prompts[index].visible = close
-		if close:
-			_nearby = index
+
+	var local := _basement.to_local(_player.global_position)
+	var rear: float = _player.camera_pivot.global_basis.z.dot(_basement.global_basis.z)
+	# The decorative cellar door is in front of the collision wall used by the spring arm.
+	var landing := local.y > 0.71 and local.z > 10.5 and absf(local.x) < 1.65
+	var clearance := maxf(0.45, (12.28 - local.z) / rear) if landing and rear > 0.3 else INF
+	_apply_stair_camera(clearance)
+
+
+func _apply_stair_camera(clearance: float) -> void:
+	if not is_instance_valid(_player):
+		return
+	_player.set_interior_camera_clearance(clearance)
+	var hide_avatar := clearance < 1.45 and _camera.is_current()
+	if hide_avatar != _avatar_hidden_by_camera:
+		_avatar_hidden_by_camera = hide_avatar
+		_player.character_visual.visible = not hide_avatar
+
+
+func _physics_process(_delta: float) -> void:
+	_nearby = null
+	if _can_enter():
+		var closest := INTERACTION_RADIUS * INTERACTION_RADIUS
+		for portal in _portals:
+			if portal.inside != _inside:
+				continue
+			var distance := _player.global_position.distance_squared_to(portal.marker.global_position)
+			if distance < closest:
+				_nearby = portal
+				closest = distance
+	for portal in _portals:
+		portal.prompt.visible = portal == _nearby
 
 
 func _can_enter() -> bool:
 	return not _player.is_dead and _player.is_physics_processing() and _camera.is_current()
 
 
-func _within_reach(door: Node3D) -> bool:
-	return _player.global_position.distance_squared_to(door.global_position) <= INTERACTION_RADIUS * INTERACTION_RADIUS
-
-
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or event.physical_keycode != KEY_F:
 		return
-	if not _can_enter():
+	if _nearby == null or not _can_enter() or _player.global_position.distance_to(_nearby.marker.global_position) > INTERACTION_RADIUS:
 		return
-	if _active >= 0:
-		if not _within_reach(_exits[_active]):
-			return
-		var door := _doors[_active]
-		_exit_prompts[_active].hide()
-		_leave()
-		_teleport(door.global_position, -door.global_basis.z)
-	elif _nearby >= 0 and _within_reach(_doors[_nearby]):
-		_active = _nearby
-		_prompts[_active].hide()
-		_camera.environment = _environment
-		_camera.add_to_group(&"interior_camera")
-		_teleport(_exits[_active].global_position + Vector3.FORWARD * 0.85, Vector3.BACK)
+	var target := _portals[_nearby.destination]
+	if not _inside and target.inside:
+		_player.interior_entrance = _nearby.marker.global_position
+	var room := target.marker.get_parent()
+	_player.interior_location = room.get_meta(&"location", "") if target.inside else ""
+	if target.inside and room.get_meta(&"allows_high_view", false):
+		_player.set_camera_pitch_limit(76.0)
 	else:
-		return
+		_player.set_camera_pitch_limit()
+	_nearby.prompt.hide()
+	_nearby = null
+	_set_inside(room if target.inside else null)
+	var facing := target.marker.global_basis.z
+	var destination := target.marker.global_position
+	if target.inside:
+		destination += facing * 0.6
+	_player.respawn_at(destination)
+	_player.camera_yaw = atan2(-facing.x, -facing.z)
+	_player._update_camera_pivot()
 	get_viewport().set_input_as_handled()
 
 
-func _teleport(destination: Vector3, camera_back: Vector3) -> void:
-	_player.respawn_at(destination)
-	_player.camera_yaw = atan2(camera_back.x, camera_back.z)
-	_player._update_camera_pivot()
-
-
 func _on_player_died(_reason: StringName) -> void:
-	if _active >= 0:
-		_exit_prompts[_active].hide()
-		_leave()
+	_player.interior_location = ""
+	_player.set_camera_pitch_limit()
+	_set_inside(null)
 
 
-func _leave() -> void:
-	_active = -1
-	_camera.environment = _original_environment
-	_camera.remove_from_group(&"interior_camera")
+func _set_inside(room: Node3D) -> void:
+	var was_inside := _inside
+	_current_room = room
+	_inside = room != null
+	if room != _basement:
+		_apply_stair_camera(INF)
+	_camera.environment = _environments[room] if _inside else _original_environment
+	if _inside == was_inside:
+		return
+	if _inside:
+		_camera.add_to_group(&"interior_camera")
+	else:
+		_camera.remove_from_group(&"interior_camera")
 
 
 func _build_room(room: Node3D, palace: bool) -> void:
 	var width := 13.0 if palace else 10.0
 	var height := 5.3 if palace else 4.1
-	var wool := G.solid_material(Color("#873336") if palace else Color("#37584f"))
-	var walls := G.solid_material(Color("#b98c65") if palace else Color("#749183"))
-	var floor_wood := G.solid_material(Color("#92704b") if palace else Color("#795b47"))
-	G.box(room, "Parquet", Vector3(0, -0.15, 0), Vector3(width, 0.3, 12.0), _wood, true)
-	_parquet(room, width, floor_wood)
+	var wool := _fabric(Color("#6d2935") if palace else Color("#37584f"), Color("#c29f62"), false)
+	var runner := _fabric(Color("#762b3a") if palace else Color("#2d5147"), Color("#c49d57"), true)
+	var walls := Surfaces.make(Color("#d6bf94") if palace else Color("#85978b"), Finish.PLASTER)
+	walls.set_shader_parameter(&"plaster_weathering", 0.21)
+	var wainscot := Surfaces.make(Color("#c1ab84") if palace else Color("#49382c"),
+			Finish.CUT_STONE if palace else Finish.WOOD)
+	var floor_wood := ShaderMaterial.new()
+	floor_wood.shader = PARQUET
+	floor_wood.set_shader_parameter(&"room_size", Vector2(width, 12.0))
+	floor_wood.set_shader_parameter(&"oak", Color("#a07649") if palace else Color("#987449"))
+	floor_wood.set_shader_parameter(&"inlay", palace)
+	G.box(room, "Parquet", Vector3(0, -0.15, 0), Vector3(width, 0.3, 12.0), floor_wood, true)
 	G.box(room, "Ceiling", Vector3(0, height, 0), Vector3(width, 0.24, 12.0), _cream, true)
+	_ceiling_trim(room, width, height, palace)
 	for side in [-1, 1]:
 		var edge: float = side * width * 0.5
 		G.box(room, "SideWall", Vector3(edge, height * 0.5, 0), Vector3(0.25, height, 12), walls, true)
 		G.box(room, "EndWall", Vector3(0, height * 0.5, side * 6), Vector3(width, height, 0.25), walls, true)
-		for y in [0.2, 1.14, height - 0.22]:
-			G.box(room, "SideMoulding", Vector3(edge - side * 0.15, y, 0), Vector3(0.13, 0.13, 11.8), _wood)
-			G.box(room, "EndMoulding", Vector3(0, y, side * 5.85), Vector3(width - 0.1, 0.13, 0.13), _wood)
+		G.box(room, "WainscotSide", Vector3(edge - side * 0.143, 0.55, 0), Vector3(0.07, 1.10, 11.8), wainscot)
+		G.box(room, "WainscotEnd", Vector3(0, 0.55, side * 5.84), Vector3(width - 0.11, 1.1, 0.073), wainscot)
+		for y in [0.2, 1.14]:
+			var rail_finish := _cream if palace else _wood
+			G.box(room, "SideMoulding", Vector3(edge - side * 0.15, y, 0), Vector3(0.13, 0.13, 11.8), rail_finish)
+			G.box(room, "EndMoulding", Vector3(0, y, side * 5.85), Vector3(width - 0.1, 0.13, 0.13), rail_finish)
 		for z in [-3.9, 0.0, 3.9]:
 			if palace:
 				_gallery_panel(room, Vector3(edge, 0, z), side, wool)
 			else:
 				_singer_display(room, Vector3(edge, 0, z), side, wool)
 
-	G.box(room, "Runner", Vector3(0, 0.012, -0.45), Vector3(2.5, 0.025, 9.0), wool)
+	G.box(room, "Runner", Vector3(0, 0.012, -0.45), Vector3(2.5, 0.025, 9.0), runner)
 	for x in [-1.17, 1.17]:
 		G.box(room, "RunnerBorder", Vector3(x, 0.028, -0.45), Vector3(0.045, 0.006, 8.86), _gold)
 	G.box(room, "ExitFrame", Vector3(0, 1.44, 5.79), Vector3(2.02, 2.88, 0.15), _gold)
@@ -169,29 +257,63 @@ func _build_room(room: Node3D, palace: bool) -> void:
 			G.box(room, "SetteeBase", Vector3(x, 0.22, -4.95), Vector3(2.5, 0.44, 0.72), _wood, true)
 			G.box(room, "VelvetSeat", Vector3(x, 0.48, -4.95), Vector3(2.4, 0.16, 0.68), wool)
 			G.box(room, "VelvetBack", Vector3(x, 0.78, -5.27), Vector3(2.4, 0.58, 0.16), wool)
+			for offset in [-1.12, 1.12]:
+				G.box(room, "SetteeArm", Vector3(x + offset, 0.63, -4.95), Vector3(0.16, 0.17, 0.65), _gold)
+				G.box(room, "SetteeFoot", Vector3(x + offset, 0.12, -4.70), Vector3(0.13, 0.23, 0.15), _gold)
+			_sconce(room, Vector3(x, 2.15, -5.75))
 	else:
 		G.box(room, "SalesCounter", Vector3(0, 0.55, -4.6), Vector3(3.2, 1.1, 0.86), _wood, true)
-		G.box(room, "CounterTop", Vector3(0, 1.12, -4.6), Vector3(3.35, 0.12, 1.0), _gold)
+		G.box(room, "CounterTop", Vector3(0, 1.12, -4.6), Vector3(3.35, 0.12, 1.0), _wood)
+		for x in [-1.04, 0.0, 1.04]:
+			G.box(room, "CounterField", Vector3(x, 0.55, -4.155), Vector3(0.78, 0.70, 0.06), wainscot)
+		for x in [-0.75, -0.28, 0.74]:
+			var brochure := G.box(room, "PaperCatalogue", Vector3(x, 1.202, -4.37), Vector3(0.23, 0.043, 0.30), _cream)
+			brochure.rotation.y = x * 0.22
 
 
-func _parquet(room: Node3D, width: float, base: StandardMaterial3D) -> void:
-	var board := BoxMesh.new()
-	var tiles := [[], [], []]
-	for row in 30:
-		var step := width / 10.0
-		var offset := 0.0 if row % 2 == 0 else step * 0.5
-		for column in 11:
-			var left := maxf(-width * 0.5, (column - 5) * step - offset)
-			var right := minf(width * 0.5, (column - 4) * step - offset)
-			if right - left > 0.02:
-				var at := Vector3((left + right) * 0.5, 0.004, (row - 14.5) * 0.40)
-				tiles[(row * 7 + column * 11) % 3].append(
-						G.box_transform(at, Vector3(right - left - 0.009, 0.008, 0.391)))
-	for tone in tiles.size():
-		var transforms: Array[Transform3D] = []
-		transforms.assign(tiles[tone])
-		var color := base.albedo_color.lerp(_wood.albedo_color, tone * 0.14)
-		G.batch(room, "Floorboards", board, G.solid_material(color), transforms)
+func _fabric(tint: Color, ornament: Color, runner: bool) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = TEXTILE
+	material.set_shader_parameter(&"fabric", tint)
+	material.set_shader_parameter(&"pattern", ornament)
+	material.set_shader_parameter(&"runner", runner)
+	return material
+
+
+func _ceiling_trim(room: Node3D, width: float, height: float, palace: bool) -> void:
+	var profiles: Array[Transform3D] = []
+	for side in [-1, 1]:
+		for course in 3:
+			var setback := 0.19 + course * 0.075
+			var y := height - 0.40 + course * 0.105
+			profiles.append(G.box_transform(Vector3(side * (width * 0.5 - setback), y, 0),
+					Vector3(0.26, 0.103, 11.78)))
+			profiles.append(G.box_transform(Vector3(0, y, side * (6.0 - setback)),
+					Vector3(width - 0.39, 0.103, 0.26)))
+	G.batch(room, "MouldedCeilingCornice", BoxMesh.new(), _cream, profiles)
+	for z in [-3.4, 0.0, 3.4]:
+		var radius := 0.88 if palace else 0.46
+		var rim := TorusMesh.new()
+		rim.inner_radius = radius - 0.08
+		rim.outer_radius = radius
+		rim.rings = 36
+		rim.ring_segments = 8
+		G.mesh_part(room, "CeilingRosetteRim", Vector3(0, height - 0.19, z), rim, _gold if palace else _cream)
+		if palace:
+			var leaves: Array[Transform3D] = []
+			for i in 12:
+				var turn := Basis(Vector3.UP, TAU * i / 12.0)
+				leaves.append(Transform3D(turn, Vector3(0, height - 0.19, z)) *
+						G.box_transform(Vector3(0, 0, 0.59), Vector3(0.065, 0.055, 0.45)))
+			G.batch(room, "CeilingRosetteRays", BoxMesh.new(), _cream, leaves)
+
+
+func _sconce(room: Node3D, at: Vector3) -> void:
+	G.box(room, "SconceMount", at, Vector3(0.18, 0.56, 0.12), _gold)
+	G.box(room, "SconceArm", at + Vector3(0, 0, 0.22), Vector3(0.047, 0.043, 0.42), _gold)
+	G.box(room, "SconceCandle", at + Vector3(0, 0.16, 0.41), Vector3(0.079, 0.25, 0.077), _cream)
+	G.box(room, "SconceFlame", at + Vector3(0, 0.318, 0.41), Vector3(0.042, 0.085, 0.042), _lamp_glass)
+	Lighting.omni(room, at + Vector3(0, 0.38, 0.51), Color("#ffca87"), 0.74, 3.9)
 
 
 func _nameplate(room: Node3D, title: String, background: Material, trim: Material) -> void:
@@ -222,10 +344,25 @@ func _gallery_panel(room: Node3D, at: Vector3, side: int, velvet: Material) -> v
 	G.box(panel, "GiltFrame", Vector3(0, 2.62, 0.10), Vector3(1.84, 2.22, 0.11), _gold)
 	G.box(panel, "VelvetInset", Vector3(0, 2.62, 0.18), Vector3(1.64, 2.02, 0.07), velvet)
 	var crest := SphereMesh.new()
-	crest.radius = 0.33
-	crest.height = 0.9
-	var relief := G.mesh_part(panel, "GiltMedallion", Vector3(0, 2.63, 0.22), crest, _gold)
-	relief.scale.z = 0.19
+	crest.radius = 0.29
+	crest.height = 0.83
+	var relief := G.mesh_part(panel, "GiltMedallion", Vector3(0, 2.67, 0.25), crest, _gold)
+	relief.scale.z = 0.20
+	var frame := TorusMesh.new()
+	frame.inner_radius = 0.38
+	frame.outer_radius = 0.44
+	frame.rings = 28
+	frame.ring_segments = 8
+	var moulding := G.mesh_part(panel, "OvalMedallionMoulding", Vector3(0, 2.67, 0.24), frame, _gold)
+	moulding.rotation.x = PI * 0.5
+	moulding.scale.z = 1.33
+	var ornaments: Array[Transform3D] = []
+	for direction: float in [-1.0, 1.0]:
+		for i in 6:
+			var angle := (i * 0.19 + 0.27) * direction
+			ornaments.append(Transform3D(Basis(Vector3.BACK, -angle), Vector3(direction * (0.32 + i * 0.069), 2.48 + i * 0.117, 0.258)) *
+					G.box_transform(Vector3.ZERO, Vector3(0.06, 0.20, 0.036)))
+	G.batch(panel, "GiltLaurelSprays", BoxMesh.new(), _gold, ornaments)
 
 
 func _singer_display(room: Node3D, at: Vector3, side: int, cloth: Material) -> void:
@@ -234,16 +371,43 @@ func _singer_display(room: Node3D, at: Vector3, side: int, cloth: Material) -> v
 	G.box(stand, "Cabinet", Vector3(0, 0.44, 0), Vector3(1.47, 0.88, 0.69), _wood, true)
 	G.box(stand, "Tabletop", Vector3(0, 0.91, 0), Vector3(1.64, 0.10, 0.80), _wood)
 	G.box(stand, "Cloth", Vector3(0, 0.97, 0), Vector3(1.2, 0.03, 0.56), cloth)
-	var iron := G.solid_material(Color("#262d2a"))
+	var iron := _fittings
 	G.box(stand, "MachineBed", Vector3(0, 1.02, 0), Vector3(0.68, 0.08, 0.29), iron)
-	G.box(stand, "MachinePillar", Vector3(0.22, 1.19, 0), Vector3(0.15, 0.34, 0.14), iron)
-	G.box(stand, "MachineArm", Vector3(0, 1.34, 0), Vector3(0.55, 0.11, 0.14), iron)
-	G.box(stand, "Needle", Vector3(-0.25, 1.17, 0), Vector3(0.018, 0.27, 0.018), _gold)
+	var casting := CylinderMesh.new()
+	casting.top_radius = 0.06
+	casting.bottom_radius = 0.11
+	casting.height = 0.34
+	casting.radial_segments = 16
+	var pillar := G.mesh_part(stand, "EnamelledMachinePillar", Vector3(0.22, 1.21, 0), casting, iron)
+	pillar.rotation.z = -0.23
+	var arm := CapsuleMesh.new()
+	arm.radius = 0.067
+	arm.height = 0.59
+	arm.radial_segments = 14
+	arm.rings = 6
+	G.mesh_part(stand, "CurvedMachineArm", Vector3(-0.02, 1.36, 0), arm, iron).rotation.z = PI * 0.5
+	G.box(stand, "NeedleHousing", Vector3(-0.265, 1.25, 0), Vector3(0.10, 0.24, 0.12), iron)
+	G.box(stand, "Needle", Vector3(-0.265, 1.13, 0.006), Vector3(0.013, 0.14, 0.018), _gold)
+	G.box(stand, "NeedlePlate", Vector3(-0.24, 1.067, 0), Vector3(0.18, 0.017, 0.20), _cream)
+	G.box(stand, "GildedName", Vector3(0.015, 1.355, 0.064), Vector3(0.26, 0.03, 0.013), _gold)
 	var wheel := TorusMesh.new()
-	wheel.inner_radius = 0.10
-	wheel.outer_radius = 0.135
-	var part := G.mesh_part(stand, "Handwheel", Vector3(0.33, 1.24, 0), wheel, iron)
+	wheel.inner_radius = 0.087
+	wheel.outer_radius = 0.122
+	wheel.rings = 24
+	wheel.ring_segments = 10
+	var part := G.mesh_part(stand, "Handwheel", Vector3(0.35, 1.25, 0), wheel, iron)
 	part.rotation_degrees.z = 90
+	for angle in [0.0, PI / 3.0, TAU / 3.0]:
+		G.box(stand, "FlywheelSpoke", Vector3(0.35, 1.25, 0), Vector3(0.024, 0.204, 0.018), iron).rotation.x = angle
+	var thread := CylinderMesh.new()
+	thread.height = 0.09
+	thread.top_radius = 0.038
+	thread.bottom_radius = 0.038
+	thread.radial_segments = 12
+	G.mesh_part(stand, "SpoolOfThread", Vector3(0.10, 1.47, 0.015), thread, _cream)
+	for x in [-0.59, 0.59]:
+		G.box(stand, "CabinetRecess", Vector3(x, 0.51, 0.365), Vector3(0.23, 0.57, 0.045), iron)
+		G.box(stand, "BrassCabinetPull", Vector3(x, 0.59, 0.40), Vector3(0.13, 0.044, 0.052), _gold)
 
 
 func _ceiling_lamp(room: Node3D, at: Vector3, palace: bool) -> void:
@@ -258,9 +422,6 @@ func _ceiling_lamp(room: Node3D, at: Vector3, palace: bool) -> void:
 		globe.radius = 0.13
 		globe.height = 0.26
 		G.mesh_part(arm, "Globe", Vector3(0.62, 0.13, 0), globe, _lamp_glass)
-	var light := OmniLight3D.new()
-	light.position.y = -1.18
-	light.light_color = Color("#ffe4bb")
-	light.light_energy = 1.6
-	light.omni_range = 9.0
-	lamp.add_child(light)
+	var light := Lighting.omni(lamp, Vector3(0, -1.07, 0),
+			Color("#ffddb0") if palace else Color("#ffe6bb"), 2.33 if palace else 2.0, 6.7, absf(at.z) < 0.1)
+	light.light_size = 0.26

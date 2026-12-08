@@ -4,19 +4,20 @@ extends RefCounted
 enum Kind { TENEMENT, MERCHANT, SHOP, CIVIC, WAREHOUSE }
 
 const Geometry = preload("res://scripts/world/district_geometry.gd")
-const BRICK := preload("res://materials/warehouse_brick.gdshader")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
+const Finish = Surfaces.Finish
 const WINDOW := preload("res://scenes/world/props/facade_window.tscn")
 
 var unit_box := BoxMesh.new()
-var trim := Geometry.solid_material(Color("#c4b49a"))
-var stone := Geometry.solid_material(Color("#82786d"))
+var trim := Surfaces.make(Color("#c4b49a"), Finish.CUT_STONE)
+var stone := Surfaces.make(Color("#82786d"), Finish.CUT_STONE)
 var brick_stack := Geometry.solid_material(Color("#87594b"))
 var soot := Geometry.solid_material(Color("#544941"))
-var doors_panel := Geometry.solid_material(Color("#614638"))
+var doors_panel := Surfaces.make(Color("#614638"), Finish.WOOD)
 var iron := Geometry.solid_material(Color("#343b38"))
 var drain := CylinderMesh.new()
-var wood := Geometry.solid_material(Color("#4d3528"))
-var window_parts: Array[MeshInstance3D] = []
+var wood := Surfaces.make(Color("#4d3528"), Finish.WOOD)
+var window_batches: Dictionary = {}
 var window_template: Node3D
 
 
@@ -26,9 +27,12 @@ func _init() -> void:
 	drain.height = 1.0
 	drain.radial_segments = 7
 	window_template = WINDOW.instantiate()
-	for child in window_template.get_children():
-		if child is MeshInstance3D:
-			window_parts.append(child)
+	for part: MeshInstance3D in window_template.find_children("*", "MeshInstance3D", false, false):
+		var key := [part.mesh, part.material_override]
+		if not window_batches.has(key):
+			var pieces: Array[Transform3D] = []
+			window_batches[key] = {"name": "Windows" + str(part.name), "pieces": pieces}
+		window_batches[key].pieces.append(part.transform)
 
 
 func _notification(what: int) -> void:
@@ -45,13 +49,9 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	var front := depth * 0.5
 	var floor_height := 2.85 if kind == Kind.WAREHOUSE else 2.65
 	var height := 0.48 + floor_height * floors
-	var tint := Color.from_hsv(color.h, minf(color.s * 1.32, 0.52), color.v * 0.88)
-	var wall: Material = Geometry.solid_material(tint)
-	if kind == Kind.WAREHOUSE:
-		var brick := ShaderMaterial.new()
-		brick.shader = BRICK
-		brick.set_shader_parameter(&"brick_color", tint.lerp(Color("#95594a"), 0.58))
-		wall = brick
+	var tint := Color.from_hsv(color.h, minf(color.s * 1.12, 0.50), color.v * 0.88)
+	var wall := Surfaces.brick(tint.lerp(Color("#95594a"), 0.58)) if kind == Kind.WAREHOUSE \
+			else Surfaces.make(tint, Finish.PLASTER)
 	var variant := absi(roundi(location.x * 10.0) + roundi(location.y * 10.0))
 	var roof_colors := ["#344642", "#4a4e56", "#60433a", "#465653"]
 	var roof_color := Color("#594039") if kind == Kind.WAREHOUSE else Color(roof_colors[variant % roof_colors.size()])
@@ -121,7 +121,7 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 				if kind == Kind.WAREHOUSE:
 					dimensions = Vector3(0.82, 0.79, 1)
 				elif floor_index == 0 and kind in [Kind.MERCHANT, Kind.SHOP] and side == 0:
-					dimensions = Vector3(1.18, 1.13, 1)
+					dimensions = Vector3(1.39, 1.19, 1) if kind == Kind.SHOP else Vector3(1.16, 1.12, 1)
 				var placement := Vector3(x, y, wall_depth)
 				window_transforms.append(Transform3D(orientation.scaled_local(dimensions), orientation * placement))
 				if floor_index == 0:
@@ -133,7 +133,10 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 						var key := placement + Vector3(0, 0.80 * dimensions.y, 0.15)
 						trim_transforms.append(side_transform * Geometry.box_transform(
 								key, Vector3(0.19, 0.23, 0.27)))
-				if floor_index == 1 and kind == Kind.TENEMENT:
+				if floor_index == 1 and kind in [Kind.TENEMENT, Kind.MERCHANT]:
+					var cap_width := 1.37 if kind == Kind.MERCHANT else 1.18
+					trim_transforms.append(side_transform * Geometry.box_transform(
+							placement + Vector3(0, 0.80, 0.15), Vector3(cap_width, 0.10, 0.29)))
 					trim_transforms.append(Transform3D(orientation, Vector3.ZERO) * Geometry.box_transform(
 							placement + Vector3(0, 0.86, 0.125), Vector3(1.25, 0.15, 0.22)))
 		if side == 0 or side == 2:
@@ -148,11 +151,7 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	Geometry.batch(building, "WindowReveals", unit_box, trim, niche_jambs)
 	Geometry.batch(building, "Downpipes", drain, iron, pipes)
 	building.set_meta(&"facade_window_transforms", window_transforms)
-	for part in window_parts:
-		var transforms: Array[Transform3D] = []
-		for placement in window_transforms:
-			transforms.append(placement * part.transform)
-		Geometry.batch(building, "Windows" + str(part.name), part.mesh, part.material_override, transforms)
+	_batch_windows(building, window_transforms)
 
 	var portal := 2.2 if kind == Kind.WAREHOUSE else 1.28
 	Geometry.box(building, "Portal", Vector3(0, 1.34, front + 0.08), Vector3(portal + 0.42, 2.65, 0.21), trim)
@@ -164,6 +163,16 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 			panels.append(Geometry.box_transform(Vector3(x, y, front + 0.29), Vector3(portal * 0.36, 0.29, 0.035)))
 		panels.append(Geometry.box_transform(Vector3(x * 0.20, 1.10, front + 0.31), Vector3(0.04, 0.15, 0.055)))
 	Geometry.batch(building, "DoorPanels", unit_box, doors_panel, panels)
+	if kind == Kind.WAREHOUSE:
+		var straps: Array[Transform3D] = []
+		for x in [-portal * 0.25, portal * 0.25]:
+			for y in [0.49, 1.65, 2.22]:
+				straps.append(Geometry.box_transform(Vector3(x, y, front + 0.313),
+						Vector3(portal * 0.44, 0.072, 0.029)))
+			straps.append(Geometry.box_transform(Vector3(x * 0.25, 1.08, front + 0.334),
+					Vector3(0.13, 0.16, 0.036)))
+		Geometry.batch(building, "ForgedWarehouseDoorStraps", unit_box, iron, straps)
+
 	trim_transforms.append(Geometry.box_transform(Vector3(0, 2.68, front + 0.18), Vector3(portal + 0.62, 0.17, 0.40)))
 	if kind == Kind.CIVIC or kind == Kind.MERCHANT:
 		for side in [-1, 1]:
@@ -205,6 +214,16 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 		sign_label.modulate = Color("#eed7a0")
 		building.add_child(sign_label)
 	Geometry.batch(building, "StoneTrim", unit_box, trim, trim_transforms)
+
+
+func _batch_windows(building: Node3D, placements: Array[Transform3D]) -> void:
+	for key: Array in window_batches:
+		var group: Dictionary = window_batches[key]
+		var transforms: Array[Transform3D] = []
+		for placement in placements:
+			for piece: Transform3D in group.pieces:
+				transforms.append(placement * piece)
+		Geometry.batch(building, group.name, key[0], key[1], transforms)
 
 
 func _trapezoid_roof(width: float, depth: float, rise: float, mansard: bool) -> ArrayMesh:
@@ -286,14 +305,10 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 			wall.add_vertex(Vector3(outline[i].x, 0, outline[i].y))
 	for surface in [wall, roof_surface]:
 		surface.generate_normals()
-	Geometry.mesh_part(building, "PolygonMasonry", Vector3.ZERO, wall.commit(), Geometry.solid_material(color))
+	Geometry.mesh_part(building, "PolygonMasonry", Vector3.ZERO, wall.commit(), Surfaces.make(color, Finish.PLASTER))
 	Geometry.mesh_part(building, "HippedRoof", Vector3.ZERO, roof_surface.commit(), Geometry.solid_material(roof_color))
 	Geometry.batch(building, "StoneCourses", unit_box, trim, moldings)
-	for part in window_parts:
-		var transforms: Array[Transform3D] = []
-		for placement in windows:
-			transforms.append(placement * part.transform)
-		Geometry.batch(building, "Windows" + str(part.name), part.mesh, part.material_override, transforms)
+	_batch_windows(building, windows)
 	Geometry.box(building, "Chimney", apex + Vector3.UP * 0.26, Vector3(0.54, 0.84, 0.60), brick_stack)
 	var body := StaticBody3D.new()
 	body.name = "PolygonMasonryCollision"

@@ -60,3 +60,15 @@ sprint={
 [rendering]
 
 rendering_device/driver.windows="d3d12"
+
+
+[shader_globals]
+
+district_wetness={
+"type": "float",
+"value": 0.0
+}
+district_lamplight={
+"type": "float",
+"value": 0.0
+}

@@ -68,8 +68,8 @@ func _process(_delta: float) -> void:
 
 func place_marker() -> void:
 	var carrier := _visual.get_parent() as Node3D
-	var target := _player if carrier == _player else carrier
+	var map_position: Vector3 = _player.map_position() if carrier == _player else carrier.global_position
 	var forward := -(_visual.global_basis.z if carrier == _player else carrier.global_basis.z)
 	_arrow.position = _sheet.size * 0.5
-	_plan.position = _arrow.position - Plan.project(target.global_position)
+	_plan.position = _arrow.position - Plan.project(map_position)
 	_arrow.rotation = atan2(forward.x, -forward.z)

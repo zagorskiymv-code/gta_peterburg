@@ -12,6 +12,7 @@ const GOLD := Period.BRASS
 const INK := Period.INK
 const INTRO_HINT := "WASD — ходьба · Shift — бег · Пробел — прыжок"
 const AREAS := [
+	[Rect2(90, -81, 110, 152), "Восточный берег"],
 	[Rect2(-70, -281, 21, 24), "Служебный двор Адмиралтейства"],
 	[Rect2(-82, -249, 32, 17), "Александровский сад"],
 	[Rect2(-63, -234, 27, 19), "Торговые ряды"],
@@ -140,7 +141,7 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 	_fit()
 	_layout.modulate.a = 0.0
 	create_tween().tween_property(_layout, "modulate:a", 1.0, 0.38)
-	_show_area(_area_at(_player.global_position))
+	_show_area(_player_area())
 
 
 func _process(delta: float) -> void:
@@ -174,7 +175,7 @@ func _process(delta: float) -> void:
 		_show_hint("")
 		return
 
-	var area := _area_at(_player.global_position)
+	var area := _player_area()
 	if area != _area_candidate:
 		_area_candidate = area
 		_candidate_time = 0.0
@@ -193,6 +194,10 @@ func _update_game_clock(minute: int) -> void:
 	@warning_ignore("integer_division")
 	var hours := minute / 60
 	_time_label.text = "%02d:%02d" % [hours, minute % 60]
+
+
+func _player_area() -> String:
+	return _area_at(_player.global_position) if _player.interior_location.is_empty() else _player.interior_location
 
 
 func _area_at(world: Vector3) -> String:

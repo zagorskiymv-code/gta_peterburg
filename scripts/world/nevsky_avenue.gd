@@ -2,6 +2,8 @@
 extends RefCounted
 
 const Geometry = preload("res://scripts/world/district_geometry.gd")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
+const Finish = Surfaces.Finish
 const LAMP := preload("res://scenes/world/props/gas_lamp.tscn")
 const WATER := preload("res://materials/canal_water.gdshader")
 const BYPASS_ROAD_MOUTH := Vector2(-107.55, -99.0)
@@ -11,12 +13,12 @@ const WaterDeath = preload("res://scripts/world/water_death_zone.gd")
 const WING_ANGLE := 70.0
 const PIERS := [23.0, 50.0, 82.0, 109.0]
 
-var stone := Geometry.solid_material(Color("#8c8275"))
+var stone := Surfaces.make(Color("#8c8275"), Finish.QUAY_STONE)
 var iron := Geometry.solid_material(Color("#414744"))
-var gutter_stone := Geometry.solid_material(Color("#9d9381"))
-var leaf_deck := Geometry.solid_material(Color("#554c43"))
+var gutter_stone := Surfaces.make(Color("#9d9381"), Finish.CUT_STONE)
+var leaf_deck := Surfaces.make(Color("#554c43"), Finish.WOOD)
 var board_seam := Geometry.solid_material(Color("#453e35"))
-var leaf_walk := Geometry.solid_material(Color("#817b6a"))
+var leaf_walk := Surfaces.make(Color("#817b6a"), Finish.WOOD)
 var box := BoxMesh.new()
 
 
@@ -175,6 +177,8 @@ func _palace_trusses(bridge: Node3D) -> void:
 	var spans := [0.0, 23.0, 50.0, 82.0, 109.0, 132.0]
 	var chords: Array[Transform3D] = []
 	var bracing: Array[Transform3D] = []
+	var plates: Array[Transform3D] = []
+	var rivets: Array[Transform3D] = []
 	for span in [0, 1, 3, 4]:
 		var start: float = spans[span]
 		var end: float = spans[span + 1]
@@ -197,8 +201,19 @@ func _palace_trusses(bridge: Node3D) -> void:
 					_beam(chords, low1, low2, 0.27)
 					_beam(bracing, low1, top2, 0.14)
 					_beam(bracing, top1, low1, 0.16)
+					if offset == 0.0:
+						for joint in [top1, low1]:
+							var at: Vector3 = joint + Vector3.RIGHT * side * 0.13
+							plates.append(Geometry.box_transform(at, Vector3(0.055, 0.43, 0.51)))
+							for z in [-0.16, 0.16]:
+								for y in [-0.12, 0.12]:
+									rivets.append(Geometry.box_transform(at + Vector3(side * 0.035, y, z),
+											Vector3(0.05, 0.065, 0.065)))
 	Geometry.batch(bridge, "RivetedTrussChords", box, iron, chords)
 	Geometry.batch(bridge, "TrussBracing", box, iron, bracing)
+	Geometry.batch(bridge, "IronGussetPlates", box, iron, plates)
+	var rivet_iron := Geometry.solid_material(Color("#626761"))
+	Geometry.batch(bridge, "RivetHeads", box, rivet_iron, rivets)
 
 
 func _beam(parts: Array[Transform3D], a: Vector3, b: Vector3, thickness: float) -> void:

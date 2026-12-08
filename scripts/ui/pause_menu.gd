@@ -189,13 +189,13 @@ func _build_map(page: Control) -> void:
 
 func _refresh_map() -> void:
 	var carrier := _visual.get_parent() as Node3D
-	var target := _player if carrier == _player else carrier
-	_map.show_player(target.global_position, -(_visual.global_basis.z if carrier == _player else carrier.global_basis.z))
+	var map_position: Vector3 = _player.map_position() if carrier == _player else carrier.global_position
+	_map.show_player(map_position, -(_visual.global_basis.z if carrier == _player else carrier.global_basis.z))
 
 
 func _build_controls(page: Control) -> void:
 	for row in [
-		["Пешком", "WASD — движение · Shift — бег · Пробел — прыжок"],
+		["Пешком", "WASD — движение · Shift — бег · Пробел — прыжок · F — вход и выход"],
 		["Автомобиль", "W/S — газ и задний ход · A/D — поворот · Пробел — тормоз"],
 		["Лошадь", "WASD — движение · Shift — галоп · Пробел — прыжок"],
 		["Велосипед", "WASD — движение · Пробел — тормоз"],

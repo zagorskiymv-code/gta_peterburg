@@ -27,9 +27,13 @@ func _run() -> void:
 	_expect(population.get_node("Nevsky").find_children("*", "CharacterBody3D", false, false).size()
 			+ population.get_node("Singer").find_children("*", "CharacterBody3D", false, false).size() == 26,
 			"Twenty-six pedestrians on Nevsky including Singer frontage")
-	_expect(get_nodes_in_group(&"street_citizens").size() == 71, "City has seventy-one NPC instances")
+	_expect(get_nodes_in_group(&"street_citizens").size() == 85, "City has 85 NPC instances including 14 on the east bank")
 	space = population.get_world_3d().direct_space_state
 	await physics_frame
+
+	var east := current_scene.get_node("EastBankQuarter")
+	for resident in east.find_children("EastBankResident*", "CharacterBody3D", false, false):
+		_check_route(resident)
 
 	var passes := {}
 	var last_point := {}

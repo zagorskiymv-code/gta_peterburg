@@ -3,6 +3,8 @@ extends CharacterBody3D
 signal died(reason: StringName)
 
 var is_dead := false
+var interior_location := ""
+var interior_entrance := Vector3.ZERO
 
 const WALK_SPEED := 5.0
 const SPRINT_SPEED := 38.0
@@ -14,10 +16,15 @@ const MAX_CAMERA_PITCH := 30.0
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
 
+@onready var _pivot_height := camera_pivot.position.y
+@onready var _camera_distance := spring_arm.spring_length
+
 @onready var character_visual := $CharacterVisual
 
 var camera_yaw := 0.0
 var camera_pitch := 0.0
+var camera_pitch_limit := MAX_CAMERA_PITCH
+var _interior_camera_clearance := INF
 
 
 func _ready() -> void:
@@ -39,7 +46,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera_pitch = clampf(
 			camera_pitch - event.screen_relative.y * MOUSE_SENSITIVITY,
 			deg_to_rad(MIN_CAMERA_PITCH),
-			deg_to_rad(MAX_CAMERA_PITCH)
+			deg_to_rad(camera_pitch_limit)
 		)
 		_update_camera_pivot()
 
@@ -64,7 +71,23 @@ func _physics_process(delta: float) -> void:
 			is_on_floor(), get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, sprinting)
 
 
+func set_camera_pitch_limit(degrees: float = MAX_CAMERA_PITCH) -> void:
+	camera_pitch_limit = degrees
+	camera_pitch = minf(camera_pitch, deg_to_rad(degrees))
+	_update_camera_pivot()
+
+
+func set_interior_camera_clearance(distance: float) -> void:
+	if distance == _interior_camera_clearance:
+		return
+	_interior_camera_clearance = distance
+	_update_camera_pivot()
+
+
 func _update_camera_pivot() -> void:
+	var upward_view := smoothstep(deg_to_rad(44.0), deg_to_rad(66.0), camera_pitch)
+	camera_pivot.position.y = _pivot_height + 0.66 * upward_view
+	spring_arm.spring_length = minf(lerpf(_camera_distance, 0.45, upward_view), _interior_camera_clearance)
 	camera_pivot.rotation = Vector3(camera_pitch, camera_yaw - rotation.y, 0.0)
 
 
@@ -82,3 +105,7 @@ func respawn_at(destination: Vector3) -> void:
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
 	is_dead = false
+
+
+func map_position() -> Vector3:
+	return global_position if interior_location.is_empty() else interior_entrance

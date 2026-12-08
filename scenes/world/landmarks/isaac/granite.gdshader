@@ -1,23 +1,22 @@
 shader_type spatial;
+#include "res://materials/district_surface_detail.gdshaderinc"
 
+global uniform float district_wetness;
 varying vec3 stone_position;
-
-float grain(vec3 point) {
-	point = fract(point * vec3(0.1031, 0.1137, 0.1379));
-	point += dot(point, point.yzx + 19.19);
-	return fract((point.x + point.y) * point.z);
-}
 
 void vertex() {
 	stone_position = VERTEX;
 }
 
 void fragment() {
-	vec3 grain_cell = stone_position * 47.0;
-	float detail = 1.0 - smoothstep(0.38, 1.12, length(fwidth(grain_cell)));
-	float speckle = (grain(floor(grain_cell)) - 0.5) * detail;
-	vec3 granite_tone = vec3(0.203, 0.116, 0.095);
-	ALBEDO = granite_tone * (1.0 + 0.15 * speckle);
-	ROUGHNESS = 0.44 + 0.12 * speckle;
+	vec2 p = vec2(stone_position.x + stone_position.z * 0.72, stone_position.y);
+	vec2 grain_cell = p * 56.0;
+	float detail = 1.0 - smoothstep(0.30, 0.95, length(fwidth(grain_cell)));
+	float speckle = (detail_hash(floor(grain_cell)) - 0.5) * detail;
+	float mineral = surface_noise(p * 7.1 + vec2(stone_position.z * 8.0, 0.0));
+	float quartz = smoothstep(0.67, 0.93, mineral) * speckle;
+	vec3 granite_tone = mix(vec3(0.19, 0.105, 0.084), vec3(0.224, 0.139, 0.115), mineral);
+	ALBEDO = granite_tone * (1.0 + 0.28 * speckle + 0.37 * quartz - district_wetness * 0.13);
+	ROUGHNESS = 0.52 + 0.11 * speckle - district_wetness * 0.12;
 	SPECULAR = 0.35;
 }

@@ -3,11 +3,13 @@ extends RefCounted
 
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Facades = preload("res://scripts/world/district_facades.gd")
 const BENCH := preload("res://scenes/world/props/wooden_bench.tscn")
 const LAMP := preload("res://scenes/world/props/gas_lamp.tscn")
 
-var lawn := Geometry.solid_material(Color("#686f4a"))
+var lawn := Surfaces.make(Color("#686f4a"), Surfaces.Finish.LAWN)
+var gravel := Surfaces.make(Color("#a49a85"), Surfaces.Finish.GRAVEL)
 
 
 func build(parent: Node3D, paving: Material, stone: Material) -> void:
@@ -73,11 +75,17 @@ func _build_houses(parent: Node3D) -> void:
 
 func _garden(parent: Node3D, center: Vector2, size: Vector2, stone: Material, through_walk := false) -> void:
 	var garden := Geometry.group(parent, "Garden", Vector3(center.x, 0, center.y))
-	_surface(garden, "GravelCourt", Vector2.ZERO, size, 0.04, stone)
+	_surface(garden, "GravelCourt", Vector2.ZERO, size, 0.04, gravel)
+	var edging: Array[Transform3D] = []
 	var bed_size := Vector2(size.x - 2.2, size.y * 0.33)
 	for side in [-1, 1]:
 		var position := Vector2(0, side * size.y * 0.24)
 		_surface(garden, "GrassBed", position, bed_size, 0.105, lawn)
+		for edge in [-0.5, 0.5]:
+			edging.append(Geometry.box_transform(Vector3(position.x, 0.082, position.y + edge * bed_size.y),
+					Vector3(bed_size.x, 0.055, 0.11)))
+			edging.append(Geometry.box_transform(Vector3(position.x + edge * bed_size.x, 0.082, position.y),
+					Vector3(0.11, 0.055, bed_size.y)))
 		for x in [-0.28, 0.28]:
 			var at := Vector3(x * bed_size.x, 0.105, position.y)
 			Vegetation.tree(garden, at, 4.8, Vector3(0.38, 2.5, 0.38))
@@ -86,6 +94,7 @@ func _garden(parent: Node3D, center: Vector2, size: Vector2, stone: Material, th
 			Vegetation.shrub(garden, at, 0.82 if x == 0.0 else 0.68)
 		var bench_offset := 4.1 if through_walk else 1.25
 		_prop(garden, BENCH, Vector3(side * (size.x * 0.5 - 1.25), 0.04, side * bench_offset), side * 90.0)
+	Geometry.batch(garden, "StoneGardenEdging", BoxMesh.new(), stone, edging)
 	_prop(garden, LAMP, Vector3(size.x * 0.5 - 0.65, 0.04, size.y * 0.5 - 0.65))
 
 

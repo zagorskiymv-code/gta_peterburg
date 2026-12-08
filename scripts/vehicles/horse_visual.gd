@@ -1,11 +1,17 @@
 extends Node3D
 
 const G = preload("res://scripts/world/district_geometry.gd")
+const SectionMesh = preload("res://scripts/world/section_mesh.gd")
+const CoatSurface = preload("res://materials/characters/animal_coat.gdshader")
 const COATS := ["#774832", "#a1502b", "#2e2826", "#b4b4aa", "#c39453"]
 const MANES := ["#33241f", "#6a3325", "#21201e", "#726c64", "#e0c494"]
 const UPPER := 0.655
 const LOWER := 0.665
 const STRIDE := 1.62
+
+static var _barrel_mesh: ArrayMesh
+static var _tail_mesh: ArrayMesh
+static var _mane_mesh: ArrayMesh
 
 var coat_index := 0
 var harnessed := false
@@ -32,28 +38,46 @@ var _link := CylinderMesh.new()
 func _ready() -> void:
 	_coat = G.solid_material(Color(COATS[coat_index % COATS.size()]))
 	_mane = G.solid_material(Color(MANES[coat_index % MANES.size()]))
+	_coat.roughness = 0.83
+	_mane.roughness = 0.90
+	_dark.roughness = 0.64
+	_brass.metallic = 0.68
+	_brass.roughness = 0.51
 	_oval.radius = 0.5
 	_oval.height = 1.0
-	_oval.radial_segments = 10
-	_oval.rings = 4
+	_oval.radial_segments = 12
+	_oval.rings = 6
 	_link.top_radius = 0.39
 	_link.bottom_radius = 0.5
 	_link.radial_segments = 7
 	_link.height = 1.0
 	_trunk = G.group(self, "Trunk")
-	_ellipsoid(_trunk, "Barrel", Vector3(0, 1.28, 0.05), Vector3(0.68, 0.71, 1.73), _coat)
-	_ellipsoid(_trunk, "Shoulders", Vector3(0, 1.34, -0.57), Vector3(0.61, 0.75, 0.72), _coat)
-	_ellipsoid(_trunk, "Croup", Vector3(0, 1.38, 0.66), Vector3(0.67, 0.72, 0.67), _coat)
-	_ellipsoid(_trunk, "Neck", Vector3(0, 1.62, -0.72), Vector3(0.40, 0.89, 0.49), _coat).rotation.x = 0.45
-	# Small locks follow the crest and hang down the side of the neck.
-	for index in 7:
-		var t := float(index) / 6.0
-		var lock := _ellipsoid(_trunk, "ManeLock", Vector3(0.12 + sin(t * PI) * 0.055,
-				lerpf(1.51, 1.99, t), lerpf(-0.26, -0.83, t)),
-				Vector3(0.09, 0.20 + sin(t * PI) * 0.08, 0.17), _mane)
-		lock.rotation.x = 0.38
-		lock.rotation.z = -0.22
-	_ellipsoid(_trunk, "PollAndThroat", Vector3(0, 1.88, -0.91), Vector3(0.29, 0.43, 0.49), _coat).rotation.x = 0.38
+	if _barrel_mesh == null:
+		_barrel_mesh = SectionMesh.build([
+			Vector4(-0.96, 1.40, 0.002, 0.002), Vector4(-0.87, 1.39, 0.166, 0.225),
+			Vector4(-0.71, 1.36, 0.263, 0.355), Vector4(-0.48, 1.36, 0.303, 0.397),
+			Vector4(-0.23, 1.295, 0.337, 0.381), Vector4(0.06, 1.26, 0.347, 0.354),
+			Vector4(0.31, 1.31, 0.296, 0.309), Vector4(0.54, 1.34, 0.335, 0.356),
+			Vector4(0.75, 1.34, 0.324, 0.326), Vector4(0.89, 1.35, 0.232, 0.268),
+			Vector4(1.0, 1.40, 0.112, 0.132), Vector4(1.04, 1.44, 0.002, 0.002)], 20)
+		_tail_mesh = SectionMesh.build([
+			Vector4(-0.03, 0.0, 0.047, 0.04), Vector4(0.05, 0.06, 0.057, 0.044),
+			Vector4(0.23, 0.135, 0.076, 0.048), Vector4(0.45, 0.162, 0.078, 0.042),
+			Vector4(0.69, 0.202, 0.057, 0.036), Vector4(0.89, 0.225, 0.004, 0.004)], 12)
+		_mane_mesh = SectionMesh.build([
+			Vector4(-1.03, 2.035, 0.002, 0.002), Vector4(-0.98, 2.022, 0.086, 0.077),
+			Vector4(-0.84, 1.986, 0.102, 0.083), Vector4(-0.71, 1.924, 0.114, 0.088),
+			Vector4(-0.58, 1.865, 0.114, 0.084), Vector4(-0.43, 1.793, 0.106, 0.076),
+			Vector4(-0.31, 1.697, 0.079, 0.059), Vector4(-0.22, 1.63, 0.002, 0.002)], 12)
+	var fur := ShaderMaterial.new()
+	fur.shader = CoatSurface
+	fur.set_shader_parameter(&"coat", _coat.albedo_color)
+	fur.set_shader_parameter(&"marking", _coat.albedo_color.lightened(0.15))
+	fur.set_shader_parameter(&"sheen", 0.27)
+	G.mesh_part(_trunk, "BarrelAndHaunches", Vector3.ZERO, _barrel_mesh, fur)
+	_ellipsoid(_trunk, "Neck", Vector3(0, 1.66, -0.72), Vector3(0.41, 0.87, 0.53), _coat).rotation.x = -0.41
+	G.mesh_part(_trunk, "Mane", Vector3(0.052, 0, 0), _mane_mesh, _mane)
+	_ellipsoid(_trunk, "PollAndThroat", Vector3(0, 1.88, -0.91), Vector3(0.29, 0.43, 0.49), _coat).rotation.x = -0.38
 	head = G.group(_trunk, "Head", Vector3(0, 1.96, -0.92))
 	_ellipsoid(head, "HeadBase", Vector3(0, -0.055, -0.060), Vector3(0.30, 0.34, 0.34), _coat)
 	_ellipsoid(head, "Face", Vector3(0, -0.085, -0.19), Vector3(0.31, 0.49, 0.37), _coat).rotation.x = 0.57
@@ -67,14 +91,23 @@ func _ready() -> void:
 		_ellipsoid(head, "Eye", Vector3(side * 0.143, 0.002, -0.19), Vector3(0.031, 0.038, 0.053), _dark)
 		_ellipsoid(head, "Nostril", Vector3(side * 0.105, -0.296, -0.426), Vector3(0.043, 0.033, 0.025), _dark)
 	_tail = G.group(_trunk, "TailBase", Vector3(0, 1.52, 0.91))
-	_ellipsoid(_tail, "Tail", Vector3(0, -0.40, 0.21), Vector3(0.13, 0.90, 0.22), _mane).rotation.x = -0.36
+	G.mesh_part(_tail, "Tail", Vector3.ZERO, _tail_mesh, _mane).rotation.x = PI * 0.5
 	for fore in [true, false]:
 		for side in [-1.0, 1.0]:
 			_leg(Vector3(side * 0.222, 1.27, -0.57 if fore else 0.60), fore)
 	if harnessed:
 		G.box(_trunk, "Backstrap", Vector3(0, 1.643, -0.23), Vector3(0.71, 0.045, 0.15), _dark)
+		var collar := TorusMesh.new()
+		collar.inner_radius = 0.37
+		collar.outer_radius = 0.48
+		collar.rings = 20
+		collar.ring_segments = 6
+		var breast_collar := G.mesh_part(_trunk, "PaddedHarnessCollar", Vector3(0, 1.52, -0.60), collar, _dark)
+		breast_collar.rotation.x = 0.75
+		breast_collar.scale = Vector3(0.57, 0.78, 0.95)
 		for side in [-1.0, 1.0]:
 			G.box(_trunk, "Girth", Vector3(side * 0.333, 1.28, -0.23), Vector3(0.050, 0.65, 0.13), _dark)
+			G.box(_trunk, "HarnessBuckle", Vector3(side * 0.367, 1.36, -0.23), Vector3(0.025, 0.065, 0.087), _brass)
 			G.box(head, "Cheekpiece", Vector3(side * 0.151, -0.148, -0.237), Vector3(0.035, 0.35, 0.043), _dark).rotation.x = 0.50
 			_ellipsoid(head, "BitRing", Vector3(side * 0.133, -0.281, -0.335), Vector3(0.045, 0.073, 0.073), _brass)
 		G.box(head, "Noseband", Vector3(0, -0.268, -0.398), Vector3(0.277, 0.057, 0.041), _dark)
@@ -119,7 +152,7 @@ func _leg(hip: Vector3, fore: bool) -> void:
 	_ellipsoid(upper, "Muscle", Vector3(0, -0.14, 0), Vector3(0.24 if fore else 0.32, 0.46, 0.27), _coat)
 	G.mesh_part(upper, "UpperLeg", Vector3(0, -UPPER * 0.50, 0), _link, _coat).scale = Vector3(0.14, UPPER, 0.16)
 	G.mesh_part(knee, "Cannon", Vector3(0, -LOWER * 0.49, 0), _link, _mane).scale = Vector3(0.098, LOWER, 0.108)
-	G.box(hoof, "Hoof", Vector3(0, -0.044, -0.02), Vector3(0.127, 0.088, 0.165), _dark)
+	G.mesh_part(hoof, "Hoof", Vector3(0, -0.041, -0.023), _link, _dark).scale = Vector3(0.133, 0.092, 0.158)
 	_legs.append(upper)
 	_knees.append(knee)
 	_hooves.append(hoof)

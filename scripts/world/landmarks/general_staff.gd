@@ -2,23 +2,28 @@
 extends RefCounted
 
 const G = preload("res://scripts/world/district_geometry.gd")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
+const Finish = Surfaces.Finish
+const Sculpture = preload("res://scripts/world/landmark_sculpture.gd")
 const Facades = preload("res://scripts/world/district_facades.gd")
 const LAMP := preload("res://scenes/world/props/gas_lamp.tscn")
 const HALF_ARCH := 4.25
 const HEIGHT := 11.6
 const DEPTH := 6.6
-var ochre := G.solid_material(Color("#cdb27d"))
-var stone := G.solid_material(Color("#e0cfac"))
-var bronze := G.solid_material(Color("#4f5d50"))
-var glass := G.solid_material(Color("#505455"))
-var roof := G.solid_material(Color("#6d6a5c"))
+var ochre := Surfaces.make(Color("#c4a878"), Finish.PLASTER)
+var stone := Surfaces.make(Color("#d4c2a0"), Finish.CUT_STONE)
+var bronze := Surfaces.make(Color("#4f5d50"), Finish.BRONZE)
+var glass := Surfaces.glazing()
+var roof := Surfaces.make(Color("#5d615b"), Finish.SHEET_METAL)
 var box := BoxMesh.new()
 
 func build(parent: Node3D, paving: Material) -> void:
+	ochre.set_shader_parameter(&"plaster_weathering", 0.47)
 	var staff := G.group(parent, "GeneralStaff", Vector3(24, 0, -190))
 	var frames: Array[Transform3D] = []
 	var panes: Array[Transform3D] = []
 	var courses: Array[Transform3D] = []
+	var mullions: Array[Transform3D] = []
 	var slopes := _begin()
 	for side in [-1.0, 1.0]:
 		for i in 7:
@@ -51,12 +56,17 @@ func build(parent: Node3D, paving: Material) -> void:
 				for y in [1.98, 5.26, 8.92]:
 					frames.append(Transform3D(basis.scaled_local(Vector3(1.17, 1.98, 0.14)), Vector3(x, y, z - 0.07)))
 					panes.append(Transform3D(basis.scaled_local(Vector3(0.89, 1.73, 0.13)), Vector3(x, y, z - 0.16)))
-					frames.append(Transform3D(basis.scaled_local(Vector3(0.98, 0.054, 0.09)), Vector3(x, y+0.17, z - 0.24)))
+					mullions.append(Transform3D(basis.scaled_local(Vector3(0.89, 0.052, 0.06)), Vector3(x, y+0.21, z - 0.24)))
+					mullions.append(Transform3D(basis.scaled_local(Vector3(0.041, 1.74, 0.06)), Vector3(x, y, z - 0.24)))
+					courses.append(Transform3D(basis.scaled_local(Vector3(1.37, 0.14, 0.43)), Vector3(x, y - 1.0, z - 0.13)))
+					if y > 3.0:
+						courses.append(Transform3D(basis.scaled_local(Vector3(1.48, 0.11, 0.39)), Vector3(x, y + 1.04, z - 0.13)))
 			courses.append(Transform3D(basis.scaled_local(Vector3(0.22, 10.40, 0.23)),
 					Vector3(x0 + 0.09, 5.7, z0 - 0.07)))
 	_finish(staff, "CurvedMetalRoof", slopes, roof, false)
 	G.batch(staff, "WindowFrames", box, stone, frames)
 	G.batch(staff, "RecessedGlass", box, glass, panes)
+	G.batch(staff, "PaintedWindowMullions", box, bronze, mullions)
 	G.batch(staff, "Entablatures", box, stone, courses)
 	_arch(staff)
 	var court := G.group(staff, "InnerCourt", Vector3(0, 0, 15.0))
@@ -154,6 +164,7 @@ func _arch(parent: Node3D) -> void:
 		_quad(surface, a, b, Vector3(b.x, HEIGHT, b.z), Vector3(a.x, HEIGHT, a.z))
 		_quad(surface, d, Vector3(d.x, HEIGHT, d.z), Vector3(c.x, HEIGHT, c.z), c)
 	_finish(arch, "Vault", surface, ochre, true)
+	_coffered_vault(arch)
 	var ring: Array[Transform3D] = []
 	for i in 19:
 		var theta := PI * i / 18.0
@@ -165,32 +176,68 @@ func _arch(parent: Node3D) -> void:
 		G.box(arch, "ArchPier", Vector3(side * 4.70, HEIGHT/2, DEPTH/2), Vector3(0.94, HEIGHT, DEPTH+0.14), ochre, true)
 		for x in [5.00, 6.38]:
 			var shaft := CylinderMesh.new()
-			shaft.radial_segments = 10
+			shaft.radial_segments = 20
 			shaft.height = 7.2
 			shaft.bottom_radius = 0.29
 			shaft.top_radius = 0.24
 			G.mesh_part(arch, "TriumphalColumn", Vector3(side*x, 4.5, -0.30), shaft, stone)
+			G.box(arch, "ColumnPlinth", Vector3(side * x, 0.85, -0.30), Vector3(0.86, 0.26, 0.78), stone)
+			G.box(arch, "ColumnCapital", Vector3(side * x, 8.19, -0.30), Vector3(0.82, 0.29, 0.71), stone)
 	G.box(arch, "TriumphalEntablature", Vector3(0, 9.13, -0.12), Vector3(14.2, 0.53, 1.0), stone)
 	G.box(arch, "CentralAttic", Vector3(0, 11.4, 2.0), Vector3(14.2, 1.75, 4.25), ochre)
 	G.box(arch, "AtticCornice", Vector3(0, 12.32, 2.0), Vector3(14.55, 0.23, 4.46), stone)
+	var ornaments := Sculpture.new().roof_figure()
+	for side in [-1, 1]:
+		var figure := G.mesh_part(arch, "AtticFigure", Vector3(side * 4.35, 12.45, 0.58), ornaments, bronze)
+		figure.rotation.y = PI
+		figure.scale = Vector3.ONE * 0.83
 	_quadriga(arch)
 
+func _coffered_vault(arch: Node3D) -> void:
+	var moldings: Array[Transform3D] = []
+	var panels: Array[Transform3D] = []
+	for bay in 7:
+		var x := (bay - 3) * 1.14
+		var slope := (_soffit(x + 0.05) - _soffit(x - 0.05)) / 0.10
+		var tangent := Basis(Vector3.BACK, atan(slope))
+		for row in 5:
+			var z := 0.68 + row * 1.30
+			var pose := Transform3D(tangent, Vector3(x, _soffit(x) - 0.14, z))
+			moldings.append(pose * G.box_transform(Vector3.ZERO, Vector3(0.94, 0.13, 1.12)))
+			panels.append(pose * G.box_transform(Vector3(0, -0.077, 0), Vector3(0.71, 0.049, 0.86)))
+	G.batch(arch, "SoffitCofferMouldings", box, stone, moldings)
+	G.batch(arch, "SoffitCofferFields", box, ochre, panels)
+
+
 func _quadriga(arch: Node3D) -> void:
-	var figures := SphereMesh.new()
-	figures.radial_segments = 10
-	figures.rings = 6
-	G.box(arch, "BronzeChariot", Vector3(0, 12.77, 1.64), Vector3(2.55, 0.72, 1.16), bronze)
-	for x in [-2.15, -1.29, -0.43, 0.43, 1.29, 2.15]:
-		G.mesh_part(arch, "Horse", Vector3(x, 13.02, 0.44), figures, bronze).scale = Vector3(0.44, 0.59, 1.36)
-		G.mesh_part(arch, "RaisedNeck", Vector3(x, 13.39, -0.10), figures, bronze).scale = Vector3(0.29, 0.75, 0.35)
-		G.mesh_part(arch, "HorseHead", Vector3(x, 13.69, -0.33), figures, bronze).scale = Vector3(0.29, 0.32, 0.51)
-		for z in [0.15, 0.76]:
-			for side in [-1, 1]:
-				G.box(arch, "HorseLeg", Vector3(x+side*0.135, 12.63, z), Vector3(0.09, 0.63, 0.10), bronze)
-	G.mesh_part(arch, "Victory", Vector3(0, 13.7, 1.65), figures, bronze).scale = Vector3(0.53, 1.37, 0.37)
-	G.mesh_part(arch, "VictoryHead", Vector3(0, 14.51, 1.64), figures, bronze).scale = Vector3(0.29, 0.38, 0.30)
+	var sculpture := Sculpture.new()
+	var standing: Array[Transform3D] = []
+	var raised: Array[Transform3D] = []
+	for i in 6:
+		var x := (i - 2.5) * 0.76
+		var placements := standing if i in [0, 2, 4] else raised
+		placements.append(Transform3D(Basis(Vector3.UP, -x * 0.045),
+				Vector3(x, 12.44, 0.58 + absf(x) * 0.15)))
+	G.batch(arch, "ChariotHorses", sculpture.processional_horse(false), bronze, standing)
+	G.batch(arch, "ChariotHorsesRaised", sculpture.processional_horse(true), bronze, raised)
+	G.box(arch, "BronzeChariot", Vector3(0, 12.82, 1.76), Vector3(2.42, 0.55, 1.21), bronze)
+	var wheel := TorusMesh.new()
+	wheel.inner_radius = 0.40
+	wheel.outer_radius = 0.50
+	wheel.rings = 20
+	wheel.ring_segments = 9
+	var hubs: Array[Transform3D] = []
+	var spokes: Array[Transform3D] = []
 	for side in [-1, 1]:
-		G.mesh_part(arch, "VictoryWing", Vector3(side*0.50, 14.1, 1.75), figures, bronze).scale = Vector3(0.68, 1.14, 0.19)
+		var at := Vector3(side * 1.12, 12.91, 1.91)
+		hubs.append(Transform3D(Basis(Vector3.BACK, PI * 0.5), at))
+		for i in 7:
+			spokes.append(Transform3D(Basis(Vector3.RIGHT, TAU * i / 7.0), at) *
+					G.box_transform(Vector3(0, 0.20, 0), Vector3(0.035, 0.43, 0.037)))
+	G.batch(arch, "ChariotWheelRims", wheel, bronze, hubs)
+	G.batch(arch, "ChariotWheelSpokes", box, bronze, spokes)
+	var figure := G.mesh_part(arch, "Victory", Vector3(0, 13.02, 1.79), sculpture.angel(), bronze)
+	figure.rotation.y = PI
 
 func _soffit(x: float) -> float:
 	return 4.1 + 2.54 * sqrt(maxf(0.0, 1.0 - pow(x / HALF_ARCH, 2.0)))

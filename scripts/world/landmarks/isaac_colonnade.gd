@@ -15,11 +15,13 @@ var upper_stop: Marker3D
 var player: CharacterBody3D
 var prompt: Label
 var request_pending := false
+var _avatar_hidden_by_camera := false
 
 
 func _ready() -> void:
 	_build_lookout()
 	if Engine.is_editor_hint():
+		set_process(false)
 		set_physics_process(false)
 		set_process_unhandled_key_input(false)
 		return
@@ -36,6 +38,22 @@ func _ready() -> void:
 	prompt.add_theme_font_size_override(&"font_size", 22)
 	layer.add_child(prompt)
 	add_child(layer)
+
+
+func _process(_delta: float) -> void:
+	if not is_instance_valid(player):
+		return
+	var arm: SpringArm3D = player.spring_arm
+	var camera: Camera3D = arm.get_node("Camera3D")
+	var relative := to_local(player.global_position)
+	var radius := Vector2(relative.x, relative.z).length()
+	var on_walkway := absf(relative.y - FLOOR_HEIGHT) < 1.6 and radius > INNER_RADIUS - 0.6 and radius < OUTER_RADIUS + 0.4
+	var clearance := 1.15 if _avatar_hidden_by_camera else 0.80
+	var camera_is_close := camera.is_current() and arm.get_hit_length() < clearance
+	var hide_avatar: bool = on_walkway and camera_is_close and not player.is_dead and player.character_visual.get_parent() == player
+	if hide_avatar != _avatar_hidden_by_camera:
+		_avatar_hidden_by_camera = hide_avatar
+		player.character_visual.visible = not hide_avatar
 
 
 func _physics_process(_delta: float) -> void:

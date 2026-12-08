@@ -3,21 +3,24 @@ extends RefCounted
 
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
+const Finish = Surfaces.Finish
 const F = preload("res://scripts/world/district_facades.gd")
 const Courtyards = preload("res://scripts/world/petersburg_courtyards.gd")
 const WATER := preload("res://materials/canal_water.gdshader")
 const DEATH = preload("res://scripts/world/water_death_zone.gd")
 const LAMP := preload("res://scenes/world/props/gas_lamp.tscn")
 const BENCH := preload("res://scenes/world/props/wooden_bench.tscn")
-var brick := G.solid_material(Color("#98604e"))
-var salt_stone := G.solid_material(Color("#b4a69a"))
-var wood := G.solid_material(Color("#6b4934"))
+var salt_stone := Surfaces.make(Color("#a99d90"), Finish.CUT_STONE)
+var quay_stone := Surfaces.make(Color("#95887e"), Finish.QUAY_STONE)
+var warehouse_brick := Surfaces.brick(Color("#915946"))
+var wood := Surfaces.make(Color("#6b4934"), Finish.WOOD)
 var iron := G.solid_material(Color("#3e4841"))
 var gold := G.solid_material(Color("#c39b47"))
-var lawn := G.solid_material(Color("#657951"))
-var sand := G.solid_material(Color("#b3a58a"))
+var lawn := Surfaces.make(Color("#657951"), Finish.LAWN)
+var sand := Surfaces.make(Color("#b3a58a"), Finish.GRAVEL)
 var box := BoxMesh.new()
-var salvaged_wood := G.solid_material(Color("#997552"))
+var salvaged_wood := Surfaces.make(Color("#997552"), Finish.WOOD)
 
 func south(root: Node3D, paving: Material) -> void:
 	var group := G.group(root, "SouthernPerimeterBlocks")
@@ -68,12 +71,12 @@ func quays(root: Node3D) -> void:
 			var z := -89.0 + i * 3.94
 			for course in 3:
 				ashlar.append(G.box_transform(Vector3(x, -0.47-course*0.80, z+0.35*(course%2)),
-						Vector3(0.16,0.773,3.90)))
+						Vector3(0.16,0.764,3.86)))
 		for z in [-71.0, -51.0, -7.0, 14.0, 31.0, 47.0, 71.0]:
 			var footing := Vector3(x+side*0.38,0.17,z)
 			bollards.append(G.box_transform(footing,Vector3(0.39,0.31,0.39)))
 			bollards.append(G.box_transform(footing+Vector3.UP*0.20,Vector3(0.23,0.24,0.23)))
-	G.batch(quay,"GraniteCourses",box,salt_stone,ashlar)
+	G.batch(quay,"GraniteCourses",box,quay_stone,ashlar)
 	G.batch(quay,"MooringPosts",box,iron,bollards)
 	for site: Vector2 in [Vector2(48,-62),Vector2(62,36),Vector2(48,65)]:
 		var inward := 1.0 if site.x < 55.0 else -1.0
@@ -171,7 +174,7 @@ func holland(root: Node3D, paving: Material) -> void:
 		var at := Vector3(feature.x,-2.35,feature.y)
 		G.mesh_part(island,"IslandWater",at,plane,water).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		DEATH.add_at_surface(island,at,plane.size)
-	_slab(island,"IslandQuay",Vector2(30.5,115),Vector2(35,38),salt_stone,0.00,2.9)
+	_slab(island,"IslandQuay",Vector2(30.5,115),Vector2(35,38),quay_stone,0.00,2.9)
 	_slab(island,"WarehouseCourt",Vector2(30.5,116),Vector2(23,30),paving,0.025)
 	_slab(island,"IslandAccessBridge",Vector2(26.5,93),Vector2(5.4,6.8),paving,0.01,0.46)
 	for x in [23.86,29.14]:
@@ -187,10 +190,10 @@ func holland(root: Node3D, paving: Material) -> void:
 		for z in [105.5,123.5]:
 			f.add_building(island,"BrickTimberStore",Vector2(x,z),90 if x<30 else -90,Vector2(17.8,7.5),3,
 					F.Kind.WAREHOUSE,Color("#975c49"))
-	_gateway(island,"HollandArch",Vector3(30.5,0,123.5),4.2,6.4,9.5,brick,salt_stone)
+	_gateway(island,"HollandArch",Vector3(30.5,0,123.5),4.2,6.4,9.5,warehouse_brick,salt_stone)
 	for x in [25.05,35.95]:
 		_cylinder(island,"ArchGraniteColumn",Vector3(x,3.01,120.15),5.95,0.51,0.42,salt_stone,12)
-		G.box(island,"ArchSideExtension",Vector3(30.5+signf(x-30.5)*6.65,4.75,123.5),Vector3(2.2,9.5,6.4),brick,true)
+		G.box(island,"ArchSideExtension",Vector3(30.5+signf(x-30.5)*6.65,4.75,123.5),Vector3(2.2,9.5,6.4),warehouse_brick,true)
 	G.box(island,"ArchEntablature",Vector3(30.5,9.16,120.16),Vector3(13.55,0.63,0.64),salt_stone)
 	for at: Vector3 in [Vector3(23,0.025,102),Vector3(37.5,0.025,113),Vector3(31,0.025,130)]:
 		_prop(island,LAMP,at)
@@ -273,9 +276,14 @@ func _cart(root: Node3D, at: Vector3) -> void:
 
 func _crates(root: Node3D, at: Vector3) -> void:
 	var cargo := G.group(root,"QuayCargo",at)
+	var battens: Array[Transform3D] = []
 	for i in 3:
-		G.box(cargo,"SlattedCrate",Vector3((i%2)*0.64,0.27+i/2*0.28,float(i%2)*0.50),
-				Vector3(0.53,0.49,0.48),wood,true)
+		var center := Vector3((i % 2) * 0.64, 0.27 + i / 2 * 0.28, float(i % 2) * 0.50)
+		G.box(cargo, "SlattedCrate", center, Vector3(0.53, 0.49, 0.48), wood, true)
+		for x in [-0.19, 0.19]:
+			for z in [-0.245, 0.245]:
+				battens.append(G.box_transform(center + Vector3(x, 0, z), Vector3(0.075, 0.48, 0.036)))
+	G.batch(cargo, "CrateBattens", box, salvaged_wood, battens)
 	var barrel := Vector3(-0.50, 0.28, 0.55)
 	_cylinder(cargo, "OakBarrelLower", barrel - Vector3.UP * 0.14, 0.28, 0.201, 0.244, wood, 14)
 	_cylinder(cargo, "OakBarrelUpper", barrel + Vector3.UP * 0.14, 0.28, 0.244, 0.201, wood, 14)

@@ -1,11 +1,12 @@
 extends RefCounted
 
 enum Outfit { DEFAULT, FROCK_COAT, OVERCOAT, LADY_IN_DRESS, LADY_IN_CAPE, SENTRY, PATROLMAN,
-	WORKER, MERCHANT, CLERK, TOWNSWOMAN, ELDER, VENDOR }
+	WORKER, MERCHANT, CLERK, TOWNSWOMAN, ELDER, VENDOR, COACHMAN }
 
 enum Hat { BOWLER, CAP, BARE, TOP_HAT, LADIES_HAT, BONNET, FORAGE_CAP }
 
 const G = preload("res://scripts/world/district_geometry.gd")
+const SectionMesh = preload("res://scripts/world/section_mesh.gd")
 const Materials = preload("res://scripts/player/character_materials.gd")
 const Visual = preload("res://scripts/player/historical_character_visual.gd")
 const PRESETS := {
@@ -21,7 +22,11 @@ const PRESETS := {
 	Outfit.TOWNSWOMAN: [0.66, 0.94, Hat.BONNET, "#4e635d", "#c0a57c", "#474c56"],
 	Outfit.ELDER: [0.84, 0.94, Hat.BARE, "#776a57", "#87634c", "#514c43"],
 	Outfit.VENDOR: [1.0, 0.98, Hat.CAP, "#735246", "#bbab8c", "#50423a"],
+	Outfit.COACHMAN: [1.0, 1.0, Hat.TOP_HAT, "#2d3f51", "#464b50", "#343333"],
 }
+
+static var _skirt_mesh: ArrayMesh
+static var _coat_skirt_mesh: ArrayMesh
 
 var _cloth: Material
 var _accent: Material
@@ -62,7 +67,7 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 	match outfit:
 		Outfit.MERCHANT, Outfit.OVERCOAT:
 			build = Vector2(1.13, 1.12)
-		Outfit.WORKER, Outfit.SENTRY:
+		Outfit.WORKER, Outfit.SENTRY, Outfit.COACHMAN:
 			build = Vector2(1.07, 1.04)
 		Outfit.CLERK, Outfit.ELDER:
 			build = Vector2(.92, .96)
@@ -85,7 +90,7 @@ func _portrait(visual: Visual, outfit: Outfit) -> void:
 			face = 2
 			complexion = Color("#ba8972")
 			hair = Color("#534038")
-		Outfit.WORKER, Outfit.SENTRY, Outfit.PATROLMAN, Outfit.VENDOR:
+		Outfit.WORKER, Outfit.SENTRY, Outfit.PATROLMAN, Outfit.VENDOR, Outfit.COACHMAN:
 			face = 3
 			complexion = Color("#a66f56")
 			hair = Color("#3c2d27")
@@ -115,10 +120,15 @@ func _headwear(head: Node3D, style: Hat, outfit: Outfit) -> void:
 	match style:
 		Hat.TOP_HAT:
 			brim.scale = Vector3(0.27, 0.025, 0.29)
-			_cylinder(head, "SilkTopHat", Vector3(0, 0.345, 0.003), 0.202, 0.101, 0.091, Materials.get_material(Color("#2c2b2c")))
+			var coachman := outfit == Outfit.COACHMAN
+			_cylinder(head, "SilkTopHat", Vector3(0, 0.315 if coachman else 0.345, 0.003),
+					0.124 if coachman else 0.202, 0.101, 0.091,
+					Materials.get_material(Color("#2c2b2c"), Materials.Finish.FELT))
 			crown.hide()
 			band.scale = Vector3(0.184, 0.030, 0.184)
 			band.position = Vector3(0, 0.260, 0.003)
+			if coachman:
+				G.box(head, "HatBuckle", Vector3(0, 0.267, -0.095), Vector3(0.031, 0.023, 0.009), _brass)
 		Hat.CAP, Hat.FORAGE_CAP:
 			var service := style == Hat.FORAGE_CAP
 			crown.hide()
@@ -173,10 +183,13 @@ func _dress(visual: Visual, outfit: Outfit) -> void:
 	var skirt_color: Material = _cloth
 	if outfit == Outfit.LADY_IN_CAPE:
 		skirt_color = Materials.get_material(Color("#635567"))
-	var skirt := _cylinder(visual.body, "LongSkirt", Vector3(0, -0.324, 0.006), 0.82, 0.160, 0.358, skirt_color, 0.95)
-	skirt.mesh.radial_segments = 14
-	var hem := _cylinder(visual.body, "SkirtHemBand", Vector3(0, -0.705, 0.006), 0.045, 0.357, 0.368, _accent, 0.95)
-	hem.mesh.radial_segments = 14
+	if _skirt_mesh == null:
+		_skirt_mesh = SectionMesh.build([
+			Vector4(0.0, 0.004, 0.155, 0.144), Vector4(0.13, 0.009, 0.205, 0.173),
+			Vector4(0.32, 0.015, 0.23, 0.200), Vector4(0.53, 0.023, 0.249, 0.232),
+			Vector4(0.71, 0.028, 0.288, 0.263), Vector4(0.82, 0.030, 0.341, 0.291),
+			Vector4(0.825, 0.030, 0.325, 0.275)], 32, 8, 0.065)
+	G.mesh_part(visual.body, "GoredSkirt", Vector3(0, 0.091, 0.006), _skirt_mesh, skirt_color).rotation.x = PI * 0.5
 	_cylinder(upper, "WaistSash", Vector3(0, 0.084, 0), 0.059, 0.180, 0.181, _accent, 0.94)
 	if outfit == Outfit.LADY_IN_CAPE:
 		_cylinder(upper, "ShoulderCape", Vector3(0, 0.389, 0.01), 0.34, 0.107, 0.265, _cloth, 0.69)
@@ -223,9 +236,14 @@ func _civilian(visual: Visual, outfit: Outfit) -> void:
 		Outfit.FROCK_COAT, Outfit.OVERCOAT, Outfit.MERCHANT:
 			_hide_parts(upper, ["CoatHem", "BackVent"])
 			var length := 0.53 if outfit == Outfit.OVERCOAT else 0.42
-			var coat_skirts := _cylinder(visual.body, "CoatSkirts", Vector3(0, 0.087 - length * 0.5, 0.012),
-					length, 0.194, 0.313, _cloth, 1.29)
-			coat_skirts.mesh.radial_segments = 14
+			if _coat_skirt_mesh == null:
+				_coat_skirt_mesh = SectionMesh.build([
+					Vector4(0, 0, 0.184, 0.179), Vector4(0.22, 0.006, 0.200, 0.188),
+					Vector4(0.52, 0.012, 0.206, 0.207), Vector4(0.80, 0.012, 0.223, 0.226),
+					Vector4(1, 0.012, 0.251, 0.247)], 24, 6, 0.045)
+			var tails := G.mesh_part(visual.body, "CoatSkirts", Vector3(0, 0.092, 0.012), _coat_skirt_mesh, _cloth)
+			tails.rotation.x = PI * 0.5
+			tails.scale.z = length
 			if outfit == Outfit.MERCHANT:
 				G.box(visual.elbows[1], "MerchantLedger", Vector3(0.044, -0.298, -0.026), Vector3(0.047, 0.177, 0.14), _accent)
 			else:
@@ -245,8 +263,16 @@ func _civilian(visual: Visual, outfit: Outfit) -> void:
 			G.box(visual.elbows[1], "WorkBag", Vector3(0.075, -0.325, -0.004), Vector3(0.115, 0.226, 0.183), _leather)
 		Outfit.CLERK:
 			G.box(visual.elbows[0], "DocumentCase", Vector3(-0.075, -0.305, 0), Vector3(0.075, 0.227, 0.190), _leather)
+		Outfit.COACHMAN:
+			_hide_parts(upper, ["Cravat", "LeftLapel", "RightLapel", "LeftCollar", "RightCollar", "Waistcoat",
+					"ShirtFront", "WaistcoatButton0", "WaistcoatButton1", "WaistcoatButton2", "WaistcoatButton3"])
+			var kaftan: MeshInstance3D = upper.get_node("CoatTorso")
+			kaftan.mesh = kaftan.get_meta(&"closed_cut")
+			_cylinder(upper, "KaftanCollar", Vector3(0, 0.515, 0), 0.081, 0.069, 0.08, _cloth, 0.88)
+			_cylinder(upper, "BroadSash", Vector3(0, 0.097, 0.006), 0.073, 0.167, 0.178, _accent, 0.89)
+			_gloves(visual)
 		Outfit.ELDER:
-					_cylinder(upper, "WoolScarf", Vector3(0, 0.484, 0), 0.095, 0.088, 0.107, _accent)
+			_cylinder(upper, "WoolScarf", Vector3(0, 0.484, 0), 0.095, 0.088, 0.107, _accent)
 
 
 func _gloves(visual: Visual) -> void:

@@ -1,10 +1,17 @@
 extends Node3D
 
 const G = preload("res://scripts/world/district_geometry.gd")
+const SectionMesh = preload("res://scripts/world/section_mesh.gd")
+const CoatSurface = preload("res://materials/characters/animal_coat.gdshader")
 
 enum Activity { WALK, SIT, LIE }
 
+static var _oval_mesh: SphereMesh
+static var _bodies: Dictionary = {}
+static var _tails: Dictionary = {}
+
 var _cat: bool
+var _striped: bool
 var _coat: StandardMaterial3D
 var _markings: StandardMaterial3D
 var _dark := G.solid_material(Color("#292220"))
@@ -13,6 +20,7 @@ var _head: Node3D
 var _tail: Node3D
 var _legs: Array[Node3D] = []
 var _shins: Array[Node3D] = []
+var _paws: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
 var _home: Vector3
 var _target: Vector3
@@ -35,6 +43,10 @@ func configure(at: Vector3, cat: bool, coat: Color, markings: Color, radius: flo
 	rotation.y = _rng.randf_range(-PI, PI)
 	_coat = G.solid_material(coat)
 	_markings = G.solid_material(markings)
+	_coat.roughness = 0.88
+	_markings.roughness = 0.92
+	_dark.roughness = 0.67
+	_striped = cat and seed_value % 3 != 0 and coat.get_luminance() > 0.095
 	if seed_value % 2 == 0:
 		_activity = Activity.LIE
 		_next_rest = Activity.SIT
@@ -132,69 +144,112 @@ func _animate(delta: float, walking: bool) -> void:
 	_lie = move_toward(_lie, float(_activity == Activity.LIE), delta * 2.1)
 	_phase = fposmod(_phase + delta * (12.0 if walking else 2.0), TAU)
 	var gait := float(walking)
-	_body.position.y = 0.55 - 0.13 * _sit - 0.34 * _lie + 0.025 * sin(_phase * 2.0) * gait
-	_body.rotation.x = -0.29 * _sit
-	_head.rotation.x = 0.20 * _sit - 0.16 * _lie + sin(_phase) * 0.05
-	_head.rotation.y = sin(_phase * 0.5) * 0.18 * (1.0 - gait)
-	_tail.rotation.x = -0.62 * _sit + 0.72 * _lie
-	_tail.rotation.y = sin(_phase) * (0.21 + 0.21 * gait)
+	_body.position.y = 0.534 - 0.179 * _sit - 0.291 * _lie + 0.012 * sin(_phase * 2.0) * gait
+	_body.rotation.x = 0.42 * _sit
+	_body.rotation.z = sin(_phase) * 0.029 * gait
+	_head.rotation.x = -0.33 * _sit - 0.16 * _lie + sin(_phase) * 0.05
+	_head.rotation.y = sin(_phase) * 0.18 * (1.0 - gait)
+	_tail.rotation.x = -0.30 * _sit + 0.57 * _lie
+	_tail.rotation.y = 0.75 * _sit + 0.85 * _lie + sin(_phase) * (0.15 + 0.24 * gait)
+	var torso_inverse := _body.transform.affine_inverse()
 	for index in _legs.size():
 		var front := index < 2
 		var cycle := _phase + (0.0 if index in [0, 3] else PI)
-		_legs[index].rotation.x = 0.55 * sin(cycle) * gait + (0.20 if front else 1.12) * _sit + 1.13 * _lie
-		_shins[index].rotation.x = -0.34 * maxf(cos(cycle), 0.0) * gait - (0.12 if front else 1.75) * _sit - 1.94 * _lie
+		var hip := _legs[index].position
+		var foot := Vector3(hip.x, 0.057 + 0.057 * maxf(0.0, cos(cycle)) * gait,
+				hip.z - 0.08 * sin(cycle) * gait
+				+ (-0.075 if front else -0.15) * _sit + (-0.20 if front else -0.03) * _lie)
+		_pose_leg(index, torso_inverse * foot - hip, -1.0 if front else 1.0)
+
+
+func _pose_leg(index: int, reach: Vector3, bend: float) -> void:
+	const UPPER := 0.20
+	const LOWER := 0.207
+	var distance := clampf(Vector2(reach.y, reach.z).length(), 0.045, UPPER + LOWER - 0.001)
+	var hip_angle := acos(clampf((UPPER * UPPER + distance * distance - LOWER * LOWER) /
+			(2.0 * UPPER * distance), -1.0, 1.0))
+	var knee_angle := acos(clampf((distance * distance - UPPER * UPPER - LOWER * LOWER) /
+			(2.0 * UPPER * LOWER), -1.0, 1.0))
+	_legs[index].rotation.x = atan2(-reach.z, -reach.y) + bend * hip_angle
+	_shins[index].rotation.x = -bend * knee_angle
+	_paws[index].rotation.x = -_shins[index].rotation.x - _legs[index].rotation.x - _body.rotation.x
 
 
 func _build_animal() -> void:
 	var model := G.group(self, "AnimalModel")
 	model.scale = Vector3(0.65, 0.65, 0.72) if _cat else Vector3.ONE
 	_body = G.group(model, "Torso", Vector3(0, 0.55, 0))
-	_oval(_body, "Body", Vector3.ZERO, Vector3(0.36, 0.39, 0.84), _coat)
-	_oval(_body, "Chest", Vector3(0, -0.03, -0.27), Vector3(0.34, 0.42, 0.37), _markings)
+	var fur := ShaderMaterial.new()
+	fur.shader = CoatSurface
+	fur.set_shader_parameter(&"coat", _coat.albedo_color)
+	fur.set_shader_parameter(&"marking", _markings.albedo_color)
+	fur.set_shader_parameter(&"stripes", 0.32 if _striped else 0.0)
+	fur.set_shader_parameter(&"countershade", 0.64 if _cat else 0.36)
+	if not _bodies.has(_cat):
+		var waist := 0.125 if _cat else 0.14
+		_bodies[_cat] = SectionMesh.build([
+			Vector4(-0.49, 0.10, 0.002, 0.002), Vector4(-0.41, 0.07, 0.107, 0.123),
+			Vector4(-0.31, 0.015, 0.162, 0.188), Vector4(-0.19, 0.0, 0.172, 0.18),
+			Vector4(0.04, 0.009, waist, 0.145), Vector4(0.16, 0.022, 0.145, 0.148),
+			Vector4(0.27, 0.006, 0.168, 0.174), Vector4(0.38, 0.025, 0.119, 0.135),
+			Vector4(0.438, 0.046, 0.002, 0.002)])
+	G.mesh_part(_body, "ContinuousTorso", Vector3.ZERO, _bodies[_cat], fur)
 	_head = G.group(_body, "Head", Vector3(0, 0.19, -0.37))
-	_oval(_head, "Skull", Vector3.ZERO, Vector3(0.29, 0.31, 0.32), _coat)
+	_oval(_head, "Skull", Vector3.ZERO, Vector3(0.29, 0.275 if _cat else 0.31, 0.32), _coat)
 	var muzzle_depth := 0.14 if _cat else 0.27
-	_oval(_head, "Muzzle", Vector3(0, -0.064, -0.14), Vector3(0.21, 0.15, muzzle_depth), _markings)
-	_oval(_head, "Nose", Vector3(0, -0.035, -0.14 - muzzle_depth * 0.47), Vector3(0.09, 0.065, 0.046), _dark)
+	_oval(_head, "Muzzle", Vector3(0, -0.064, -0.14), Vector3(
+			0.168 if _cat else 0.21, 0.111 if _cat else 0.15, muzzle_depth), _markings)
+	_oval(_head, "Nose", Vector3(0, -0.035, -0.14 - muzzle_depth * 0.47),
+			Vector3(0.071, 0.045, 0.044) if _cat else Vector3(0.09, 0.065, 0.046), _dark)
+	var inner_ear := G.solid_material(_coat.albedo_color.lerp(Color("#94746c"), 0.44))
+	inner_ear.roughness = 0.9
 	for side in [-1, 1]:
-		_oval(_head, "Eye", Vector3(side * 0.108, 0.04, -0.109), Vector3(0.044, 0.045, 0.049), _dark)
+		_oval(_head, "Eye", Vector3(side * 0.097, 0.035, -0.116), Vector3(0.031, 0.027, 0.036), _dark)
 		if _cat:
 			var ear := CylinderMesh.new()
 			ear.top_radius = 0.0
-			ear.bottom_radius = 0.079
-			ear.height = 0.19
+			ear.bottom_radius = 0.070
+			ear.height = 0.165
 			ear.radial_segments = 3
-			G.mesh_part(_head, "PointedEar", Vector3(side * 0.107, 0.177, 0.013), ear, _coat).rotation.z = -side * 0.22
+			var outer := G.mesh_part(_head, "PointedEar", Vector3(side * 0.102, 0.158, 0.009), ear, _coat)
+			outer.rotation.z = -side * 0.22
+			outer.scale.z = 0.63
+			var lining := G.mesh_part(outer, "InnerEar", Vector3(0, -0.013, -0.030), ear, inner_ear)
+			lining.scale = Vector3(0.69, 0.65, 0.76)
 		else:
 			var ear := _oval(_head, "FloppyEar", Vector3(side * 0.139, 0.055, 0.055), Vector3(0.095, 0.255, 0.157), _markings)
 			ear.rotation.z = side * 0.19
 	_tail = G.group(_body, "Tail", Vector3(0, 0.065, 0.36))
-	_tail_segment(_tail, Vector3.ZERO, Vector3(0, 0.19, 0.22), 0.085)
-	_tail_segment(_tail, Vector3(0, 0.17, 0.20), Vector3(0, 0.44 if _cat else 0.33, 0.34), 0.065)
+	if not _tails.has(_cat):
+		_tails[_cat] = SectionMesh.build([
+			Vector4(-0.035, 0, 0.034, 0.034), Vector4(0.04, 0.025, 0.047, 0.046),
+			Vector4(0.14, 0.107, 0.044, 0.043), Vector4(0.25, 0.22, 0.036, 0.04),
+			Vector4(0.35, 0.34 if _cat else 0.23, 0.029, 0.038),
+			Vector4(0.43, 0.41 if _cat else 0.19, 0.019, 0.027),
+			Vector4(0.46, 0.415 if _cat else 0.16, 0.001, 0.002)], 10)
+	G.mesh_part(_tail, "Tail", Vector3.ZERO, _tails[_cat], fur)
 
 	for z in [-0.28, 0.28]:
 		for side in [-1, 1]:
 			var leg := G.group(_body, "Leg", Vector3(side * 0.12, -0.09, z))
-			_oval(leg, "UpperLeg", Vector3(0, -0.09, 0), Vector3(0.135, 0.28, 0.16), _coat)
+			_oval(leg, "UpperLeg", Vector3(0, -0.09, 0),
+					Vector3(0.119, 0.28, 0.145) if z < 0 else Vector3(0.161, 0.286, 0.20), _coat)
 			var shin := G.group(leg, "Hock", Vector3(0, -0.20, 0))
 			_oval(shin, "LowerLeg", Vector3(0, -0.11, 0), Vector3(0.084, 0.26, 0.092), _coat)
-			_oval(shin, "Paw", Vector3(0, -0.207, -0.025), Vector3(0.101, 0.10, 0.149), _markings)
+			var paw := G.group(shin, "PawJoint", Vector3(0, -0.207, 0))
+			_oval(paw, "Paw", Vector3(0, -0.014, -0.025), Vector3(0.101, 0.08, 0.134), _markings)
 			_legs.append(leg)
 			_shins.append(shin)
-
-
-func _tail_segment(parent: Node3D, from: Vector3, to: Vector3, width: float) -> void:
-	var direction := to - from
-	var part := _oval(parent, "TailSegment", (from + to) * 0.5, Vector3(width, direction.length() + 0.05, width), _coat)
-	part.rotation.x = atan2(direction.z, direction.y)
+			_paws.append(paw)
 
 
 func _oval(parent: Node3D, title: String, at: Vector3, size: Vector3, material: Material) -> MeshInstance3D:
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.5
-	mesh.height = 1.0
-	mesh.radial_segments = 12
-	mesh.rings = 6
-	var part := G.mesh_part(parent, title, at, mesh, material)
+	if _oval_mesh == null:
+		_oval_mesh = SphereMesh.new()
+		_oval_mesh.radius = 0.5
+		_oval_mesh.height = 1.0
+		_oval_mesh.radial_segments = 12
+		_oval_mesh.rings = 6
+	var part := G.mesh_part(parent, title, at, _oval_mesh, material)
 	part.scale = size
 	return part

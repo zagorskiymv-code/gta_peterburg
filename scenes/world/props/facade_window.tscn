@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="Shader" path="res://materials/district_glazing.gdshader" id="1_glass"]
+
 [sub_resource type="BoxMesh" id="Box"]
 
 [sub_resource type="StandardMaterial3D" id="Stone"]
@@ -10,9 +12,8 @@ roughness = 0.85
 albedo_color = Color(0.26, 0.20, 0.15, 1)
 roughness = 0.85
 
-[sub_resource type="StandardMaterial3D" id="Glass"]
-albedo_color = Color(0.10, 0.15, 0.18, 1)
-roughness = 0.55
+[sub_resource type="ShaderMaterial" id="Glass"]
+shader = ExtResource("1_glass")
 
 [node name="FacadeWindow" type="Node3D"]
 

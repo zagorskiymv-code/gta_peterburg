@@ -141,6 +141,10 @@ func copy_geometry_from(source: Node2D, world: Node3D) -> void:
 		"Landmarks/AlexanderGarden": "Александровский сад",
 		"Landmarks/NewHolland": "Новая Голландия",
 		"Landmarks/SingerHouse": "Дом Зингера",
+		"EastBankQuarter/LindenCourt": "Липовый двор",
+		"EastBankQuarter/EastMarket": "Восточные ряды",
+		"EastBankQuarter/GardenCourt": "Оранжерея",
+		"EastBankQuarter/CraftCourtyard": "Мастерские",
 	}
 	for path in extra:
 		var site := world.get_node_or_null(path) as Node3D

@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Geometry = preload("res://scripts/world/district_geometry.gd")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Facades = preload("res://scripts/world/district_facades.gd")
 const WINDOW := preload("res://scenes/world/props/facade_window.tscn")
 const LAMP := preload("res://scenes/world/props/gas_lamp.tscn")
@@ -11,9 +12,9 @@ const SPRING_HEIGHT := 2.55
 const ARCH_RISE := 1.10
 const FRONT := 3.25
 
-var plaster := Geometry.solid_material(Color("#b7a38b"))
-var trim := Geometry.solid_material(Color("#c8b497"))
-var base_stone := Geometry.solid_material(Color("#8c8173"))
+var plaster := Surfaces.make(Color("#ae9a83"), Surfaces.Finish.PLASTER)
+var trim := Surfaces.make(Color("#c5ae91"), Surfaces.Finish.CUT_STONE)
+var base_stone := Surfaces.make(Color("#857869"), Surfaces.Finish.CUT_STONE)
 var roof := Geometry.solid_material(Color("#575955"))
 
 

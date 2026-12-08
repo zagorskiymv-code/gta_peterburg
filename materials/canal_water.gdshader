@@ -1,6 +1,7 @@
 shader_type spatial;
 
 uniform vec3 festival_glimmer = vec3(0.0);
+uniform vec3 basin_center = vec3(0.0);
 
 const vec3 DEEP_WATER = vec3(0.030, 0.062, 0.067);
 const vec3 LIGHT_WATER = vec3(0.055, 0.100, 0.105);
@@ -31,6 +32,12 @@ void fragment() {
 	ripples += wave_slope(current, vec2(0.96, -0.28), 8.6, 2.2, 0.062);
 	vec2 fine = wave_slope(current, vec2(-0.71, 0.71), 14.5, 3.2, 0.065);
 	vec2 slope = swell + ripples * medium_detail + fine * fine_detail;
+	if (basin_center.z > 0.0) {
+		vec2 radial = world_position - basin_center.xy;
+		float radius = length(radial);
+		float ring = cos(radius * 25.0 - TIME * 9.0) * 0.1 * (1.0 - smoothstep(0.36, 1.95, radius));
+		slope = slope * 0.32 + radial / max(radius, 0.01) * ring;
+	}
 	vec3 water_normal = normalize(vec3(-slope.x, 1.0, -slope.y));
 	NORMAL = normalize(mat3(VIEW_MATRIX) * water_normal);
 

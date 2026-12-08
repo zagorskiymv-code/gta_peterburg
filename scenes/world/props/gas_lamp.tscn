@@ -1,23 +1,33 @@
 [gd_scene format=3]
 
+[ext_resource type="Shader" path="res://materials/district_lantern.gdshader" id="1_lantern"]
+
 [sub_resource type="BoxMesh" id="Box"]
 
 [sub_resource type="StandardMaterial3D" id="Iron"]
 albedo_color = Color(0.13, 0.16, 0.15, 1)
 roughness = 0.85
 
-[sub_resource type="StandardMaterial3D" id="Amber"]
-albedo_color = Color(0.96, 0.67, 0.29, 1)
-roughness = 0.85
-emission_enabled = true
-emission = Color(0.96, 0.67, 0.29, 1)
-emission_energy_multiplier = 0.35
+[sub_resource type="ShaderMaterial" id="Amber"]
+shader = ExtResource("1_lantern")
 
 [sub_resource type="CylinderMesh" id="Post"]
 top_radius = 0.043
 bottom_radius = 0.085
 height = 2.44
-radial_segments = 8
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="Pedestal"]
+top_radius = 0.075
+bottom_radius = 0.116
+height = 0.69
+radial_segments = 12
+
+[sub_resource type="TorusMesh" id="Collar"]
+inner_radius = 0.068
+outer_radius = 0.107
+rings = 16
+ring_segments = 8
 
 [sub_resource type="CylinderMesh" id="Cap"]
 top_radius = 0.035
@@ -47,6 +57,18 @@ material_override = SubResource("Iron")
 position = Vector3(0, 1.35, 0)
 scale = Vector3(1, 1, 1)
 mesh = SubResource("Post")
+material_override = SubResource("Iron")
+
+[node name="CastPedestal" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.55, 0)
+cast_shadow = 0
+mesh = SubResource("Pedestal")
+material_override = SubResource("Iron")
+
+[node name="ShoulderCollar" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.89, 0)
+cast_shadow = 0
+mesh = SubResource("Collar")
 material_override = SubResource("Iron")
 
 [node name="LanternSeat" type="MeshInstance3D" parent="."]
