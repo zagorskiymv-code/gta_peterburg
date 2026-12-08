@@ -22,7 +22,8 @@ var _lighting_elapsed := 0.0
 var _lamp_elapsed := 0.0
 var _lamps: Array[OmniLight3D] = []
 var _environment: Environment
-var _sky: ProceduralSkyMaterial
+var _sky: ShaderMaterial
+var _wind := Vector2.ZERO
 
 @onready var _sun: DirectionalLight3D = $DirectionalLight3D
 @onready var _moon: DirectionalLight3D = $Moon
@@ -46,6 +47,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_wind += Vector2(0.018, 0.007) * delta
 	var now := Time.get_ticks_usec()
 	var elapsed := (now - _last_time_usec) / 1000000.0
 	_last_time_usec = now
@@ -62,7 +64,7 @@ func _process(delta: float) -> void:
 		_update_lighting()
 
 	var camera := get_viewport().get_camera_3d()
-	_rain.emitting = camera != null and _rain_strength > 0.0
+	_rain.emitting = camera != null and not camera.is_in_group(&"interior_camera") and _rain_strength > 0.0
 	if _rain.emitting:
 		_rain.global_position = camera.global_position + Vector3.UP * 8.0
 		_rain.amount_ratio = _rain_strength
@@ -127,15 +129,25 @@ func _update_lighting() -> void:
 	var top := Color(0.045, 0.075, 0.15).lerp(Color(0.31, 0.49, 0.72), day)
 	var horizon := Color(0.12, 0.17, 0.26).lerp(Color(0.72, 0.77, 0.82), day)
 	var overcast := Color(0.10, 0.12, 0.16).lerp(Color(0.47, 0.52, 0.59), day)
-	_sky.sky_top_color = top.lerp(overcast, _cloud_cover)
+	top = top.lerp(overcast, _cloud_cover)
 	horizon = horizon.lerp(Color(0.90, 0.47, 0.28), twilight * 0.75)
-	_sky.sky_horizon_color = horizon.lerp(overcast.lightened(0.09), _cloud_cover)
-	_sky.ground_horizon_color = _sky.sky_horizon_color
-	_sky.ground_bottom_color = _sky.sky_top_color.darkened(0.25)
+	horizon = horizon.lerp(overcast.lightened(0.09), _cloud_cover)
+	var lit_cloud := Color("#3d4960").lerp(Color("#fff4e5"), day)
+	lit_cloud = lit_cloud.lerp(Color("#eea98b"), twilight * 0.65)
+	_sky.set_shader_parameter(&"zenith", top)
+	_sky.set_shader_parameter(&"horizon", horizon)
+	_sky.set_shader_parameter(&"cloud_light", lit_cloud.lerp(overcast.lightened(0.15), _cloud_cover))
+	_sky.set_shader_parameter(&"cloud_shadow", overcast.darkened(0.22))
+	_sky.set_shader_parameter(&"coverage", _cloud_cover)
+	_sky.set_shader_parameter(&"wind", _wind)
+	_sky.set_shader_parameter(&"sun_direction", _sun.global_basis.z)
+	_sky.set_shader_parameter(&"moon_direction", _moon.global_basis.z)
+	_sky.set_shader_parameter(&"sun_strength", _sun.light_energy)
+	_sky.set_shader_parameter(&"moon_strength", _moon.light_energy)
 
 	_environment.ambient_light_color = Color(0.47, 0.57, 0.80).lerp(Color(0.78, 0.84, 0.92), day)
 	_environment.ambient_light_energy = lerpf(0.19, 0.52, day) * (1.0 - 0.18 * _cloud_cover)
-	_environment.fog_light_color = _sky.sky_horizon_color.lerp(_sky.sky_top_color, 0.4)
+	_environment.fog_light_color = horizon.lerp(top, 0.4)
 	_environment.fog_density = 0.00115 + 0.0018 * _cloud_cover + 0.0026 * _rain_strength
 
 

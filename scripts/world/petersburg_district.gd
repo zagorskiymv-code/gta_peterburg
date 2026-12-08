@@ -1,6 +1,8 @@
 @tool
 extends Node3D
 
+const Animal = preload("res://scripts/npc/district_animal.gd")
+const Interiors = preload("res://scripts/world/district_interiors.gd")
 const RouteLinks = preload("res://scripts/world/district_route_links.gd")
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const MissionManager = preload("res://scripts/systems/mission_manager.gd")
@@ -83,6 +85,11 @@ func _ready() -> void:
 	StreetDetails.new().build(self)
 	RouteLinks.new().build(self, paving, flagstone)
 	if not Engine.is_editor_hint():
+		var interiors := Interiors.new()
+		interiors.name = "DistrictInteriors"
+		add_child(interiors)
+		interiors.configure(self, $PlayerSpawn/Player)
+		_populate_animals()
 		var traffic := Traffic.new()
 		traffic.name = "DistrictTraffic"
 		add_child(traffic)
@@ -141,6 +148,26 @@ func _ready() -> void:
 				opening.finished.connect(missions.start)
 				opening.start(self, $PlayerSpawn, $PlayerSpawn/Player, hud, pause_menu)
 		$Diagnostics/Fps.hide()
+
+
+func _populate_animals() -> void:
+	var animals := Geometry.group(self, "DistrictAnimals")
+	var sites := [
+		[Vector3(70.5, 0.03, -145.0), true, "#8c6042", "#e7d0ac", 3.4],
+		[Vector3(73.5, 0.03, -178.5), false, "#9d704d", "#513623", 4.4],
+		[Vector3(68.0, 0.03, -183.5), true, "#626060", "#ded3c6", 2.2],
+		[Vector3(-65.0, 0.04, -240.3), false, "#5e4940", "#ceac87", 4.2],
+		[Vector3(6.0, 0.03, -230.0), false, "#b29369", "#6a503b", 6.5],
+		[Vector3(-38.5, 0.03, 31.7), true, "#af744d", "#efddbe", 1.8],
+		[Vector3(32.0, 0.03, 115.0), true, "#514642", "#e0d4c2", 3.8],
+		[Vector3(27.0, 0.03, 122.0), false, "#776152", "#d0b596", 4.2],
+	]
+	for index in sites.size():
+		var site: Array = sites[index]
+		var animal := Animal.new()
+		animal.name = ("Cat" if site[1] else "Dog") + str(index + 1)
+		animal.configure(site[0], site[1], Color(site[2]), Color(site[3]), site[4], 510 + index)
+		animals.add_child(animal)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
