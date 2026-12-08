@@ -1,6 +1,8 @@
 @tool
 extends RefCounted
 
+const CourtyardRoof = preload("res://scripts/world/courtyard_roof.gd")
+const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Facades = preload("res://scripts/world/district_facades.gd")
 const WINDOW := preload("res://scenes/world/props/facade_window.tscn")
@@ -20,21 +22,31 @@ var roof := Geometry.solid_material(Color("#575955"))
 func build(parent: Node3D, paving: Material) -> void:
 	var yards := Geometry.group(parent, "ConnectedWellCourtyards")
 	var facades := Facades.new()
-	_wing(facades, yards, "SouthWestWing", Vector2(60, -140.5), 90, Vector2(20.6, 6.5), 4, "#bfa58a")
-	_wing(facades, yards, "NorthWestWing", Vector2(60, -170), 90, Vector2(25.6, 6.5), 4, "#bba18b")
-	_wing(facades, yards, "SouthEastWing", Vector2(84.5, -144.5), -90, Vector2(29, 8), 5, "#bcab92")
-	_wing(facades, yards, "NorthEastWing", Vector2(84.5, -174.55), -90, Vector2(31.1, 8), 4, "#c4b394")
-	_wing(facades, yards, "SouthEndWing", Vector2(71.85, -132), 180, Vector2(17.2, 7), 4, "#b5b29a")
-	_wing(facades, yards, "NorthEndWing", Vector2(71.85, -193), 0, Vector2(17.2, 7), 4, "#c1b397")
+	# Keep both street entrances and the cross-wing arch on their existing routes.
+	for range_z: Vector2 in [Vector2(-196.5, -189.19), Vector2(-182.81, -157.19), Vector2(-150.81, -128.5)]:
+		_wing(facades, yards, "WestWing", Vector2(60, (range_z.x + range_z.y) * 0.5), 90,
+				Vector2(range_z.y - range_z.x, 6.5), 4, "#bfa58a", true)
+	for range_z: Vector2 in [Vector2(-196.5, -159.0), Vector2(-159.0, -128.5)]:
+		_wing(facades, yards, "EastWing", Vector2(84.5, (range_z.x + range_z.y) * 0.5), -90,
+				Vector2(range_z.y - range_z.x, 8.0), 4, "#bcab92", true)
+	_wing(facades, yards, "SouthEndWing", Vector2(71.875, -132), 0, Vector2(17.25, 7), 4, "#b5b29a", true)
+	_wing(facades, yards, "NorthEndWing", Vector2(71.875, -193), 180, Vector2(17.25, 7), 4, "#c1b397", true)
 	_wing(facades, yards, "CrossWingWest", Vector2(66, -159), 0, Vector2(5.6, 6.5), 3, "#b5a38d")
 	_wing(facades, yards, "CrossWingEast", Vector2(77.85, -159), 0, Vector2(5.3, 6.5), 3, "#b5a38d")
 
-	_gate(yards, "StreetArch", Vector3(60, 0.015, -154), 90)
+	_gate(yards, "StreetArch", Vector3(60, -0.05, -154), 90, 11.08, false, 6.5, true)
 	_gate(yards, "ConnectingArch", Vector3(71.95, 0.015, -159), 0, 8.43)
-	_gate(yards, "NorthernExitArch", Vector3(60, 0.015, -186), 90)
+	_gate(yards, "NorthernExitArch", Vector3(60, -0.05, -186), 90, 11.08, false, 6.5, true)
+	CourtyardRoof.add(yards, Vector4(56.75, -196.5, 88.5, -128.5),
+			Vector4(63.25, -189.5, 80.5, -135.5), 11.03, 1.8, 6)
 	_paving(yards, "CourtPaving", Vector2(72, -160.5), Vector2(20, 55), paving)
 	_paving(yards, "StreetEntryLane", Vector2(52.5, -154), Vector2(19, 3.6), paving)
 	_paving(yards, "NorthernExitLane", Vector2(52.5, -186), Vector2(19, 3.6), paving)
+
+	for bed_center: Vector3 in [Vector3(66.3, 0.08, -143), Vector3(77.0, 0.08, -170), Vector3(66.3, 0.08, -177)]:
+		Geometry.box(yards, "CourtPlanting", bed_center, Vector3(3.8, 0.12, 6.4),
+				Geometry.solid_material(Color("#788259")))
+		Vegetation.tree(yards, bed_center + Vector3.UP * 0.06, 3.8, Vector3(0.26, 1.8, 0.26))
 
 	for center in [Vector3(78.2, 0.015, -143), Vector3(77.6, 0.015, -178)]:
 		var lamp: Node3D = LAMP.instantiate()
@@ -43,8 +55,8 @@ func build(parent: Node3D, paving: Material) -> void:
 
 
 func _wing(facades: RefCounted, parent: Node3D, title: String, center: Vector2, yaw: float,
-		dimensions: Vector2, floors: int, color: String) -> void:
-	facades.add_building(parent, title, center, yaw, dimensions, floors, Facades.Kind.TENEMENT, Color(color))
+		dimensions: Vector2, floors: int, color: String, shared_roof := false) -> void:
+	facades.add_building(parent, title, center, yaw, dimensions, floors, Facades.Kind.TENEMENT, Color(color), shared_roof)
 
 
 func _paving(parent: Node3D, title: String, center: Vector2, dimensions: Vector2, material: Material) -> void:
@@ -52,7 +64,7 @@ func _paving(parent: Node3D, title: String, center: Vector2, dimensions: Vector2
 			Vector3(dimensions.x, 0.20, dimensions.y), material, true)
 
 
-func _gate(parent: Node3D, title: String, center: Vector3, yaw: float, height := 11.08, pitched_cover := false, depth := FRONT * 2.0) -> void:
+func _gate(parent: Node3D, title: String, center: Vector3, yaw: float, height := 11.08, pitched_cover := false, depth := FRONT * 2.0, shared_roof := false) -> void:
 	var gate := Geometry.group(parent, title, center)
 	gate.rotation_degrees.y = yaw
 	gate.scale.z = depth / (2.0 * FRONT)
@@ -74,12 +86,12 @@ func _gate(parent: Node3D, title: String, center: Vector3, yaw: float, height :=
 
 	Geometry.box(gate, "Cornice", Vector3(0, height - 0.09, 0),
 			Vector3(6.6, 0.27, FRONT * 2.0 + 0.25), trim)
-	if pitched_cover:
+	if pitched_cover and not shared_roof:
 		var cover := PrismMesh.new()
 		cover.size = Vector3(FRONT * 2.0 + 0.18, 1.3, 6.48)
 		var roof_node := Geometry.mesh_part(gate, "PitchedRoof", Vector3(0, height + 0.65, 0), cover, roof)
 		roof_node.rotation_degrees.y = 90
-	else:
+	elif not shared_roof:
 		Geometry.box(gate, "RoofCap", Vector3(0, height + 0.04, 0),
 				Vector3(6.41, 0.18, FRONT * 2.0 + 0.18), roof)
 	var ring_parts: Array[Transform3D] = []
@@ -106,9 +118,9 @@ func build_service_gate(parent: Node3D, center: Vector2, paving: Material) -> vo
 
 
 func add_passage(parent: Node3D, title: String, center: Vector2, yaw: float,
-		floors: int, depth: float) -> void:
+		floors: int, depth: float, shared_roof := false) -> void:
 	_gate(parent, title, Vector3(center.x, -0.05, center.y), yaw,
-			0.48 + floors * 2.65, true, depth)
+			0.48 + floors * 2.65, true, depth, shared_roof)
 
 
 func _arch_mesh(height: float) -> ArrayMesh:
@@ -149,13 +161,20 @@ func build_rental_block(parent: Node3D, label: String, center: Vector2, yaw: flo
 	var height := 0.48 + floors * 2.65
 	for side in [-1, 1]:
 		_wing(facades, block, "SideWing", Vector2(side * 11.6, 0), -side * 90,
-				Vector2(24, 6.5), floors, "#b7a58d")
+				Vector2(30.5, 6.5), floors, "#b7a58d", true)
 		for end in [-1, 1]:
 			_wing(facades, block, "StreetFront", Vector2(side * 5.82, end * 12.0), 0 if end > 0 else 180,
-					Vector2(5.25, 6.5), floors, "#c1ab91")
+					Vector2(5.16, 6.5), floors, "#c1ab91", true)
 	for end in [-1, 1]:
-		_gate(block, "Passage", Vector3(0, 0.012, end * 12.0), 0 if end > 0 else 180, height)
+		_gate(block, "Passage", Vector3(0, 0.012, end * 12.0), 0 if end > 0 else 180, height, false, 6.5, true)
+	CourtyardRoof.add(block, Vector4(-14.85, -15.25, 14.85, 15.25),
+			Vector4(-8.35, -8.75, 8.35, 8.75), height - 0.035, 1.75, 5 if floors == 3 else 10)
 	_paving(block, "InteriorCourt", Vector2.ZERO, Vector2(17.0, 31.0), paving)
+	for side: float in [-1.0, 1.0]:
+		var bed_center := Vector3(side * 5.0, 0.04, -2.0)
+		Geometry.box(block, "CourtPlanting", bed_center, Vector3(3.6, 0.12, 6.0),
+				Geometry.solid_material(Color("#788259")))
+		Vegetation.tree(block, bed_center + Vector3.UP * 0.06, 3.8, Vector3(0.26, 1.8, 0.26))
 	var lamp: Node3D = LAMP.instantiate()
 	lamp.position = Vector3(5.8, 0.015, 4)
 	block.add_child(lamp, true)
