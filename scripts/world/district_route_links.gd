@@ -84,13 +84,25 @@ func _courtyard_walk(parent: Node3D, stone: Material) -> void:
 	_slab(paths, "WestCrossingApproach", Rect2(-7.3, 22.92, 3.3, 2.73), 0.071, stone)
 	_slab(paths, "EastCrossingApproach", Rect2(4, 22.65, 22.1, 2.45), 0.071, stone)
 	_slab(paths, "CanalGardenWalk", Rect2(23.55, 23.8, 2.55, 17.45), 0.065, stone)
-	_slab(paths, "WestFootbridgeApproach", Rect2(24, 38.8, 24.35, 2.5), 0.112, stone)
+	_slab(paths, "WestFootbridgeApproach", Rect2(24, 38.8, 17.4, 2.5), 0.112, stone)
+	_slab(paths, "WestFootbridgeQuay", Rect2(41.4, 38.8, 5.0, 2.5), 0.026, stone)
+	_footpath_ramp(paths, "GardenApproachRamp", Vector2(41.34, 43.1), Vector2(0.112, 0.021), stone)
+	_footpath_ramp(paths, "FootbridgeApproachRamp", Vector2(46.32, 47.32), Vector2(0.026, 0.127), stone)
 	_slab(paths, "EastFootbridgeApproach", Rect2(61.65, 38.8, 11.6, 2.5), 0.10, stone)
 	# Granite setts mark the crossing without raising or redirecting the carriageway.
 	for i in 7:
 		var x := -3.4 + i * 1.13
 		Geometry.box(paths, "CrossingSetts", Vector3(x, 0.012, CROSSWALK_Z),
 				Vector3(0.65, 0.024, 2.36), inlay)
+
+
+func _footpath_ramp(parent: Node3D, label: String, run: Vector2, height: Vector2, material: Material) -> void:
+	var start := Vector3(run.x, height.x, FOOTBRIDGE_Z + 0.05)
+	var end := Vector3(run.y, height.y, FOOTBRIDGE_Z + 0.05)
+	var ramp := Geometry.group(parent, label, (start + end) * 0.5)
+	ramp.rotation.z = atan2(end.y - start.y, end.x - start.x)
+	Geometry.box(ramp, "StoneRamp", Vector3.DOWN * 0.055,
+			Vector3(start.distance_to(end), 0.11, 2.5), material, true)
 
 
 func _bridges(parent: Node3D, paving: Material) -> void:
