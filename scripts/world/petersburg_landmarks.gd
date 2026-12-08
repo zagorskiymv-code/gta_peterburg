@@ -20,7 +20,7 @@ var box := BoxMesh.new()
 var sculpture := Sculpture.new()
 
 
-func build(parent: Node3D, paving: Material, flagstone: Material, ground: Material) -> void:
+func build(parent: Node3D, paving: ShaderMaterial, flagstone: Material, ground: Material) -> void:
 	Geometry.box(parent, "NorthernGround", Vector3(0, -0.45, -190), Vector3(180, 0.8, 200), ground, true)
 	_tile(parent, "IsaacCrossStreet", Vector2(-29, -96), Vector2(50, 7), paving, 0.01)
 	_tile(parent, "PalaceApproach", Vector2(19, -186), Vector2(55, 5.5), paving, 0.01)
@@ -82,8 +82,11 @@ func _isaac_garden(garden: Node3D, stone: Material) -> void:
 				Vector3(0.13, 0.65, 0.96), bronze)
 
 
-func _palace_square(square: Node3D, paving: Material, stone: Material) -> void:
-	_tile(square, "ParadeGround", Vector2(0, 0), Vector2(106, 73), paving, 0.015)
+func _palace_square(square: Node3D, paving: ShaderMaterial, stone: Material) -> void:
+	var plaza_paving := paving.duplicate() as ShaderMaterial
+	plaza_paving.set_shader_parameter(&"paving_tint", Color("#57544e"))
+	plaza_paving.set_shader_parameter(&"stone_relief", 0.32)
+	_tile(square, "ParadeGround", Vector2(0, 0), Vector2(106, 73), plaza_paving, 0.015)
 	_tile(square, "PalaceForecourt", Vector2(0, -40), Vector2(106, 7), stone, 0.045)
 	var monument := Geometry.group(square, "AlexanderColumn", Vector3(0, 0, 2))
 	Geometry.box(monument, "GreyGraniteSteps", Vector3(0, 0.42, 0), Vector3(6.1, 0.83, 6.1), marble, true)

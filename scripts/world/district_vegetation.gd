@@ -16,7 +16,7 @@ static var _bark: StandardMaterial3D
 static var _foliage: ShaderMaterial
 
 
-static func tree(parent: Node3D, at: Vector3, height: float, trunk_size: Vector3) -> void:
+static func tree(parent: Node3D, at: Vector3, height: float, trunk_size: Vector3 = Vector3.ZERO) -> void:
 	var seed_value := hash(parent.position + at)
 	var variant := posmod(seed_value, VARIANTS)
 	if _trees.is_empty():
@@ -31,7 +31,8 @@ static func tree(parent: Node3D, at: Vector3, height: float, trunk_size: Vector3
 	visual.scale = Vector3.ONE * size
 	visual.rotation.y = TAU * float(posmod(seed_value, 101)) / 101.0
 	visual.extra_cull_margin = 0.15
-	Geometry.collider(trunk, "TrunkCollision", Vector3.UP * trunk_size.y * 0.5, trunk_size)
+	if trunk_size != Vector3.ZERO:
+		Geometry.collider(trunk, "TrunkCollision", Vector3.UP * trunk_size.y * 0.5, trunk_size)
 
 
 static func shrub(parent: Node3D, at: Vector3, size: float) -> void:

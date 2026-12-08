@@ -14,9 +14,9 @@ const PIERS := [23.0, 50.0, 82.0, 109.0]
 var stone := Geometry.solid_material(Color("#8c8275"))
 var iron := Geometry.solid_material(Color("#414744"))
 var gutter_stone := Geometry.solid_material(Color("#9d9381"))
-var leaf_deck := Geometry.solid_material(Color("#554c43"))
-var board_seam := Geometry.solid_material(Color("#453e35"))
-var leaf_walk := Geometry.solid_material(Color("#817b6a"))
+var leaf_deck := Geometry.solid_material(Color("#92877a"))
+var board_seam := Geometry.solid_material(Color("#81776a"))
+var leaf_walk := Geometry.solid_material(Color("#9c917f"))
 var box := BoxMesh.new()
 
 

@@ -51,6 +51,9 @@ func configure(world: Node3D, player: CharacterBody3D, plan: Node2D) -> void:
 func _input(event: InputEvent) -> void:
 	if main_menu or _leaving or not event.is_action_pressed(&"ui_cancel", false) or not is_instance_valid(_player):
 		return
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and camera.is_in_group(&"district_overview"):
+		return
 	get_viewport().set_input_as_handled()
 	if _is_open:
 		_resume()

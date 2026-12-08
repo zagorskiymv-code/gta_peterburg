@@ -46,6 +46,13 @@ func _promenade(parent: Node3D, stone: Material) -> void:
 		_slab(quay, "QuayPlantingBed", Rect2(-87.42, z - 0.77, 0.75, 1.54), 0.09, granite)
 		Vegetation.shrub(quay, Vector3(-87.04, 0.09, z), 0.58)
 
+	# Keep the bridge landings and the steps clear on the embankment.
+	for reach: Vector2i in [Vector2i(-322, -229), Vector2i(-195, -34), Vector2i(-20, 159)]:
+		for z in range(reach.x, reach.y, 13):
+			var x := -89.0
+			Geometry.box(quay, "LindenBed", Vector3(x, 0.09, z), Vector3(1.65, 0.1, 1.9), granite)
+			Vegetation.tree(quay, Vector3(x, 0.14, z), 4.65 + float(posmod(z, 4)) * 0.24)
+
 
 func _water_steps(parent: Node3D) -> void:
 	var stairs := Geometry.group(parent, "NevaWaterSteps", Vector3(0, 0, WATER_STEPS_Z))

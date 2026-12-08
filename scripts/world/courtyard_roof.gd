@@ -5,8 +5,8 @@ const Geometry = preload("res://scripts/world/district_geometry.gd")
 
 const ROOF_SHADER := preload("res://materials/courtyard_roof.gdshader")
 
-const PATINA := Color("#50695c")
-const TERRACOTTA := Color("#855f50")
+const PATINA := Color("#40584d")
+const TERRACOTTA := Color("#6b5146")
 
 
 # Rectangles use west, north, east, south world coordinates.

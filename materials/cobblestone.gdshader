@@ -1,5 +1,8 @@
 shader_type spatial;
 
+uniform vec4 paving_tint : source_color = vec4(0.316, 0.309, 0.291, 1.0);
+uniform float stone_relief : hint_range(0.0, 1.0) = 1.0;
+
 varying vec2 ground_position;
 
 void vertex() {
@@ -22,10 +25,11 @@ void fragment() {
 	float smoothing = clamp(fwidth(edge), 0.002, 0.16);
 	float stone = 1.0 - smoothstep(0.135 - smoothing, 0.135 + smoothing, edge);
 	float shade = stone_variation(cell);
-	vec3 granite = mix(vec3(0.135, 0.128, 0.121), vec3(0.238, 0.223, 0.204), shade);
 	float bevel = 1.0 - smoothstep(0.06, 0.14, edge);
-	granite *= mix(0.77, 1.0, bevel);
-	vec3 cobblestone = mix(vec3(0.077, 0.071, 0.064), granite, stone);
-	ALBEDO = mix(cobblestone, vec3(0.145, 0.135, 0.123), distance_blend);
+	float granite = mix(0.94, 1.25, shade) * mix(0.86, 1.0, bevel);
+	float texture_shade = mix(0.74, granite, stone);
+	float detail = stone_relief * (1.0 - distance_blend);
+	ALBEDO = paving_tint.rgb * mix(1.0, texture_shade, detail);
+	EMISSION = paving_tint.rgb * 0.21;
 	ROUGHNESS = 0.91;
 }

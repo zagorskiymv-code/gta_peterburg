@@ -167,8 +167,10 @@ func _perimeter(front: Node3D, rear: Node3D, start: Vector2, end: Vector2,
 		for side: float in [-1.0, 1.0]:
 			var x := side * (length - return_depth * 2.0) * 0.23
 			G.box(courtyard, "Lawn", Vector3(x, 0.03, 0),
-					Vector3(3.7, 0.06, garden_depth), courtyard_grass)
+					Vector3(5.2, 0.06, garden_depth), courtyard_grass)
 			Vegetation.tree(courtyard, Vector3(x, 0.06, 0), 4.8, Vector3(0.32, 2.30, 0.32))
+			Vegetation.tree(courtyard, Vector3(x, 0.06, side * garden_depth * 0.32), 3.95)
+
 
 func _river(city: Node3D, near: Node3D, middle: Node3D, far: Node3D) -> void:
 	# The tip of the opposite bank meets the unopened west landing of the Palace Bridge.

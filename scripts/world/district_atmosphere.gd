@@ -110,33 +110,45 @@ func _sun_height() -> float:
 	return sin((hour - 6.0) * TAU / 24.0)
 
 
+func set_overview_lighting(enabled: bool) -> void:
+	if enabled:
+		_apply_lighting(start_hour, 0.0, 0.0)
+	else:
+		_last_time_usec = Time.get_ticks_usec()
+		_update_lighting()
+
+
 func _update_lighting() -> void:
-	var height := _sun_height()
+	_apply_lighting(hour, _cloud_cover, _rain_strength)
+
+
+func _apply_lighting(lighting_hour: float, cloud_cover: float, rain_strength: float) -> void:
+	var height := sin((lighting_hour - 6.0) * TAU / 24.0)
 	var day := smoothstep(-0.15, 0.23, height)
-	var twilight := (1.0 - smoothstep(0.02, 0.42, absf(height))) * (1.0 - 0.82 * _cloud_cover)
-	var azimuth := 43.0 + (hour - 16.0) * 15.0
+	var twilight := (1.0 - smoothstep(0.02, 0.42, absf(height))) * (1.0 - 0.82 * cloud_cover)
+	var azimuth := 16.0 + (lighting_hour - 16.0) * 15.0
 	_sun.rotation_degrees = Vector3(-height * 48.0, azimuth, 0.0)
-	_sun.light_energy = 1.25 * smoothstep(0.0, 0.48, height) * (1.0 - 0.84 * _cloud_cover)
+	_sun.light_energy = 1.06 * smoothstep(0.0, 0.48, height) * (1.0 - 0.84 * cloud_cover)
 	var sun_color_blend := smoothstep(0.05, 0.72, height)
 	_sun.light_color = Color(1.0, 0.68, 0.43).lerp(Color(1.0, 0.96, 0.86), sun_color_blend)
 	_sun.visible = _sun.light_energy > 0.005
 	_moon.rotation_degrees = Vector3(height * 42.0, azimuth + 180.0, 0.0)
-	_moon.light_energy = 0.25 * smoothstep(0.04, 0.65, -height) * (1.0 - 0.78 * _cloud_cover)
+	_moon.light_energy = 0.25 * smoothstep(0.04, 0.65, -height) * (1.0 - 0.78 * cloud_cover)
 	_moon.visible = _moon.light_energy > 0.005
 
 	var top := Color(0.045, 0.075, 0.15).lerp(Color(0.31, 0.49, 0.72), day)
 	var horizon := Color(0.12, 0.17, 0.26).lerp(Color(0.72, 0.77, 0.82), day)
 	var overcast := Color(0.10, 0.12, 0.16).lerp(Color(0.47, 0.52, 0.59), day)
-	_sky.sky_top_color = top.lerp(overcast, _cloud_cover)
+	_sky.sky_top_color = top.lerp(overcast, cloud_cover)
 	horizon = horizon.lerp(Color(0.90, 0.47, 0.28), twilight * 0.75)
-	_sky.sky_horizon_color = horizon.lerp(overcast.lightened(0.09), _cloud_cover)
+	_sky.sky_horizon_color = horizon.lerp(overcast.lightened(0.09), cloud_cover)
 	_sky.ground_horizon_color = _sky.sky_horizon_color
 	_sky.ground_bottom_color = _sky.sky_top_color.darkened(0.25)
 
-	_environment.ambient_light_color = Color(0.47, 0.57, 0.80).lerp(Color(0.78, 0.84, 0.92), day)
-	_environment.ambient_light_energy = lerpf(0.19, 0.52, day) * (1.0 - 0.18 * _cloud_cover)
+	_environment.ambient_light_color = Color(0.47, 0.57, 0.80).lerp(Color(0.88, 0.89, 0.92), day)
+	_environment.ambient_light_energy = lerpf(0.19, 0.70, day) * (1.0 - 0.18 * cloud_cover)
 	_environment.fog_light_color = _sky.sky_horizon_color.lerp(_sky.sky_top_color, 0.4)
-	_environment.fog_density = 0.00115 + 0.0018 * _cloud_cover + 0.0026 * _rain_strength
+	_environment.fog_density = 0.00115 + 0.0018 * cloud_cover + 0.0026 * rain_strength
 
 
 func _update_lamps(camera: Camera3D) -> void:

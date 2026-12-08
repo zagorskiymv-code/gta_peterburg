@@ -22,8 +22,19 @@
 
 [ext_resource type="PackedScene" path="res://scenes/vehicles/palace_stables.tscn" id="13_stables"]
 
+[ext_resource type="Script" path="res://scripts/world/district_overview.gd" id="14_overview"]
+
 [node name="PetersburgDistrict" type="Node3D"]
 script = ExtResource("1_district")
+
+[node name="DistrictOverview" type="Camera3D" parent="." groups=["district_overview"]]
+process_mode = 3
+position = Vector3(-60.75, 350, -152.65)
+rotation_degrees = Vector3(-103, 0, 0)
+projection = 1
+size = 487.5
+far = 750.0
+script = ExtResource("14_overview")
 
 [node name="Streets" type="Node3D" parent="."]
 
