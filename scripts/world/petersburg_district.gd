@@ -1,6 +1,7 @@
 @tool
 extends Node3D
 
+const RouteLinks = preload("res://scripts/world/district_route_links.gd")
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const MissionManager = preload("res://scripts/systems/mission_manager.gd")
 const WALK_TEST := preload("res://resources/missions/walk_test.tres")
@@ -80,6 +81,7 @@ func _ready() -> void:
 	BackgroundCity.new().build(self)
 	Edges.new().build(self, paving, flagstone)
 	StreetDetails.new().build(self)
+	RouteLinks.new().build(self, paving, flagstone)
 	if not Engine.is_editor_hint():
 		var traffic := Traffic.new()
 		traffic.name = "DistrictTraffic"
@@ -262,12 +264,20 @@ func _build_canal() -> void:
 		var wall_x: float = x - 0.26 if x == WEST_BANK else x + 0.26
 		Geometry.box(canal, "GraniteEmbankment", Vector3(wall_x, -1.48, 0), Vector3(0.52, 3.0, 180), masonry)
 		_quay_railing(canal, x, -90, north)
-		if x == WEST_BANK:
-			_quay_railing(canal, x, south, 61.0)
-			_quay_railing(canal, x, 62.2, 90)
-		else:
-			_quay_railing(canal, x, south, 32.0)
-			_quay_railing(canal, x, 33.2, 90)
+		var existing_landing: float = 61.0 if x == WEST_BANK else 32.0
+		var openings: Array[Vector2] = [
+			Vector2(existing_landing, existing_landing + 1.2),
+			Vector2(RouteLinks.FOOTBRIDGE_Z - RouteLinks.FOOTBRIDGE_HALF_WIDTH,
+					RouteLinks.FOOTBRIDGE_Z + RouteLinks.FOOTBRIDGE_HALF_WIDTH),
+			Vector2(RouteLinks.SOUTH_BRIDGE_Z - RouteLinks.SOUTH_BRIDGE_HALF_WIDTH,
+					RouteLinks.SOUTH_BRIDGE_Z + RouteLinks.SOUTH_BRIDGE_HALF_WIDTH),
+		]
+		openings.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+		var start := south
+		for gap in openings:
+			_quay_railing(canal, x, start, gap.x)
+			start = gap.y
+		_quay_railing(canal, x, start, 90)
 
 	Bridge.build(canal, WEST_BANK, EAST_BANK, north, south, paving, masonry, coping)
 	Geometry.box(canal, "CanalEndWall", Vector3(55, -0.68, -90.1), Vector3(14, 3.5, 0.48), masonry, true)

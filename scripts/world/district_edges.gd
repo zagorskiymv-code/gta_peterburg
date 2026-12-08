@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const RouteLinks = preload("res://scripts/world/district_route_links.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
 
 var brick := G.solid_material(Color("#927264"))
@@ -56,7 +57,8 @@ func build(parent: Node3D, paving: Material, flagstone: Material) -> void:
 	var west := G.group(edges, "WestQuay", Vector3(-89.65, 0, 0))
 	west.rotation.y = PI / 2.0
 	# Along this edge local X is -world Z. Existing bridge and bypass returns stay in place.
-	_quay(west, "SouthReach", -90, 94, 0.0)
+	_quay(west, "SouthReach", -90, -RouteLinks.WATER_STEPS_Z - RouteLinks.WATER_STEPS_HALF_WIDTH, 0.0)
+	_quay(west, "SouthReachAboveSteps", -RouteLinks.WATER_STEPS_Z + RouteLinks.WATER_STEPS_HALF_WIDTH, 94, 0.0)
 	_quay(west, "NorthReach", 226.7, 290, 0.0)
 	_tile(west, "WestPromenade", -90, 94, -2.7, 0.25, 0.016, flagstone)
 	_tile(west, "CrossStreetQuayJunction", 22, 32, -13, -2.69, 0.004, paving)

@@ -98,12 +98,12 @@ func _spawn_bicycles() -> void:
 	var parking := [
 		Vector2(-5.8, 16), Vector2(6.2, -11), Vector2(6.1, 70), Vector2(-5.9, 48),
 		Vector2(-9.95, -47), Vector2(10.3, -87), Vector2(9.35, -111), Vector2(-9.8, -139),
-		Vector2(-28, -119), Vector2(44, 25), Vector2(66.5, -57), Vector2(64, 47),
+		Vector2(-13.1, -119), Vector2(44, 25), Vector2(66.5, -57), Vector2(64, 47),
 		Vector2(28.5, 102), Vector2(34, 113), Vector2(-51.5, -214), Vector2(-59, -267),
-		Vector2(-70, -240), Vector2(71.5, 68), Vector2(15.4, -46), Vector2(22, -54),
+		Vector2(-70, -240), Vector2(84.0, 68.5), Vector2(15.4, -46), Vector2(22, -54),
 		Vector2(-33.5, -56), Vector2(32, -143), Vector2(-73.8, -150), Vector2(69, -199),
 		Vector2(51.0, -235), Vector2(-18.1, -236), Vector2(28, 79), Vector2(32, 63),
-		Vector2(-47, 75), Vector2(-58, 56), Vector2(74, 69), Vector2(67, 17),
+		Vector2(-47, 75), Vector2(-58, 56), Vector2(83.0, 71.2), Vector2(67, 17),
 	]
 	var world := stable.get_world_3d().direct_space_state
 	var container := Node3D.new()

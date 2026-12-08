@@ -1,0 +1,160 @@
+@tool
+extends RefCounted
+
+const Vegetation = preload("res://scripts/world/district_vegetation.gd")
+const Geometry = preload("res://scripts/world/district_geometry.gd")
+const BENCH := preload("res://scenes/world/props/wooden_bench.tscn")
+const LAMP := preload("res://scenes/world/props/gas_lamp.tscn")
+const FOOTBRIDGE_Z := 40.0
+const FOOTBRIDGE_HALF_WIDTH := 1.55
+const SOUTH_BRIDGE_Z := 68.0
+const SOUTH_BRIDGE_HALF_WIDTH := 3.25
+const WATER_STEPS_Z := -27.0
+const WATER_STEPS_HALF_WIDTH := 1.8
+const STAIR_BOLLARD_OFFSET := 0.66
+const CROSSWALK_Z := 24.0
+
+var granite := Geometry.solid_material(Color("#9a9284"))
+var iron := Geometry.solid_material(Color("#494742"))
+var wood := Geometry.solid_material(Color("#786550"))
+var inlay := Geometry.solid_material(Color("#cab99d"))
+var unit_box := BoxMesh.new()
+
+
+func build(world: Node3D, paving: Material, stone: Material) -> void:
+	var routes := Geometry.group(world, "QuayAndCourtyardRoutes")
+	_promenade(routes, stone)
+	_water_steps(routes)
+	_courtyard_walk(routes, stone)
+	_bridges(routes, paving)
+	_southern_loop(routes, paving)
+
+
+func _promenade(parent: Node3D, stone: Material) -> void:
+	var quay := Geometry.group(parent, "NevaPromenade")
+	_slab(quay, "BridgeFootwayConnection", Rect2(-90.90, -204.0, 4.8, 4.9), 0.043, stone)
+	_slab(quay, "IsaacEmbankmentFootway", Rect2(-91.42, -201.0, 2.55, 106.9), 0.081, stone)
+	_slab(quay, "QuayFootwayReturn", Rect2(-89.40, -95.4, 2.7, 3.3), 0.055, stone)
+	_slab(quay, "SouthernEmbankmentFootway", Rect2(-89.32, -93.7, 2.3, 151.7), 0.056, stone)
+	_slab(quay, "PalaceGardenExit", Rect2(-89.37, -234.56, 53.0, 2.3), 0.057, stone)
+	_slab(quay, "PalaceQuayFootway", Rect2(-89.34, -252.0, 1.95, 25.3), 0.054, stone)
+	for z in [-82.0, -55.0, -14.0, 21.0, 49.0]:
+		_prop(quay, LAMP, Vector3(-89.0, 0.056, z), 0.0)
+	for z in [-73.0, -46.0, 36.0]:
+		_prop(quay, BENCH, Vector3(-88.95, 0.056, z), -90.0)
+	for z in [-83.0, -58.0, -21.0, -7.0, 38.0, 54.0]:
+		_slab(quay, "QuayPlantingBed", Rect2(-87.42, z - 0.77, 0.75, 1.54), 0.09, granite)
+		Vegetation.shrub(quay, Vector3(-87.04, 0.09, z), 0.58)
+
+
+func _water_steps(parent: Node3D) -> void:
+	var stairs := Geometry.group(parent, "NevaWaterSteps", Vector3(0, 0, WATER_STEPS_Z))
+	var upper := Vector3(-90.74, 0.056, 0)
+	var lower := Vector3(-95.5, -1.88, 0)
+	var width := WATER_STEPS_HALF_WIDTH * 2.0
+	_slab(stairs, "UpperLanding", Rect2(upper.x, -width * 0.5, 3.7, width), upper.y, granite)
+	_slab(stairs, "LowerLanding", Rect2(-97.55, -width * 0.5, 2.1, width), lower.y, granite)
+	for i in 12:
+		var step_back := upper.lerp(lower, float(i) / 12.0)
+		var step_front := upper.lerp(lower, float(i + 1) / 12.0)
+		Geometry.box(stairs, "GraniteTread", Vector3((step_back.x + step_front.x) * 0.5,
+				step_front.y - 0.17, 0), Vector3(step_back.x - step_front.x + 0.02, 0.34, width), granite)
+	# A continuous walking surface follows the stone risers.
+	var slope := Geometry.group(stairs, "StairCollision", (upper + lower) * 0.5)
+	slope.rotation.z = atan2(upper.y - lower.y, upper.x - lower.x)
+	Geometry.collider(slope, "StairRamp", Vector3(0, -0.07, 0),
+			Vector3(upper.distance_to(lower) + 0.04, 0.14, width))
+	for side in [-1.0, 1.0]:
+		Geometry.box(stairs, "StairBollard", Vector3(-87.42, 0.56, side * STAIR_BOLLARD_OFFSET),
+				Vector3(0.23, 1.03, 0.23), iron, true)
+		var offset := Vector3(0, 0, side * width * 0.5)
+		_guard(stairs, upper + offset, lower + offset)
+		_guard(stairs, lower + offset, Vector3(-97.57, lower.y, offset.z))
+		_guard(stairs, upper + offset, Vector3(-89.65, upper.y, offset.z))
+	_guard(stairs, Vector3(-97.57, lower.y, -width * 0.5),
+			Vector3(-97.57, lower.y, width * 0.5))
+
+
+func _courtyard_walk(parent: Node3D, stone: Material) -> void:
+	var paths := Geometry.group(parent, "CourtyardWalkToCanal")
+	_slab(paths, "QuayArchApproach", Rect2(-89.25, 0.02, 34.85, 2.55), 0.06, stone)
+	_slab(paths, "MerchantArchApproach", Rect2(-56.8, 1.25, 2.4, 8.5), 0.055, stone)
+	_slab(paths, "MerchantArchFloor", Rect2(-56.8, 7.22, 14.2, 2.55), 0.061, stone)
+	_slab(paths, "CourtyardExitWalk", Rect2(-43.8, 22.65, 36.8, 2.55), 0.07, stone)
+	_slab(paths, "EastCrossingApproach", Rect2(4, 22.65, 22.1, 2.45), 0.071, stone)
+	_slab(paths, "CanalGardenWalk", Rect2(23.55, 23.8, 2.55, 17.45), 0.065, stone)
+	_slab(paths, "WestFootbridgeApproach", Rect2(24, 38.8, 24.35, 2.5), 0.112, stone)
+	_slab(paths, "EastFootbridgeApproach", Rect2(61.65, 38.8, 11.6, 2.5), 0.10, stone)
+	# Granite setts mark the crossing without raising or redirecting the carriageway.
+	for i in 7:
+		var x := -3.4 + i * 1.13
+		Geometry.box(paths, "CrossingSetts", Vector3(x, 0.012, CROSSWALK_Z),
+				Vector3(0.65, 0.024, 2.36), inlay)
+
+
+func _bridges(parent: Node3D, paving: Material) -> void:
+	var foot := Geometry.group(parent, "CanalFootbridge")
+	var foot_width := FOOTBRIDGE_HALF_WIDTH * 2.0
+	_slab(foot, "GraniteSpringing", Rect2(47.7, FOOTBRIDGE_Z - foot_width * 0.5, 14.6, foot_width),
+			0.10, granite, 0.52)
+	_slab(foot, "TimberDeck", Rect2(47.2, FOOTBRIDGE_Z - foot_width * 0.5, 15.6, foot_width),
+			0.127, wood)
+	var planks: Array[Transform3D] = []
+	for i in 63:
+		planks.append(Geometry.box_transform(Vector3(47.34 + 0.247 * i, 0.153, FOOTBRIDGE_Z),
+				Vector3(0.235, 0.054, foot_width - 0.10)))
+	Geometry.batch(foot, "DeckPlanks", unit_box, wood, planks)
+	for side in [-1.0, 1.0]:
+		var z: float = FOOTBRIDGE_Z + side * (FOOTBRIDGE_HALF_WIDTH - 0.10)
+		_guard(foot, Vector3(47.35, 0.17, z), Vector3(62.65, 0.17, z))
+		for x in [47.12, 62.88]:
+			Geometry.box(foot, "PedestrianBollard", Vector3(x, 0.48, FOOTBRIDGE_Z + side * 0.63),
+					Vector3(0.19, 0.76, 0.19), iron, true)
+
+	var road := Geometry.group(parent, "SouthernCanalBridge")
+	var road_width := SOUTH_BRIDGE_HALF_WIDTH * 2.0
+	_slab(road, "GraniteAbutments", Rect2(47.8, SOUTH_BRIDGE_Z - road_width * 0.5, 14.4, road_width),
+			0.021, granite, 1.01)
+	_slab(road, "Carriageway", Rect2(47.42, SOUTH_BRIDGE_Z - road_width * 0.5, 15.16, road_width),
+			0.041, paving)
+	for side in [-1.0, 1.0]:
+		var z: float = SOUTH_BRIDGE_Z + side * (SOUTH_BRIDGE_HALF_WIDTH - 0.17)
+		_guard(road, Vector3(47.58, 0.055, z), Vector3(62.42, 0.055, z))
+
+
+func _southern_loop(parent: Node3D, paving: Material) -> void:
+	var road := Geometry.group(parent, "SouthernDriveLoop")
+	_slab(road, "SouthCrossStreet", Rect2(-3.9, 64.9, 78.1, 6.2), 0.043, paving)
+	_slab(road, "EastBankCarriageway", Rect2(68.05, 2.2, 6.1, 68.9), 0.037, paving)
+	_slab(road, "UpperBridgeLink", Rect2(63.25, -30.4, 6.0, 35.1), 0.036, paving)
+	_slab(road, "EastBankBend", Rect2(63.25, -1.2, 10.9, 7.2), 0.039, paving)
+
+
+func _guard(parent: Node3D, a: Vector3, b: Vector3) -> void:
+	var span := b - a
+	var guard := Geometry.group(parent, "IronGuard", (a + b) * 0.5)
+	guard.rotation.y = atan2(-span.z, span.x)
+	guard.rotation.z = atan2(span.y, Vector2(span.x, span.z).length())
+	for y in [0.42, 0.97]:
+		Geometry.box(guard, "Rail", Vector3.UP * y, Vector3(span.length(), 0.067, 0.074), iron)
+	var posts: Array[Transform3D] = []
+	var intervals := ceili(span.length() / 1.15)
+	for i in intervals + 1:
+		var x := (float(i) / intervals - 0.5) * span.length()
+		posts.append(Geometry.box_transform(Vector3(x, 0.51, 0), Vector3(0.09, 1.06, 0.09)))
+	Geometry.batch(guard, "Uprights", unit_box, iron, posts)
+	Geometry.collider(guard, "GuardCollision", Vector3.UP * 0.52, Vector3(span.length(), 1.08, 0.13))
+
+
+func _slab(parent: Node3D, label: String, footprint: Rect2, top: float, material: Material,
+		depth := 0.13) -> void:
+	var center := footprint.get_center()
+	Geometry.box(parent, label, Vector3(center.x, top - depth * 0.5, center.y),
+			Vector3(footprint.size.x, depth, footprint.size.y), material, true)
+
+
+func _prop(parent: Node3D, scene: PackedScene, at: Vector3, yaw: float) -> void:
+	var prop := scene.instantiate() as Node3D
+	prop.position = at
+	prop.rotation_degrees.y = yaw
+	parent.add_child(prop, true)

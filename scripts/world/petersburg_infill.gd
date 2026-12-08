@@ -37,7 +37,7 @@ func build(parent: Node3D, paving: Material, stone: Material) -> void:
 	var parks := Geometry.group(parent, "NeighbourhoodGardens")
 	_garden(parks, Vector2(-72, 45), Vector2(21, 23), stone)
 	_garden(parks, Vector2(-44, -59), Vector2(24, 19), stone)
-	_garden(parks, Vector2(35, 38), Vector2(11, 23), stone)
+	_garden(parks, Vector2(35, 38), Vector2(11, 23), stone, true)
 	_garden(parks, Vector2(33, -148), Vector2(9, 25), stone)
 	_garden(parks, Vector2(-41.8, -245), Vector2(7.8, 20), stone)
 	_garden(parks, Vector2(75.5, -211), Vector2(12, 23), stone)
@@ -71,7 +71,7 @@ func _build_houses(parent: Node3D) -> void:
 				Vector2(lot[4], lot[5]), lot[6], lot[7], Color(lot[8]))
 
 
-func _garden(parent: Node3D, center: Vector2, size: Vector2, stone: Material) -> void:
+func _garden(parent: Node3D, center: Vector2, size: Vector2, stone: Material, through_walk := false) -> void:
 	var garden := Geometry.group(parent, "Garden", Vector3(center.x, 0, center.y))
 	_surface(garden, "GravelCourt", Vector2.ZERO, size, 0.04, stone)
 	var bed_size := Vector2(size.x - 2.2, size.y * 0.33)
@@ -84,7 +84,8 @@ func _garden(parent: Node3D, center: Vector2, size: Vector2, stone: Material) ->
 		for x in [-0.32, 0.0, 0.32]:
 			var at := Vector3(x * bed_size.x, 0.105, position.y - side * bed_size.y * 0.31)
 			Vegetation.shrub(garden, at, 0.82 if x == 0.0 else 0.68)
-		_prop(garden, BENCH, Vector3(side * (size.x * 0.5 - 1.25), 0.04, side * 1.25), side * 90.0)
+		var bench_offset := 4.1 if through_walk else 1.25
+		_prop(garden, BENCH, Vector3(side * (size.x * 0.5 - 1.25), 0.04, side * bench_offset), side * 90.0)
 	_prop(garden, LAMP, Vector3(size.x * 0.5 - 0.65, 0.04, size.y * 0.5 - 0.65))
 
 

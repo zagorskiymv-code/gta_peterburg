@@ -73,7 +73,10 @@ func _ink(mesh: MeshInstance3D) -> int:
 			"EastSidewalk", "NevskySidewalks", "BypassSidewalks", "BridgeFootways", "PalaceApproach",
 			"MillionnayaStreet", "WestBlockFootway", "LaneWestFootway", "LinkStreetFootway",
 			"LaneEastFootway", "NevskyWestFootway", "SouthBlockFootway", "MerchantFootway", "GardenApproach", "NorthQuay", "SouthQuay", "WestPromenade", "CrossStreetContinuation",
-			"NorthernLaneContinuation", "SouthernAxialStreet", "OuterQuayContinuation", "TimberDeck"]:
+			"NorthernLaneContinuation", "SouthernAxialStreet", "OuterQuayContinuation", "TimberDeck",
+			"IsaacEmbankmentFootway", "SouthernEmbankmentFootway", "PalaceGardenExit", "PalaceQuayFootway",
+			"QuayArchApproach", "MerchantArchFloor", "CourtyardExitWalk", "EastCrossingApproach",
+			"CanalGardenWalk", "WestFootbridgeApproach", "EastFootbridgeApproach"]:
 		return Ink.STREET
 	if label in STRUCTURES or label.ends_with("Masonry") or label == "MasonryPier":
 		return Ink.BUILDING

@@ -145,7 +145,7 @@ func _garden(garden: Node3D) -> void:
 			_prop(garden,BENCH,Vector3(side*8.4,0.04,end*0.95),0 if end<0 else 180)
 			_prop(garden,LAMP,Vector3(side*3.6,0.04,end*5.97))
 		_link(garden,"LowIronFence",Vector3(side*15.9,0.39,-7.8),Vector3(side*15.9,0.39,-2.8),0.11,iron)
-		_link(garden,"LowIronFence",Vector3(side*15.9,0.39,2.8),Vector3(side*15.9,0.39,7.8),0.11,iron)
+		_link(garden,"LowIronFence",Vector3(side*15.9,0.39,2.8),Vector3(side*15.9,0.39,4.9),0.11,iron)
 	var base := Vector3(0,0.04,0)
 	_cylinder(garden,"FountainBasin",base+Vector3.UP*0.28,0.52,2.0,2.12,salt_stone,24)
 	_cylinder(garden,"FountainPedestal",base+Vector3.UP*0.81,1.3,0.33,0.20,salt_stone,12)
@@ -201,10 +201,10 @@ func holland(root: Node3D, paving: Material) -> void:
 func squares(root: Node3D, paving: Material) -> void:
 	var square := G.group(root,"SquareDetails")
 	var contrast := G.solid_material(Color("#9b9184"))
-	_slab(square,"IsaacAxialPaving",Vector2(-49,-108.5),Vector2(9,7.5),paving,0.025)
-	for x in [-69.8,-27.6]:
-		_slab(square,"IsaacGraniteWalk",Vector2(x,-113.25),Vector2(4.8,3.25),contrast,0.028)
-		_prop(square,LAMP,Vector3(x,0.028,-114.1))
+	_slab(square,"IsaacAxialPaving",Vector2(-48.2,-114.0),Vector2(9,7.5),paving,0.025)
+	for x in [-69.0,-26.8]:
+		_slab(square,"IsaacGraniteWalk",Vector2(x,-122.85),Vector2(4.8,3.25),contrast,0.028)
+		_prop(square,LAMP,Vector3(x,0.028,-123.7))
 	for x in [-31.8,63.7]:
 		_slab(square,"PalaceStoneBorder",Vector2(x,-223),Vector2(3.15,55),contrast,0.030)
 		for z in [-248.5,-205.4]:
