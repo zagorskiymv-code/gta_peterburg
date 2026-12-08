@@ -699,23 +699,11 @@ position = Vector3(-4.75, 0.121, -15)
 [node name="Lamp2" parent="Streetlamps" instance=ExtResource("4_lamp")]
 position = Vector3(-4.75, 0.121, -4)
 
-[node name="GasGlow" type="OmniLight3D" parent="Streetlamps/Lamp2"]
-position = Vector3(0, 2.72, 0)
-light_color = Color(1, 0.62, 0.30, 1)
-light_energy = 1.1
-omni_range = 5.2
-
 [node name="Lamp3" parent="Streetlamps" instance=ExtResource("4_lamp")]
 position = Vector3(-4.75, 0.121, 7)
 
 [node name="Lamp4" parent="Streetlamps" instance=ExtResource("4_lamp")]
 position = Vector3(-4.75, 0.121, 16)
-
-[node name="GasGlow" type="OmniLight3D" parent="Streetlamps/Lamp4"]
-position = Vector3(0, 2.72, 0)
-light_color = Color(1, 0.62, 0.30, 1)
-light_energy = 1.1
-omni_range = 5.2
 
 [node name="Lamp5" parent="Streetlamps" instance=ExtResource("4_lamp")]
 position = Vector3(4.75, 0.121, -13)
@@ -723,20 +711,8 @@ position = Vector3(4.75, 0.121, -13)
 [node name="Lamp6" parent="Streetlamps" instance=ExtResource("4_lamp")]
 position = Vector3(4.75, 0.121, -2)
 
-[node name="GasGlow" type="OmniLight3D" parent="Streetlamps/Lamp6"]
-position = Vector3(0, 2.72, 0)
-light_color = Color(1, 0.62, 0.30, 1)
-light_energy = 1.1
-omni_range = 5.2
-
 [node name="Lamp7" parent="Streetlamps" instance=ExtResource("4_lamp")]
 position = Vector3(4.75, 0.121, 9)
-
-[node name="GasGlow" type="OmniLight3D" parent="Streetlamps/Lamp7"]
-position = Vector3(0, 2.72, 0)
-light_color = Color(1, 0.62, 0.30, 1)
-light_energy = 1.1
-omni_range = 5.2
 
 [node name="Lamp8" parent="Streetlamps" instance=ExtResource("4_lamp")]
 position = Vector3(4.75, 0.121, 17)
