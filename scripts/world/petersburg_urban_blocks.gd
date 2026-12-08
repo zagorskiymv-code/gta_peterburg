@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
+const CourtyardRoof = preload("res://scripts/world/courtyard_roof.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Facades = preload("res://scripts/world/district_facades.gd")
 const Courtyards = preload("res://scripts/world/petersburg_courtyards.gd")
@@ -70,10 +71,10 @@ func _perimeter_blocks(blocks: Node3D, paving: Material, stone: Material) -> voi
 	_lot(facades, central, "AdmiraltyNorthReturn", Vector4(26.0, -165.3, 30.5, -158.7), 180, 4, "#c5ad8e")
 	_lot(facades, central, "AdmiraltySouthRange", Vector4(22.5, -132.0, 30.5, -126.2), 0, 4, "#bdb296")
 	_lot(facades, central, "VoznesenskyNorthRange", Vector4(21.9, -116.2, 26.0, -110.8), 180, 3, "#cbb795")
-	_lot(facades, central, "VoznesenskySouthRange", Vector4(21.9, -100.4, 26.0, -95.4), 0, 3, "#bdab92")
-	_court_garden(central, Vector2(23.95, -105.8), Vector2(3.9, 8.5), stone)
-	_lot(facades, central, "MorskayaNorthRange", Vector4(21.7, -87.1, 32.8, -82.0), 180, 4, "#b6ae93")
-	_lot(facades, central, "MorskayaCanalRange", Vector4(32.8, -87.1, 39.95, -69.6), -90, 4, "#bdac95")
+	_lot(facades, central, "VoznesenskySouthRange", Vector4(21.9, -106.7, 26.0, -103.35), 0, 3, "#bdab92")
+	_court_garden(central, Vector2(23.95, -108.75), Vector2(3.9, 3.8), stone)
+	_lot(facades, central, "MorskayaNorthRange", Vector4(21.7, -84.65, 32.8, -82.0), 180, 4, "#b6ae93")
+	_lot(facades, central, "MorskayaCanalRange", Vector4(32.8, -84.65, 39.95, -69.6), -90, 4, "#bdac95")
 	_court_garden(central, Vector2(27.1, -76.15), Vector2(9.0, 10.1), stone)
 
 	var canal := Geometry.group(blocks, "CanalCourtRanges")
@@ -86,7 +87,6 @@ func _perimeter_blocks(blocks: Node3D, paving: Material, stone: Material) -> voi
 	var palace := Geometry.group(blocks, "EastPalaceCourt")
 	_lot(facades, palace, "MuseumWestRange", Vector4(67.5, -241.15, 74.4, -222.6), 90, 4, "#c8b090")
 	_lot(facades, palace, "GardenEastRange", Vector4(84.6, -220.3, 88.5, -204.0), -90, 4, "#cab498")
-	_lot(facades, palace, "GardenSouthReturn", Vector4(80.45, -198.0, 88.5, -193.5), 180, 3, "#b8ab92")
 	_lot(facades, palace, "MuseumNorthRange", Vector4(67.5, -246.9, 88.7, -241.15), 180, 4, "#b7ad95")
 	_slab(palace, "MuseumCourtWalk", Vector2(70.9, -219.5), Vector2(6.7, 5.2), 0.04, stone)
 
@@ -117,43 +117,48 @@ func _rebuild_west_blocks(parent: Node3D, paving: Material, stone: Material) -> 
 	var arches := Courtyards.new()
 	var west := Geometry.group(parent, "WesternResidentialBlock")
 	# Rectangles use west/north/east/south bounds. Shared edges are party walls.
-	_lot(facades, west, "CrossStreetHouse", Vector4(-52.6, -20, -33.4, -12), 180, 4, "#c8b89d")
-	_lot(facades, west, "WestStreetTenement", Vector4(-52.6, -12, -45.35, 2), -90, 5, "#bdad98")
-	_lot(facades, west, "WestStreetMerchant", Vector4(-52.6, 2, -45.35, 6.68), -90, 3, "#c9ad91", true)
-	_lot(facades, west, "WestStreetMerchantReturn", Vector4(-52.6, 10.32, -45.35, 17), -90, 3, "#c9ad91", true)
-	arches.add_passage(west, "MerchantCourtArch", Vector2(-48.98, 8.5), 90, 3, 7.25)
-	_lot(facades, west, "LaneTenement", Vector4(-40.65, -12, -33.4, 5), 90, 4, "#c8aea1")
-	_lot(facades, west, "LaneLodgings", Vector4(-40.65, 5, -33.4, 17), 90, 3, "#b3b69e")
-	_lot(facades, west, "SouthWestReturn", Vector4(-52.6, 17, -46.19, 24), 0, 4, "#b9b49b")
-	_lot(facades, west, "SouthEastReturn", Vector4(-39.81, 17, -33.4, 24), 0, 4, "#c5b29b")
-	arches.add_passage(west, "LinkStreetArch", Vector2(-43, 20.5), 0, 4, 7)
+	_lot(facades, west, "CrossStreetHouse", Vector4(-52.6, -20, -33.4, -12), 180, 4, "#c8b89d", false, true)
+	_lot(facades, west, "WestStreetTenement", Vector4(-52.6, -12, -45.35, 2), -90, 4, "#bdad98", false, true)
+	_lot(facades, west, "WestStreetMerchant", Vector4(-52.6, 2, -45.35, 5.31), -90, 4, "#c9ad91", true, true)
+	_lot(facades, west, "WestStreetMerchantReturn", Vector4(-52.6, 11.69, -45.35, 17), -90, 4, "#c9ad91", true, true)
+	arches.add_passage(west, "MerchantCourtArch", Vector2(-48.98, 8.5), 90, 4, 7.25, true)
+	_lot(facades, west, "LaneTenement", Vector4(-40.65, -12, -33.4, 5), 90, 4, "#c8aea1", false, true)
+	_lot(facades, west, "LaneLodgings", Vector4(-40.65, 5, -33.4, 17), 90, 4, "#b3b69e", false, true)
+	_lot(facades, west, "SouthWestReturn", Vector4(-52.6, 17, -46.19, 24), 0, 4, "#b9b49b", false, true)
+	_lot(facades, west, "SouthEastReturn", Vector4(-39.81, 17, -33.4, 24), 0, 4, "#c5b29b", false, true)
+	arches.add_passage(west, "LinkStreetArch", Vector2(-43, 20.5), 0, 4, 7, true)
 	_slab(west, "WestCourt", Vector2(-43, 6.5), Vector2(4.7, 35), 0.024, paving)
 	_slab(west, "WestBlockFootway", Vector2(-53.3, 2.5), Vector2(1.4, 45), 0.044, stone)
 	_slab(west, "LaneWestFootway", Vector2(-32.7, 2.5), Vector2(1.4, 45), 0.044, stone)
 	_slab(west, "LinkStreetFootway", Vector2(-43, 24.5), Vector2(19.2, 1), 0.040, stone)
 
+	CourtyardRoof.add(west, Vector4(-52.6, -20, -33.4, 24), Vector4(-45.35, -12, -40.65, 17), 11.03, 1.65, 6)
+	_court_garden(west, Vector2(-43, -4.5), Vector2(3.0, 9.0), stone)
+
 	var main := Geometry.group(parent, "MainStreetWesternBlock")
-	_lot(facades, main, "CrossingCorner", Vector4(-24.9, -20, -7, -12), 180, 4, "#cdbda2", true)
-	_lot(facades, main, "NevskyDraper", Vector4(-14, -12, -7, 4), 90, 5, "#bfad9c", true)
-	_lot(facades, main, "NevskyHaberdasher", Vector4(-14, 4, -7, 18), 90, 4, "#c7aa99", true)
-	_lot(facades, main, "LaneShop", Vector4(-24.9, -12, -18.4, 6.31), -90, 4, "#d0bc9b", true)
-	arches.add_passage(main, "BaranovCourtArch", Vector2(-21.65, 9.5), -90, 4, 6.5)
-	_lot(facades, main, "LaneReturn", Vector4(-24.9, 12.69, -18.4, 18), -90, 4, "#b5baa5")
-	_lot(facades, main, "SouthCourtFront", Vector4(-24.9, 18, -7, 23.5), 0, 4, "#cfb69d")
+	_lot(facades, main, "CrossingCorner", Vector4(-24.9, -20, -7, -12), 180, 4, "#cdbda2", true, true)
+	_lot(facades, main, "NevskyDraper", Vector4(-14, -12, -7, 4), 90, 4, "#bfad9c", true, true)
+	_lot(facades, main, "NevskyHaberdasher", Vector4(-14, 4, -7, 18), 90, 4, "#c7aa99", true, true)
+	_lot(facades, main, "LaneShop", Vector4(-24.9, -12, -18.4, 6.31), -90, 4, "#d0bc9b", true, true)
+	arches.add_passage(main, "BaranovCourtArch", Vector2(-21.65, 9.5), -90, 4, 6.5, true)
+	_lot(facades, main, "LaneReturn", Vector4(-24.9, 12.69, -18.4, 18), -90, 4, "#b5baa5", false, true)
+	_lot(facades, main, "SouthCourtFront", Vector4(-24.9, 18, -7, 23.5), 0, 4, "#cfb69d", false, true)
 	_slab(main, "NevskyWellCourt", Vector2(-16.2, 3), Vector2(4.4, 30), 0.024, paving)
 	_slab(main, "LaneEastFootway", Vector2(-25.45, 2.5), Vector2(1.1, 45), 0.044, stone)
 	_slab(main, "NevskyWestFootway", Vector2(-5.5, 22.5), Vector2(3, 5), 0.065, stone)
 	_slab(main, "SouthBlockFootway", Vector2(-15.95, 24.25), Vector2(17.9, 1.5), 0.044, stone)
+	CourtyardRoof.add(main, Vector4(-24.9, -20, -7, 23.5), Vector4(-18.4, -12, -14, 18), 11.03, 1.65, 9)
+	_court_garden(main, Vector2(-16.2, -6.0), Vector2(3.0, 7.0), stone)
 
 
 func _lot(facades: RefCounted, parent: Node3D, title: String, bounds: Vector4,
-		yaw: float, floors: int, tint: String, retail := false) -> void:
+		yaw: float, floors: int, tint: String, retail := false, shared_roof := false) -> void:
 	var dimensions := Vector2(bounds.z - bounds.x, bounds.w - bounds.y)
 	if absf(yaw) == 90.0:
 		dimensions = Vector2(dimensions.y, dimensions.x)
 	var kind := Facades.Kind.SHOP if retail else Facades.Kind.TENEMENT
 	facades.add_building(parent, title, Vector2((bounds.x + bounds.z) / 2, (bounds.y + bounds.w) / 2),
-			yaw, dimensions, floors, kind, Color(tint))
+			yaw, dimensions, floors, kind, Color(tint), shared_roof)
 
 
 func _southwest_corner(parent: Node3D, stone: Material) -> void:

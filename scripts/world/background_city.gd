@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
+const CourtyardRoof = preload("res://scripts/world/courtyard_roof.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
 const WATER := preload("res://materials/canal_water.gdshader")
 const DEATH = preload("res://scripts/world/water_death_zone.gd")
@@ -28,10 +29,10 @@ func build(district: Node3D) -> void:
 	var near := G.group(city, "Near")
 	var middle := G.group(city, "Middle")
 	var far := G.group(city, "Far")
-	for tint in ["#b8a58a", "#8f9d83", "#af8377", "#bfa371", "#8b9d9f", "#aa947d"]:
+	for tint in ["#d8c6a6", "#ccbb9f", "#cfb498", "#d0bd9b", "#d5c8af", "#c5b495"]:
 		walls.append(G.solid_material(Color(tint)))
-	for tint in ["#435653", "#4e535c", "#674d46"]:
-		roofs.append(G.solid_material(Color(tint)))
+	for tint in [CourtyardRoof.PATINA, CourtyardRoof.TERRACOTTA]:
+		roofs.append(G.solid_material(tint))
 	_base(city)
 	_east(near, middle, far)
 	_north(near, middle, far)
@@ -140,20 +141,23 @@ func _perimeter(front: Node3D, rear: Node3D, start: Vector2, end: Vector2,
 	var tangent := (end - start).normalized()
 	var inward := Vector2(-tangent.y, tangent.x)
 	var length := start.distance_to(end)
-	var house_depth := 11.35 if detail != Detail.FAR else 13.0
-	var return_depth := minf(9.0, (length - 4.0) * 0.5)
+	var house_depth := minf(8.5, (block_depth - 8.0) * 0.5)
+	var return_depth := minf(house_depth, (length - 4.0) * 0.5)
 	var rear_offset := inward * block_depth
 	var rear_detail := Detail.MIDDLE if detail == Detail.NEAR else detail
-	var front_row := _row(front, start, end, detail, seed_value, house_depth)
+	var floors := 3 + posmod(seed_value, 2)
+	var roof_rise := 2.15
+	var front_row := _row(front, start, end, detail, seed_value, house_depth, floors)
 	front_row.set_meta(&"block_depth", block_depth)
-	_row(rear, end + rear_offset, start + rear_offset, rear_detail, seed_value + 1, house_depth)
-	if return_depth < 5.0:
-		return
-	# The rows meet at party walls. An opening at the rear leads into the court.
+	_row(rear, end + rear_offset, start + rear_offset, rear_detail, seed_value + 1, house_depth, floors)
 	_row(rear, start + inward * (block_depth - house_depth), start + inward * house_depth,
-			rear_detail, seed_value + 2, return_depth)
-	_row(rear, end + inward * house_depth, end + inward * (block_depth - house_depth - 3.5),
-			rear_detail, seed_value + 3, return_depth)
+			rear_detail, seed_value + 2, return_depth, floors)
+	# Keep a passage through the return into the courtyard.
+	_row(rear, end + inward * house_depth, end + inward * (block_depth - house_depth - 3.8),
+			rear_detail, seed_value + 3, return_depth, floors)
+	CourtyardRoof.add(front_row, Vector4(0, 0, length, block_depth),
+			Vector4(return_depth, house_depth, length - return_depth, block_depth - house_depth),
+			floors * 2.62 + 0.20, roof_rise, [3, 5, 6, 9, 10, 12][posmod(seed_value, 6)])
 
 	if detail == Detail.NEAR and length >= 29.0:
 		var center := (start + end) * 0.5 + inward * block_depth * 0.5
@@ -217,7 +221,7 @@ func _river(city: Node3D, near: Node3D, middle: Node3D, far: Node3D) -> void:
 
 
 func _row(parent: Node3D, start: Vector2, end: Vector2, detail: Detail, seed_value: int,
-		fixed_depth := 0.0) -> Node3D:
+		fixed_depth := 0.0, shared_floors := 0) -> Node3D:
 	var distance := start.distance_to(end)
 	if distance < 3.75:
 		return null
@@ -246,7 +250,9 @@ func _row(parent: Node3D, start: Vector2, end: Vector2, detail: Detail, seed_val
 		var equal := distance/count
 		var width := equal + rng.randf_range(-1.7,1.7) if lot < count-1 else distance-offset
 		width = clampf(width, minf(5.5,distance-offset), distance-offset-((count-lot-1)*5.0))
-		var floors := rng.randi_range(3,5)
+		var floors := rng.randi_range(3, 5)
+		if shared_floors > 0:
+			floors = shared_floors
 		var h := floors*2.62+0.20
 		var depth := rng.randf_range(9.25,12.5) if detail != Detail.FAR else rng.randf_range(12.0,18.0)
 		if fixed_depth > 0.0:
@@ -260,8 +266,11 @@ func _row(parent: Node3D, start: Vector2, end: Vector2, detail: Detail, seed_val
 		var roof_index := rng.randi_range(0,roofs.size()-1)
 		var roof_rise := rng.randf_range(0.95,2.25)
 		wall_groups[color_index].append(G.box_transform(Vector3(x,(h+base_y)*0.5,depth*0.5),Vector3(width-0.025,h-base_y,depth)))
-		roof_groups[roof_index].append(Transform3D(Basis(Vector3.UP,PI*0.5).scaled_local(Vector3(depth+0.07,roof_rise,width+0.04)),
-				Vector3(x,h+roof_rise*0.5,depth*0.5)))
+		if shared_floors == 0:
+			roof_groups[roof_index].append(Transform3D(Basis(Vector3.UP,PI*0.5).scaled_local(Vector3(depth+0.07,roof_rise,width+0.04)),
+					Vector3(x,h+roof_rise*0.5,depth*0.5)))
+		else:
+			roof_rise = 2.15
 		if detail != Detail.FAR:
 			borders.append(G.box_transform(Vector3(x,h-0.08,-0.05),Vector3(width,0.19,0.21)))
 			flues.append(G.box_transform(Vector3(x-width*0.23,h+roof_rise*0.82,depth*0.52),Vector3(0.53,1.37,0.48)))

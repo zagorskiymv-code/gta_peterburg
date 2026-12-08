@@ -3,6 +3,7 @@ extends RefCounted
 
 enum Kind { TENEMENT, MERCHANT, SHOP, CIVIC, WAREHOUSE }
 
+const CourtyardRoof = preload("res://scripts/world/courtyard_roof.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const BRICK := preload("res://materials/warehouse_brick.gdshader")
 const WINDOW := preload("res://scenes/world/props/facade_window.tscn")
@@ -37,7 +38,7 @@ func _notification(what: int) -> void:
 
 
 func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
-		size: Vector2, floors: int, kind: Kind, color: Color) -> void:
+		size: Vector2, floors: int, kind: Kind, color: Color, shared_roof := false) -> void:
 	var building := Geometry.group(parent, label, Vector3(location.x, -0.05, location.y))
 	building.rotation_degrees.y = yaw
 	var width := size.x
@@ -45,7 +46,7 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	var front := depth * 0.5
 	var floor_height := 2.85 if kind == Kind.WAREHOUSE else 2.65
 	var height := 0.48 + floor_height * floors
-	var tint := Color.from_hsv(color.h, minf(color.s * 1.32, 0.52), color.v * 0.88)
+	var tint := Color("#dfcfaf").lerp(color, 0.26)
 	var wall: Material = Geometry.solid_material(tint)
 	if kind == Kind.WAREHOUSE:
 		var brick := ShaderMaterial.new()
@@ -53,40 +54,29 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 		brick.set_shader_parameter(&"brick_color", tint.lerp(Color("#95594a"), 0.58))
 		wall = brick
 	var variant := absi(roundi(location.x * 10.0) + roundi(location.y * 10.0))
-	var roof_colors := ["#344642", "#4a4e56", "#60433a", "#465653"]
-	var roof_color := Color("#594039") if kind == Kind.WAREHOUSE else Color(roof_colors[variant % roof_colors.size()])
+	var roof_color := CourtyardRoof.TERRACOTTA if variant % 4 < 2 else CourtyardRoof.PATINA
 	var roof_material := Geometry.solid_material(roof_color)
 	Geometry.box(building, "Masonry", Vector3(0, height * 0.5, 0), Vector3(width, height, depth), wall, true)
 	Geometry.box(building, "Plinth", Vector3(0, 0.23, 0), Vector3(width + 0.13, 0.46, depth + 0.13), stone)
 	Geometry.box(building, "Cornice", Vector3(0, height - 0.10, 0), Vector3(width + 0.36, 0.28, depth + 0.36), trim)
-	var roof: Mesh
-	var pitched := PrismMesh.new()
-	var rise := (1.75 if kind == Kind.WAREHOUSE else 1.12) + (variant % 5) * 0.13
-	pitched.size = Vector3(depth + 0.26, rise, width + 0.28)
-	var is_mansard := kind == Kind.TENEMENT and width >= 9.0 and variant % 3 != 1
-	var is_hipped := kind == Kind.MERCHANT or kind == Kind.CIVIC
-	roof = _trapezoid_roof(width, depth, rise, is_mansard) if is_mansard or is_hipped else pitched
-	var roof_node := Geometry.mesh_part(building, "PitchedRoof", Vector3(0, height + rise * 0.5, 0), roof, roof_material)
-	if not is_mansard and not is_hipped:
-		roof_node.rotation_degrees.y = 90
-	if is_mansard:
-		for x in [-width * 0.27, 0.0, width * 0.27]:
-			Geometry.box(building, "DormerCasing", Vector3(x,height+0.49,depth*0.5-0.34),
-					Vector3(0.69,0.57,0.49), trim)
-			Geometry.box(building, "DormerGlass", Vector3(x,height+0.51,depth*0.5-0.087),
-					Vector3(0.42,0.36,0.05), iron)
-	var stacks: Array[Transform3D] = []
-	var caps: Array[Transform3D] = []
-	var count := 2 if width > 13.0 or (width > 8.0 and variant % 3 == 0) else 1
-	for i in count:
-		var x := width * (0.28 if i == 0 else -0.27)
-		var shaft_height := 0.88 + ((variant + i) % 4) * 0.25
-		var shaft_width := 0.70 if kind == Kind.WAREHOUSE else 0.48 + (variant % 2) * 0.11
-		var base := height + rise * 0.58
-		stacks.append(Geometry.box_transform(Vector3(x, base + shaft_height * 0.5, 0), Vector3(shaft_width, shaft_height, 0.58)))
-		caps.append(Geometry.box_transform(Vector3(x, base + shaft_height, 0), Vector3(shaft_width + 0.12, 0.13, 0.69)))
-	Geometry.batch(building, "BrickFlues", unit_box, brick_stack, stacks)
-	Geometry.batch(building, "FlueCaps", unit_box, soot, caps)
+	if not shared_roof:
+		var rise := clampf(minf(width, depth) * 0.26, 0.8, 3.2)
+		var roof := _hipped_roof(width, depth, rise)
+		Geometry.mesh_part(building, "PitchedRoof", Vector3(0, height + rise * 0.5, 0), roof, CourtyardRoof.material(roof_color))
+		var stacks: Array[Transform3D] = []
+		var caps: Array[Transform3D] = []
+		var count := 2 if maxf(width, depth) > 13.0 else 1
+		var along_width := width >= depth
+		var ridge_length := absf(width - depth)
+		for index in count:
+			var offset := ridge_length * (0.25 if index == 0 else -0.25)
+			var at := Vector3(offset, height + rise + 0.21, 0) if along_width else Vector3(0, height + rise + 0.21, offset)
+			stacks.append(Geometry.box_transform(at, Vector3(0.53, 0.96, 0.62)))
+			caps.append(Geometry.box_transform(at + Vector3.UP * 0.47, Vector3(0.65, 0.13, 0.74)))
+			if ridge_length < 1.0:
+				break
+		Geometry.batch(building, "BrickFlues", unit_box, brick_stack, stacks)
+		Geometry.batch(building, "FlueCaps", unit_box, soot, caps)
 
 	building.set_meta(&"facade_floors", floors)
 	var window_transforms: Array[Transform3D] = []
@@ -207,22 +197,31 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	Geometry.batch(building, "StoneTrim", unit_box, trim, trim_transforms)
 
 
-func _trapezoid_roof(width: float, depth: float, rise: float, mansard: bool) -> ArrayMesh:
+func _hipped_roof(width: float, depth: float, rise: float) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_smooth_group(-1)
-	var base := Vector2(width+0.20,depth+0.20) * 0.5
-	var crown := base * (Vector2(0.82,0.64) if mansard else Vector2(0.70,0.18))
-	var bottom := [Vector3(-base.x,-rise*0.5,-base.y),Vector3(base.x,-rise*0.5,-base.y),
-		Vector3(base.x,-rise*0.5,base.y),Vector3(-base.x,-rise*0.5,base.y)]
-	var top := [Vector3(-crown.x,rise*0.5,-crown.y),Vector3(crown.x,rise*0.5,-crown.y),
-		Vector3(crown.x,rise*0.5,crown.y),Vector3(-crown.x,rise*0.5,crown.y)]
-	for i in 4:
-		var j := (i+1)%4
-		for point: Vector3 in [bottom[i],bottom[j],top[j],bottom[i],top[j],top[i]]:
+	var half := Vector2(width, depth) * 0.5 + Vector2(0.14, 0.14)
+	var y := rise * 0.5
+	var eaves := [
+		Vector3(-half.x, -y, -half.y), Vector3(half.x, -y, -half.y),
+		Vector3(half.x, -y, half.y), Vector3(-half.x, -y, half.y),
+	]
+	var ridge := [
+		Vector3(-maxf(0.0, half.x - half.y), y, -maxf(0.0, half.y - half.x)),
+		Vector3(maxf(0.0, half.x - half.y), y, maxf(0.0, half.y - half.x)),
+	]
+	var corners := [0, 1, 1, 0] if width >= depth else [0, 0, 1, 1]
+	for index in 4:
+		var next := (index + 1) % 4
+		var along: Vector3 = (eaves[next] - eaves[index]).normalized()
+		for point: Vector3 in [eaves[index], eaves[next], ridge[corners[next]]]:
+			surface.set_uv(Vector2(point.dot(along), 0))
 			surface.add_vertex(point)
-	for i in [0,1,2,0,2,3]:
-		surface.add_vertex(top[i])
+		if ridge[corners[next]] != ridge[corners[index]]:
+			for point: Vector3 in [eaves[index], ridge[corners[next]], ridge[corners[index]]]:
+				surface.set_uv(Vector2(point.dot(along), 0))
+				surface.add_vertex(point)
 	surface.generate_normals()
 	return surface.commit()
 
@@ -286,8 +285,8 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 			wall.add_vertex(Vector3(outline[i].x, 0, outline[i].y))
 	for surface in [wall, roof_surface]:
 		surface.generate_normals()
-	Geometry.mesh_part(building, "PolygonMasonry", Vector3.ZERO, wall.commit(), Geometry.solid_material(color))
-	Geometry.mesh_part(building, "HippedRoof", Vector3.ZERO, roof_surface.commit(), Geometry.solid_material(roof_color))
+	Geometry.mesh_part(building, "PolygonMasonry", Vector3.ZERO, wall.commit(), Geometry.solid_material(Color("#dfcfaf").lerp(color, 0.26)))
+	Geometry.mesh_part(building, "HippedRoof", Vector3.ZERO, roof_surface.commit(), Geometry.solid_material(CourtyardRoof.PATINA.lerp(CourtyardRoof.TERRACOTTA, smoothstep(0.06, 0.18, roof_color.s))))
 	Geometry.batch(building, "StoneCourses", unit_box, trim, moldings)
 	for part in window_parts:
 		var transforms: Array[Transform3D] = []

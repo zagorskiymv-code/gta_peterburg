@@ -196,7 +196,9 @@ func _build_streets() -> void:
 func _build_frontages() -> void:
 	var buildings: Node3D = $Buildings
 	var facades := Facades.new()
-	facades.add_building(buildings, "MainStreetSixthHouse", Vector2(11.5, 14), -90, Vector2(10, 8), 3, Facades.Kind.MERCHANT, Color("#e0c3a5"))
+	facades.add_building(buildings, "EastNorth", Vector2(10.85, -12), -90, Vector2(12, 7.7), 3, Facades.Kind.MERCHANT, Color("#dcc5a6"))
+	facades.add_building(buildings, "EastCenter", Vector2(11, 2), -90, Vector2(12, 8), 3, Facades.Kind.SHOP, Color("#d1bea0"))
+	facades.add_building(buildings, "MainStreetSixthHouse", Vector2(11.4, 14), -90, Vector2(10, 7.8), 3, Facades.Kind.MERCHANT, Color("#e0c3a5"))
 	facades.add_building(buildings, "NorthernTenement", Vector2(-16.55, -43.0), 90, Vector2(18.5, 9.1), 4, Facades.Kind.TENEMENT, Color("#c2cdb0"))
 	facades.add_building(buildings, "NorthernMerchantHouse", Vector2(-16.55, -62.1), 90, Vector2(19.7, 9.1), 3, Facades.Kind.MERCHANT, Color("#dfb5a7"))
 	facades.add_building(buildings, "SquareCivicHall", Vector2(25.95, -63.3), 0, Vector2(28.0, 12.6), 3, Facades.Kind.CIVIC, Color("#d9caa6"))
