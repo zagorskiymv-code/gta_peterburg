@@ -13,13 +13,23 @@ const SHADOW := Color("#160f13c0")
 const MAP_INKS := [Color("#9faea7"), Color("#ddc9a3"), Color("#b3b58c"),
 		Color("#ead8ae"), Color("#786450"), Color("#ad9270")]
 
-const TYPEFACE := preload("res://resources/fonts/OldStandard-Regular.ttf")
+const TYPEFACE_PATH := "res://resources/fonts/OldStandard-Regular.ttf"
+
+static var _font: Font
 static var _paper: ImageTexture
 static var _grain: ImageTexture
 
 
 static func typeface() -> Font:
-	return TYPEFACE
+	if _font == null:
+		if ResourceLoader.exists(TYPEFACE_PATH):
+			_font = load(TYPEFACE_PATH) as Font
+		if _font == null:
+			var fallback := SystemFont.new()
+			fallback.font_names = PackedStringArray(["Georgia", "Times New Roman", "Noto Serif"])
+			fallback.font_weight = 600
+			_font = fallback
+	return _font
 
 
 static func framed(background: Color, border: Color, margins: Vector4) -> StyleBoxFlat:

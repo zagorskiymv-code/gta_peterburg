@@ -36,8 +36,6 @@ var _mission_goal: Label
 var _health: ProgressBar
 var _wallet: Label
 var _time_label: Label
-var _atmosphere: Atmosphere
-var _shown_minute := -1
 var _hint: Label
 var _hint_card: PanelContainer
 var _notices: Notifications
@@ -59,7 +57,6 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 	_player = player
 	_driving = driving
 	_riding = riding
-	_atmosphere = atmosphere
 
 	var health_card := _card(Period.DARK, Period.BRASS, Vector4(12, 9, 12, 10))
 	health_card.name = "Health"
@@ -83,20 +80,21 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 	wallet_card.name = "Wallet"
 	_layout.add_child(wallet_card)
 	_pin(wallet_card, Vector2(1, 0), Vector2(128, 33), Vector2(22, 87))
-	_wallet = _label("0 руб.", 16, Period.BRASS_LIGHT)
-	_wallet.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	wallet_card.add_child(_wallet)
-
-	var time_card := _card(Period.DARK, Period.BRASS, Vector4(8, 5, 8, 5))
-	time_card.name = "GameClock"
-	_layout.add_child(time_card)
-	_pin(time_card, Vector2(1, 0), Vector2(82, 33), Vector2(158, 87))
-	_time_label = _label("", 17, PARCHMENT)
+	wallet_card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var wallet_row := HBoxContainer.new()
+	wallet_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wallet_row.add_theme_constant_override("separation", 8)
+	wallet_card.add_child(wallet_row)
+	_time_label = _label("", 16, PARCHMENT)
 	_time_label.name = "Time"
-	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_time_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	time_card.add_child(_time_label)
-	_update_game_clock()
+	wallet_row.add_child(_time_label)
+	_wallet = _label("0 руб.", 16, Period.BRASS_LIGHT)
+	_wallet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_wallet.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	wallet_row.add_child(_wallet)
+	atmosphere.minute_changed.connect(_update_game_clock)
+	_update_game_clock(atmosphere.minute_of_day())
 
 	_notices = Notifications.new()
 	_notices.name = "Notifications"
@@ -162,7 +160,6 @@ func _process(delta: float) -> void:
 		return
 	var elapsed := _sample_time
 	_sample_time = 0.0
-	_update_game_clock()
 	var dead: bool = _player.is_dead
 	if dead != _was_dead:
 		_was_dead = dead
@@ -192,13 +189,10 @@ func _process(delta: float) -> void:
 	_show_hint(hint)
 
 
-func _update_game_clock() -> void:
-	var minute := floori(_atmosphere.hour * 60.0)
-	if minute != _shown_minute:
-		_shown_minute = minute
-		@warning_ignore("integer_division")
-		var hours := minute / 60
-		_time_label.text = "%02d:%02d" % [hours, minute % 60]
+func _update_game_clock(minute: int) -> void:
+	@warning_ignore("integer_division")
+	var hours := minute / 60
+	_time_label.text = "%02d:%02d" % [hours, minute % 60]
 
 
 func _area_at(world: Vector3) -> String:

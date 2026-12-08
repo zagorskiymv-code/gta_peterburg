@@ -130,9 +130,14 @@ func _build_shell() -> void:
 	paper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	paper.add_theme_stylebox_override("panel", Period.paper(Vector4(18, 18, 18, 18)))
 	spread.add_child(paper)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	paper.add_child(scroll)
 	_content = VBoxContainer.new()
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_content.add_theme_constant_override("separation", 10)
-	paper.add_child(_content)
+	scroll.add_child(_content)
 	_heading = _label("", 31, INK)
 	_content.add_child(_heading)
 

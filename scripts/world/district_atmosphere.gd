@@ -1,5 +1,7 @@
 extends Node3D
 
+signal minute_changed(minute_of_day: int)
+
 enum Weather { CLEAR, OVERCAST, RAIN }
 
 const WEATHER_INTERVALS := [125.0, 95.0, 80.0]
@@ -8,9 +10,10 @@ const LAMP_COUNT := 12
 const LAMP_DISTANCE := 42.0
 
 @export_range(0.0, 24.0, 0.1) var start_hour := 16.0
-@export_range(60.0, 3600.0, 1.0) var day_duration := 900.0
+@export_range(60.0, 3600.0, 1.0) var day_duration := 1440.0
 
 var hour: float
+var _last_time_usec: int
 var weather := Weather.CLEAR
 var _weather_elapsed := 0.0
 var _cloud_cover := 0.0
@@ -28,6 +31,7 @@ var _sky: ProceduralSkyMaterial
 
 func _ready() -> void:
 	hour = fposmod(start_hour, 24.0)
+	_last_time_usec = Time.get_ticks_usec()
 	_environment = $WorldEnvironment.environment
 	_sky = _environment.sky.sky_material
 	for index in LAMP_COUNT:
@@ -42,7 +46,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	hour = fposmod(hour + delta * 24.0 / day_duration, 24.0)
+	var now := Time.get_ticks_usec()
+	var elapsed := (now - _last_time_usec) / 1000000.0
+	_last_time_usec = now
+	_set_hour(hour + elapsed * 24.0 / day_duration)
 	_weather_elapsed += delta
 	if _weather_elapsed >= WEATHER_INTERVALS[weather]:
 		_next_weather()
@@ -66,12 +73,25 @@ func _process(delta: float) -> void:
 		_update_lamps(camera)
 
 
+
+func minute_of_day() -> int:
+	return floori(hour * 60.0)
+
+
+func _set_hour(value: float) -> void:
+	var previous := minute_of_day()
+	hour = fposmod(value, 24.0)
+	var current := minute_of_day()
+	if current != previous:
+		minute_changed.emit(current)
+
+
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo:
+	if get_tree().paused or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	match event.physical_keycode:
 		KEY_F5:
-			hour = fposmod(hour + 4.0, 24.0)
+			_set_hour(hour + 4.0)
 			_update_lighting()
 			_update_lamps(get_viewport().get_camera_3d())
 		KEY_F6:

@@ -25,6 +25,8 @@ ambient_light_color = Color(0.68, 0.76, 0.89, 1)
 ambient_light_energy = 0.46
 reflected_light_source = 2
 tonemap_mode = 2
+ssr_enabled = true
+ssr_max_steps = 48
 ssao_enabled = true
 ssao_radius = 1.35
 ssao_intensity = 0.85
@@ -55,6 +57,7 @@ material = SubResource("RainMaterial")
 size = Vector3(0.014, 0.34, 0.014)
 
 [node name="EveningLighting" type="Node3D"]
+process_mode = 3
 script = ExtResource("1_atmosphere")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
