@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Facades = preload("res://scripts/world/district_facades.gd")
 const Courtyards = preload("res://scripts/world/petersburg_courtyards.gd")
@@ -282,19 +283,10 @@ func _garden(garden: Node3D, size: Vector2, stone: Material) -> void:
 		_slab(garden, "PlantingBed", bed, Vector2(size.x * 0.31, size.y - 2.2), 0.08, grass)
 		for fraction in [-0.29, 0.0, 0.29]:
 			var position := Vector3(bed.x, 0.08, fraction * size.y)
-			var trunk := CylinderMesh.new()
-			trunk.height = 2.2
-			trunk.top_radius = 0.10
-			trunk.bottom_radius = 0.19
-			trunk.radial_segments = 7
-			Geometry.mesh_part(garden, "Trunk", position + Vector3.UP * 1.1, trunk, wood)
-			Geometry.collider(garden, "Trunk", position + Vector3.UP, Vector3(0.36, 2, 0.36))
-			var crown := SphereMesh.new()
-			crown.radius = 1.35
-			crown.height = 3.3
-			crown.radial_segments = 9
-			crown.rings = 5
-			Geometry.mesh_part(garden, "Crown", position + Vector3.UP * 3.1, crown, grass)
+			Vegetation.tree(garden, position, 4.65, Vector3(0.36, 2.0, 0.36))
+		for fraction in [-0.37, -0.15, 0.15, 0.37]:
+			var position := Vector3(bed.x - side * size.x * 0.07, 0.08, fraction * size.y)
+			Vegetation.shrub(garden, position, 0.84)
 	_prop(garden, BENCH, Vector3(0, 0.018, size.y * 0.30))
 	_prop(garden, LAMP, Vector3(size.x * 0.15, 0.018, -size.y * 0.39))
 

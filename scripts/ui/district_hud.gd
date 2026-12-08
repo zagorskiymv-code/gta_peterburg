@@ -4,6 +4,7 @@ const Period = preload("res://scripts/ui/period_theme.gd")
 
 const Notifications = preload("res://scripts/ui/district_notifications.gd")
 const Instrument = preload("res://scripts/ui/vehicle_instrument.gd")
+const Atmosphere = preload("res://scripts/world/district_atmosphere.gd")
 const Minimap = preload("res://scripts/ui/district_minimap.gd")
 
 const PARCHMENT := Period.CREAM
@@ -34,6 +35,9 @@ var _mission_title: Label
 var _mission_goal: Label
 var _health: ProgressBar
 var _wallet: Label
+var _time_label: Label
+var _atmosphere: Atmosphere
+var _shown_minute := -1
 var _hint: Label
 var _hint_card: PanelContainer
 var _notices: Notifications
@@ -51,10 +55,11 @@ var _sample_time := 0.0
 var _was_dead := false
 
 
-func configure(player: CharacterBody3D, driving: Node, riding: Node) -> void:
+func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere: Atmosphere) -> void:
 	_player = player
 	_driving = driving
 	_riding = riding
+	_atmosphere = atmosphere
 
 	var health_card := _card(Period.DARK, Period.BRASS, Vector4(12, 9, 12, 10))
 	health_card.name = "Health"
@@ -81,6 +86,17 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node) -> void:
 	_wallet = _label("0 руб.", 16, Period.BRASS_LIGHT)
 	_wallet.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	wallet_card.add_child(_wallet)
+
+	var time_card := _card(Period.DARK, Period.BRASS, Vector4(8, 5, 8, 5))
+	time_card.name = "GameClock"
+	_layout.add_child(time_card)
+	_pin(time_card, Vector2(1, 0), Vector2(82, 33), Vector2(158, 87))
+	_time_label = _label("", 17, PARCHMENT)
+	_time_label.name = "Time"
+	_time_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_time_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	time_card.add_child(_time_label)
+	_update_game_clock()
 
 	_notices = Notifications.new()
 	_notices.name = "Notifications"
@@ -146,6 +162,7 @@ func _process(delta: float) -> void:
 		return
 	var elapsed := _sample_time
 	_sample_time = 0.0
+	_update_game_clock()
 	var dead: bool = _player.is_dead
 	if dead != _was_dead:
 		_was_dead = dead
@@ -173,6 +190,15 @@ func _process(delta: float) -> void:
 	if hint.is_empty() and _intro_left > 0.0 and not is_instance_valid(vehicle):
 		hint = INTRO_HINT
 	_show_hint(hint)
+
+
+func _update_game_clock() -> void:
+	var minute := floori(_atmosphere.hour * 60.0)
+	if minute != _shown_minute:
+		_shown_minute = minute
+		@warning_ignore("integer_division")
+		var hours := minute / 60
+		_time_label.text = "%02d:%02d" % [hours, minute % 60]
 
 
 func _area_at(world: Vector3) -> String:
@@ -225,7 +251,7 @@ func _fit() -> void:
 	var narrow := _layout.size.x < 760.0
 	_pin(_mission_card, Vector2.ZERO, Vector2(246 if narrow else 290, 60), Vector2(18, 55))
 	var notice_width := minf(420.0, _layout.size.x - 32.0)
-	_pin(_notices, Vector2(0.5, 0.0), Vector2(notice_width, 55), Vector2(0, 94 if narrow else 27))
+	_pin(_notices, Vector2(0.5, 0.0), Vector2(notice_width, 55), Vector2(0, 130 if narrow else 27))
 	_pin(_hint_card, Vector2(0, 1), Vector2(minf(440.0, maxf(200.0, _layout.size.x - 36.0)), 38),
 			Vector2(18, 228 if narrow else 240))
 	_pin(_instrument, Vector2.ONE, Vector2(162, 195), Vector2(18, 23))
