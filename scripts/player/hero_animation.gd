@@ -1,9 +1,13 @@
 extends Node
 
-const WALK_STRIDE := 1.50
-const RUN_STRIDE := 2.76
-const WALK_STANCE := 0.61
-const RUN_STANCE := 0.36
+# A stride is two steps. Contact and swing timing use CMU 07_04 and 82_11
+# for walking and 16_45 and 16_55 for running.
+const WALK_STRIDE := 1.28
+const RUN_STRIDE := 2.34
+const WALK_STANCE := 0.62
+const RUN_STANCE := 0.33
+const FLIGHT_FOOT_LIFT := 0.030
+const FLIGHT_PELVIS_RISE := 0.028
 const CHANNELS := ["left_foot", "right_foot", "left_arm", "right_arm", "torso", "hip_drop"]
 const REST_VALUES := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, 0.0]
 
@@ -189,7 +193,7 @@ func _stride_keys(run: bool) -> Array:
 	for i in 33:
 		var cycle := float(i) / 32.0
 		# The pelvis yields after contact and rises over the supporting leg.
-		var compression := cos((cycle - (0.13 if run else 0.08)) * TAU * 2.0)
+		var compression := cos((cycle - (0.13 if run else 0.04)) * TAU * 2.0)
 		var left := _arm(cycle, RUN_LEFT_ARM if run else WALK_LEFT_ARM, run)
 		var right := _arm(cycle, RUN_RIGHT_ARM if run else WALK_RIGHT_ARM, run)
 		var torso_profile := RUN_TORSO if run else WALK_TORSO
@@ -199,30 +203,42 @@ func _stride_keys(run: bool) -> Array:
 				torso_profile[(index + 1) % torso_profile.size()], scaled - index)
 		keys.append([cycle, [
 			Vector3.ZERO, Vector3.ZERO, left, right, torso_angle,
-			(0.018 + 0.030 * compression) if run else (0.019 + 0.012 * compression),
+			(0.024 + 0.028 * compression) if run else (0.010 + 0.012 * compression),
 		]])
 	return keys
 
 
-static func gait_foot(cycle: float, stride: float, gait: float, run_lift: float) -> Vector3:
-	var stance := lerpf(WALK_STANCE, RUN_STANCE, gait)
-	var reach := stance * stride * 0.5
-	var strike := lerpf(0.23, 0.075, gait)
-	var toe_off := lerpf(0.38, 0.62, gait)
+static func gait_foot(cycle: float, stride: float, stance: float, gait: float, run_lift: float) -> Vector3:
+	var support_travel := stance * stride
+	# In the running capture the ankle lands closer to the pelvis than it
+	# leaves it. Most of the extension comes from pushing behind the body.
+	var landing := -support_travel * lerpf(0.45, 0.34, gait)
+	var push_off := landing + support_travel
+	var strike := lerpf(0.18, 0.035, gait)
+	var toe_off := lerpf(0.46, 0.60, gait)
 	if cycle < stance:
 		var support := cycle / stance
 		var pitch := strike * (1.0 - smoothstep(0.0, 0.24, support))
-		pitch -= toe_off * smoothstep(0.53, 1.0, support)
-		return Vector3(cycle * stride - reach, 0.0, pitch)
+		pitch -= toe_off * smoothstep(0.50, 1.0, support)
+		return Vector3(landing + cycle * stride, 0.0, pitch)
 	var swing := (cycle - stance) / (1.0 - stance)
 	# Match the support-foot velocity at lift-off and landing. The leg trails
 	# briefly before swinging forward, then retracts into the next contact.
 	var follow_through := swing * (1.0 - swing) * (1.0 - 2.0 * swing)
-	var travel := lerpf(reach, -reach, smoothstep(0.0, 1.0, swing))
+	var travel := lerpf(push_off, landing, smoothstep(0.0, 1.0, swing))
 	travel += follow_through * stride * (1.0 - stance)
-	var lift := pow(sin(PI * pow(swing, lerpf(0.94, 0.68, gait))), 1.35)
-	var pitch := lerpf(-toe_off, strike, smoothstep(0.10, 0.76, swing))
-	return Vector3(travel, lift * lerpf(0.076, run_lift, gait), pitch)
+	var lift := sin(PI * pow(swing, lerpf(1.0, 0.78, gait)))
+	var pitch := lerpf(-toe_off, strike, smoothstep(0.04, lerpf(0.72, 0.82, gait), swing))
+	return Vector3(travel, pow(lift, lerpf(1.4, 1.05, gait)) * lerpf(0.105, run_lift, gait), pitch)
+
+
+static func suspension(phase: float, stance: float) -> float:
+	# Two flight phases per cycle, between the trailing toe leaving and the
+	# opposite foot touching down. Walking retains double support.
+	if stance >= 0.5:
+		return 0.0
+	var time := maxf(fposmod(phase, 0.5) - stance, 0.0) / (0.5 - stance)
+	return 4.0 * time * (1.0 - time)
 
 
 func _arm(cycle: float, profile: Array[Vector2], run: bool) -> Vector3:

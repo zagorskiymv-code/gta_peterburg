@@ -4,6 +4,7 @@ extends SceneTree
 
 const Player = preload("res://scenes/player/player.tscn")
 const Gait = preload("res://scripts/player/hero_animation.gd")
+const Foot = preload("res://scripts/player/human_foot_placement.gd")
 const Controller = preload("res://scripts/player/player_controller.gd")
 
 var _player: CharacterBody3D
@@ -36,22 +37,75 @@ func _frames(count: int) -> void:
 		await physics_frame
 
 
+func _sole_height(ankle: Node3D) -> float:
+	return minf(ankle.to_global(Foot.HEEL).y, ankle.to_global(Foot.TOE).y)
+
+
 func _check_straight_support() -> void:
 	var visual = _player.character_visual
 	var previous: Vector3 = visual.ankles[0].global_position
 	var previous_flat := false
 	var accumulated := 0
 	var max_slip := 0.0
-	for frame in 64:
+	var lift := Vector2.ZERO
+	var double_support := 0
+	var highest_support := 0.0
+	var phase_traveled := 0.0
+	var previous_phase: float = visual.phase
+	var start := _player.position
+	for frame in 120:
 		await physics_frame
 		var point: Vector3 = visual.ankles[0].global_position
+		var left := _sole_height(visual.ankles[0])
+		var right := _sole_height(visual.ankles[1])
+		lift = Vector2(maxf(lift.x, left), maxf(lift.y, right))
+		highest_support = maxf(highest_support, minf(left, right))
+		if maxf(left, right) < 0.012:
+			double_support += 1
+		phase_traveled += fposmod(visual.phase - previous_phase, 1.0)
+		previous_phase = visual.phase
 		var flat: bool = visual.phase > Gait.WALK_STANCE * 0.26 and visual.phase < Gait.WALK_STANCE * 0.51
 		if flat and previous_flat:
 			max_slip = maxf(max_slip, point.distance_to(previous))
 			accumulated += 1
 		previous_flat = flat
 		previous = point
+	var step_length := start.distance_to(_player.position) / (phase_traveled * 2.0)
 	_expect(accumulated >= 5 and max_slip < 0.003, "Walking support foot stays fixed on level ground")
+	_expect(step_length >= 0.58 and step_length <= 0.67, "Walking uses compact steps")
+	_expect(minf(lift.x, lift.y) > 0.085, "Each walking boot clears the ground during swing")
+	_expect(highest_support < 0.012 and double_support >= 12, "Walking retains its double support periods")
+
+
+func _check_running_suspension() -> void:
+	var visual = _player.character_visual
+	var consecutive := 0
+	var flights := 0
+	var max_clearance := 0.0
+	var highest_hip := -INF
+	var lowest_hip := INF
+	var maximum_landing_reach := 0.0
+	Input.action_press("sprint")
+	await _frames(55)
+	for frame in 120:
+		await physics_frame
+		var left := _sole_height(visual.ankles[0])
+		var right := _sole_height(visual.ankles[1])
+		var clearance := minf(left, right)
+		max_clearance = maxf(max_clearance, clearance)
+		consecutive = consecutive + 1 if clearance > 0.020 else 0
+		if consecutive == 5:
+			flights += 1
+		var height: float = visual.body.position.y
+		highest_hip = maxf(highest_hip, height)
+		lowest_hip = minf(lowest_hip, height)
+		for index in 2:
+			if fposmod(visual.phase + index * 0.5, 1.0) < 0.028:
+				var ankle: Node3D = visual.ankles[index]
+				maximum_landing_reach = maxf(maximum_landing_reach, -_player.to_local(ankle.global_position).z)
+	_expect(flights >= 5 and max_clearance > 0.07, "Running has a sustained flight phase on both steps")
+	_expect(highest_hip - lowest_hip > 0.045, "Pelvis rises and compresses through the running cycle")
+	_expect(maximum_landing_reach > 0.12 and maximum_landing_reach < 0.32, "Running foot lands close to the pelvis")
 
 
 func _check_reversal() -> void:
@@ -93,7 +147,7 @@ func _check_right_angle() -> void:
 			"A right-angle turn plants a braking step before moving sideways")
 	await _frames(65)
 	var forward: Vector3 = -_player.character_visual.global_basis.z
-	_expect(_player.velocity.x > 1.45 and forward.dot(Vector3.RIGHT) > 0.98, "Player faces the new path")
+	_expect(_player.velocity.x > Controller.WALK_SPEED - 0.08 and forward.dot(Vector3.RIGHT) > 0.98, "Player faces the new path")
 	Input.action_release("move_right")
 	await _frames(40)
 
@@ -103,11 +157,11 @@ func _check_stairs() -> void:
 	await _frames(10)
 	Input.action_press("move_forward")
 	var max_height := 0.0
-	var different_treads := false
+	var treads_touched: Dictionary[int, bool] = {}
 	var step_floor_frames := 0
 	var min_clearance := 0.0
 	var visual = _player.character_visual
-	for frame in 165:
+	for frame in 210:
 		await physics_frame
 		max_height = maxf(max_height, _player.position.y)
 		for foot: Node3D in visual.ankles:
@@ -118,20 +172,21 @@ func _check_stairs() -> void:
 				var hit := _player.get_world_3d().direct_space_state.intersect_ray(query)
 				if not hit.is_empty():
 					min_clearance = minf(min_clearance, point.y - hit.position.y)
-		var left: float = visual.ankles[0].global_position.y
-		var right: float = visual.ankles[1].global_position.y
-		var low := minf(left, right) - 0.108
-		var high := maxf(left, right) - 0.108
-		different_treads = different_treads or (_player.position.z < -1.0 and
-				absf(high - low - 0.15) < 0.025 and low > 0.09 and high < 0.56)
+			var sole := _sole_height(foot)
+			var tread := roundi(sole / 0.15)
+			var far_edge := -1.0 - 0.4 * tread
+			if tread >= 1 and tread <= 3 and foot.global_position.z < far_edge + 0.45 \
+					and absf(sole - 0.15 * tread) < 0.018:
+				treads_touched[tread] = true
 		if _player.position.z < -1.1 and _player.is_on_floor():
 			step_floor_frames += 1
 	_expect(max_height > 0.43 and _player.position.z < -3.4, "Player climbs three 15 cm treads without jumping")
-	_expect(different_treads and step_floor_frames > 40, "Feet reach separate treads while the capsule stays grounded")
+	_expect(treads_touched.size() >= 2 and step_floor_frames > 40,
+			"Feet reach separate treads while the capsule stays grounded")
 	_expect(min_clearance > -0.025, "Soles clear the edges of the treads")
 	Input.action_release("move_forward")
 	Input.action_press("move_backward")
-	await _frames(200)
+	await _frames(245)
 	_expect(_player.position.z > -1.0 and _player.position.y < 0.02 and _player.is_on_floor(), "Player descends the stairs")
 	Input.action_release("move_backward")
 	_player.respawn_at(Vector3(8, 0.01, 0))
@@ -155,6 +210,7 @@ func _run() -> void:
 	Input.action_press("move_forward")
 	await _frames(48)
 	await _check_straight_support()
+	await _check_running_suspension()
 	await _check_reversal()
 	await _check_right_angle()
 	await _check_stairs()
