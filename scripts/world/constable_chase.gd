@@ -181,7 +181,7 @@ func _follow(delta: float, in_view: bool) -> void:
 	_officer.move_and_slide()
 	_officer.get_node("CharacterVisual").animate(delta, _officer.get_position_delta(), Vector3.ZERO,
 			_officer.is_on_floor(), _officer.get_floor_normal() if _officer.is_on_floor() else Vector3.UP,
-			_officer.velocity.y, in_view)
+			_officer.velocity.y, in_view, 1.0, true)
 
 
 func _clear_walk_to(at: Vector3) -> bool:

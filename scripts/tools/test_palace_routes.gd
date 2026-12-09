@@ -3,6 +3,7 @@ extends SceneTree
 ## Run with godot --headless --path . --fixed-fps 60 --script res://scripts/tools/test_palace_routes.gd
 const Visual := preload("res://scripts/player/historical_character_visual.gd")
 const PlayerController = preload("res://scripts/player/player_controller.gd")
+const FootPlacement := preload("res://scripts/player/human_foot_placement.gd")
 var player: CharacterBody3D
 var errors := 0
 
@@ -57,7 +58,8 @@ func _run() -> void:
 	Input.action_release("sprint")
 	Input.action_release("move_forward")
 	var braking_time := PlayerController.SPRINT_SPEED / PlayerController.GROUND_BRAKING
-	await _frames(ceili((braking_time + 0.35) * Engine.physics_ticks_per_second))
+	var finishing_time := 2.0 * FootPlacement.STEP_TIME + 0.16
+	await _frames(ceili((braking_time + finishing_time) * Engine.physics_ticks_per_second))
 	_expect(visual.is_motion_settled() and absf(upper.rotation_degrees.x) < 0.4, "Back to neutral after braking")
 	var road: Node3D = current_scene.get_node("NevskyProspekt/Avenue")
 	var path: PackedVector3Array = road.get_meta(&"route_points")

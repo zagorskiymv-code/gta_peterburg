@@ -153,7 +153,7 @@ func _physics_process(delta: float) -> void:
 			interval = 1.0 / 15.0 if distance > 43.0 else (1.0 / 30.0 if distance > 26.0 else 0.0)
 		if _animation_time >= interval:
 			visual.animate(_animation_time, _animation_travel, Vector3.ZERO, is_on_floor(),
-					get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, false, stride_scale)
+					get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, false, stride_scale, not crowd_lod or distance <= 24.0)
 			_animate_attention(_animation_time)
 			_animation_time = 0.0
 			_animation_travel = Vector3.ZERO

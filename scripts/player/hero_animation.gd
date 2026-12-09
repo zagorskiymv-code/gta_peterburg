@@ -7,6 +7,58 @@ const RUN_STANCE := 0.36
 const CHANNELS := ["left_foot", "right_foot", "left_arm", "right_arm", "torso", "hip_drop"]
 const REST_VALUES := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, 0.0]
 
+# Phase samples in radians from the Carnegie Mellon Motion Capture Database.
+# BVH conversion by Bruce Hahne. Walking: 16_15, 35_01. Running: 35_17, 35_18. Upper body only, retargeted to this rig.
+# https://github.com/una-dinosauria/cmu-mocap
+const WALK_LEFT_ARM: Array[Vector2] = [
+	Vector2(-0.184, 0.299), Vector2(-0.181, 0.269),
+	Vector2(-0.153, 0.270), Vector2(-0.088, 0.277),
+	Vector2(-0.009, 0.305), Vector2(0.077, 0.345),
+	Vector2(0.114, 0.394), Vector2(0.098, 0.385),
+	Vector2(0.032, 0.377), Vector2(-0.037, 0.363),
+	Vector2(-0.100, 0.352), Vector2(-0.156, 0.335),
+]
+const WALK_RIGHT_ARM: Array[Vector2] = [
+	Vector2(0.127, 0.380), Vector2(0.115, 0.373),
+	Vector2(0.056, 0.380), Vector2(0.028, 0.340),
+	Vector2(-0.031, 0.335), Vector2(-0.080, 0.336),
+	Vector2(-0.107, 0.308), Vector2(-0.108, 0.283),
+	Vector2(-0.089, 0.272), Vector2(-0.034, 0.282),
+	Vector2(0.023, 0.328), Vector2(0.086, 0.372),
+]
+const WALK_TORSO: Array[Vector3] = [
+	Vector3(-0.059, 0.055, 0.040), Vector3(-0.038, 0.065, 0.034),
+	Vector3(-0.028, 0.072, 0.027), Vector3(-0.024, 0.025, 0.006),
+	Vector3(-0.029, -0.012, -0.011), Vector3(-0.046, -0.038, -0.021),
+	Vector3(-0.060, -0.064, -0.032), Vector3(-0.054, -0.080, -0.045),
+	Vector3(-0.048, -0.072, -0.037), Vector3(-0.044, -0.032, -0.009),
+	Vector3(-0.050, 0.021, 0.017), Vector3(-0.059, 0.060, 0.031),
+]
+const RUN_LEFT_ARM: Array[Vector2] = [
+	Vector2(-0.541, 1.411), Vector2(-0.437, 1.423),
+	Vector2(-0.161, 1.398), Vector2(0.114, 1.424),
+	Vector2(0.226, 1.507), Vector2(0.245, 1.518),
+	Vector2(0.210, 1.476), Vector2(0.120, 1.394),
+	Vector2(-0.021, 1.318), Vector2(-0.221, 1.326),
+	Vector2(-0.377, 1.359), Vector2(-0.472, 1.380),
+]
+const RUN_RIGHT_ARM: Array[Vector2] = [
+	Vector2(0.250, 1.396), Vector2(0.205, 1.320),
+	Vector2(0.058, 1.224), Vector2(-0.147, 1.257),
+	Vector2(-0.305, 1.319), Vector2(-0.389, 1.341),
+	Vector2(-0.389, 1.358), Vector2(-0.266, 1.330),
+	Vector2(-0.056, 1.293), Vector2(0.140, 1.330),
+	Vector2(0.243, 1.387), Vector2(0.290, 1.388),
+]
+const RUN_TORSO: Array[Vector3] = [
+	Vector3(-0.152, 0.138, -0.009), Vector3(-0.155, 0.129, 0.018),
+	Vector3(-0.180, 0.092, 0.047), Vector3(-0.195, 0.027, 0.046),
+	Vector3(-0.193, -0.059, 0.023), Vector3(-0.177, -0.119, 0.002),
+	Vector3(-0.168, -0.137, -0.010), Vector3(-0.168, -0.129, -0.023),
+	Vector3(-0.183, -0.090, -0.031), Vector3(-0.194, -0.025, -0.032),
+	Vector3(-0.179, 0.056, -0.022), Vector3(-0.145, 0.117, -0.009),
+]
+
 static var _library: AnimationLibrary
 static var _graph: AnimationNodeBlendTree
 
@@ -136,15 +188,17 @@ func _stride_keys(run: bool) -> Array:
 	var keys: Array = []
 	for i in 33:
 		var cycle := float(i) / 32.0
-		var right_cycle := fposmod(cycle + 0.5, 1.0)
-		var wave := sin(cycle * TAU)
 		# The pelvis yields after contact and rises over the supporting leg.
 		var compression := cos((cycle - (0.13 if run else 0.08)) * TAU * 2.0)
-		var lean := -0.175 if run else -0.035
+		var left := _arm(cycle, RUN_LEFT_ARM if run else WALK_LEFT_ARM, run)
+		var right := _arm(cycle, RUN_RIGHT_ARM if run else WALK_RIGHT_ARM, run)
+		var torso_profile := RUN_TORSO if run else WALK_TORSO
+		var scaled := cycle * torso_profile.size()
+		var index := floori(scaled)
+		var torso_angle := torso_profile[index % torso_profile.size()].lerp(
+				torso_profile[(index + 1) % torso_profile.size()], scaled - index)
 		keys.append([cycle, [
-			Vector3.ZERO, Vector3.ZERO, _arm(cycle, run), _arm(right_cycle, run),
-			Vector3(lean - 0.018 * compression, wave * (0.087 if run else 0.065),
-					cos(cycle * TAU) * (0.030 if run else 0.045)),
+			Vector3.ZERO, Vector3.ZERO, left, right, torso_angle,
 			(0.018 + 0.030 * compression) if run else (0.019 + 0.012 * compression),
 		]])
 	return keys
@@ -171,7 +225,10 @@ static func gait_foot(cycle: float, stride: float, gait: float, run_lift: float)
 	return Vector3(travel, lift * lerpf(0.076, run_lift, gait), pitch)
 
 
-func _arm(cycle: float, run: bool) -> Vector3:
-	var swing := cos((cycle - 0.045) * TAU)
-	return Vector3(-swing * (0.47 if run else 0.24),
-			(0.96 if run else 0.16) - swing * (0.19 if run else 0.07), 0.075 if run else 0.052)
+func _arm(cycle: float, profile: Array[Vector2], run: bool) -> Vector3:
+	var count := profile.size()
+	var scaled := cycle * count
+	var index := floori(scaled)
+	var angles := profile[index % count].cubic_interpolate(profile[(index + 1) % count],
+			profile[posmod(index - 1, count)], profile[(index + 2) % count], scaled - index)
+	return Vector3(angles.x, angles.y, 0.075 if run else 0.052)
