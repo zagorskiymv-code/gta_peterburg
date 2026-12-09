@@ -56,3 +56,27 @@ static func stereo_bed(seed_value: int, frequency: float, texture: float, color:
 	left.stereo = true
 	left.data = interleaved
 	return left
+
+
+## Original four-bar street phrase, synthesized from a bowed-string harmonic series.
+static func bowed_tune() -> AudioStreamWAV:
+	const NOTES := [67, 69, 71, 74, 72, 71, 69, 67, 66, 69, 67, 67]
+	const BEAT := 0.26
+	var samples := roundi(RATE * BEAT)
+	var bytes := PackedByteArray()
+	bytes.resize(NOTES.size() * samples * 2)
+	var phase := 0.0
+	for index in NOTES.size() * samples:
+		var note := index / samples
+		var time := float(index) / RATE
+		var beat_time := float(index % samples) / RATE
+		var frequency := 440.0 * pow(2.0, (NOTES[note] - 69) / 12.0)
+		phase = fposmod(phase + TAU * frequency * (1.0 + 0.003 * sin(TAU * 5.2 * time)) / RATE, TAU)
+		var bow := smoothstep(0.0, 0.025, beat_time) * smoothstep(0.0, 0.075, BEAT - beat_time)
+		var tone := sin(phase) + 0.29 * sin(phase * 2.0) + 0.24 * sin(phase * 3.0) + 0.12 * sin(phase * 5.0)
+		bytes.encode_s16(index * 2, roundi(tone * bow * 7700.0))
+	var wave := AudioStreamWAV.new()
+	wave.format = AudioStreamWAV.FORMAT_16_BITS
+	wave.mix_rate = RATE
+	wave.data = bytes
+	return wave

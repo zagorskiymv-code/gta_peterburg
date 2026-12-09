@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/city_event_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 11
+title = "Пожар на телеге"
+action = "Окликнуть пожарных"
+aid = "Пожарные получили ваш сигнал и сбили пламя."
+resolutions = PackedStringArray("Пламя сбили водой.", "Телега выгорела до прибытия пожарных.")
+duration = 50
+public_notice = true

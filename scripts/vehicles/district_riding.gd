@@ -22,6 +22,8 @@ var _drowned := false
 var _layer: int
 var _mask: int
 var hud_hint := ""
+var city_bicycle_rental := false
+var city_horse_rental := false
 var _bike_parking: Dictionary[Horse, Transform3D] = {}
 
 
@@ -142,6 +144,8 @@ func _spawn_bicycles() -> void:
 		var ride := Horse.new()
 		ride.name = "PennyFarthing%02d" % (index + 1)
 		ride.bicycle = true
+		if index == 13 and not OS.has_environment("PETERSBURG_BASELINE"):
+			ride.set_meta(&"city_rental", &"hire")
 		ride.position = floor_position + Vector3.UP * 0.025
 		ride.rotation.y = yaw
 		var model := Bike.new()
@@ -151,6 +155,35 @@ func _spawn_bicycles() -> void:
 		container.add_child(ride)
 		_bike_parking[ride] = ride.global_transform
 		ride.rider_lost.connect(player.die)
+	if not OS.has_environment("PETERSBURG_BASELINE"):
+		_add_rental_horse(container)
+
+
+func _add_rental_horse(container: Node3D) -> void:
+	var space := stable.get_world_3d().direct_space_state
+	for point: Vector3 in [Vector3(-6.3, 0, 60), Vector3(-6.3, 0, 55), Vector3(-6.5, 0, 52)]:
+		var ground := space.intersect_ray(PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.3,
+				point - Vector3.UP * 0.25, 1))
+		if ground.is_empty() or ground.normal.y < 0.85:
+			continue
+		var fit := PhysicsShapeQueryParameters3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(0.9, 2.0, 2.5)
+		fit.shape = shape
+		fit.collision_mask = 15
+		fit.transform.origin = ground.position + Vector3.UP * 1.08
+		if not space.intersect_shape(fit, 1).is_empty():
+			continue
+		var horse := Horse.new()
+		horse.name = "RentalHorse"
+		horse.set_meta(&"city_rental", &"stable")
+		horse.horse = Horse.Horse.new()
+		horse.add_child(horse.horse)
+		horse.horse.equip_saddle()
+		horse.position = ground.position + Vector3.UP * 0.035
+		container.add_child(horse)
+		horse.rider_lost.connect(player.die)
+		break
 
 
 func _crosses_pedestrian_route(site: Vector2) -> bool:
@@ -168,6 +201,13 @@ func _crosses_pedestrian_route(site: Vector2) -> bool:
 	return false
 
 
+func has_city_rental(id: String) -> bool:
+	for horse in get_tree().get_nodes_in_group(&"riding_horses"):
+		if horse.get_meta(&"city_rental", &"") == StringName(id):
+			return true
+	return false
+
+
 func _candidate() -> Node3D:
 	if not player.is_physics_processing() or player.is_dead or not player.is_on_floor():
 		return null
@@ -180,6 +220,9 @@ func _candidate() -> Node3D:
 			if stall is AnimatableBody3D and stall.has_node("HorseVisual"):
 				nearby.append(stall)
 	for horse: Node3D in nearby:
+		var rental: StringName = horse.get_meta(&"city_rental", &"")
+		if (rental == &"hire" and not city_bicycle_rental) or (rental == &"stable" and not city_horse_rental):
+			continue
 		var gap := player.global_position.distance_squared_to(horse.global_position)
 		if gap < distance and (not horse is Horse or horse.mount_allowed):
 			distance = gap

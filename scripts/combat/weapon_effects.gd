@@ -34,6 +34,9 @@ static func muzzle(source: Node3D, point: Vector3, sound: AudioStream, rifle: bo
 		effects._sound(point, sound, -3.0 if rifle else -6.0)
 		if source.is_in_group(&"district_explorer"):
 			GameAudio.instance.music.cue(&"combat")
+			var simulation := source.get_tree().get_first_node_in_group(&"city_simulation")
+			if simulation:
+				simulation.report_discharge(source)
 		if GameAudio.instance.audible(point, 35.0):
 			GameAudio.instance.play_event(&"action", source, point, -7.0, &"Combat", 15)
 			var camera := source.get_viewport().get_camera_3d()

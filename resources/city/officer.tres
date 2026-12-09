@@ -1,0 +1,10 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/citizen_schedule.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+profession = "Городовой"
+faction = "law"
+goals = PackedInt32Array(4, 4, 4, 4, 4, 4)
+rainy_walk = true

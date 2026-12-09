@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/shop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "news"
+title = "Газетный киоск"
+keeper = "AvenueWalker01"
+opens = 5
+closes = 18
+item = "Петербургский вестник"
+price = 3

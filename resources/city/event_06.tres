@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/city_event_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 6
+title = "Потерявшаяся собака"
+action = "Подозвать собаку"
+aid = "Пёс вернулся к хозяину с вашей помощью."
+resolutions = PackedStringArray("Хозяин нашёл собаку по лаю.", "Пёс отбежал в соседний двор.")
+duration = 40
+public_notice = false

@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/shop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hire"
+title = "Прокат транспорта"
+keeper = "WarehouseClerk"
+opens = 8
+closes = 18
+item = "Прокат велосипеда до закрытия"
+price = 24

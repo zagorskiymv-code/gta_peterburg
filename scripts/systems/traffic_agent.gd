@@ -24,6 +24,7 @@ var at_terminal := false
 var blocked := false
 var distance_driven := 0.0
 var passing := false
+var city_incident_speed := 1.0
 
 var _alternatives: Array[Path3D] = []
 var _driver_factor := 1.0
@@ -249,7 +250,7 @@ func _physics_process(delta: float) -> void:
 	var available := _clear_distance(horizon)
 	blocked = available + 0.01 < horizon
 	var clearance := minf(remaining, maxf(0.0, available - STOP_MARGIN)) if blocked else remaining
-	var target := minf(_profile[2] * _driver_factor, sqrt(2.0 * braking * clearance))
+	var target := minf(_profile[2] * _driver_factor * city_incident_speed, sqrt(2.0 * braking * clearance))
 	if roaming:
 		_traffic_wait = _traffic_wait + delta if blocked else 0.0
 		_consider_pass(delta)

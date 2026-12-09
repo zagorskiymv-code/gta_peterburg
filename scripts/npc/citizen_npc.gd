@@ -59,6 +59,17 @@ const SHADOW_SILHOUETTE := {
 @onready var health: HealthComponent = $Health
 
 # Populations opt into distance tiers. Bodies and visuals remain in the tree in every tier.
+signal city_assault(victim: Node3D, source: Node3D, reason: StringName)
+
+var city_at_home := false
+var _city_goal := -2
+var _city_speed := 1.0
+var _city_talk_distance := TALK_DISTANCE
+var _city_hold := 0.0
+var _city_gesture_left := 0.0
+var _city_gesture_duration := 0.0
+var _city_gesture_speaking := false
+var _city_pursuit := Vector3.INF
 var crowd_lod := false
 var variation_seed := 0
 var _lod_sleeping := false
@@ -202,6 +213,8 @@ func _finish_vehicle_exit(danger: Vector3) -> void:
 
 
 func hear_gunshot(origin: Vector3) -> void:
+	if city_at_home:
+		return
 	if _vehicle_body or health.is_dead() or is_in_group(&"story_contacts") or not is_physics_processing():
 		return
 	if global_position.distance_squared_to(origin) > GUNSHOT_RADIUS * GUNSHOT_RADIUS:
@@ -277,6 +290,8 @@ func _safe_step_in(direction: Vector3) -> bool:
 
 
 func _physics_process(delta: float) -> void:
+	if city_at_home:
+		return
 	if _launched:
 		_advance_impact_flight(delta)
 		return
@@ -340,7 +355,7 @@ func _physics_process(delta: float) -> void:
 	if active and not avoiding_danger and not combat_step and state == State.WALK:
 		var traveled := get_position_delta().dot(motion.normalized())
 		_stalled = 0.0 if traveled >= delta * 0.16 else _stalled + delta
-	if active and not avoiding_danger and not combat_step and _recovery_cooldown <= 0.0 and (_stalled >= STALL_SECONDS or global_position.y < -0.6):
+	if active and not avoiding_danger and not combat_step and _recovery_cooldown <= 0.0 and ((_stalled >= STALL_SECONDS and not _city_pursuit.is_finite()) or global_position.y < -0.6):
 		_recover_route()
 	if avoiding_danger or combat_step or active or not visual.is_motion_settled() or not is_on_floor():
 		if combat_step and not combat.facing.is_zero_approx():
@@ -369,6 +384,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_damage_taken(_amount: int, reason: StringName, source: Node, direction: Vector3) -> void:
+	if source is Player and source.is_in_group(&"district_explorer"):
+		city_assault.emit(self, source, reason)
 	var firearm_hit := reason == &"firearm"
 	if firearm_hit and not health.is_dead():
 		visual.react_to_damage(direction, true)
@@ -400,17 +417,89 @@ func _exit_tree() -> void:
 		combat.disable()
 
 
+func city_route_size() -> int:
+	return route.curve.point_count if _has_route() else 1
+
+
+func city_route_point(index: int) -> Vector3:
+	return _route_point(clampi(index if index >= 0 else _waypoint, 0, city_route_size() - 1)) if _has_route() else global_position
+
+
+func update_city_presence(wants_home: bool) -> void:
+	if wants_home == city_at_home or not _has_route() or health.is_dead() or is_fleeing() 			or _city_pursuit.is_finite() or _city_hold > 0.0 or (combat and combat.is_active()):
+		return
+	if wants_home and global_position.distance_squared_to(_route_point(0)) > 0.2:
+		return
+	var camera := get_viewport().get_camera_3d()
+	if not camera or _can_player_see(camera, global_position):
+		return
+	if not wants_home:
+		var shape: CollisionShape3D = $CollisionShape3D
+		var clearance := PhysicsShapeQueryParameters3D.new()
+		clearance.shape = shape.shape
+		clearance.transform.origin = global_position + Vector3.UP * (shape.position.y + 0.02)
+		clearance.collision_mask = 15
+		clearance.exclude = [get_rid()]
+		if not get_world_3d().direct_space_state.intersect_shape(clearance, 1).is_empty():
+			return
+	_end_talk()
+	city_at_home = wants_home
+	visible = not wants_home
+	collision_layer = 0 if wants_home else _walking_layer
+	velocity = Vector3.ZERO
+
+
+func set_city_goal(index: int, pace: float, talk_distance: float) -> void:
+	_city_goal = index
+	_city_speed = pace
+	_city_talk_distance = talk_distance
+
+
+func set_city_pursuit(point: Vector3) -> void:
+	_city_pursuit = point
+
+
+func clear_city_pursuit() -> void:
+	_city_pursuit = Vector3.INF
+
+
+func perform_city_gesture(seconds: float, speaking: bool) -> void:
+	pause_for_city(seconds)
+	_city_gesture_duration = seconds
+	_city_gesture_left = seconds
+	_city_gesture_speaking = speaking
+
+
+func pause_for_city(seconds: float) -> void:
+	_city_hold = maxf(_city_hold, seconds)
+	_wait_remaining = maxf(_wait_remaining, seconds)
+
+
 func _choose_motion(delta: float) -> Vector3:
+	if _city_pursuit.is_finite() and is_on_floor():
+		var offset := (_city_pursuit - global_position).slide(Vector3.UP)
+		if offset.length_squared() < 1.0:
+			state = State.WAIT
+			return Vector3.ZERO
+		var direction := offset.normalized()
+		if _safe_step_in(direction):
+			state = State.WALK
+			return direction * 2.45
 	if is_instance_valid(_partner):
 		_attention_time -= delta
 		_wait_remaining = maxf(_wait_remaining - delta, 0.0)
 		var gap := global_position.distance_to(_partner.global_position)
-		if _attention_time > 0.0 and gap >= 0.85 and gap <= TALK_DISTANCE and _partner._partner == self:
+		if _attention_time > 0.0 and gap >= 0.85 and gap <= _city_talk_distance and _partner._partner == self:
 			state = State.TALK
 			return Vector3.ZERO
 		_end_talk()
 
+	_city_hold = maxf(0.0, _city_hold - delta)
 	var routed := _has_route()
+	_wait_remaining = maxf(_wait_remaining, _city_hold)
+	if _city_goal >= 0 and _last_stop == _city_goal and global_position.distance_squared_to(city_route_point(_city_goal)) < 0.36:
+		_update_pause(delta, false)
+		return Vector3.ZERO
 	if not routed or _wait_remaining > 0.0:
 		_wait_remaining = maxf(_wait_remaining - delta, 0.0)
 		_update_pause(delta, routed)
@@ -434,13 +523,22 @@ func _choose_motion(delta: float) -> Vector3:
 			_stalled += delta
 			return Vector3.ZERO
 	var braking_speed := sqrt(2.0 * WALK_BRAKING * (distance - WAYPOINT_TOLERANCE * 0.5))
-	return heading * minf(walk_speed * _pace, minf(braking_speed, distance / delta))
+	return heading * minf(walk_speed * _pace * _city_speed, minf(braking_speed, distance / delta))
 
 
 func _arrive() -> void:
 	_last_stop = _waypoint
 	_stalled = 0.0
 	# Vary the order at the first stop, after completing a circuit. Both directions use the same verified segments.
+	if _city_goal != -2:
+		if _city_goal >= 0:
+			_direction = 1 if _waypoint < _city_goal else -1
+		elif _waypoint == 0 or _waypoint == route.curve.point_count - 1:
+			_direction = 1 if _waypoint == 0 else -1
+		_waypoint = clampi(_waypoint + _direction, 0, route.curve.point_count - 1)
+		_wait_remaining = wait_time if _city_goal < 0 else 0.12
+		state = State.WAIT
+		return
 	if _waypoint == 0 and route.curve.point_count > 2 and citizen_type != CitizenType.SOLDIER:
 		_laps += 1
 		if _laps > 1 and (_laps % 3 == 0 or _rng.randf() < 0.24):
@@ -479,7 +577,7 @@ func _try_talk() -> bool:
 	if _talk_cooldown > 0.0:
 		return false
 	for candidate in get_tree().get_nodes_in_group(&"street_citizens"):
-		if candidate == self or candidate.citizen_type == CitizenType.SOLDIER or is_instance_valid(candidate._partner):
+		if candidate == self or candidate.city_at_home or candidate.citizen_type == CitizenType.SOLDIER or is_instance_valid(candidate._partner):
 			continue
 		if candidate.combat != null and candidate.combat.is_active():
 			continue
@@ -489,7 +587,7 @@ func _try_talk() -> bool:
 		if candidate._has_route() and candidate._wait_remaining < 0.9:
 			continue
 		var separation := global_position.distance_squared_to(candidate.global_position)
-		if separation < 1.05 * 1.05 or separation > TALK_DISTANCE * TALK_DISTANCE:
+		if separation < 1.05 * 1.05 or separation > _city_talk_distance * _city_talk_distance:
 			continue
 		var eye := Vector3.UP * 1.25
 		var ray := PhysicsRayQueryParameters3D.create(global_position + eye, candidate.global_position + eye, 1)
@@ -524,6 +622,14 @@ func _end_talk() -> void:
 
 
 func _animate_attention(delta: float) -> void:
+	if _city_gesture_left > 0.0 and state != State.WALK:
+		_city_gesture_left = maxf(0.0, _city_gesture_left - delta)
+		var passed := _city_gesture_duration - _city_gesture_left
+		if _city_gesture_speaking:
+			visual.pose_conversation(passed, _city_gesture_duration, true)
+		else:
+			visual.pose_inspect(passed, _city_gesture_duration)
+		return
 	var target := 0.0
 	if state == State.LOOK_AROUND:
 		target = _head_target * smoothstep(0.0, 0.38, _attention_time)

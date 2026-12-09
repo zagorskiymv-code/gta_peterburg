@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/city_event_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 3
+title = "Перебранка на улице"
+action = "Унять спор"
+aid = "Участники разошлись после вашего вмешательства."
+resolutions = PackedStringArray("Спорщики помирились.", "Один из спорщиков ушёл, оборвав разговор.")
+duration = 26
+public_notice = true

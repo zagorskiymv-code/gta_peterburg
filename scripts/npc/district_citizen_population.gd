@@ -125,6 +125,9 @@ func _place(zone: Node3D, label: String, outfit: Outfit, speed: float, dwell: fl
 	var heading := points[1] - points[0]
 	npc.rotation.y = atan2(-heading.x, -heading.y)
 	npc.outfit = outfit
+	if label in ["AvenueWalker08", "SouthSideMerchant", "QuayMerchant"]:
+		npc.outfit = Outfit.PATROLMAN
+		npc.citizen_type = Citizen.CitizenType.SOLDIER
 	npc.route = path
 	npc.walk_speed = speed
 	npc.wait_time = dwell

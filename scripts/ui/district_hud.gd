@@ -331,6 +331,10 @@ func _show_area(area: String) -> void:
 		_notices.post_area(area)
 
 
+func set_city_wallet(formatted: String) -> void:
+	_wallet.text = formatted
+
+
 func set_wallet_balance(rubles: int) -> void:
 	_wallet.text = "%d руб." % rubles
 

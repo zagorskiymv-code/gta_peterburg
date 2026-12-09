@@ -117,6 +117,10 @@ func _objective_changed(id: String, step: Step) -> void:
 	_displayed = ""
 
 
+func is_story_pursuit_active() -> bool:
+	return _goal != null
+
+
 func _physics_process(delta: float) -> void:
 	if not _goal or _player.is_dead or _officer_health.is_dead():
 		return
@@ -152,22 +156,8 @@ func _on_officer_death(_reason: StringName, _source: Node, _direction: Vector3) 
 
 
 func _can_see_player() -> bool:
-	var eye := _officer.global_position + EYE
-	var chest := _player.global_position + Vector3.UP * 1.25
-	var offset := chest - eye
-	var distance := offset.length()
-	if distance > SIGHT_RANGE:
-		return false
-	var horizontal := offset.slide(Vector3.UP)
-	if distance > 3.0 and _facing.dot(horizontal.normalized()) < 0.13:
-		return false
-	var space := get_world_3d().direct_space_state
-	for height in [1.18, 1.58]:
-		var ray := PhysicsRayQueryParameters3D.create(eye, _player.global_position + Vector3.UP * height, 1,
-				[_player.get_rid(), _officer.get_rid()])
-		if space.intersect_ray(ray).is_empty():
-			return true
-	return false
+	return preload("res://scripts/city/witness_system.gd").sees(_officer, _player, SIGHT_RANGE, _facing, EYE.y)
+
 
 
 func _follow(delta: float, in_view: bool) -> void:

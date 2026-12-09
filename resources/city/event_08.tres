@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/city_event_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 8
+title = "Лошадь понесла"
+action = "Предупредить прохожих"
+aid = "Прохожие освободили дорогу по вашему оклику."
+resolutions = PackedStringArray("Извозчик удержал лошадь.", "Лошадь остановилась у обочины.")
+duration = 30
+public_notice = true

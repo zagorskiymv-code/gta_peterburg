@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/city_event_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 9
+title = "Уличный музыкант"
+action = "Поблагодарить исполнителя"
+aid = "Музыкант ответил поклоном."
+resolutions = PackedStringArray("Музыкант закончил на бис.", "Музыкант свернул выступление.")
+duration = 38
+public_notice = true

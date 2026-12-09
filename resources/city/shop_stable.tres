@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/shop_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "stable"
+title = "Конюшня"
+keeper = "SouthSideClerk"
+opens = 6
+closes = 20
+item = "Прокат коня до закрытия"
+price = 12

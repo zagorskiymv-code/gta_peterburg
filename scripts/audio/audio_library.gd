@@ -28,6 +28,8 @@ const FOLEY := {
 	&"paw": [135, 47, 0.86, 0.34, 0.13],
 	&"bicycle_bell": [1290, 7, 0.07, 0.61, 0.63],
 	&"drip": [780, 26, 0.35, 0.62, 0.19],
+	&"city_whistle": [1750, 3.2, 0.07, 0.56, 0.57],
+	&"street_broom": [151, 6.0, 0.96, 0.37, 0.48],
 }
 # Frequency, noise mix, filter coefficient, mechanical pulse rate.
 const LICENSED_BEDS := [&"neva_wave"]
@@ -139,9 +141,19 @@ func get_event(key: StringName) -> Event:
 		for i in spec[0]:
 			var filename := "%s_%d" % [key, i + 1] if key not in [&"purr", &"pigeon"] else String(key)
 			event.variants.append(load("res://resources/audio/animals/%s.ogg" % filename))
+	elif key == &"street_fiddle":
+		event.category = &"World"
+		event.max_distance = 23.0
+		event.max_voices = 1
+		event.cooldown = 6.0
+		event.variants.append(Samples.bowed_tune())
 	elif key in FOLEY:
 		var spec: Array = FOLEY[key]
 		event.cooldown = 0.045
+		if key in [&"city_whistle", &"street_broom"]:
+			event.cooldown = 2.0
+			event.max_distance = 42.0 if key == &"city_whistle" else 19.0
+			event.max_voices = 2
 		if key == &"bicycle_bell":
 			event.cooldown = 0.4
 		if key == &"bell":

@@ -164,6 +164,12 @@ func _ready() -> void:
 				add_child(opening)
 				opening.finished.connect(missions.start)
 				opening.start(self, $PlayerSpawn, $PlayerSpawn/Player, hud, pause_menu)
+		if not OS.has_environment("PETERSBURG_BASELINE"):
+			var city := preload("res://scripts/city/city_simulation.gd").new()
+			city.name = "CitySimulation"
+			add_child(city)
+			city.add_to_group(&"city_simulation")
+			city.configure(self, $PlayerSpawn/Player, hud, driving, riding)
 		$Diagnostics/Fps.hide()
 
 

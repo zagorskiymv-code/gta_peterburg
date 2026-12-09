@@ -3,6 +3,7 @@ extends Node3D
 const GameAudio = preload("res://scripts/audio/audio_manager.gd")
 
 signal transport_entered(vehicle: Node3D)
+signal vehicle_taken
 ## Emitted after the car stops and the player successfully steps out.
 signal transport_exited(vehicle: Node3D)
 
@@ -290,6 +291,7 @@ func _update_hijack(delta: float) -> void:
 	replacement.paint = traffic_model.paint_index
 	var pose := agent.global_transform
 	traffic_model.release_driver(get_parent() as Node3D, site, _player.global_position)
+	vehicle_taken.emit()
 	agent.collision_layer = 0
 	agent.remove_from_group(&"traffic_hijackable")
 	agent.set_physics_process(false)

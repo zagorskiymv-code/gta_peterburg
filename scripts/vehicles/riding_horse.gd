@@ -77,7 +77,7 @@ func _physics_process(delta: float) -> void:
 				GameAudio.instance.play_event(&"scuff", self, global_position, -7.0, &"Vehicles")
 			target = 0.0
 		_turn(Input.get_axis(&"move_right", &"move_left") * delta * 1.7)
-	elif bicycle or delivery_mount:
+	elif bicycle or delivery_mount or has_meta(&"city_rental"):
 		pass
 	elif _delay > 0.0:
 		_delay -= delta

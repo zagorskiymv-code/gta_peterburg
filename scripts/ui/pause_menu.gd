@@ -8,6 +8,7 @@ const MapView = preload("res://scripts/ui/pause_city_map.gd")
 const Preferences = preload("res://scripts/ui/game_preferences.gd")
 const GAME := "res://scenes/world/new_game.tscn"
 const CONTINUE := "res://scenes/world/continue_game.tscn"
+const CityRecord = preload("res://scripts/city/city_record.gd")
 const Wallet = preload("res://scripts/systems/wallet.gd")
 const DRIVING_GROUND := "res://scenes/vehicles/driving_ground.tscn"
 const MAIN := "res://scenes/ui/main_menu.tscn"
@@ -80,6 +81,15 @@ func _resume() -> void:
 	get_tree().paused = false
 
 
+func _start_game() -> void:
+	var result := CityRecord.start_new_city()
+	if result != OK:
+		if is_instance_valid(_feedback):
+			_feedback.text = "Не удалось создать новую городскую хронику."
+		return
+	_change_scene(GAME)
+
+
 func _change_scene(path: String) -> void:
 	if _leaving:
 		return
@@ -123,7 +133,7 @@ func _build_shell() -> void:
 		var save := ConfigFile.new()
 		if save.load(Wallet.SAVE_PATH) == OK and (save.has_section("campaign") or save.has_section("again_twenty_five")):
 			navigation.add_child(_button("Продолжить сюжет", func() -> void: _change_scene(CONTINUE)))
-		navigation.add_child(_button("Начать игру", func() -> void: _change_scene(GAME)))
+		navigation.add_child(_button("Начать игру", _start_game))
 		navigation.add_child(_button("Автополигон", func() -> void: _change_scene(DRIVING_GROUND)))
 	else:
 		navigation.add_child(_button("Продолжить", _resume))

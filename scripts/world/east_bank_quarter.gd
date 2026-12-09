@@ -336,6 +336,9 @@ func _populate(quarter: Node3D) -> void:
 		citizen.position = route.curve.get_point_position(0) + Vector3.UP * 0.15
 		citizen.route = route
 		citizen.outfit = wardrobe[i % wardrobe.size()]
+		if i == 13:
+			citizen.outfit = Outfit.PATROLMAN
+			citizen.citizen_type = Citizen.CitizenType.SOLDIER
 		citizen.variation_seed = i + 221
 		citizen.activity_radius = 100.0
 		citizen.crowd_lod = true

@@ -102,6 +102,18 @@ func minute_of_day() -> int:
 	return floori(hour * 60.0)
 
 
+func restore_city_time(absolute_minute: int) -> void:
+	day_index = absolute_minute / 1440
+	hour = (posmod(absolute_minute, 1440) + 0.001) / 60.0
+	_last_time_usec = Time.get_ticks_usec()
+	_audio.reset_clock(minute_of_day())
+	_update_lighting()
+
+
+func advance_city_time(minutes: int) -> void:
+	_set_hour(hour + float(minutes) / 60.0)
+
+
 func sleep_until_morning() -> void:
 	_set_hour(24.0 + MORNING_HOUR)
 	_audio.reset_clock(minute_of_day())
@@ -123,10 +135,11 @@ func set_render_profile(value: int) -> void:
 
 func _set_hour(value: float) -> void:
 	var previous := minute_of_day()
+	var previous_day := day_index
 	day_index += floori(value / 24.0)
 	hour = fposmod(value, 24.0)
 	var current := minute_of_day()
-	if current != previous:
+	if current != previous or day_index != previous_day:
 		minute_changed.emit(current)
 
 
