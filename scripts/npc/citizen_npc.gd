@@ -6,6 +6,8 @@ enum Headwear { TYPE_DEFAULT, BOWLER, CAP, BARE }
 
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
 const CharacterVisual = preload("res://scripts/player/historical_character_visual.gd")
+const WALK_ACCELERATION := 3.5
+const WALK_BRAKING := 4.5
 const WAYPOINT_TOLERANCE := 0.10
 const AVOIDANCE_DISTANCE := 0.55
 const STALL_SECONDS := 2.0
@@ -122,8 +124,15 @@ func _physics_process(delta: float) -> void:
 			_animation_time = 0.0
 			_animation_travel = Vector3.ZERO
 			return
-	velocity.x = motion.x
-	velocity.z = motion.z
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	if state == State.WALK:
+		horizontal = horizontal.move_toward(motion, WALK_ACCELERATION * delta)
+		horizontal = horizontal.limit_length(motion.length())
+	else:
+		# A yielding pedestrian must stop before reaching the obstruction.
+		horizontal = Vector3.ZERO
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	move_and_slide()
@@ -183,7 +192,8 @@ func _choose_motion(delta: float) -> Vector3:
 			state = State.WAIT
 			_stalled += delta
 			return Vector3.ZERO
-	return heading * minf(walk_speed * _pace, distance / delta)
+	var braking_speed := sqrt(2.0 * WALK_BRAKING * (distance - WAYPOINT_TOLERANCE * 0.5))
+	return heading * minf(walk_speed * _pace, minf(braking_speed, distance / delta))
 
 
 func _arrive() -> void:
@@ -309,6 +319,9 @@ func _recover_route() -> void:
 			continue
 		global_position = floor_position + Vector3.UP * 0.035
 		velocity = Vector3.ZERO
+		visual.reset_locomotion()
+		_animation_travel = Vector3.ZERO
+		_animation_time = 0.0
 		reset_physics_interpolation()
 		_waypoint = index
 		_wait_remaining = 2.0

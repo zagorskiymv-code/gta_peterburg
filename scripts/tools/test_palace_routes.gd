@@ -2,6 +2,7 @@ extends SceneTree
 
 ## Run with godot --headless --path . --fixed-fps 60 --script res://scripts/tools/test_palace_routes.gd
 const Visual := preload("res://scripts/player/historical_character_visual.gd")
+const PlayerController = preload("res://scripts/player/player_controller.gd")
 var player: CharacterBody3D
 var errors := 0
 
@@ -22,7 +23,9 @@ func _expect(passed: bool, message: String) -> void:
 
 
 func _walk_to(point: Vector3) -> bool:
-	for frame in 1000:
+	var travel := (point - player.global_position).slide(Vector3.UP).length()
+	var frames := ceili((travel / PlayerController.WALK_SPEED + 4.0) * Engine.physics_ticks_per_second)
+	for frame in frames:
 		var delta := point - player.global_position
 		delta.y = 0
 		if delta.length() < 0.15:
@@ -53,8 +56,9 @@ func _run() -> void:
 	_expect(upper.rotation_degrees.x < -8 and upper.rotation_degrees.x > -12, "Natural forward lean: %s" % upper.rotation_degrees.x)
 	Input.action_release("sprint")
 	Input.action_release("move_forward")
-	await _frames(25)
-	_expect(absf(upper.rotation_degrees.x) < 0.4, "Back to neutral")
+	var braking_time := PlayerController.SPRINT_SPEED / PlayerController.GROUND_BRAKING
+	await _frames(ceili((braking_time + 0.35) * Engine.physics_ticks_per_second))
+	_expect(visual.is_motion_settled() and absf(upper.rotation_degrees.x) < 0.4, "Back to neutral after braking")
 	var road: Node3D = current_scene.get_node("NevskyProspekt/Avenue")
 	var path: PackedVector3Array = road.get_meta(&"route_points")
 	Input.action_press("move_forward")
