@@ -1,5 +1,7 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 signal transport_entered(vehicle: Node3D)
 
 const G = preload("res://scripts/world/district_geometry.gd")
@@ -45,6 +47,10 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_H and is_instance_valid(_mounted) and _mounted.bicycle:
+		GameAudio.instance.play_event(&"bicycle_bell", _mounted, _mounted.global_position + Vector3.UP, -3.0, &"Vehicles")
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
 		if not player.is_dead and (is_instance_valid(_mounted) or is_instance_valid(_candidate())):
 			player.interrupt_melee()
@@ -78,7 +84,7 @@ func _physics_process(_delta: float) -> void:
 	var nearby := _candidate() if not is_instance_valid(_mounted) else null
 	if is_instance_valid(_mounted):
 		if _mounted.bicycle:
-			hud_hint = "E — слезть · Пробел — тормоз"
+			hud_hint = "E — слезть · Пробел — тормоз · H — звонок"
 		elif _mounted.delivery_mount:
 			hud_hint = "E — спешиться · Shift — рысь"
 		else:

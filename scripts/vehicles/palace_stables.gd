@@ -1,5 +1,6 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
 const Horse = preload("res://scripts/vehicles/horse_visual.gd")
 
@@ -13,9 +14,12 @@ var _sheet := G.solid_material(Color("#444e48"))
 var _horses: Array[Horse] = []
 var _walker: AnimatableBody3D
 var _seconds := 0.0
+var _roof_source: Node3D
 
 
 func _ready() -> void:
+	_roof_source = G.group(self, "RainOnRoof", Vector3(0, 3.6, 0))
+	GameAudio.Zone.mount(self, Vector3(0, 2.0, 0), Vector3(9.8, 4.0, 9.0), 0.14)
 	G.box(self, "StableFloor", Vector3(0, -0.11, 0), Vector3(9.90, 0.24, 9.3), _stone, true)
 	var threshold := G.group(self, "StableThreshold", Vector3(0, -0.077, 4.92))
 	threshold.rotation.x = 0.10
@@ -77,6 +81,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if GameAudio.instance.audible(_roof_source.global_position, 24.0):
+		var atmosphere := get_tree().get_first_node_in_group(&"district_atmosphere")
+		var rain: float = atmosphere.rain_intensity() if atmosphere else 0.0
+		GameAudio.instance.set_loop(&"rain_metal", _roof_source, rain * 0.22, 0.91 + rain * 0.16)
 	_seconds += delta
 	var phase := fposmod(_seconds, 16.0)
 	var moving := is_instance_valid(_walker) and (phase >= 1.5 and phase < 4.7 or phase >= 9.5 and phase < 12.7)

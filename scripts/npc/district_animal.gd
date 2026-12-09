@@ -1,5 +1,7 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 const G = preload("res://scripts/world/district_geometry.gd")
 const SectionMesh = preload("res://scripts/world/section_mesh.gd")
 const CoatSurface = preload("res://materials/characters/animal_coat.gdshader")
@@ -33,6 +35,7 @@ var _activity := Activity.SIT
 var _next_rest := Activity.LIE
 var _remaining := 0.0
 var _phase := 0.0
+var _voice_rest := -1.0
 var _idle_time := 0.0
 var _gait_blend := 0.0
 var _sit := 0.0
@@ -62,6 +65,7 @@ func configure(at: Vector3, cat: bool, coat: Color, markings: Color, radius: flo
 	_sit = float(_activity == Activity.SIT)
 	_lie = float(_activity == Activity.LIE)
 	_remaining = _rng.randf_range(0.8, 3.5)
+	_voice_rest = 15.0 + fposmod(seed_value * 0.71, 45.0)
 	_build_animal()
 	_animate(0.0, 0.0, 0.0)
 
@@ -90,6 +94,14 @@ func _physics_process(delta: float) -> void:
 		_walk(delta)
 	var travel := Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	_animate(delta, travel, angle_difference(yaw, rotation.y))
+	_voice_rest -= delta
+	if _voice_rest <= 0.0:
+		var audio := GameAudio.instance
+		_voice_rest = audio.rng.randf_range(25.0, 64.0) if _cat else audio.rng.randf_range(36.0, 85.0)
+		if _cat and _activity == Activity.LIE and audio.audible(_head.global_position, 6.5):
+			audio.play_event(&"purr", self, _head.global_position)
+		elif _activity != Activity.LIE and audio.audible(_head.global_position, 22.0 if _cat else 42.0):
+			audio.play_event(&"cat" if _cat else &"dog", self, _head.global_position)
 
 
 func _choose_activity() -> void:
@@ -159,6 +171,7 @@ func _animate(delta: float, travel: float, turn: float) -> void:
 	var turning_step := absf(turn) * 0.095 * (1.0 - maxf(_sit, _lie))
 	var stride := Gait.CAT_STRIDE if _cat else Gait.DOG_STRIDE
 	var ground_travel := travel / (_rig.global_basis.z.length() if _grounded else 1.0)
+	var previous_phase := _phase
 	_phase = fposmod(_phase + maxf(ground_travel, turning_step) / stride, 1.0)
 	var gait_target := 1.0 if travel > 0.0001 else (0.37 if turning_step > 0.0001 else 0.0)
 	_gait_blend = move_toward(_gait_blend, gait_target, delta * (6.0 if _cat else 4.5))
@@ -180,6 +193,7 @@ func _animate(delta: float, travel: float, turn: float) -> void:
 	var tail_wave := sin(_idle_time * (1.0 if _cat else 2.0))
 	_tail.rotation.y = 0.76 * _sit + 0.70 * _lie + tail_wave * (0.14 if _cat else 0.23) + wave * 0.12 * gait
 	var torso_inverse := _body.transform.affine_inverse()
+	var audible := _grounded and travel > 0.0001 and GameAudio.instance.audible(global_position, 10.0)
 	for index in _legs.size():
 		var front := index < 2
 		var hip := _legs[index].position
@@ -190,6 +204,8 @@ func _animate(delta: float, travel: float, turn: float) -> void:
 		var height := clampf(-(normal.x * hip.x + normal.z * z) / maxf(normal.y, 0.6), -0.12, 0.12)
 		var foot := Vector3(hip.x, 0.057 + step.y + height, z)
 		_pose_leg(index, torso_inverse * foot - hip, -1.0 if front else 1.0, grade)
+		if audible and step.y <= 0.0001 and Gait.foot_at(_cat, index, previous_phase).y > 0.0001:
+			GameAudio.instance.play_event(&"paw", self, _rig.to_global(foot), -13.0 if _cat else -8.0, &"Animals")
 	_rig.sync_pose(wave * (0.047 if _cat else 0.030) * gait, -0.09 + 0.32 * _lie,
 			tail_wave * (0.17 if _cat else 0.22))
 

@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 signal died(reason: StringName)
 signal combat_context_left
 
@@ -149,6 +151,7 @@ func _physics_process(delta: float) -> void:
 	if not grounded:
 		velocity += get_gravity() * delta
 	elif Input.is_action_just_pressed(&"jump"):
+		GameAudio.instance.play_event(&"scuff", self, global_position, -9.0, &"Footsteps")
 		velocity.y = JUMP_SPEED
 
 	var start := global_position
@@ -225,6 +228,8 @@ func _on_weapon_attack(definition: Definition, direction: Vector3) -> void:
 
 
 func _on_equipment_changed(definition: Definition, _slot: int) -> void:
+	if GameAudio.instance.audible(global_position, 20.0):
+		GameAudio.instance.play_event(&"action", self, global_position + Vector3.UP, -10.0, &"World")
 	_switch_recovery = maxf(_switch_recovery, melee.remaining_duration())
 	interrupt_melee()
 	firearm.weapon_changed()
@@ -317,6 +322,8 @@ func die(reason: StringName) -> void:
 	if is_dead:
 		return
 	is_dead = true
+	if is_in_group(&"district_explorer"):
+		GameAudio.instance.music.cue(&"defeat")
 	equipment.set_suspended(&"death", true)
 	leave_combat_context()
 	velocity = Vector3.ZERO

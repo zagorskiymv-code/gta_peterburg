@@ -1,5 +1,7 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 const EMPTY = preload("res://resources/weapons/audio/empty.wav")
 const ROCK = preload("res://resources/weapons/audio/stone.wav")
 const WOOD = preload("res://resources/weapons/audio/wood.wav")
@@ -30,28 +32,31 @@ static func muzzle(source: Node3D, point: Vector3, sound: AudioStream, rifle: bo
 	var effects := source.get_tree().get_first_node_in_group(&"weapon_effects")
 	if effects:
 		effects._sound(point, sound, -3.0 if rifle else -6.0)
+		if source.is_in_group(&"district_explorer"):
+			GameAudio.instance.music.cue(&"combat")
+		if GameAudio.instance.audible(point, 35.0):
+			GameAudio.instance.play_event(&"action", source, point, -7.0, &"Combat", 15)
+			var camera := source.get_viewport().get_camera_3d()
+			var inside := camera != null and camera.is_in_group(&"interior_camera")
+			GameAudio.instance.play_event(&"room_tail" if inside else &"report_tail", source, point,
+					-2.0 if rifle else -5.0, &"Combat", 16)
 		effects._puff(point, Vector3.UP, Color("#b5aaa0"), 5 if rifle else 3, 0.29)
 		effects._flash(point, 0.26 if rifle else 0.18)
 
 
-static func surface_hit(source: Node3D, point: Vector3, normal: Vector3, wood: bool, metal: bool) -> void:
+static func surface_hit(source: Node3D, point: Vector3, normal: Vector3, wood: bool, metal: bool, material := &"cobble") -> void:
 	var effects := source.get_tree().get_first_node_in_group(&"weapon_effects")
 	if effects:
-		effects._sound(point, WOOD if wood else (METAL if metal else ROCK), -13.0)
+		if not wood and not metal and material in [&"dirt", &"mud", &"grass", &"sand", &"puddle"]:
+			GameAudio.instance.play_event(&"puddle_hit" if material == &"puddle" else &"soil_hit",
+					source, point, 0.0, &"Combat", 14)
+		else:
+			effects._sound(point, WOOD if wood else (METAL if metal else ROCK), -13.0)
 		effects._puff(point, normal, Color("#ad8d68") if wood else Color("#aea69a"), 4, 0.14)
 
 
 func _sound(point: Vector3, sound: AudioStream, volume: float) -> void:
-	if DisplayServer.get_name() == "headless":
-		return
-	var voice := AudioStreamPlayer3D.new()
-	voice.stream = sound
-	voice.volume_db = volume
-	voice.unit_size = 6.0
-	voice.max_distance = 74.0
-	_place(voice, point)
-	voice.play()
-	voice.finished.connect(voice.queue_free, CONNECT_ONE_SHOT)
+	GameAudio.instance.play_stream(sound, point, volume)
 
 
 func _flash(point: Vector3, size: float) -> void:

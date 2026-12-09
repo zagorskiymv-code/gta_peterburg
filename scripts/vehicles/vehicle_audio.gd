@@ -1,122 +1,94 @@
 extends Node3D
-## Short synthesized, loop-safe recordings shared by every occupied vehicle.
 
-const RATE := 22050
-static var _shared_sample_ids: Dictionary[StringName, int] = {}
-var _samples: Dictionary[StringName, AudioStreamWAV] = {}
-var _motor: AudioStreamPlayer3D
-var _road: AudioStreamPlayer3D
-var _slide: AudioStreamPlayer3D
-var _signal: AudioStreamPlayer3D
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+## Projects powertrain and tire state into shared, distance-budgeted audio layers.
+
+const Samples = preload("res://scripts/audio/audio_samples.gd")
+const Surface = preload("res://scripts/vehicles/vehicle_surface.gd")
+const ROAD := [&"wheel", &"wheel_soft", &"wheel_wet", &"wheel_wood"]
+static var _horn_stream: AudioStreamWAV
+
+var engine_family := "victoria"
 var _running := false
 var _gear := 1
+var _braking := false
 var _phase := 0.0
 
 
-func _ready() -> void:
-	_motor = _player(&"motor", true)
-	_road = _player(&"road", true)
-	_slide = _player(&"slide", true)
-	_signal = _player(&"horn", false)
-
-
-func _exit_tree() -> void:
-	for channel in [_motor, _road, _slide, _signal]:
-		if is_instance_valid(channel):
-			channel.stop()
-			channel.stream = null
-	_samples.clear()
-
-
-func _player(kind: StringName, loop: bool) -> AudioStreamPlayer3D:
-	var channel := AudioStreamPlayer3D.new()
-	channel.stream = _sample(kind, loop)
-	channel.max_distance = 36.0
-	channel.unit_size = 3.0
-	channel.volume_db = -45.0
-	add_child(channel)
-	return channel
-
-
-func update_audio(running: bool, rpm: float, throttle: float, gear: int, speed: float,
-		roughness: float, slip: float, braking: bool, health: float, road_tone: float, delta: float) -> void:
-	if running and not _running:
-		_play(&"start", -14.0)
-	elif gear != _gear and running:
-		_play(&"shift", -18.0)
+func update_audio(running: bool, rpm_ratio: float, throttle: float, gear: int, speed: float,
+		roughness: float, slip: float, braking: bool, health: float, kind: int, wetness: float, delta: float) -> void:
+	var previous_gear := _gear
+	var near := GameAudio.instance.audible(global_position, 55.0)
+	if near:
+		if engine_family != "romanov" and running != _running:
+			var transition := &"crank" if running else (&"stall" if health < 0.45 or throttle > 0.22 else &"engine_stop")
+			GameAudio.instance.play_event(transition, self, global_position, 1.0, &"Vehicles")
+		elif engine_family != "romanov" and running and gear != _gear:
+			GameAudio.instance.play_event(&"action", self, global_position, 0.0, &"Vehicles")
+		if braking and not _braking and speed > 1.5:
+			GameAudio.instance.play_event(&"scuff", self, global_position, -3.0, &"Vehicles")
 	_running = running
 	_gear = gear
-	_phase = fposmod(_phase + delta * (5.0 + rpm * 0.009), TAU)
+	_braking = braking
+	if not near:
+		return
+	if engine_family == "romanov":
+		_mix_electric(speed, throttle, gear != previous_gear)
+	else:
+		_mix_combustion(running, rpm_ratio, throttle, health, delta)
+		GameAudio.instance.set_loop(&"transmission", self,
+				minf(speed * 0.012, 0.095) * float(gear != 0), 0.70 + speed * 0.054)
+		GameAudio.instance.set_loop(&"overrun", self,
+				smoothstep(0.25, 0.82, rpm_ratio) * (1.0 - smoothstep(0.02, 0.24, throttle)) * float(running) * 0.12,
+				0.80 + 0.42 * rpm_ratio)
+	var tire_kind := &"wheel"
+	if kind == Surface.Kind.WOOD:
+		tire_kind = &"wheel_wood"
+	elif wetness > 0.32:
+		tire_kind = &"wheel_wet"
+	elif kind in [Surface.Kind.DIRT, Surface.Kind.MUD, Surface.Kind.GRASS, Surface.Kind.SAND]:
+		tire_kind = &"wheel_soft"
+	for key in ROAD:
+		GameAudio.instance.set_loop(key, self, clampf(speed * roughness * 0.043, 0.0, 0.34) if key == tire_kind else 0.0,
+				0.72 + speed * 0.062)
+	GameAudio.instance.set_loop(&"slide", self, clampf(speed * (slip * 0.079 + float(braking) * 0.013), 0.0, 0.33),
+			lerpf(0.64, 1.05, clampf(slip, 0.0, 1.0)))
+
+
+func _mix_combustion(running: bool, rpm_ratio: float, throttle: float, health: float, delta: float) -> void:
+	_phase = fposmod(_phase + delta * (5.0 + rpm_ratio * 10.0), TAU)
 	var misfire := 1.0 - (1.0 - smoothstep(0.16, 0.64, health)) * pow(maxf(0.0, sin(_phase)), 5.0) * 0.76
-	_mix(_motor, (0.22 + throttle * 0.28) * misfire if running else 0.0,
-			clampf(rpm / 470.0, 0.5, 2.4) * lerpf(0.77, 1.0, health))
-	_mix(_road, clampf(speed * roughness * 0.033, 0.0, 0.35), 0.64 + speed * 0.05 + road_tone)
-	_mix(_slide, clampf(speed * (slip * 0.055 + 0.012 * float(braking)), 0.0, 0.43),
-			lerpf(0.68, 1.12, clampf(slip, 0.0, 1.0)))
+	var load_gain := (0.18 + throttle * 0.22) * misfire * float(running)
+	var low := smoothstep(0.02, 0.29, rpm_ratio)
+	var mid := smoothstep(0.24, 0.61, rpm_ratio)
+	var high := smoothstep(0.56, 0.96, rpm_ratio)
+	var pitch := lerpf(0.79, 1.23, rpm_ratio) * lerpf(0.87, 1.0, health)
+	GameAudio.instance.set_loop(StringName(engine_family + "_idle"), self, load_gain * (1.0 - low), pitch)
+	GameAudio.instance.set_loop(StringName(engine_family + "_low"), self, load_gain * low * (1.0 - mid), pitch)
+	GameAudio.instance.set_loop(StringName(engine_family + "_mid"), self, load_gain * mid * (1.0 - high), pitch)
+	GameAudio.instance.set_loop(StringName(engine_family + "_high"), self, load_gain * high, pitch)
+	GameAudio.instance.set_loop(&"valves", self, load_gain * (0.20 + rpm_ratio * 0.24), pitch)
+
+
+func _mix_electric(speed: float, throttle: float, controller_changed: bool) -> void:
+	var effort := clampf(throttle, 0.0, 1.0)
+	var motion := smoothstep(0.1, 6.0, speed)
+	GameAudio.instance.set_loop(&"romanov_motor", self, motion * (0.055 + effort * 0.11) + effort * 0.032,
+			0.82 + motion * 0.42)
+	GameAudio.instance.set_loop(&"romanov_drive", self, motion * 0.12, 0.7 + motion * 0.58)
+	if controller_changed:
+		GameAudio.instance.play_event(&"action", self, global_position, -5.0, &"Vehicles")
 
 
 func horn() -> void:
-	_play(&"horn", -8.0)
-
-
-func _mix(channel: AudioStreamPlayer3D, gain: float, pitch: float) -> void:
-	if gain < 0.012:
-		if channel.playing:
-			channel.stop()
+	if not GameAudio.instance.audible(global_position, 48.0):
 		return
-	channel.pitch_scale = pitch
-	channel.volume_db = linear_to_db(gain)
-	if not channel.playing:
-		channel.play()
+	if _horn_stream == null:
+		_horn_stream = Samples.render(1899, 0.44, 238.0, 3.8, 0.08, 0.5)
+	GameAudio.instance.play_stream(_horn_stream, global_position, -6.0, 15, &"Vehicles")
 
 
-func _play(kind: StringName, volume: float) -> void:
-	_signal.stream = _sample(kind, false)
-	_signal.volume_db = volume
-	_signal.play()
-
-
-func _sample(kind: StringName, loop: bool) -> AudioStreamWAV:
-	if _samples.has(kind):
-		return _samples[kind]
-	var shared_id := _shared_sample_ids.get(kind, 0) as int
-	if is_instance_id_valid(shared_id):
-		var shared := instance_from_id(shared_id) as AudioStreamWAV
-		_samples[kind] = shared
-		return shared
-	var count := RATE if loop else roundi(RATE * 0.32)
-	var data := PackedByteArray()
-	data.resize(count * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1899
-	var noise := 0.0
-	for index in count:
-		var t := float(index) / RATE
-		noise = lerpf(noise, rng.randf_range(-1.0, 1.0), 0.22)
-		var pulse := exp(-18.0 * fposmod(t * 4.0, 1.0))
-		var envelope := sin(PI * index / count)
-		var sample := 0.0
-		match kind:
-			&"motor":
-				sample = pulse * (sin(TAU * 72.0 * t) * 0.5 + noise * 0.55) + 0.09 * sin(TAU * 44.0 * t)
-			&"road":
-				sample = noise * 0.62 * (0.65 + 0.35 * sin(TAU * 21.0 * t))
-			&"slide":
-				sample = noise * 0.61 + sin(TAU * 610.0 * t) * sin(TAU * 9.0 * t) * 0.13
-			&"horn":
-				sample = envelope * (sin(TAU * 238.0 * t) * 0.48 + sin(TAU * 477.0 * t) * 0.24)
-			&"start":
-				sample = envelope * pulse * (noise * 0.52 + sin(TAU * (72.0 * t + 95.0 * t * t)) * 0.5)
-			&"shift":
-				sample = noise * envelope * exp(-8.0 * t)
-		data.encode_s16(index * 2, roundi(clampf(sample, -1.0, 1.0) * 30000.0))
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = RATE
-	stream.data = data
-	if loop:
-		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		stream.loop_end = count
-	_samples[kind] = stream
-	_shared_sample_ids[kind] = stream.get_instance_id()
-	return stream
+func impact(at: Vector3, closing: float, material: StringName) -> void:
+	if GameAudio.instance.audible(at, 35.0):
+		var key := &"creak" if material in [&"wood", &"parquet"] else &"body"
+		GameAudio.instance.play_event(key, self, at, lerpf(-5.0, 9.0, smoothstep(1.0, 8.0, closing)), &"Vehicles", 16)

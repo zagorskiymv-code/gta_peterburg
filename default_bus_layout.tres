@@ -1,0 +1,56 @@
+[gd_resource type="AudioBusLayout" format=3]
+
+[sub_resource type="AudioEffectCompressor" id="Compressor"]
+threshold = -10.0
+ratio = 2.0
+
+[sub_resource type="AudioEffectLimiter" id="Limiter"]
+ceiling_db = -1.0
+
+[sub_resource type="AudioEffectReverb" id="Room"]
+room_size = 0.35
+wet = 1.0
+dry = 0.0
+
+[resource]
+bus/0/name = &"Master"
+bus/0/volume_db = 0.0
+bus/1/name = &"Music"
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/2/name = &"Ambience"
+bus/2/volume_db = 0.0
+bus/2/send = &"Master"
+bus/3/name = &"Weather"
+bus/3/volume_db = 0.0
+bus/3/send = &"Master"
+bus/4/name = &"Footsteps"
+bus/4/volume_db = 0.0
+bus/4/send = &"Master"
+bus/5/name = &"Vehicles"
+bus/5/volume_db = 0.0
+bus/5/send = &"Master"
+bus/6/name = &"Animals"
+bus/6/volume_db = 0.0
+bus/6/send = &"Master"
+bus/7/name = &"Voices"
+bus/7/volume_db = 0.0
+bus/7/send = &"Master"
+bus/8/name = &"Combat"
+bus/8/volume_db = 0.0
+bus/8/send = &"Master"
+bus/9/name = &"World"
+bus/9/volume_db = 0.0
+bus/9/send = &"Master"
+bus/10/name = &"UI"
+bus/10/volume_db = 0.0
+bus/10/send = &"Master"
+bus/11/name = &"Reverb"
+bus/11/volume_db = 0.0
+bus/11/send = &"Master"
+bus/0/effect/0/effect = SubResource("Compressor")
+bus/0/effect/0/enabled = true
+bus/0/effect/1/effect = SubResource("Limiter")
+bus/0/effect/1/enabled = true
+bus/11/effect/0/effect = SubResource("Room")
+bus/11/effect/0/enabled = true

@@ -1,5 +1,7 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 signal finished
 
 const Period = preload("res://scripts/ui/period_theme.gd")
@@ -53,6 +55,7 @@ func start(player: Node3D, npc: Node3D, hud: CanvasLayer, pause_menu: CanvasLaye
 	_build_subtitles()
 	_pause_menu.process_mode = Node.PROCESS_MODE_DISABLED
 	_hud.hide()
+	GameAudio.instance.music.set_dialogue(true)
 	get_tree().paused = true
 	if _subject:
 		_speaker.text = _contact_name
@@ -175,6 +178,7 @@ func _finish() -> void:
 	_hud.show()
 	if is_instance_valid(_equipment):
 		_equipment.set_suspended(&"dialogue", false)
+	GameAudio.instance.music.set_dialogue(false)
 	get_tree().paused = false
 	finished.emit()
 	queue_free()

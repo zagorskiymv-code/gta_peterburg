@@ -1,5 +1,7 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 const Model = preload("res://scripts/vehicles/victoria_model.gd")
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
@@ -52,6 +54,11 @@ func _physics_process(delta: float) -> void:
 	var target := atan((Model.REAR_AXLE - Model.FRONT_AXLE) * yaw / distance) if distance > 0.002 else 0.0
 	_steer = lerpf(_steer, clampf(target, -0.57, 0.57), 1.0 - exp(-delta * 8.0))
 	_model.animate_running_gear(distance, _steer)
+
+	var speed := minf(distance / maxf(delta, 0.001), 12.0)
+	if GameAudio.instance.audible(global_position, 55.0):
+		GameAudio.instance.set_loop(&"wheel", self, minf(speed * 0.027, 0.22), 0.75 + speed * 0.064)
+		GameAudio.instance.set_loop(&"victoria_low", self, minf(speed * 0.035, 0.18), 0.75 + speed * 0.04)
 	if is_instance_valid(_driver) and not _driver.health.is_dead():
 		_driver.visual.pose_seated(_steer, delta)
 	_previous = global_position

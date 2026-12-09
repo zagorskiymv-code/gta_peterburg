@@ -1,5 +1,6 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
 const Manager = preload("res://scripts/systems/mission_manager.gd")
 const Step = preload("res://scripts/systems/mission_step.gd")
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
@@ -86,6 +87,7 @@ func _objective_changed(id: String, step: Step) -> void:
 		_park_officer()
 		return
 	if step.kind == Step.Kind.INTERACT_NPC:
+		GameAudio.instance.music.cue(&"tension")
 		var needs_checkpoint := _started or _player.global_position.distance_to(POST) > step.radius
 		_goal = null
 		_officer_health.set_vulnerable(false)
@@ -102,6 +104,7 @@ func _objective_changed(id: String, step: Step) -> void:
 		_officer.rotation.y = atan2(-_facing.x, -_facing.z)
 		return
 	_goal = step
+	GameAudio.instance.music.cue(&"chase")
 	_officer_health.set_vulnerable(true)
 	_started = true
 	_last_seen = _player.global_position

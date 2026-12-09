@@ -1,5 +1,11 @@
 extends CharacterBody3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+const TownVoices = preload("res://scripts/audio/town_voices.gd")
+const VoiceProfile = preload("res://scripts/audio/voice_profile.gd")
+
+@export var voice_profile: VoiceProfile
+
 enum State { IDLE, WALK, WAIT, LOOK_AROUND, TALK, FLEE, YIELD_TRAFFIC }
 enum CitizenType { RESIDENT, NOBLE, SOLDIER }
 enum Headwear { TYPE_DEFAULT, BOWLER, CAP, BARE }
@@ -108,10 +114,27 @@ func _ready() -> void:
 	var selected := outfit
 	if selected == Wardrobe.Outfit.DEFAULT:
 		selected = [Wardrobe.Outfit.WORKER, Wardrobe.Outfit.OVERCOAT, Wardrobe.Outfit.SENTRY][citizen_type]
+	match selected:
+		Wardrobe.Outfit.SENTRY, Wardrobe.Outfit.PATROLMAN, Wardrobe.Outfit.WORKER, Wardrobe.Outfit.COACHMAN:
+			visual.shoe_gain_db = 1.2
+			visual.shoe_pitch = 0.92
+		Wardrobe.Outfit.TOWNSWOMAN, Wardrobe.Outfit.LADY_IN_DRESS, Wardrobe.Outfit.LADY_IN_CAPE:
+			visual.shoe_gain_db = -2.0
+			visual.shoe_pitch = 1.12
 	if variation_seed != 0:
 		_vary_clothes(selected)
 	var hat := -1 if headwear == Headwear.TYPE_DEFAULT else headwear - 1
 	var portrait_seed := variation_seed if variation_seed != 0 else hash(str(name))
+	if voice_profile == null:
+		var role := &"street"
+		match selected:
+			Wardrobe.Outfit.LADY_IN_DRESS, Wardrobe.Outfit.LADY_IN_CAPE, Wardrobe.Outfit.TOWNSWOMAN:
+				role = &"townswoman"
+			Wardrobe.Outfit.CLERK, Wardrobe.Outfit.FROCK_COAT, Wardrobe.Outfit.OVERCOAT:
+				role = &"clerk"
+			Wardrobe.Outfit.VENDOR, Wardrobe.Outfit.MERCHANT:
+				role = &"vendor"
+		voice_profile = TownVoices.cast(role, portrait_seed)
 	stride_scale = Wardrobe.new().dress(visual, selected, hat, coat_color, waistcoat_color, trousers_color, portrait_seed)
 	visual.enable_skeletal_visual()
 	if crowd_lod:
@@ -221,6 +244,8 @@ func _start_flee(origin: Vector3, duration: float) -> void:
 func _flee(delta: float) -> Vector3:
 	_flee_left = maxf(0.0, _flee_left - delta)
 	_flee_probe_left -= delta
+	if state != State.FLEE:
+		GameAudio.instance.speak(voice_profile, &"danger", self, true)
 	state = State.FLEE
 	if _flee_probe_left > 0.0:
 		return _flee_motion
@@ -277,6 +302,8 @@ func _physics_process(delta: float) -> void:
 	if fleeing:
 		motion = _flee(delta)
 	elif yielding:
+		if state != State.YIELD_TRAFFIC:
+			GameAudio.instance.speak(voice_profile, &"traffic", self)
 		state = State.YIELD_TRAFFIC
 		motion = _yield_direction * 1.64
 	elif combat_step:
@@ -475,6 +502,7 @@ func _try_talk() -> bool:
 		candidate._partner = self
 		candidate._attention_time = duration
 		candidate.state = State.TALK
+		GameAudio.instance.speak(voice_profile, &"greeting", self)
 		return true
 	return false
 

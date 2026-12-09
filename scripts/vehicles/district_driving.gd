@@ -1,5 +1,7 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 signal transport_entered(vehicle: Node3D)
 ## Emitted after the car stops and the player successfully steps out.
 signal transport_exited(vehicle: Node3D)
@@ -316,6 +318,7 @@ func _mount() -> void:
 	_driving = true
 	_exit_denied = false
 	_car.set_driver_occupied(true)
+	GameAudio.instance.play_event(&"creak", _car, _car.global_position, -4.0, &"Vehicles")
 	_player_layer = _player.collision_layer
 	_player_mask = _player.collision_mask
 	_player.collision_layer = 0
@@ -383,6 +386,7 @@ func _dismount(site: Vector3) -> void:
 	_exit_pending = false
 	_car.set_drive_input(0.0, 0.0, false)
 	_car.set_driver_occupied(false)
+	GameAudio.instance.play_event(&"creak", _car, _car.global_position, -6.0, &"Vehicles")
 	_visual.show()
 	_player.global_position = site
 	_player.velocity = Vector3.ZERO
@@ -476,7 +480,10 @@ func _update_prompt() -> void:
 func _vehicle_control(key: int) -> bool:
 	match key:
 		KEY_I:
+			var was_running := _car.engine.running
 			_car.engine.toggle(_car.damage.engine)
+			if not was_running and not _car.engine.running:
+				GameAudio.instance.play_event(&"action", _car, _car.global_position, -3.0, &"Vehicles")
 			_show_notice("Двигатель работает" if _car.engine.running else "Двигатель выключен")
 		KEY_H:
 			_car.horn()

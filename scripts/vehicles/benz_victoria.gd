@@ -3,6 +3,7 @@ extends CharacterBody3D
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
 const Model = preload("res://scripts/vehicles/victoria_model.gd")
 const Atmosphere = preload("res://scripts/world/district_atmosphere.gd")
+const AudioLibrary = preload("res://scripts/audio/audio_library.gd")
 const Profile = preload("res://scripts/vehicles/vehicle_physics_profile.gd")
 const Dynamics = preload("res://scripts/vehicles/vehicle_dynamics.gd")
 const Suspension = preload("res://scripts/vehicles/vehicle_suspension.gd")
@@ -45,6 +46,7 @@ var parking_brake := false
 var _vertical_speed := 0.0
 var _push := Vector3.ZERO
 var _sound: Sound
+var _last_audio_suspension := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _effects: Effects
 var _atmosphere: Atmosphere
 var _turn_probe := PhysicsShapeQueryParameters3D.new()
@@ -71,9 +73,11 @@ func _ready() -> void:
 
 func set_driver_occupied(occupied: bool) -> void:
 	has_driver = occupied
-	if occupied and not _sound and DisplayServer.get_name() != "headless":
+	if occupied and not _sound:
 		_sound = Sound.new()
+		_sound.engine_family = "racer" if profile == preload("res://resources/vehicles/racer_1899.tres") else "victoria"
 		add_child(_sound)
+	if occupied and not _effects and DisplayServer.get_name() != "headless":
 		_effects = Effects.new()
 		add_child(_effects)
 	# The existing water volumes monitor layer 2. Only a player-occupied car reports a death.
@@ -191,13 +195,34 @@ func _physics_process(delta: float) -> void:
 	model.animate_suspension(suspension.attitude, suspension.offsets, damage.wheels)
 	model.animate_wheels(dynamics.wheel_speeds, steering, dynamics.rear_lock, delta)
 	damage.impact_pulse = move_toward(damage.impact_pulse, 0.0, delta * 2.5)
+	var speed := dynamics.planar_velocity.length()
 	if _effects:
-		var speed := dynamics.planar_velocity.length()
 		_effects.update_effects(suspension, dynamics, damage, wetness, speed, engine.running, engine.throttle)
-		var tire_slip := maxf(dynamics.tire_slip[0], dynamics.tire_slip[2])
-		var road_tone := (0.28 if suspension.kinds[2] == Surface.Kind.WOOD else 0.0) - wetness * 0.15
-		_sound.update_audio(engine.running, engine.rpm, engine.throttle, engine.gear, speed,
-				suspension.vibration, tire_slip, handbrake or service_brake, damage.engine, road_tone, delta)
+	if _sound:
+		var tire_slip := 0.0
+		var wheel_speed := 0.0
+		var tire_support := 0.0
+		var road_kind := suspension.kinds[2]
+		var strongest_contact := 0.0
+		for index in 4:
+			var contact := suspension.contacts[index]
+			tire_support += contact
+			wheel_speed += absf(dynamics.wheel_speeds[index]) * contact
+			tire_slip = maxf(tire_slip, dynamics.tire_slip[index] * contact)
+			var wheel_load := dynamics.loads[index] * contact
+			if wheel_load > strongest_contact:
+				strongest_contact = wheel_load
+				road_kind = suspension.kinds[index]
+			var rebound := suspension.offsets[index] - _last_audio_suspension[index]
+			if contact > 0.55 and rebound > delta * 1.8 and speed > 1.2:
+				_sound.impact(suspension.points[index], speed * 0.42, &"cobble")
+			_last_audio_suspension[index] = suspension.offsets[index]
+		if dynamics.mode == Dynamics.Mode.ARCADE:
+			wheel_speed = speed * tire_support
+		var rpm_ratio := clampf(inverse_lerp(profile.idle_rpm, profile.redline_rpm, engine.rpm), 0.0, 1.0)
+		_sound.update_audio(engine.running, rpm_ratio, engine.throttle, engine.gear, wheel_speed / maxf(tire_support, 1.0),
+				suspension.vibration, tire_slip, handbrake or service_brake, damage.engine,
+				road_kind, suspension.local_wetness, delta)
 	if has_driver and dynamics.mode != Dynamics.Mode.ARCADE:
 		for index in 4:
 			damage.wear(index, dynamics.tire_slip[index], absf(drive_speed), delta)
@@ -223,6 +248,8 @@ func _resolve_impacts(motion: Vector3, delta: float) -> void:
 		var arm := (hit.get_position() - global_position).slide(Vector3.UP)
 		dynamics.yaw_rate += clampf(arm.cross(impulse).y / pow(profile.yaw_radius, 2.0), -1.5, 1.5) * 0.26
 		if closing > 2.0:
+			if _sound:
+				_sound.impact(hit.get_position(), closing, AudioLibrary.material_at(hit.get_collider(), 0.0))
 			var side := Vector2(normal.dot(global_basis.z), -normal.dot(global_basis.x))
 			damage.impact(closing, side, profile.durability)
 		elif motion.length_squared() < delta:

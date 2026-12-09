@@ -1,8 +1,15 @@
 extends RefCounted
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
+const MIX_BUSES := [&"Music", &"Ambience", &"Weather", &"Vehicles", &"Voices", &"Combat", &"Footsteps", &"UI"]
 const PATH := "user://game_preferences.cfg"
 
 var volume := 1.0
+var audio_levels: Dictionary[StringName, float] = {}
+var dynamic_range := 1
+var custom_compression := 0.35
+var spatial_quality := 1
 var render_scale := 1.0
 var vsync := true
 var contact_effects := 2
@@ -14,6 +21,11 @@ var camera_shake := 0.55
 func load_values(path: String = PATH) -> void:
 	var config := ConfigFile.new()
 	if config.load(path) == OK:
+		for bus in MIX_BUSES:
+			audio_levels[bus] = clampf(float(config.get_value("audio", String(bus).to_lower(), 1.0)), 0.0, 1.0)
+		dynamic_range = clampi(int(config.get_value("audio", "dynamic_range", 1)), 0, 3)
+		custom_compression = clampf(float(config.get_value("audio", "custom_compression", 0.35)), 0.0, 1.0)
+		spatial_quality = clampi(int(config.get_value("audio", "spatial_quality", 1)), 0, 2)
 		volume = clampf(float(config.get_value("audio", "master", 1.0)), 0.0, 1.0)
 		render_scale = clampf(float(config.get_value("graphics", "render_scale", 1.0)), 0.6, 1.0)
 		vsync = bool(config.get_value("graphics", "vsync", true))
@@ -25,10 +37,8 @@ func load_values(path: String = PATH) -> void:
 
 
 func apply(window: Window) -> void:
-	var master := AudioServer.get_bus_index("Master")
-	if master >= 0:
-		AudioServer.set_bus_mute(master, volume <= 0.001)
-		AudioServer.set_bus_volume_db(master, linear_to_db(maxf(volume, 0.001)))
+	apply_audio()
+	GameAudio.instance.set_quality(spatial_quality)
 	window.scaling_3d_scale = render_scale
 	window.get_tree().call_group(&"contact_effects", &"set_quality", contact_effects)
 	window.get_tree().call_group(&"city_render_chunks", &"set_profile", city_detail)
@@ -38,9 +48,35 @@ func apply(window: Window) -> void:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 
 
+func apply_audio() -> void:
+	_set_volume(&"Master", volume)
+	for bus in MIX_BUSES:
+		_set_volume(bus, audio_levels.get(bus, 1.0))
+	for bus in [&"Animals", &"World"]:
+		_set_volume(bus, audio_levels.get(&"Ambience", 1.0))
+	var master := AudioServer.get_bus_index(&"Master")
+	if AudioServer.get_bus_effect_count(master) > 0:
+		var compressor := AudioServer.get_bus_effect(master, 0) as AudioEffectCompressor
+		if compressor:
+			compressor.threshold = [-5.0, -10.0, -21.0, lerpf(-5.0, -21.0, custom_compression)][dynamic_range]
+			compressor.ratio = [1.35, 2.0, 3.2, lerpf(1.35, 3.2, custom_compression)][dynamic_range]
+
+
+func _set_volume(bus: StringName, value: float) -> void:
+	var index := AudioServer.get_bus_index(bus)
+	if index >= 0:
+		AudioServer.set_bus_mute(index, value <= 0.001)
+		AudioServer.set_bus_volume_db(index, linear_to_db(maxf(value, 0.001)))
+
+
 func save_values(path: String = PATH) -> Error:
 	var config := ConfigFile.new()
 	config.set_value("audio", "master", volume)
+	for bus in MIX_BUSES:
+		config.set_value("audio", String(bus).to_lower(), audio_levels.get(bus, 1.0))
+	config.set_value("audio", "dynamic_range", dynamic_range)
+	config.set_value("audio", "spatial_quality", spatial_quality)
+	config.set_value("audio", "custom_compression", custom_compression)
 	config.set_value("graphics", "render_scale", render_scale)
 	config.set_value("graphics", "vsync", vsync)
 	config.set_value("graphics", "contact_effects", contact_effects)

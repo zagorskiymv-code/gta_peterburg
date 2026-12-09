@@ -1,5 +1,7 @@
 extends RefCounted
 
+const AudioLibrary = preload("res://scripts/audio/audio_library.gd")
+
 signal status_changed
 
 const Definition = preload("res://scripts/items/weapon_definition.gd")
@@ -149,9 +151,10 @@ func orient_and_fire(owner: CharacterBody3D, camera: Camera3D, view: Vector3, gr
 					travel, 0.82, health.is_dead(), hit.normal, &"headshot" if headshot else &"firearm")
 			return
 	var collider := hit.collider as CollisionObject3D
-	var wood: bool = practice or (collider != null and collider.get_meta(&"wood_impact", false) == true)
-	WorldEffects.surface_hit(owner, hit.position, hit.normal, wood,
-			collider != null and (collider.collision_layer & 8) != 0)
+	var material := AudioLibrary.material_at(collider, 0.0)
+	var wood: bool = practice or material in [&"wood", &"parquet"] or (collider != null and collider.get_meta(&"wood_impact", false) == true)
+	var metal := material == &"metal" or (collider != null and (collider.collision_layer & 8) != 0)
+	WorldEffects.surface_hit(owner, hit.position, hit.normal, wood, metal, material)
 
 
 func _finish_reload() -> void:

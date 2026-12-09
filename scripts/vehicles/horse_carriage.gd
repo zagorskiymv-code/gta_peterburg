@@ -1,5 +1,7 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 const G = preload("res://scripts/world/district_geometry.gd")
 const SectionMesh = preload("res://scripts/world/section_mesh.gd")
 const Horse = preload("res://scripts/vehicles/horse_visual.gd")
@@ -25,6 +27,9 @@ var _shafts: Array[MeshInstance3D] = []
 var _previous := Vector3.ZERO
 var _heading := 0.0
 var _bend := 0.0
+
+
+var _audio_creak := 0.0
 
 
 func _ready() -> void:
@@ -100,6 +105,14 @@ func _physics_process(delta: float) -> void:
 	_bend = lerpf(_bend, turn, 1.0 - exp(-delta * 6.0))
 	_horse.rotation.y = _bend
 	_horse.animate_gait(delta, distance)
+
+	var speed := minf(distance / maxf(delta, 0.001), 12.0)
+	if GameAudio.instance.audible(global_position, 55.0):
+		GameAudio.instance.set_loop(&"wheel", self, minf(speed * 0.027, 0.22), 0.75 + speed * 0.064)
+		if speed > 0.65 and _audio_creak <= 0.0:
+			GameAudio.instance.play_event(&"creak", self, global_position, -13.0 + speed, &"Vehicles")
+			_audio_creak = GameAudio.instance.rng.randf_range(0.9, 2.3)
+	_audio_creak -= delta
 	if not _coachman.health.is_dead():
 		_coachman.visual.pose_seated(_bend, delta)
 	for index in _wheels.size():

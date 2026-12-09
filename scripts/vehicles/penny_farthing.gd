@@ -1,10 +1,17 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 const G = preload("res://scripts/world/district_geometry.gd")
 const RADII := [0.70, 0.27]
 var variant := 0
 var _wheels: Array[Node3D] = []
 var _pedals: Node3D
+
+const AudioLibrary = preload("res://scripts/audio/audio_library.gd")
+const ROLL_LAYERS := [&"wheel", &"wheel_wet", &"wheel_wood", &"wheel_soft"]
+var _roll_layer := &"wheel"
+var _surface_probe_delay := 0.0
 
 
 func _ready() -> void:
@@ -40,10 +47,32 @@ func crank_angle() -> float:
 	return _pedals.rotation.x
 
 
-func roll(distance: float) -> void:
+func roll(distance: float, delta := 0.016667) -> void:
+	var before := floori(crank_angle() / PI)
+	var speed := absf(distance) / maxf(delta, 0.001)
 	for i in _wheels.size():
 		_wheels[i].rotate_x(-distance / RADII[i])
 	_pedals.rotate_x(-distance / RADII[0])
+	if GameAudio.instance.audible(global_position, 30.0):
+		_surface_probe_delay -= delta
+		if speed > 0.15 and _surface_probe_delay <= 0.0:
+			_surface_probe_delay = 0.17
+			var hit := GameAudio.instance.probe_ground(self, global_position)
+			var material := AudioLibrary.material_at(hit.get("collider"), GameAudio.instance.wetness())
+			match material:
+				&"wet_cobble", &"mud", &"puddle":
+					_roll_layer = &"wheel_wet"
+				&"wood", &"parquet":
+					_roll_layer = &"wheel_wood"
+				&"sand", &"dirt", &"grass", &"gravel":
+					_roll_layer = &"wheel_soft"
+				_:
+					_roll_layer = &"wheel"
+		for layer in ROLL_LAYERS:
+			GameAudio.instance.set_loop(layer, self, clampf(speed * 0.016, 0.0, 0.13) if layer == _roll_layer else 0.0,
+					1.02 + speed * 0.08)
+		if speed > 0.25 and before != floori(crank_angle() / PI):
+			GameAudio.instance.play_event(&"pedal", self, _pedals.global_position, -10.0, &"Vehicles")
 
 
 func _wheel(at: Vector3, radius: float, metal: Material, rubber: Material) -> void:

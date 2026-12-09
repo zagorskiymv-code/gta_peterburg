@@ -1,5 +1,7 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 const G = preload("res://scripts/world/district_geometry.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Finish = Surfaces.Finish
@@ -67,6 +69,7 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 	_environments[basement] = Lighting.environment(Color("#c7ae9b"), 0.22, 0.53)
 	var cellar_builder := Basement.new()
 	cellar_builder.build(basement)
+	_audio_zone(basement, Vector3(27, 8, 27), 0.16, &"Cellar")
 	_armory = Armory.new()
 	_armory.name = "Armory"
 	basement.add_child(_armory)
@@ -82,6 +85,7 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 	nave.set_meta(&"allows_high_view", true)
 	nave.rotation_degrees.y = -90.0
 	Cathedral.new().build(nave)
+	_audio_zone(nave, Vector3(57, 34, 37), 0.44, &"Cathedral")
 	_link(cathedral, Vector3(0, 1.03, 25.75), 0.0, "F — войти в Исаакиевский собор", false,
 			nave, Vector3(25.2, 0.08, 0), -90.0, "F — выйти из собора")
 	_player.died.connect(_on_player_died)
@@ -94,6 +98,7 @@ func _add_room(building: Node3D, title: String, entry: Vector3, yaw: float, pala
 	_environments[room] = Lighting.environment(Color("#ebd2b0"), 0.43, 0.58) if palace \
 			else Lighting.environment(Color("#c4d2cc"), 0.41, 0.48)
 	_build_room(room, palace)
+	_audio_zone(room, Vector3(24 if palace else 14, 8, 12), 0.26 if palace else 0.12, &"Gallery" if palace else &"Showroom")
 	_link(building, entry, yaw, "F — войти · " + title, false,
 			room, Vector3(0, 0.08, 4.65), 180.0, "F — выйти на улицу")
 	return room
@@ -200,6 +205,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if target.inside:
 		destination += facing * 0.6
 	_player.respawn_at(destination)
+	GameAudio.instance.play_event(&"creak", self, target.marker.global_position + Vector3.UP * 0.9, -5.0)
 	_player.camera_yaw = atan2(-facing.x, -facing.z)
 	_player._update_camera_pivot()
 	get_viewport().set_input_as_handled()
@@ -223,8 +229,16 @@ func _set_inside(room: Node3D) -> void:
 		return
 	if _inside:
 		_camera.add_to_group(&"interior_camera")
+		_camera.set_meta(&"audio_room", room.get_meta(&"audio_room", &"Room"))
+		GameAudio.instance.set_room(room.get_meta(&"audio_room", &"Room"))
 	else:
 		_camera.remove_from_group(&"interior_camera")
+		GameAudio.instance.set_room(&"Street")
+
+
+func _audio_zone(room: Node3D, dimensions: Vector3, wet: float, profile: StringName) -> void:
+	room.set_meta(&"audio_room", profile)
+	GameAudio.Zone.mount(room, Vector3.UP * (dimensions.y * 0.5 - 1.0), dimensions, wet)
 
 
 func _build_room(room: Node3D, palace: bool) -> void:

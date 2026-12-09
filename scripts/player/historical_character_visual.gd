@@ -1,5 +1,7 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 enum Pose { IDLE, WALK, RUN, JUMP, FALL, LAND }
 
 const Detail = preload("res://scripts/player/character_detail.gd")
@@ -66,6 +68,11 @@ var _rein_grips: Array[Marker3D] = [null, null]
 var _attention_yaw := 0.0
 var _hero_rig: HeroRig
 var _hero_motion: HeroAnimation
+var shoe_gain_db := 0.0
+var shoe_pitch := 1.0
+var _audio_step_gain := 0.0
+var _hard_turn := false
+var _breath_delay := 0.0
 var _foot_placement := FootPlacement.new()
 var _braking := 0.0
 var _melee_weight := 0.0
@@ -179,6 +186,8 @@ func reset_locomotion() -> void:
 	_damage_elapsed = DAMAGE_REACTION_TIME
 	_damage_weight = 0.0
 	_foot_placement.reset()
+	_hard_turn = false
+	_breath_delay = 0.0
 
 
 func head_hit_center() -> Vector3:
@@ -343,6 +352,16 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 			turn_rate = 23.0
 		rotation.y = rotate_toward(rotation.y, target_yaw, turn_rate * delta)
 
+	var near := GameAudio.instance.audible(global_position, 23.0)
+	_audio_step_gain = lerpf(-5.0, 3.5, smoothstep(0.35, 4.0, speed)) + shoe_gain_db + linear_to_db(clampf(global_basis.y.length(), 0.7, 1.3))
+	var hard_turn := grounded and speed > 1.25 and (absf(turn_error) > 1.15 or (previous_speed > 2.4 and speed < previous_speed - 0.65))
+	if near and hard_turn and not _hard_turn:
+		GameAudio.instance.play_event(&"scuff", self, global_position, _audio_step_gain, &"Footsteps")
+	_hard_turn = hard_turn
+	_breath_delay -= delta
+	if near and _breath_delay <= 0.0 and (sprinting and speed > 2.4 or is_damage_reacting()):
+		GameAudio.instance.play_event(&"breath", self, global_position + Vector3.UP * 1.45, -5.0)
+		_breath_delay = 0.85
 	var blend := 1.0 - exp(-delta * 14.0)
 	var active := grounded and speed > 0.045
 	var deceleration := (previous_speed - speed) / delta
@@ -364,6 +383,10 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	if grounded:
 		if air_time > 0.12:
 			landing_time = 0.19
+			if near:
+				var hit := GameAudio.instance.probe_ground(self, global_position)
+				if not hit.is_empty():
+					GameAudio.instance.play_surface(&"step", self, hit.position, hit.collider, 2.0 + _landing_strength * 6.0 + shoe_gain_db, shoe_pitch)
 			if _hero_motion:
 				# Ground contact must settle faster than the transition between airborne poses.
 				airborne_blend = minf(airborne_blend, 0.18)
@@ -501,6 +524,12 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 
 	if place_feet:
 		_foot_placement.sample(self, delta, normal, offsets, yaws, swing, moving)
+		if moving and airborne_blend < 0.28 and GameAudio.instance.audible(global_position, 23.0):
+			for hit in _foot_placement.contacts:
+				if not hit.is_empty():
+					GameAudio.instance.play_surface(&"step", self, hit.position, hit.collider, _audio_step_gain, shoe_pitch)
+					if run_blend > 0.25:
+						GameAudio.instance.play_event(&"cloth", self, global_position + Vector3.UP, -13.0 + run_blend * 5.0)
 		for index in 2:
 			var ankle := _foot_placement.ankle_pose(index, self, lifts[index], pitches[index], use_hero_rig)
 			feet[index] = Vector2(ankle.origin.z, ankle.origin.y)

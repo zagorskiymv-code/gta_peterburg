@@ -1,5 +1,7 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 signal saddle_pose_changed(pose: Transform3D)
 
 const G = preload("res://scripts/world/district_geometry.gd")
@@ -32,6 +34,10 @@ var _knees: Array[Node3D] = []
 var _hooves: Array[Node3D] = []
 var _bit_attachments: Array[Marker3D] = []
 var _shaft_attachments: Array[Marker3D] = []
+var _hoof_support := [false, false, false, false]
+var _hoof_tracking := false
+var _breath_time := 0.0
+var _call_delay := 0.0
 var _phase := 0.0
 var _idle := 0.0
 var _gait := 0.0
@@ -49,6 +55,7 @@ var _link := CylinderMesh.new()
 
 
 func _ready() -> void:
+	_call_delay = GameAudio.instance.rng.randf_range(22.0, 78.0)
 	_coat = G.solid_material(Color(COATS[coat_index % COATS.size()]))
 	_mane = G.solid_material(Color(MANES[coat_index % MANES.size()]))
 	_coat.roughness = 0.83
@@ -179,6 +186,8 @@ func animate_gait(delta: float, distance: float, fast := false, airborne := fals
 	head.rotation.y = sin(_idle * 0.7) * 0.075 * (1.0 - _gait)
 	_tail.rotation.y = sin(_idle * 2.4) * 0.18
 	_trunk.rotation.x = clampf(vertical_speed * 0.055, -0.29, 0.30) if airborne else sin(_phase * TAU) * _canter * 0.10
+	var moving := not airborne and absf(distance) > 0.003
+	var near := GameAudio.instance.audible(global_position, 33.0)
 	for i in _legs.size():
 		var fore := i < 2
 		_legs[i].position.y = lerpf(1.383, lerpf(1.356 if fore else 1.327, 1.26, _canter), _gait)
@@ -209,6 +218,22 @@ func animate_gait(delta: float, distance: float, fast := false, airborne := fals
 		var leg_reach := UPPER + LOWER - 0.012
 		_legs[i].position.y = minf(_legs[i].position.y, foot_y + sqrt(maxf(0.0, leg_reach * leg_reach - foot_z * foot_z)))
 		_pose_leg(i, foot_z, foot_y, pitch)
+		if near and moving and _hoof_tracking and planted and not _hoof_support[i]:
+			var hit := GameAudio.instance.probe_ground(self, _hooves[i].global_position)
+			if not hit.is_empty():
+				GameAudio.instance.play_surface(&"hoof", self, hit.position, hit.collider, _canter * 3.5)
+				GameAudio.instance.play_event(&"harness", self, head.global_position, -14.0, &"Animals")
+		_hoof_support[i] = planted
+	_hoof_tracking = moving
+	_breath_time -= delta
+	if near and moving and _breath_time <= 0.0:
+		GameAudio.instance.play_event(&"breath", self, head.global_position, -7.0 + _canter * 5.0, &"Animals")
+		_breath_time = lerpf(3.2, 1.05, maxf(_canter, _trot * 0.55))
+	_call_delay -= delta
+	if _call_delay <= 0.0 and not airborne:
+		_call_delay = GameAudio.instance.rng.randf_range(54.0, 118.0)
+		if near and not fast:
+			GameAudio.instance.play_event(&"horse", self, head.global_position)
 	_rig.sync_pose(sin(_phase * TAU) * 0.045 * _gait, sin(_idle * 2.0 - 0.7) * (0.12 + _gait * 0.14))
 	if saddled:
 		saddle_pose_changed.emit(saddle_pose())
