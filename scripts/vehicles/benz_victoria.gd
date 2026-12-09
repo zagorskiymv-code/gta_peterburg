@@ -2,16 +2,19 @@ extends CharacterBody3D
 
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
 const Model = preload("res://scripts/vehicles/victoria_model.gd")
-const TOP_SPEED := 25.0 / 3.6
+const Atmosphere = preload("res://scripts/world/district_atmosphere.gd")
+const LOCK_SPEED := 3.2
+const SERVICE_DECELERATION := 3.1
 const REVERSE_SPEED := 1.8
 const MAX_STEERING := 0.53
 const MAX_STEP_HEIGHT := 0.34
 const STEP_CLEARANCE := 0.008
-const WHEELBASE := Model.REAR_AXLE - Model.FRONT_AXLE
 
 signal driver_died(reason: StringName)
 
 @export var display_name := "Benz Victoria"
+@export var top_speed_kmh := 25.0
+@export var acceleration := 1.34
 @export var paint := Model.Paint.BURGUNDY
 
 @onready var model: Model = $Model
@@ -23,7 +26,12 @@ var road_speed_kmh := 0.0
 var steering := 0.0
 var _throttle := 0.0
 var _turn := 0.0
-var _brake := false
+var wheels_locked := false
+var _handbrake := false
+var _service_brake := false
+var _travel_heading := Vector3.ZERO
+var _recovering_slip := false
+var _atmosphere: Atmosphere
 var _turn_probe := PhysicsShapeQueryParameters3D.new()
 var _step_contact := KinematicCollision3D.new()
 
@@ -47,10 +55,15 @@ func die(reason: StringName) -> void:
 		driver_died.emit(reason)
 
 
-func set_drive_input(throttle: float, turn: float, braking: bool) -> void:
+func set_drive_input(throttle: float, turn: float, handbrake: bool, service_brake := false) -> void:
 	_throttle = clampf(throttle, -1.0, 1.0)
 	_turn = clampf(turn, -1.0, 1.0)
-	_brake = braking
+	_handbrake = handbrake
+	_service_brake = service_brake
+
+
+func driver_seat() -> Vector3:
+	return model.driver_seat()
 
 
 func set_paint(choice: Model.Paint) -> void:
@@ -64,6 +77,9 @@ func reset_drive(pose: Transform3D) -> void:
 	road_speed_kmh = 0.0
 	drive_speed = 0.0
 	steering = 0.0
+	wheels_locked = false
+	_travel_heading = Vector3.ZERO
+	_recovering_slip = false
 	velocity = Vector3.ZERO
 	set_drive_input(0.0, 0.0, false)
 	model.animate_running_gear(0.0, 0.0)
@@ -73,25 +89,47 @@ func _physics_process(delta: float) -> void:
 	var start := global_position
 	var grounded := is_on_floor()
 	var old_speed := drive_speed
-	var desired_speed := (_throttle * TOP_SPEED if _throttle >= 0.0 else _throttle * REVERSE_SPEED)
+	if not is_instance_valid(_atmosphere):
+		_atmosphere = get_tree().get_first_node_in_group(&"district_atmosphere") as Atmosphere
+	var wetness := _atmosphere.surface_wetness() if _atmosphere else 0.0
+	var top_speed := top_speed_kmh / 3.6
+	var desired_speed := _throttle * (top_speed if _throttle >= 0.0 else REVERSE_SPEED)
 	var opposite := desired_speed * drive_speed < 0.0
-	var rate := 1.34
-	if _brake or opposite:
+	wheels_locked = _handbrake and (absf(old_speed) >= LOCK_SPEED or (wheels_locked and absf(old_speed) > 0.05))
+	var rate := acceleration
+	if _handbrake or _service_brake or opposite:
 		desired_speed = 0.0
-		rate = 3.1
+		rate = SERVICE_DECELERATION * lerpf(1.0, 0.75, wetness)
+		if wheels_locked:
+			rate = lerpf(2.15, 1.15, wetness)
 	elif is_zero_approx(_throttle):
 		rate = 0.65
 	if grounded:
 		drive_speed = move_toward(drive_speed, desired_speed, rate * delta)
-	var steering_limit := MAX_STEERING * lerpf(1.0, 0.68, absf(drive_speed) / TOP_SPEED)
+	var steering_limit := MAX_STEERING * lerpf(1.0, 0.68, absf(drive_speed) / top_speed)
 	steering = move_toward(steering, _turn * steering_limit, 1.85 * delta)
 	var roll_speed := (old_speed + drive_speed) * 0.5
+	if _travel_heading.is_zero_approx():
+		_travel_heading = -global_basis.z.normalized()
 	if grounded and absf(roll_speed) > 0.015:
-		_turn_on_road(roll_speed * tan(steering) / WHEELBASE * delta)
+		var yaw_gain := lerpf(1.25, 1.60, wetness) if wheels_locked else 1.0
+		_turn_on_road(roll_speed * tan(steering) / model.wheelbase() * yaw_gain * delta)
 
 	var forward := -global_basis.z.normalized()
 	if grounded:
-		var horizontal := forward * roll_speed
+		if wheels_locked:
+			_recovering_slip = true
+			var grip := lerpf(3.0, 1.1, wetness)
+			_travel_heading = _travel_heading.slerp(forward, 1.0 - exp(-grip * delta)).normalized()
+		elif _recovering_slip and absf(roll_speed) >= 0.05:
+			# Recover lateral grip progressively after releasing the handbrake.
+			var grip := lerpf(36.0, 15.0, wetness)
+			_travel_heading = _travel_heading.slerp(forward, 1.0 - exp(-grip * delta)).normalized()
+			_recovering_slip = _travel_heading.dot(forward) < 0.99995
+		else:
+			_travel_heading = forward
+			_recovering_slip = false
+		var horizontal := _travel_heading * roll_speed
 		if _try_step(horizontal * delta):
 			# Refresh floor state without applying horizontal displacement twice.
 			velocity = Vector3.DOWN * 1.0
@@ -104,15 +142,15 @@ func _physics_process(delta: float) -> void:
 		for index in get_slide_collision_count():
 			var impact := get_slide_collision(index)
 			var citizen := impact.get_collider() as Citizen
-			var direction := forward * signf(roll_speed)
+			var direction := _travel_heading * signf(roll_speed)
 			if citizen and direction.dot(impact.get_normal()) < -0.30:
 				citizen.fall_after_vehicle_impact(direction)
 	var displacement := global_position - start
 	road_speed_kmh = displacement.slide(Vector3.UP).length() * 3.6 / delta
 	var distance := displacement.dot(forward)
-	if grounded and absf(roll_speed) > 0.1 and absf(distance) < absf(roll_speed) * delta * 0.38:
+	if grounded and absf(roll_speed) > 0.1 and absf(displacement.dot(_travel_heading)) < absf(roll_speed) * delta * 0.38:
 		drive_speed = 0.0
-	model.animate_running_gear(distance, steering)
+	model.animate_running_gear(distance, steering, wheels_locked)
 
 
 func _try_step(motion: Vector3) -> bool:
@@ -154,7 +192,7 @@ func _turn_on_road(angle: float) -> void:
 	var proposed := global_transform
 	proposed.basis = Basis(Vector3.UP, angle) * proposed.basis
 	# Rotate about the rear axle, where the bicycle approximation has zero lateral slip.
-	var rear := Vector3(0, 0, Model.REAR_AXLE)
+	var rear := Vector3(0, 0, model.rear_axle())
 	proposed.origin += global_basis * rear - proposed.basis * rear
 	_turn_probe.transform = proposed * footprint.transform
 	_turn_probe.transform.origin += Vector3.UP * 0.018

@@ -26,11 +26,14 @@ func _run() -> void:
 	var visual: Node3D = player.get_node("CharacterVisual")
 	var foot_camera: Camera3D = player.get_node("CameraPivot/SpringArm3D/Camera3D")
 	await _frames(15)
-	_expect(cars.size() == 6, "Six NPC cars and one free car")
+	_expect(cars.size() == 6, "Six NPC cars share the district")
 	player.global_position = car.global_position + Vector3.RIGHT * 1.72
 	await _frames(10)
 	_e()
 	await _frames(8)
+	_expect(visual.get_parent() == car and visual.position.distance_to(car.driver_seat()) > 0.2,
+			"The player steps toward the seat before driving")
+	await _frames(36)
 	_expect(car.has_driver and visual.get_parent() == car and root.get_camera_3d() != foot_camera,
 			"E mounts and switches to the vehicle camera")
 	_expect(visual.visible and visual.legs[0].rotation.x > 1.4 and player.collision_layer == 0,
@@ -53,6 +56,9 @@ func _run() -> void:
 	G.collider(car.get_parent(), "TestExitBlock", block_at, Vector3(0.75, 1.3, 2.2))
 	_e()
 	await _frames(12)
+	_expect(car.has_driver and visual.position.distance_to(car.driver_seat()) > 0.15,
+			"The player steps toward the clear side before regaining walking control")
+	await _frames(27)
 	_expect(not car.has_driver and visual.get_parent() == player and root.get_camera_3d() == foot_camera
 			and car.to_local(player.global_position).x > 1.0 and player.is_on_floor(), "E uses the unblocked exit and restores camera")
 	_expect(player.is_physics_processing() and player.collision_layer == 2 and player.collision_mask == 5,
@@ -63,7 +69,7 @@ func _run() -> void:
 	car.get_parent().get_node("TestExitBlock").queue_free()
 	await _frames(2)
 	_e()
-	await _frames(8)
+	await _frames(44)
 	Input.action_press("move_forward")
 	await _frames(92)
 	_e()
@@ -71,6 +77,16 @@ func _run() -> void:
 	Input.action_release("move_forward")
 	_expect(not car.has_driver and car.drive_speed < 0.15 and root.get_camera_3d() == foot_camera,
 			"E while moving brakes and exits only after stopping")
+	var racer := current_scene.get_node("VehicleTrial/Racer1899") as Victoria
+	player.respawn_at(racer.global_position + Vector3.RIGHT * 1.65)
+	await _frames(12)
+	_e()
+	await _frames(44)
+	_expect(racer.has_driver and visual.get_parent() == racer and visual.position.is_equal_approx(racer.driver_seat()),
+			"The city racer is accessible and uses its own seat position")
+	_e()
+	await _frames(39)
+	_expect(not racer.has_driver and visual.get_parent() == player, "The player can leave the racer")
 	player.global_position = Vector3(0, 0.065, 12)
 	await _frames(5)
 

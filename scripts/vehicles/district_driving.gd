@@ -5,7 +5,6 @@ signal transport_entered(vehicle: Node3D)
 signal transport_exited(vehicle: Node3D)
 
 const Victoria = preload("res://scripts/vehicles/benz_victoria.gd")
-const Model = preload("res://scripts/vehicles/victoria_model.gd")
 const Player = preload("res://scripts/player/player_controller.gd")
 const Agent = preload("res://scripts/systems/traffic_agent.gd")
 const TrafficVictoria = preload("res://scripts/vehicles/traffic_victoria.gd")
@@ -13,6 +12,8 @@ const VICTORIA_SCENE = preload("res://scenes/vehicles/benz_victoria.tscn")
 const Visual = preload("res://scripts/player/historical_character_visual.gd")
 
 const ENTRY_DISTANCE := 2.35
+const ENTRY_DURATION := 0.65
+const EXIT_DURATION := 0.55
 const DEFAULT_CAMERA_PITCH := -17.0
 const EXIT_OFFSETS: Array[Vector3] = [
 	Vector3(-1.56, 0, 0.22), Vector3(1.56, 0, 0.22),
@@ -39,6 +40,10 @@ var _driving := false
 var _exit_pending := false
 var _exit_denied := false
 var _driver_death := false
+var _transfer_left := 0.0
+var _stepping_out := false
+var _transfer_site := Vector3.ZERO
+var _approach_basis := Basis.IDENTITY
 
 
 func configure(player: Player, car: Victoria) -> void:
@@ -89,6 +94,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if _player.is_dead:
 		return
+	if _transfer_left > 0.0:
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(_hijack_request) or is_instance_valid(_mount_after_pull):
 		get_viewport().set_input_as_handled()
 		return
@@ -122,19 +130,24 @@ func _physics_process(delta: float) -> void:
 					_hijack_request = target
 					target.request_service_stop(true)
 
-	if _driving:
+	if _transfer_left > 0.0:
+		_update_transfer(delta)
+	elif _driving:
 		_player.global_position = _car.global_position
-		var braking := _exit_pending or Input.is_action_pressed(&"jump")
+		var handbrake := not _exit_pending and Input.is_action_pressed(&"jump")
 		_car.set_drive_input(Input.get_axis(&"move_backward", &"move_forward"),
-				Input.get_axis(&"move_right", &"move_left"), braking)
+				Input.get_axis(&"move_right", &"move_left"), handbrake, _exit_pending)
 		_visual.pose_seated(_car.steering)
 		if _exit_pending and absf(_car.drive_speed) < 0.15 and _car.is_on_floor():
 			_exit_pending = false
 			var site := _safe_exit()
 			_exit_denied = not site.is_finite()
 			if not _exit_denied:
-				_dismount(site)
-				transport_exited.emit(_car)
+				_stepping_out = true
+				_transfer_left = EXIT_DURATION
+				_transfer_site = _car.to_local(site)
+				_approach_basis = Basis(Vector3.UP, _approach_yaw(_transfer_site))
+				_car.set_drive_input(0.0, 0.0, false, true)
 
 	_update_prompt()
 
@@ -253,17 +266,59 @@ func _mount() -> void:
 	_player.velocity = Vector3.ZERO
 	_player.set_physics_process(false)
 	_visual_transform = _visual.transform
-	_visual.reparent(_car, false)
-	_visual.transform = Transform3D(Basis.IDENTITY, Model.DRIVER_SEAT)
-	_visual.pose_seated()
+	_visual.reparent(_car)
+	_transfer_site = _visual.position
+	_approach_basis = _visual.basis.orthonormalized()
+	_transfer_left = ENTRY_DURATION
+	_car.set_drive_input(0.0, 0.0, false, true)
+	_sample_transfer(0.0)
 	_visual.reset_physics_interpolation()
 	_follow_arm.rotation = Vector3(deg_to_rad(DEFAULT_CAMERA_PITCH), 0.0, 0.0)
 	_camera.make_current()
-	transport_entered.emit(_car)
+
+
+func _approach_yaw(site: Vector3) -> float:
+	var sideways := site - _car.driver_seat()
+	return atan2(-sideways.x, -sideways.z)
+
+
+func _sample_transfer(progress: float) -> void:
+	var seat := _car.driver_seat()
+	var side := -1.0 if _transfer_site.x < 0.0 else 1.0
+	var step := Vector3(side * 0.74, seat.y * 0.53, seat.z - 0.18)
+	var root := _transfer_site.lerp(step, smoothstep(0.0, 0.48, progress))
+	_visual.position = root.lerp(seat, smoothstep(0.36, 1.0, progress))
+	_visual.basis = _approach_basis.slerp(Basis.IDENTITY, smoothstep(0.12, 0.86, progress))
+	_visual.pose_car_transfer(progress, side)
+
+
+func _update_transfer(delta: float) -> void:
+	_transfer_left = maxf(0.0, _transfer_left - delta)
+	var duration := EXIT_DURATION if _stepping_out else ENTRY_DURATION
+	var progress := _transfer_left / duration
+	_sample_transfer(progress if _stepping_out else 1.0 - progress)
+	if _transfer_left > 0.0:
+		return
+	if _stepping_out:
+		var site := _safe_site(_car, [_player.get_rid()], [_transfer_site])
+		if site.is_finite():
+			_dismount(site)
+			transport_exited.emit(_car)
+		else:
+			_stepping_out = false
+			_exit_denied = true
+			_visual.position = _car.driver_seat()
+			_visual.pose_seated()
+	else:
+		_player.global_position = _car.global_position
+		_visual.pose_seated()
+		transport_entered.emit(_car)
 
 
 func _dismount(site: Vector3) -> void:
 	_driving = false
+	_transfer_left = 0.0
+	_stepping_out = false
 	_exit_pending = false
 	_car.set_drive_input(0.0, 0.0, true)
 	_car.set_driver_occupied(false)
@@ -285,14 +340,14 @@ func _safe_exit() -> Vector3:
 	return _safe_site(_car, [_player.get_rid()])
 
 
-func _safe_site(vehicle: PhysicsBody3D, exclusions: Array[RID]) -> Vector3:
+func _safe_site(vehicle: PhysicsBody3D, exclusions: Array[RID], offsets: Array[Vector3] = EXIT_OFFSETS) -> Vector3:
 	var space := vehicle.get_world_3d().direct_space_state
 	var player_shape := _player.get_node("CollisionShape3D") as CollisionShape3D
 	var fit := PhysicsShapeQueryParameters3D.new()
 	fit.shape = player_shape.shape
 	fit.collision_mask = 1 | 2 | 4 | 8
 	fit.exclude = exclusions
-	for offset in EXIT_OFFSETS:
+	for offset in offsets:
 		var beside := vehicle.to_global(offset)
 		var floor_ray := PhysicsRayQueryParameters3D.create(beside + Vector3.UP * 0.55,
 				beside - Vector3.UP * 0.30, 1, [vehicle.get_rid(), _player.get_rid()])
@@ -324,7 +379,11 @@ func current_vehicle() -> Victoria:
 
 func _update_prompt() -> void:
 	if _driving:
-		if _exit_pending:
+		if _stepping_out:
+			hud_hint = "Выход из машины"
+		elif _transfer_left > 0.0:
+			hud_hint = "Посадка в машину"
+		elif _exit_pending:
 			hud_hint = "Остановка для выхода"
 		elif _exit_denied:
 			hud_hint = "Рядом нет безопасного места для выхода"
@@ -335,10 +394,12 @@ func _update_prompt() -> void:
 			hud_hint = "Водитель покидает машину"
 		elif _hijack_request:
 			hud_hint = "Машина останавливается"
-		elif _can_enter():
-			hud_hint = "E — сесть за управление"
-		elif _near_traffic():
-			hud_hint = "Рядом нет места для выхода" if _exit_denied else "E — вытащить водителя"
 		else:
-			hud_hint = ""
-			_exit_denied = false
+			var available := _near_free_car()
+			if available:
+				hud_hint = "E — сесть за управление (%s)" % available.display_name
+			elif _near_traffic():
+				hud_hint = "Рядом нет места для выхода" if _exit_denied else "E — вытащить водителя"
+			else:
+				hud_hint = ""
+				_exit_denied = false

@@ -106,7 +106,7 @@ func _test_takeover() -> void:
 	_player.respawn_at(traffic_car.to_global(Vector3(1.62, 0.032, 0)))
 	await _frames(12)
 	_key(KEY_E)
-	await _frames(52)
+	await _frames(75)
 	var driving = current_scene.get_node("DistrictDriving")
 	var taken = driving.current_vehicle()
 	_expect(not is_instance_valid(traffic_car) and taken != null and taken.has_driver and taken.paint == 2,

@@ -22,7 +22,7 @@ func _run() -> void:
 	var approach := Transform3D(Basis.IDENTITY, Vector3(0, 0.035, parked.global_position.z))
 	var collision := KinematicCollision3D.new()
 	_expect(parked.is_on_floor() and player.test_move(approach, Vector3.LEFT * 2.0, collision)
-			and collision.get_collider() == parked, "Main district has one grounded car with player collision")
+			and collision.get_collider() == parked, "Benz Victoria is grounded and collides with the player")
 	change_scene_to_file("res://scenes/vehicles/victoria_test_drive.tscn")
 	await scene_changed
 	var car := current_scene.get_node("PetersburgDistrict/VehicleTrial/BenzVictoria") as Victoria
@@ -48,11 +48,11 @@ func _run() -> void:
 		_expect(absf(wheel.rotation.x) > 0.01, "Wheel spins when the car moves")
 	var brake_at := car.global_position
 	Input.action_press("jump")
-	await _frames(155)
+	await _frames(203)
 	Input.action_release("jump")
 	Input.action_release("move_forward")
 	var braking_distance := brake_at.distance_to(car.global_position)
-	_expect(car.drive_speed < 0.05 and braking_distance > 5.0 and braking_distance < 9.3, "Progressive braking")
+	_expect(car.drive_speed < 0.05 and braking_distance > 10.0 and braking_distance < 12.5, "Locked wheels increase stopping distance")
 
 	_key(KEY_R)
 	await _frames(12)

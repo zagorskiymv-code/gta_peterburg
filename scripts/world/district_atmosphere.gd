@@ -87,6 +87,10 @@ func _process(delta: float) -> void:
 
 
 
+func surface_wetness() -> float:
+	return _surface_wetness
+
+
 func minute_of_day() -> int:
 	return floori(hour * 60.0)
 

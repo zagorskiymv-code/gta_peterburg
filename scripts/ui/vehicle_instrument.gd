@@ -13,15 +13,18 @@ var dial_font: Font
 var vehicle_name := ""
 var speed_kmh := 0.0
 var _needle := 0.0
+var _dial_limit := 25
 
 
-func show_speed(title: String, actual_speed: float, delta: float) -> void:
+func show_speed(title: String, actual_speed: float, delta: float, top_speed: float) -> void:
 	var previous_needle := _needle
-	var changed_name := vehicle_name != title
+	var dial_limit := maxi(5, ceili(top_speed / 5.0) * 5)
+	var changed_vehicle := vehicle_name != title or _dial_limit != dial_limit
+	_dial_limit = dial_limit
 	vehicle_name = title
 	speed_kmh = actual_speed
 	_needle = lerpf(_needle, speed_kmh, 1.0 - exp(-delta * 19.0))
-	if changed_name or absf(previous_needle - _needle) > 0.005:
+	if changed_vehicle or absf(previous_needle - _needle) > 0.005:
 		queue_redraw()
 
 
@@ -33,7 +36,7 @@ func clear_reading() -> void:
 
 
 func needle_angle() -> float:
-	return lerpf(SWEEP_START, SWEEP_END, clampf(_needle / 25.0, 0.0, 1.0))
+	return lerpf(SWEEP_START, SWEEP_END, clampf(_needle / _dial_limit, 0.0, 1.0))
 
 
 func _draw() -> void:
@@ -45,8 +48,8 @@ func _draw() -> void:
 	draw_arc(center, 64.5, 0.0, TAU, 48, BRIGHT, 1.5, true)
 	draw_circle(center, 59.5, FACE, true, -1.0, true)
 	draw_arc(center, 57.5, 0.0, TAU, 48, Period.BRASS.darkened(0.20), 1.0, true)
-	for tick in 26:
-		var mark := Vector2.from_angle(lerpf(SWEEP_START, SWEEP_END, float(tick) / 25.0))
+	for tick in _dial_limit + 1:
+		var mark := Vector2.from_angle(lerpf(SWEEP_START, SWEEP_END, float(tick) / _dial_limit))
 		var major := tick % 5 == 0
 		draw_line(center + mark * (43 if major else 48), center + mark * 53, INK, 1.4 if major else 0.85, true)
 		if major:

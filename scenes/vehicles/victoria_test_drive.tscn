@@ -20,7 +20,7 @@ offset_top = 15.0
 theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.06, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 18
-text = "W/S Движение   ·   A/D Поворот   ·   Пробел Тормоз   ·   R Возврат   ·   1–5 Цвет"
+text = "W/S Движение   ·   A/D Поворот   ·   Пробел Ручник   ·   R Возврат   ·   1–5 Цвет"
 
 [node name="Speed" type="Label" parent="Controls"]
 offset_left = 20.0

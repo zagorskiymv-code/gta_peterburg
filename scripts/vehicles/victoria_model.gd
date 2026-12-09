@@ -12,6 +12,12 @@ const REAR_AXLE := 1.02
 const FRONT_RADIUS := 0.43
 const REAR_RADIUS := 0.56
 
+const RACE_SEAT := Vector3(-0.245, 1.005, 0.53)
+const RACE_FRONT_AXLE := -1.18
+const RACE_REAR_AXLE := 1.06
+
+@export var racing := false
+
 var _lacquer := G.solid_material(COLORS[Paint.BURGUNDY])
 var _trim := G.solid_material(Color("#c29658"))
 var _steel := G.solid_material(Color("#3f3633"))
@@ -37,28 +43,92 @@ func _ready() -> void:
 	_glass.emission_enabled = true
 	_glass.emission = Color("#a1692a")
 	_glass.emission_energy_multiplier = 0.30
-	_build_body()
+	_steel.metallic = 0.72
+	_rubber.roughness = 0.91
+	if racing:
+		_build_racer()
+	else:
+		_build_body()
+	_build_chassis()
 	for front in [true, false]:
-		var z := FRONT_AXLE if front else REAR_AXLE
-		var radius := FRONT_RADIUS if front else REAR_RADIUS
+		var z := front_axle() if front else rear_axle()
+		var radius := (0.46 if front else 0.51) if racing else (FRONT_RADIUS if front else REAR_RADIUS)
 		_cylinder(self, "Axle", Vector3(0, radius, z), 0.045, 1.56, _steel).rotation.z = PI / 2.0
 		for side in [-1.0, 1.0]:
 			_wheel(Vector3(side * TRACK, radius, z), radius, front)
-			_fender(side, radius, z)
+			if not racing:
+				_fender(side, radius, z)
 
 
 func set_paint(paint: Paint) -> void:
 	_lacquer.albedo_color = COLORS[paint]
 
 
-func animate_running_gear(distance: float, steering: float) -> void:
-	for index in _axles.size():
+func driver_seat() -> Vector3:
+	return RACE_SEAT if racing else DRIVER_SEAT
+
+
+func front_axle() -> float:
+	return RACE_FRONT_AXLE if racing else FRONT_AXLE
+
+
+func rear_axle() -> float:
+	return RACE_REAR_AXLE if racing else REAR_AXLE
+
+
+func wheelbase() -> float:
+	return rear_axle() - front_axle()
+
+
+func animate_running_gear(distance: float, steering: float, rear_locked := false) -> void:
+	var rolling_wheels := _front.size() if rear_locked else _axles.size()
+	for index in rolling_wheels:
 		_axles[index].rotate_x(-distance / _radii[index])
-	var curvature := tan(steering) / (REAR_AXLE - FRONT_AXLE)
+	var curvature := tan(steering) / wheelbase()
 	for pivot in _front:
 		var wheel_angle := atan2(tan(steering), 1.0 + pivot.position.x * curvature)
 		pivot.rotation.y = wheel_angle
 	_tiller.rotation.y = steering * 0.7
+
+
+func _build_chassis() -> void:
+	for side: float in [-1.0, 1.0]:
+		G.box(self, "ChassisRail", Vector3(side * 0.53, 0.53, 0.02), Vector3(0.083, 0.105, 2.67), _steel)
+		for axle: float in [front_axle(), rear_axle()]:
+			G.box(self, "AxleSaddle", Vector3(side * 0.53, 0.48, axle), Vector3(0.13, 0.12, 0.19), _steel)
+			for offset: float in [-0.058, 0.058]:
+				_cylinder(self, "SpringClamp", Vector3(side * 0.53, 0.49, axle + offset), 0.018, 0.17, _brass)
+		_cylinder(self, "BrakeLinkage", Vector3(side * 0.62, 0.48, 0.45), 0.014, 1.18, _steel).rotation.x = PI * 0.5
+		_cylinder(self, "BrakeDrum", Vector3(side * 0.69, 0.51 if racing else REAR_RADIUS, rear_axle()),
+				0.19, 0.08, _steel).rotation.z = PI * 0.5
+	_cylinder(self, "SteeringTieRod", Vector3(0, 0.46 if racing else FRONT_RADIUS, front_axle() + 0.13),
+			0.017, 1.38, _steel).rotation.z = PI * 0.5
+
+
+func _build_racer() -> void:
+	_beveled_panel(self, "LowWoodenTub", Vector3(0, 0.64, 0.20), Vector3(1.09, 0.23, 2.48), 0.045, _lacquer)
+	_beveled_panel(self, "LongEngineBonnet", Vector3(0, 0.88, -0.83), Vector3(0.77, 0.53, 1.26), 0.11, _lacquer)
+	_beveled_panel(self, "RadiatorSurround", Vector3(0, 0.88, -1.47), Vector3(0.65, 0.42, 0.10), 0.035, _brass)
+	G.box(self, "RadiatorCore", Vector3(0, 0.88, -1.526), Vector3(0.54, 0.32, 0.04), _steel)
+	for index in 12:
+		G.box(self, "RadiatorTube", Vector3((index - 5.5) * 0.044, 0.88, -1.554),
+				Vector3(0.013, 0.31, 0.018), _brass)
+	for side: float in [-1.0, 1.0]:
+		for index in 8:
+			var vent := G.box(self, "BonnetLouvre", Vector3(side * 0.389, 0.91, -0.43 - index * 0.083),
+					Vector3(0.017, 0.13, 0.023), _steel)
+			vent.rotation.x = -0.23
+		G.box(self, "BonnetBelt", Vector3(side * 0.385, 0.87, -0.40), Vector3(0.025, 0.41, 0.055), _leather)
+		G.box(self, "RunningBoard", Vector3(side * 0.64, 0.48, 0.20), Vector3(0.24, 0.055, 0.61), _ash)
+		var cushion := Vector3(side * 0.245, 0.91, 0.46)
+		_beveled_panel(self, "SeatCushion", cushion, Vector3(0.43, 0.16, 0.53), 0.035, _leather)
+		var back := _beveled_panel(self, "BucketBack", cushion + Vector3(0, 0.21, 0.25),
+				Vector3(0.47, 0.41, 0.14), 0.045, _leather)
+		back.rotation.x = 0.18
+	_cylinder(self, "RearFuelTank", Vector3(0, 0.92, 1.17), 0.16, 0.86, _brass).rotation.z = PI * 0.5
+	_cylinder(self, "FuelFiller", Vector3(0.26, 1.11, 1.17), 0.049, 0.062, _steel)
+	_cylinder(self, "SideExhaust", Vector3(0.52, 0.51, 0.06), 0.038, 1.67, _steel).rotation.x = PI * 0.5
+	_build_tiller(Vector3(-0.30, 0.86, -0.72))
 
 
 func _build_body() -> void:
@@ -98,7 +168,11 @@ func _build_body() -> void:
 	_cylinder(self, "ExposedRearPowerUnit", Vector3(0.18, 0.57, 0.89), 0.20, 0.60, _steel).rotation.z = PI / 2.0
 	_cylinder(self, "Flywheel", Vector3(0.43, 0.55, 0.93), 0.245, 0.085, _ash).rotation.z = PI / 2.0
 	_cylinder(self, "BrassTank", Vector3(0.0, 0.85, 1.38), 0.11, 0.76, _brass).rotation.z = PI / 2.0
-	_tiller = G.group(self, "SteeringTiller", Vector3(-0.31, 1.11, -0.81))
+	_build_tiller(Vector3(-0.31, 1.11, -0.81))
+
+
+func _build_tiller(at: Vector3) -> void:
+	_tiller = G.group(self, "SteeringTiller", at)
 	_cylinder(_tiller, "TillerPost", Vector3(0, 0.19, 0), 0.024, 0.38, _brass)
 	var lever := _cylinder(_tiller, "TillerReach", Vector3(0, 0.35, 0.34), 0.021, 0.71, _steel)
 	lever.rotation.x = PI * 0.50
@@ -115,14 +189,14 @@ func _wheel(at: Vector3, radius: float, front: bool) -> void:
 	var tire := TorusMesh.new()
 	tire.inner_radius = radius - 0.072
 	tire.outer_radius = radius
-	tire.rings = 28
-	tire.ring_segments = 6
+	tire.rings = 40
+	tire.ring_segments = 10
 	G.mesh_part(wheel, "SolidRubberTyre", Vector3.ZERO, tire, _rubber).rotation.z = PI / 2.0
 	var felloe := TorusMesh.new()
 	felloe.inner_radius = radius - 0.102
 	felloe.outer_radius = radius - 0.040
-	felloe.rings = 28
-	felloe.ring_segments = 6
+	felloe.rings = 40
+	felloe.ring_segments = 8
 	G.mesh_part(wheel, "PaintedFelloe", Vector3.ZERO, felloe, _lacquer).rotation.z = PI / 2.0
 	var spokes: Array[Transform3D] = []
 	var length := radius - 0.135
@@ -135,14 +209,21 @@ func _wheel(at: Vector3, radius: float, front: bool) -> void:
 	var outside := signf(at.x)
 	_cylinder(wheel, "BrassHubCap", Vector3(outside * 0.084, 0, 0), 0.051, 0.034, _brass).rotation.z = PI / 2.0
 
+	var bolts: Array[Transform3D] = []
+	for index in 6:
+		var angle := TAU * index / 6.0
+		bolts.append(G.box_transform(Vector3(outside * 0.082, cos(angle) * 0.068, sin(angle) * 0.068),
+				Vector3(0.021, 0.017, 0.017)))
+	G.batch(wheel, "HubBolts", BoxMesh.new(), _brass, bolts)
+
 
 func _fender(side: float, wheel_radius: float, z: float) -> void:
 	var radius := wheel_radius + 0.075
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 12:
-		var a := lerpf(-1.16, 1.06, i / 12.0)
-		var b := lerpf(-1.16, 1.06, (i + 1) / 12.0)
+	for i in 24:
+		var a := lerpf(-1.16, 1.06, i / 24.0)
+		var b := lerpf(-1.16, 1.06, (i + 1) / 24.0)
 		var start := Vector3(side * TRACK, wheel_radius + radius * cos(a), z + radius * sin(a))
 		var finish := Vector3(side * TRACK, wheel_radius + radius * cos(b), z + radius * sin(b))
 		var width := Vector3.RIGHT * 0.102

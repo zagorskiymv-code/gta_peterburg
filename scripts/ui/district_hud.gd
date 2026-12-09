@@ -175,7 +175,7 @@ func _process(delta: float) -> void:
 	var vehicle = _driving.current_vehicle()
 	if is_instance_valid(vehicle) and not _player.is_dead:
 		_instrument.show()
-		_instrument.show_speed(vehicle.display_name, vehicle.road_speed_kmh, delta)
+		_instrument.show_speed(vehicle.display_name, vehicle.road_speed_kmh, delta, vehicle.top_speed_kmh)
 	elif _instrument.visible:
 		_instrument.hide()
 		_instrument.clear_reading()

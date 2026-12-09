@@ -22,6 +22,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/vehicles/palace_stables.tscn" id="13_stables"]
 
+[ext_resource type="PackedScene" path="res://scenes/vehicles/racer_1899.tscn" id="14_racer"]
+
 [node name="PetersburgDistrict" type="Node3D"]
 script = ExtResource("1_district")
 
@@ -68,6 +70,10 @@ position = Vector3(17, 0, -222)
 
 [node name="BenzVictoria" parent="VehicleTrial" instance=ExtResource("12_victoria")]
 position = Vector3(-2.38, 0.035, 48)
+
+[node name="Racer1899" parent="VehicleTrial" instance=ExtResource("14_racer")]
+position = Vector3(-2.38, 0.035, 54)
+rotation_degrees = Vector3(0, 180, 0)
 
 [node name="PalaceStables" parent="." instance=ExtResource("13_stables")]
 position = Vector3(-62.85, 0.09, -273.4)

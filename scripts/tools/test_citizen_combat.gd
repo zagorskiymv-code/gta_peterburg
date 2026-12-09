@@ -232,11 +232,11 @@ func _test_world_contexts() -> void:
 	await _frames(5)
 	_provoke(citizen)
 	_press_key(KEY_E)
-	await _frames(12)
+	await _frames(44)
 	_expect(driving.current_vehicle() == car and citizen.combat.target == null
 			and not citizen.combat.melee.is_attacking(), "Entering the real car clears the citizen's target and attack")
 	_press_key(KEY_E)
-	await _frames(18)
+	await _frames(44)
 	var interiors = current_scene.get_node("DistrictInteriors")
 	_player.respawn_at(interiors._portals[0].marker.global_position)
 	await _frames(8)

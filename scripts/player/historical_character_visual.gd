@@ -676,6 +676,28 @@ func pose_seated(steering: float = 0.0, delta := 0.0) -> void:
 	_sync_hero_rig()
 
 
+func pose_car_transfer(progress: float, side: float) -> void:
+	var seated := smoothstep(0.20, 1.0, progress)
+	var step := sin(progress * PI)
+	_reset_idle_offsets()
+	body.position.y = lerpf(HIP_HEIGHT, 0.025, seated)
+	upper_body.rotation = Vector3(0.07 * seated + step * 0.20, -side * step * 0.18, side * step * 0.13)
+	head.rotation = Vector3(step * 0.19, 0, 0)
+	_pose_standing_feet()
+	for index in 2:
+		var leading := (index == 0) == (side > 0.0)
+		var lift := sin(smoothstep(0.0 if leading else 0.26, 0.79 if leading else 1.0, progress) * PI)
+		legs[index].rotation = legs[index].rotation.lerp(Vector3(1.67, 0, 0), seated)
+		legs[index].rotation.x += lift * 0.62
+		legs[index].rotation.z -= side * lift * 0.19
+		knees[index].rotation.x = lerpf(knees[index].rotation.x, -0.73, seated) - lift * 0.55
+		ankles[index].rotation.x = lerpf(ankles[index].rotation.x, -0.94, seated)
+		arms[index].rotation = Vector3(lerpf(0.0, 0.91 if index == 0 else 0.66, seated) + step * 0.48,
+				0.0, lerpf(0.0, 0.05 if index == 0 else -0.12, seated) + side * step * 0.13)
+		_bend_elbow(index, lerpf(0.0, 0.53 if index == 0 else 0.70, seated) + step * 0.30)
+	_sync_hero_rig()
+
+
 func pose_unconscious_at_wheel() -> void:
 	_apply_seated(0.0)
 	upper_body.rotation = Vector3(-0.49, -0.08, 0.21)

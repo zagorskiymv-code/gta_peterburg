@@ -114,7 +114,7 @@ func _test_transport_death(world: Node, player: CharacterBody3D, mission: Missio
 	player.respawn_at(car.global_position + Vector3.RIGHT * 1.72)
 	await _frames(12)
 	_press_key(KEY_E)
-	await _frames(12)
+	await _frames(44)
 	_expect(car.has_driver and driving.current_vehicle() == car, "Player boards the existing car")
 	var parked: Vector3 = car.global_position
 	car.global_position = Vector3(55, -3.0, -56)
