@@ -3,9 +3,9 @@ extends Node3D
 const G = preload("res://scripts/world/district_geometry.gd")
 const SectionMesh = preload("res://scripts/world/section_mesh.gd")
 const Horse = preload("res://scripts/vehicles/horse_visual.gd")
-const Visual = preload("res://scripts/player/historical_character_visual.gd")
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
-const DRIVER := preload("res://scenes/player/historical_character_visual.tscn")
+const Citizen = preload("res://scripts/npc/citizen_npc.gd")
+const DRIVER := preload("res://scenes/npc/citizen_npc.tscn")
 
 static var _coach_body: ArrayMesh
 static var _mudguards: Dictionary = {}
@@ -17,7 +17,7 @@ var _leather := G.solid_material(Color("#482b28"))
 var _brass := G.solid_material(Color("#bf975c"))
 var _paint: StandardMaterial3D
 var _horse: Horse
-var _coachman: Visual
+var _coachman: Citizen
 var _wheels: Array[Node3D] = []
 var _wheel_radius: Array[float] = []
 var _reins: Array[MeshInstance3D] = []
@@ -85,11 +85,9 @@ func _ready() -> void:
 	add_child(_horse)
 	_coachman = DRIVER.instantiate()
 	_coachman.name = "Coachman"
+	_coachman.outfit = Wardrobe.Outfit.COACHMAN
 	add_child(_coachman)
-	_coachman.position = Vector3(-0.10, 1.34, 0.66)
-	Wardrobe.new().dress(_coachman, Wardrobe.Outfit.COACHMAN, -1,
-			Color.TRANSPARENT, Color.TRANSPARENT, Color.TRANSPARENT)
-	_coachman.pose_seated()
+	_coachman.seat_in(get_parent() as PhysicsBody3D, Vector3(-0.10, 1.34, 0.66))
 	_previous = global_position
 	_heading = global_rotation.y
 	_links()
@@ -102,7 +100,8 @@ func _physics_process(delta: float) -> void:
 	_bend = lerpf(_bend, turn, 1.0 - exp(-delta * 6.0))
 	_horse.rotation.y = _bend
 	_horse.animate_gait(delta, distance)
-	_coachman.pose_seated(_bend)
+	if not _coachman.health.is_dead():
+		_coachman.visual.pose_seated(_bend, delta)
 	for index in _wheels.size():
 		_wheels[index].rotate_x(-distance / _wheel_radius[index])
 	_links()
@@ -115,7 +114,8 @@ func _links() -> void:
 		var side := -1.0 if index == 0 else 1.0
 		_beam(_shafts[index], Vector3(side * 0.48, 0.62, 0.33),
 				to_local(_horse.shaft_attachment(index).global_position), 0.057)
-		_beam(_reins[index], to_local(_coachman.rein_grip(index).global_position),
+		var grip := _coachman.visual.rein_grip(index) as Marker3D
+		_beam(_reins[index], to_local(grip.global_position),
 				to_local(_horse.bit_attachment(index).global_position), 0.013)
 
 

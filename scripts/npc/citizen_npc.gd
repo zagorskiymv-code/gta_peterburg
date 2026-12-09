@@ -1,6 +1,6 @@
 extends CharacterBody3D
 
-enum State { IDLE, WALK, WAIT, LOOK_AROUND, TALK }
+enum State { IDLE, WALK, WAIT, LOOK_AROUND, TALK, FLEE, YIELD_TRAFFIC }
 enum CitizenType { RESIDENT, NOBLE, SOLDIER }
 enum Headwear { TYPE_DEFAULT, BOWLER, CAP, BARE }
 
@@ -16,6 +16,9 @@ const WAYPOINT_TOLERANCE := 0.10
 const AVOIDANCE_DISTANCE := 0.55
 const STALL_SECONDS := 2.0
 const TALK_DISTANCE := 2.35
+const GUNSHOT_RADIUS := 30.0
+const OCCUPANT_LAYER := 16
+const FLEE_TURNS := [0.0, -0.65, 0.65, -1.30, 1.30, -1.90, 1.90]
 const SHADOW_SILHOUETTE := {
 	&"CoatShoulders": true, &"CoatTorso": true, &"CoatHem": true, &"CoatSkirts": true,
 	&"GoredSkirt": true, &"ShoulderCape": true, &"Skull": true, &"BowlerCrown": true,
@@ -78,6 +81,18 @@ var _partner: CharacterBody3D
 var _probe := KinematicCollision3D.new()
 var stride_scale := 1.0
 var combat: CitizenCombat
+var _vehicle_body: PhysicsBody3D
+var _seat_shape: Shape3D
+var _seat_shape_position := Vector3.ZERO
+var _walking_layer := 4
+var _walking_mask := 1
+var _yield_left := 0.0
+var _yield_direction := Vector3.ZERO
+var _flee_left := 0.0
+var _flee_probe_left := 0.0
+var _flee_origin := Vector3.ZERO
+var _flee_motion := Vector3.ZERO
+var _fear_floor := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
@@ -111,6 +126,131 @@ func _ready() -> void:
 	$CollisionShape3D.position.y = capsule.height * 0.5
 
 
+func seat_in(vehicle: PhysicsBody3D, seat: Vector3) -> void:
+	_vehicle_body = vehicle
+	var collision := $CollisionShape3D as CollisionShape3D
+	_seat_shape = collision.shape
+	_seat_shape_position = collision.position
+	_walking_layer = collision_layer
+	_walking_mask = collision_mask
+	var seated := CapsuleShape3D.new()
+	seated.radius = 0.21
+	seated.height = 0.75
+	collision.shape = seated
+	collision.position = Vector3(0, 0.39, 0.0)
+	collision_layer = OCCUPANT_LAYER
+	collision_mask = 0
+	position = seat
+	set_physics_process(false)
+	remove_from_group(&"street_citizens")
+	visual.pose_seated()
+
+
+func vehicle_body() -> PhysicsBody3D:
+	return _vehicle_body
+
+
+func exit_vehicle(ground_parent: Node3D, site: Vector3, danger: Vector3) -> void:
+	_vehicle_body = null
+	var heading := global_rotation.y
+	reparent(ground_parent, true)
+	global_rotation = Vector3(0.0, heading, 0.0)
+	var collision := $CollisionShape3D as CollisionShape3D
+	collision.shape = _seat_shape
+	collision.position = _seat_shape_position
+	collision_layer = 0
+	var motion := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	motion.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	motion.tween_property(self, "global_position", site, 0.36)
+	motion.tween_callback(_finish_vehicle_exit.bind(danger))
+
+
+func _finish_vehicle_exit(danger: Vector3) -> void:
+	visual.leave_seat()
+	reset_physics_interpolation()
+	if health.is_dead():
+		_on_health_depleted(&"firearm", null, global_position - danger)
+		return
+	collision_layer = _walking_layer
+	collision_mask = _walking_mask
+	set_physics_process(true)
+	add_to_group(&"street_citizens")
+	_start_flee(danger, 7.0)
+
+
+func hear_gunshot(origin: Vector3) -> void:
+	if _vehicle_body or health.is_dead() or is_in_group(&"story_contacts") or not is_physics_processing():
+		return
+	if global_position.distance_squared_to(origin) > GUNSHOT_RADIUS * GUNSHOT_RADIUS:
+		return
+	_start_flee(origin, 6.5 + _rng.randf_range(0.0, 2.2))
+
+
+func yield_to_traffic(vehicle_position: Vector3, travel_heading: Vector3) -> void:
+	if _vehicle_body or health.is_dead() or is_fleeing() or _yield_left > 0.0 \
+			or is_in_group(&"story_contacts") or not is_physics_processing() or (combat and combat.is_active()):
+		return
+	var side := travel_heading.cross(Vector3.UP).normalized()
+	var relative := (global_position - vehicle_position).dot(side)
+	_yield_direction = side if relative >= 0.0 else -side
+	if not _safe_step_in(_yield_direction):
+		_yield_direction = -_yield_direction
+		if not _safe_step_in(_yield_direction):
+			return
+	_end_talk()
+	_stalled = 0.0
+	_yield_left = 1.24
+
+
+func is_fleeing() -> bool:
+	return _flee_left > 0.0
+
+
+func _start_flee(origin: Vector3, duration: float) -> void:
+	_flee_origin = origin
+	_flee_left = maxf(_flee_left, duration)
+	_flee_probe_left = 0.0
+	_end_talk()
+	_stalled = 0.0
+	if combat:
+		combat.disengage()
+		visual.set_melee_pose(0, 0.0, 0.0)
+		visual.set_melee_reaction(Vector3.ZERO)
+
+
+func _flee(delta: float) -> Vector3:
+	_flee_left = maxf(0.0, _flee_left - delta)
+	_flee_probe_left -= delta
+	state = State.FLEE
+	if _flee_probe_left > 0.0:
+		return _flee_motion
+	_flee_probe_left = 0.22 + _rng.randf_range(0.0, 0.12)
+	var away := (global_position - _flee_origin).slide(Vector3.UP).normalized()
+	if away.is_zero_approx():
+		away = -global_basis.z
+	_flee_motion = Vector3.ZERO
+	for turn: float in FLEE_TURNS:
+		var candidate := away.rotated(Vector3.UP, turn)
+		if not _safe_step_in(candidate):
+			continue
+		_flee_motion = candidate * (3.45 * _pace)
+		break
+	return _flee_motion
+
+
+func _safe_step_in(direction: Vector3) -> bool:
+	var step := direction * 1.35
+	if direction.is_zero_approx() or test_move(global_transform, step, _probe, 0.01):
+		return false
+	var ahead := global_position + step
+	_fear_floor.collision_mask = 1
+	_fear_floor.exclude = [get_rid()]
+	_fear_floor.from = ahead + Vector3.UP * 0.37
+	_fear_floor.to = ahead - Vector3.UP * 0.38
+	var floor_hit := get_world_3d().direct_space_state.intersect_ray(_fear_floor)
+	return not floor_hit.is_empty() and floor_hit.normal.y >= 0.68
+
+
 func _physics_process(delta: float) -> void:
 	if _launched:
 		_advance_impact_flight(delta)
@@ -128,9 +268,18 @@ func _physics_process(delta: float) -> void:
 		active = active and not _lod_sleeping
 	_talk_cooldown = maxf(0.0, _talk_cooldown - delta)
 	_recovery_cooldown = maxf(0.0, _recovery_cooldown - delta)
-	var combat_step := combat != null and combat.is_active()
+	var fleeing := is_fleeing()
+	var yielding := not fleeing and _yield_left > 0.0
+	_yield_left = maxf(0.0, _yield_left - delta)
+	var avoiding_danger := fleeing or yielding
+	var combat_step := not avoiding_danger and combat != null and combat.is_active()
 	var motion := Vector3.ZERO
-	if combat_step:
+	if fleeing:
+		motion = _flee(delta)
+	elif yielding:
+		state = State.YIELD_TRAFFIC
+		motion = _yield_direction * 1.64
+	elif combat_step:
 		if not retaliates or is_in_group(&"story_contacts"):
 			combat.disengage()
 		motion = combat.plan(delta)
@@ -147,8 +296,8 @@ func _physics_process(delta: float) -> void:
 			_animation_travel = Vector3.ZERO
 			return
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-	if combat_step or state == State.WALK:
-		horizontal = horizontal.move_toward(motion, WALK_ACCELERATION * delta)
+	if combat_step or avoiding_danger or state == State.WALK:
+		horizontal = horizontal.move_toward(motion, (8.0 if fleeing else WALK_ACCELERATION) * delta)
 		horizontal = horizontal.limit_length(motion.length())
 	else:
 		# A yielding pedestrian must stop before reaching the obstruction.
@@ -161,12 +310,12 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if stepped:
 		apply_floor_snap()
-	if active and not combat_step and state == State.WALK:
+	if active and not avoiding_danger and not combat_step and state == State.WALK:
 		var traveled := get_position_delta().dot(motion.normalized())
 		_stalled = 0.0 if traveled >= delta * 0.16 else _stalled + delta
-	if active and not combat_step and _recovery_cooldown <= 0.0 and (_stalled >= STALL_SECONDS or global_position.y < -0.6):
+	if active and not avoiding_danger and not combat_step and _recovery_cooldown <= 0.0 and (_stalled >= STALL_SECONDS or global_position.y < -0.6):
 		_recover_route()
-	if combat_step or active or not visual.is_motion_settled() or not is_on_floor():
+	if avoiding_danger or combat_step or active or not visual.is_motion_settled() or not is_on_floor():
 		if combat_step and not combat.facing.is_zero_approx():
 			_face(combat.facing, delta)
 		elif not combat_step and state == State.TALK and is_instance_valid(_partner):
@@ -182,7 +331,7 @@ func _physics_process(delta: float) -> void:
 			if combat_step:
 				combat.animate(visual, _animation_time)
 			visual.animate(_animation_time, _animation_travel, Vector3.ZERO, is_on_floor(),
-					get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, false, stride_scale,
+					get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, fleeing, stride_scale,
 					combat_step or not crowd_lod or distance <= 24.0)
 			if combat_step:
 				combat.after_motion(visual)
@@ -197,7 +346,7 @@ func _on_damage_taken(_amount: int, reason: StringName, source: Node, direction:
 	if firearm_hit and not health.is_dead():
 		visual.react_to_damage(direction, true)
 	var player := source as Player
-	if player == null or health.is_dead() or not retaliates or not is_physics_processing() \
+	if player == null or health.is_dead() or _vehicle_body or is_fleeing() or not retaliates or not is_physics_processing() \
 			or is_in_group(&"story_contacts") or not player.can_be_combat_target() \
 			or combat_profile == null or combat_profile.strikes.is_empty():
 		return
@@ -464,6 +613,12 @@ func launch_from_horse(direction: Vector3, horse: PhysicsBody3D) -> void:
 
 func _on_health_depleted(reason: StringName, source: Node, direction: Vector3) -> void:
 	struck_down = true
+	if _vehicle_body:
+		set_deferred("collision_layer", 0)
+		visual.pose_unconscious_at_wheel()
+		if _vehicle_body.has_method(&"lose_driver"):
+			_vehicle_body.call(&"lose_driver")
+		return
 	if combat:
 		combat.disable()
 		visual.set_melee_pose(0, 0.0, 0.0)

@@ -1,15 +1,15 @@
 extends Node3D
 
 const Model = preload("res://scripts/vehicles/victoria_model.gd")
-const Visual = preload("res://scripts/player/historical_character_visual.gd")
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
-const DRIVER := preload("res://scenes/player/historical_character_visual.tscn")
+const Citizen = preload("res://scripts/npc/citizen_npc.gd")
+const DRIVER := preload("res://scenes/npc/citizen_npc.tscn")
 
 var paint_index := 0
 var costume_index := 0
 
 var _model: Model
-var _driver: Visual
+var _driver: Citizen
 var _previous: Vector3
 var _heading := 0.0
 var _steer := 0.0
@@ -23,19 +23,26 @@ func _ready() -> void:
 
 	_driver = DRIVER.instantiate()
 	_driver.name = "NPCDriver"
-	add_child(_driver)
-	_driver.position = Model.DRIVER_SEAT
 	var outfits := [Wardrobe.Outfit.CLERK, Wardrobe.Outfit.MERCHANT, Wardrobe.Outfit.WORKER,
 			Wardrobe.Outfit.ELDER, Wardrobe.Outfit.CLERK, Wardrobe.Outfit.MERCHANT]
-	Wardrobe.new().dress(_driver, outfits[costume_index % outfits.size()], -1,
-			Color.TRANSPARENT, Color.TRANSPARENT, Color.TRANSPARENT)
-	_driver.pose_seated()
-	for mesh: MeshInstance3D in _driver.find_children("*", "MeshInstance3D", true, false):
+	_driver.outfit = outfits[costume_index % outfits.size()]
+	add_child(_driver)
+	_driver.seat_in(get_parent() as PhysicsBody3D, Model.DRIVER_SEAT)
+	for mesh: MeshInstance3D in _driver.visual.find_children("*", "MeshInstance3D", true, false):
 		if mesh.name not in [&"CoatShoulders", &"CoatTorso", &"Skull", &"BowlerCrown", &"CapCrown"]:
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	_previous = global_position
 	_heading = global_rotation.y
+
+
+func driver() -> Citizen:
+	return _driver
+
+
+func release_driver(ground_parent: Node3D, site: Vector3, danger: Vector3) -> void:
+	_driver.exit_vehicle(ground_parent, site, danger)
+	_driver = null
 
 
 func _physics_process(delta: float) -> void:
@@ -45,6 +52,7 @@ func _physics_process(delta: float) -> void:
 	var target := atan((Model.REAR_AXLE - Model.FRONT_AXLE) * yaw / distance) if distance > 0.002 else 0.0
 	_steer = lerpf(_steer, clampf(target, -0.57, 0.57), 1.0 - exp(-delta * 8.0))
 	_model.animate_running_gear(distance, _steer)
-	_driver.pose_seated(_steer)
+	if is_instance_valid(_driver) and not _driver.health.is_dead():
+		_driver.visual.pose_seated(_steer, delta)
 	_previous = global_position
 	_heading = heading

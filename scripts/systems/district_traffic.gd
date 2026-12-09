@@ -12,6 +12,7 @@ var _preview: Node3D
 var _fleet: Node3D
 var _carriages: Node3D
 var fleet_lanes: Array[Path3D] = []
+var _roaming: Array[Path3D] = []
 
 
 func configure(avenue: Node3D, bypass: Node3D) -> void:
@@ -44,19 +45,40 @@ func configure(avenue: Node3D, bypass: Node3D) -> void:
 	var boulevard := _section(main, func(p: Vector3) -> bool: return p.z <= -41.0 and p.x >= -72.0)
 	var quay := _section(outer, func(p: Vector3) -> bool: return p.x <= -22.0 and p.z >= -187.0)
 	fleet_lanes = [_make_circuit("NevskyCircuit", boulevard), _make_circuit("IsaacCircuit", quay)]
+	_roaming.assign(fleet_lanes)
+	var long_avenue := PackedVector3Array([Vector3(0, 0, 62), Vector3(0, 0, 14), Vector3(0, 0, -27)])
+	long_avenue.append_array(boulevard)
+	_roaming.append(_make_circuit("NorthSouthCirc", long_avenue))
+	_roaming.append(_make_district_loop("CanalCirc", [
+		Vector2(0, -27), Vector2(66.2, -27), Vector2(66.2, 2.8), Vector2(71.1, 2.8),
+		Vector2(71.1, 68), Vector2(0, 68),
+	]))
+	_roaming.append(_make_district_loop("EastQuarterCirc", [
+		Vector2(98, -27), Vector2(192.25, -27), Vector2(192.25, 51), Vector2(98, 51),
+	]))
+	_roaming.append(_make_district_loop("CrossCanalCirc", [
+		Vector2(0, -27), Vector2(192.25, -27), Vector2(192.25, 51), Vector2(98, 51),
+		Vector2(98, -27), Vector2(66.2, -27), Vector2(66.2, 2.8), Vector2(71.1, 2.8),
+		Vector2(71.1, 68), Vector2(0, 68),
+	]))
+	_roaming.append(_make_district_loop("WestLanesCirc", [
+		Vector2(0, -27), Vector2(0, 28), Vector2(-29, 28), Vector2(-29, -27),
+	]))
 
 
 func start_fleet() -> void:
 	if is_instance_valid(_fleet):
 		return
 	_fleet = G.group(self, "TrafficFleet")
-	var placements := [[0, 19.0], [0, 66.0], [0, 135.0], [0, 275.0], [1, 25.0], [1, 170.0]]
+	var placements := [[2, 46.0], [0, 70.0], [1, 38.0], [5, 95.0], [3, 184.0], [6, 126.0]]
 	for index in placements.size():
-		var lane: Path3D = fleet_lanes[placements[index][0]]
+		var lane: Path3D = _roaming[placements[index][0]]
 		var agent := Agent.new()
 		agent.name = "Victoria%02d" % (index + 1)
 		_fleet.add_child(agent)
 		agent.setup(lane, Agent.Profile.AUTOMOBILE, placements[index][1], true)
+		agent.enable_roaming(_roaming, 0.81 + fmod(index * 0.17, 0.38))
+		agent.add_to_group(&"traffic_hijackable")
 		var car := DrivenCar.new()
 		car.name = "TrafficVictoria"
 		car.paint_index = index % 5
@@ -69,12 +91,13 @@ func start_carriages() -> void:
 		return
 	_carriages = G.group(self, "CarriageFleet")
 	for index in 4:
-		var lane := fleet_lanes[index / 2]
-		var offsets := [42.0, 210.0, 70.0, 231.0]
+		var lane := _roaming[[0, 1, 3, 4][index]]
+		var offsets := [42.0, 120.0, 70.0, 192.0]
 		var agent := Agent.new()
 		agent.name = "Carriage%02d" % (index + 1)
 		_carriages.add_child(agent)
 		agent.setup(lane, Agent.Profile.CARRIAGE, offsets[index], true)
+		agent.enable_roaming(_roaming, 0.87 + index * 0.06)
 		var model := Carriage.new()
 		model.name = "HorseCarriage"
 		model.livery = index
@@ -83,12 +106,41 @@ func start_carriages() -> void:
 
 func _make_circuit(label: String, centerline: PackedVector3Array) -> Path3D:
 	var outward := _offset(centerline)
-	centerline.reverse()
-	var inward := _offset(centerline)
+	var return_centerline := centerline.duplicate()
+	return_centerline.reverse()
+	var inward := _offset(return_centerline)
 	var loop := outward.duplicate()
 	_append_uturn(loop, inward)
 	loop.append_array(inward.slice(1))
 	_append_uturn(loop, outward)
+	return _build_path(label, loop, true)
+
+
+func _make_district_loop(label: String, corners: Array[Vector2]) -> Path3D:
+	var center := PackedVector3Array()
+	for i in corners.size():
+		var vertex := Vector3(corners[i].x, 0.0, corners[i].y)
+		var prev := corners[posmod(i - 1, corners.size())]
+		var next := corners[(i + 1) % corners.size()]
+		var a := Vector3(prev.x, 0.0, prev.y)
+		var b := Vector3(next.x, 0.0, next.y)
+		var entry := vertex.move_toward(a, minf(vertex.distance_to(a) * 0.37, 4.35))
+		var exit := vertex.move_toward(b, minf(vertex.distance_to(b) * 0.37, 4.35))
+		center.append(entry)
+		center.append_array(_turn(entry, entry.lerp(vertex, 0.70), exit.lerp(vertex, 0.70), exit))
+	# Resample straight segments so the terrain under the canal bridge can be followed.
+	var sampled := PackedVector3Array()
+	for i in center.size():
+		var a := center[i]
+		var b := center[(i + 1) % center.size()]
+		var steps := maxi(1, ceili(a.distance_to(b) / 2.0))
+		for step in steps:
+			sampled.append(a.lerp(b, float(step) / steps))
+	var loop := PackedVector3Array()
+	for i in sampled.size():
+		var direction := sampled[posmod(i - 1, sampled.size())].direction_to(sampled[(i + 1) % sampled.size()])
+		loop.append(sampled[i] - direction.cross(Vector3.UP) * 1.63)
+	loop.append(loop[0])
 	return _build_path(label, loop, true)
 
 
@@ -130,6 +182,9 @@ func set_debug_visible(enabled: bool) -> void:
 	var row := 0
 	for key in lanes:
 		_draw_lane(lanes[key], colors[row])
+		row += 1
+	for route in _roaming:
+		_draw_lane(route, colors[row % colors.size()].darkened(0.28))
 		row += 1
 
 

@@ -42,6 +42,8 @@ static func surface_hit(source: Node3D, point: Vector3, normal: Vector3, wood: b
 
 
 func _sound(point: Vector3, sound: AudioStream, volume: float) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	var voice := AudioStreamPlayer3D.new()
 	voice.stream = sound
 	voice.volume_db = volume

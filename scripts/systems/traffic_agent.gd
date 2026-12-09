@@ -10,6 +10,11 @@ const PROFILES := {
 }
 const SENSOR_HEIGHT := 0.85
 const STOP_MARGIN := 0.36
+const PASS_OFFSET := 2.36
+const ROAD_GROUP := &"traffic_road_agents"
+const ROAD_TAGS := ["NevskyRoad", "BypassRoad", "CrossStreet", "DeckCollision", "MainSouth", "MainToCrossing",
+	"Carriageway", "EastBankBend", "UpperBridgeLink", "EastQuayLane", "GardenLane", "WorkshopLane",
+	"SouthQuarterStreet", "LaneToMain", "LaneCollision"]
 
 var lane: Path3D
 var looping := false
@@ -17,6 +22,21 @@ var progress := 0.0
 var speed := 0.0
 var at_terminal := false
 var blocked := false
+var distance_driven := 0.0
+var passing := false
+
+var _alternatives: Array[Path3D] = []
+var _driver_factor := 1.0
+var _stop_requested := false
+var _driver_lost := false
+var _lateral := 0.0
+var _lateral_goal := 0.0
+var _traffic_wait := 0.0
+var _check_again := 0.0
+var _route_again := 16.0
+var _clear_time := 0.0
+var _yield_left := 0.0
+var _floor_ray := PhysicsRayQueryParameters3D.new()
 
 var _profile: Array
 var _height := SENSOR_HEIGHT
@@ -53,9 +73,175 @@ func setup(path: Path3D, profile: Profile, offset := 0.0, loop := false) -> void
 	_apply_pose()
 
 
+func enable_roaming(routes: Array[Path3D], driver_factor: float) -> void:
+	_alternatives = routes
+	_driver_factor = driver_factor
+	_route_again = 8.0 + fmod(driver_factor * 91.0, 16.0)
+	_floor_ray.collision_mask = 1
+	_floor_ray.exclude = [get_rid()]
+	add_to_group(ROAD_GROUP)
+
+
+func request_service_stop(value: bool) -> void:
+	_stop_requested = value
+
+
+func lose_driver() -> void:
+	_driver_lost = true
+
+
+func stationary() -> bool:
+	return speed < 0.13
+
+
+func _refresh_lateral(delta: float) -> void:
+	var step := move_toward(_lateral, _lateral_goal, delta * 1.45)
+	if is_equal_approx(step, _lateral):
+		return
+	var current := _pose_at(progress)
+	var next := current.translated(current.basis.x * (step - _lateral))
+	if _free_step(current, next) >= 0.999 and _road_supports(next):
+		_lateral = step
+		_apply_pose()
+
+
+func _consider_pass(delta: float) -> void:
+	_check_again -= delta
+	_yield_left = maxf(0.0, _yield_left - delta)
+	if _check_again > 0.0:
+		return
+	_check_again = 0.24
+	if _driver_lost or _stop_requested:
+		return
+	if passing:
+		# Return only after enough room opens up for the whole vehicle.
+		_clear_time = 0.0 if blocked else _clear_time + 0.24
+		if _clear_time > 0.70 and _clear_lane_side(0.0, 5.4):
+			passing = false
+			_lateral_goal = 0.0
+			_traffic_wait = 0.0
+		return
+
+	if not blocked:
+		if _yield_left <= 0.0 and (is_zero_approx(_lateral_goal) or _clear_lane_side(0.0, 4.5)):
+			_lateral_goal = 0.0
+		return
+	if _traffic_wait < 0.50:
+		return
+	var lane_heading := _pose_at(progress).basis.z
+	var lead := _lead_ahead(lane_heading)
+	if not lead:
+		return
+	if (lead.collision_layer & 8) == 0:
+		if lead.has_method(&"yield_to_traffic"):
+			lead.call(&"yield_to_traffic", global_position, -lane_heading)
+		return
+	if lead.is_in_group(ROAD_GROUP) and lane_heading.dot(lead.global_basis.z) < -0.65:
+		if _clear_lane_side(-1.06, 0.0):
+			_lateral_goal = -1.06
+			_yield_left = 2.25
+		return
+	if _profile != PROFILES[Profile.AUTOMOBILE] or lane_heading.dot(_pose_at(progress + 12.0).basis.z) < 0.965:
+		return
+	for agent in get_tree().get_nodes_in_group(ROAD_GROUP):
+		if agent != self and agent.passing and global_position.distance_squared_to(agent.global_position) < 22.0 * 22.0:
+			return
+	var horizon := 16.0 if _traffic_wait < 2.0 else 13.0
+	if _clear_lane_side(PASS_OFFSET, horizon):
+		passing = true
+		_clear_time = 0.0
+		_lateral_goal = PASS_OFFSET
+
+
+func _lead_ahead(lane_heading: Vector3) -> PhysicsBody3D:
+	var space := get_world_3d().direct_space_state
+	var nearest := 8.5
+	var selected: PhysicsBody3D
+	for side: float in [0.0, -0.75, 0.75]:
+		var origin := global_position + Vector3.UP * 0.92 + global_basis.x * side
+		var ray := PhysicsRayQueryParameters3D.create(origin, origin - lane_heading * nearest, 2 | 4 | 8, [get_rid()])
+		var hit := space.intersect_ray(ray)
+		if not hit.is_empty():
+			selected = hit.collider as PhysicsBody3D
+			nearest = origin.distance_to(hit.position)
+	return selected
+
+
+func _clear_lane_side(offset: float, length: float) -> bool:
+	var start := _pose_at(progress)
+	var previous := start
+	var lateral_travel := offset - _lateral
+	var side_steps := maxi(1, ceili(absf(lateral_travel) / 0.46))
+	for step in range(1, side_steps + 1):
+		var point := start.translated(start.basis.x * lateral_travel * step / side_steps)
+		if _free_step(previous, point) < 0.999 or not _road_supports(point):
+			return false
+		previous = point
+	var steps := ceili(length / 1.15)
+	for step in range(1, steps + 1):
+		var point := _pose_at(progress + length * step / steps)
+		point.origin += point.basis.x * lateral_travel
+		if _free_step(previous, point) < 0.999 or not _road_supports(point):
+			return false
+		previous = point
+	return true
+
+
+func _road_supports(pose: Transform3D) -> bool:
+	for side: float in [-0.86, 0.86]:
+		var point := pose.origin + pose.basis.x * side
+		_floor_ray.from = point + Vector3.UP * 0.8
+		_floor_ray.to = point - Vector3.UP * 0.38
+		var hit := get_world_3d().direct_space_state.intersect_ray(_floor_ray)
+		if hit.is_empty() or hit.normal.y < 0.72:
+			return false
+		var label: String = hit.collider.name
+		if not ROAD_TAGS.any(func(tag: String) -> bool: return label.begins_with(tag)):
+			return false
+	return true
+
+
+func _pick_other_route(delta: float) -> void:
+	if speed < 0.6 or blocked or passing or absf(_lateral) > 0.12 or _driver_lost or _stop_requested:
+		return
+	_route_again -= delta
+	if _route_again > 0.0:
+		return
+	_route_again = 1.0
+	var candidates: Array[Path3D] = []
+	for candidate in _alternatives:
+		if candidate == lane:
+			continue
+		var at := candidate.curve.get_closest_offset(candidate.to_local(global_position))
+		var local_point := candidate.curve.sample_baked(at)
+		var point := candidate.to_global(local_point)
+		if point.slide(Vector3.UP).distance_to(global_position.slide(Vector3.UP)) > 0.63:
+			continue
+		var remainder := candidate.curve.get_baked_length()
+		var tangent := candidate.to_global(candidate.curve.sample_baked(fposmod(at + 0.9, remainder))) - point
+		if -global_basis.z.dot(tangent.normalized()) > 0.985:
+			candidates.append(candidate)
+	if candidates.is_empty():
+		return
+	var choice: Path3D = candidates.pick_random()
+	var at := choice.curve.get_closest_offset(choice.to_local(global_position))
+	var before := global_position
+	lane = choice
+	progress = at
+	_lateral = (before - _pose_at(progress).origin).dot(global_basis.x)
+	_lateral_goal = 0.0
+	_route_again = randf_range(21.0, 44.0)
+
+
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(lane) or at_terminal:
 		return
+	if (_stop_requested or _driver_lost) and stationary():
+		speed = 0.0
+		return
+	var roaming := not _alternatives.is_empty()
+	if roaming:
+		_refresh_lateral(delta)
 	var length := lane.curve.get_baked_length()
 	var remaining := length if looping else length - progress
 	var braking: float = _profile[4]
@@ -63,51 +249,82 @@ func _physics_process(delta: float) -> void:
 	var available := _clear_distance(horizon)
 	blocked = available + 0.01 < horizon
 	var clearance := minf(remaining, maxf(0.0, available - STOP_MARGIN)) if blocked else remaining
-	var target := minf(_profile[2], sqrt(2.0 * braking * clearance))
+	var target := minf(_profile[2] * _driver_factor, sqrt(2.0 * braking * clearance))
+	if roaming:
+		_traffic_wait = _traffic_wait + delta if blocked else 0.0
+		_consider_pass(delta)
+	if _stop_requested or _driver_lost:
+		target = 0.0
 	var bend_start := _pose_at(progress).basis.z
 	var bend_end := _pose_at(progress + minf(3.0, remaining)).basis.z
 	target *= lerpf(0.45, 1.0, clampf(bend_start.dot(bend_end), 0.0, 1.0))
 	var rate: float = braking if speed > target else _profile[3]
+	if _stop_requested:
+		rate = maxf(rate, 3.8)
 	speed = move_toward(speed, target, rate * delta)
 	var travel := minf(speed * delta, clearance)
 	progress += travel
+	distance_driven += travel
 	if looping:
 		progress = fposmod(progress, length)
 	if travel > 0.0:
 		_apply_pose()
 	elif blocked:
 		speed = 0.0
+	if roaming:
+		_pick_other_route(delta)
 	if not looping and remaining - travel <= 0.005:
 		at_terminal = true
 		speed = 0.0
 
 
 func _clear_distance(horizon: float) -> float:
-	var space := get_world_3d().direct_space_state
 	var checked := 0.0
 	while checked < horizon:
 		var next := minf(checked + 0.9, horizon)
-		var start := _pose_at(progress + checked)
-		var finish := _pose_at(progress + next)
-		_sensing.transform = start.translated(Vector3.UP * (_height * 0.5 + 0.10))
-		_sensing.motion = Vector3.ZERO
-		# cast_motion ignores shapes already intersecting the query.
-		if not space.intersect_shape(_sensing, 1).is_empty():
-			return checked
-		_sensing.motion = finish.origin - start.origin
-		var fractions := space.cast_motion(_sensing)
-		if fractions[0] < 1.0:
-			return lerpf(checked, next, fractions[0])
+		var fraction := _free_step(_pose_at(progress + checked), _pose_at(progress + next))
+		if fraction < 1.0:
+			return lerpf(checked, next, fraction)
 		checked = next
 	return horizon
 
+
+func _free_step(start: Transform3D, finish: Transform3D) -> float:
+	var space := get_world_3d().direct_space_state
+	_sensing.transform = start.translated(Vector3.UP * (_height * 0.5 + 0.10))
+	_sensing.motion = Vector3.ZERO
+	# cast_motion ignores shapes already intersecting the query.
+	if not space.intersect_shape(_sensing, 1).is_empty():
+		return 0.0
+	_sensing.motion = finish.origin - start.origin
+	return space.cast_motion(_sensing)[0]
 
 func _pose_at(distance: float) -> Transform3D:
 	var length := lane.curve.get_baked_length()
 	var point := _sample(distance, length)
 	var before := _sample(distance - 0.35, length)
 	var after := _sample(distance + 0.35, length)
-	return lane.global_transform * Transform3D(Basis.looking_at((after - before).normalized(), Vector3.UP), point)
+	var pose := lane.global_transform * Transform3D(Basis.looking_at((after - before).normalized(), Vector3.UP), point)
+	pose.origin += pose.basis.x * _lateral
+	if not _alternatives.is_empty():
+		var x := pose.origin.x
+		var forward := -pose.basis.z
+		if x > 44.8 and x < 65.2 and absf(pose.origin.z + 27.0) < 4.8 and absf(forward.x) > 0.8:
+			var ramp := PI * clampf((x - 48.0) / 14.0, 0.0, 1.0)
+			var grade := 1.55 * PI / 14.0 * sin(2.0 * ramp)
+			var height := _bridge_height(x)
+			var axle_span := float(_profile[1]) * 0.52 * absf(forward.x)
+			# Raise clear of the rising deck where a long wheelbase straddles the ramp.
+			var rise := maxf(_bridge_height(x - axle_span) - height + grade * axle_span,
+					_bridge_height(x + axle_span) - height - grade * axle_span)
+			forward.y = forward.x * grade
+			pose.basis = Basis.looking_at(forward.normalized())
+			pose.origin.y += height + maxf(0.0, rise)
+	return pose
+
+
+func _bridge_height(x: float) -> float:
+	return 1.55 * pow(sin(PI * clampf((x - 48.0) / 14.0, 0.0, 1.0)), 2.0)
 
 
 func _sample(distance: float, length: float) -> Vector3:

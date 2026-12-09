@@ -127,6 +127,8 @@ func orient_and_fire(owner: CharacterBody3D, camera: Camera3D, view: Vector3, gr
 	if travel.dot(direction) < 0.2:
 		travel = direction
 	WorldEffects.muzzle(owner, muzzle, weapon.shot_sound, weapon.slot == Definition.Slot.RIFLE)
+	if not camera.is_in_group(&"interior_camera"):
+		owner.get_tree().call_group(&"street_citizens", &"hear_gunshot", muzzle)
 	# Checks the clearance between the character and the visible muzzle before the shot.
 	var blocked := _ray(owner, owner.global_position + Vector3.UP * 1.32, muzzle)
 	var hit := blocked if not blocked.is_empty() else _shot_ray(owner, muzzle, muzzle + travel * weapon.range_m)
@@ -162,10 +164,20 @@ func _shot_ray(owner: CharacterBody3D, from: Vector3, to: Vector3) -> Dictionary
 	var hit := _ray(owner, from, to)
 	var closest := from.distance_to(hit.get("position", to))
 	var body: Node3D = hit.get("collider") as Node3D
+	var seat_ray := PhysicsRayQueryParameters3D.create(from, to, 16, [owner.get_rid()])
+	seat_ray.hit_from_inside = true
+	var occupant_hit := owner.get_world_3d().direct_space_state.intersect_ray(seat_ray)
+	if not occupant_hit.is_empty():
+		var occupant := occupant_hit.collider as CharacterBody3D
+		var distance := from.distance_to(occupant_hit.position)
+		if distance <= closest or (_is_own_vehicle(occupant, body)
+				and _clear_shot_to(owner, from, occupant_hit.position, body as CollisionObject3D)):
+			hit = occupant_hit
+			closest = distance
 	for node in owner.get_tree().get_nodes_in_group(&"humanoid_hit_visual"):
 		var visual := node as Visual
 		var actor := visual.get_parent() as CharacterBody3D
-		if actor == owner or not actor.is_visible_in_tree() or (actor.collision_layer & (2 | 4)) == 0:
+		if actor == owner or not actor.is_visible_in_tree() or (actor.collision_layer & (2 | 4 | 16)) == 0:
 			continue
 		var center := visual.head_hit_center()
 		var radius := visual.head_hit_radius()
@@ -180,17 +192,28 @@ func _shot_ray(owner: CharacterBody3D, from: Vector3, to: Vector3) -> Dictionary
 			continue
 		var distance := from.distance_to(head_hit[0])
 		# The broad movement capsule can stick out in front of its own head.
-		if distance > closest and (actor != body or distance > closest + 0.40):
-			continue
 		if distance > closest:
-			var cover := PhysicsRayQueryParameters3D.create(from, head_hit[0], 1 | 2 | 4 | 8,
-					[owner.get_rid(), actor.get_rid()])
-			if not owner.get_world_3d().direct_space_state.intersect_ray(cover).is_empty():
+			var same_vehicle := _is_own_vehicle(actor, body)
+			var same_actor: bool = actor == body or hit.get("collider") == actor
+			if not same_vehicle and (not same_actor or distance > closest + 0.40):
+				continue
+			var envelope := body as CollisionObject3D if same_vehicle else actor as CollisionObject3D
+			if not _clear_shot_to(owner, from, head_hit[0], envelope):
 				continue
 		hit = {"collider": actor, "position": head_hit[0], "normal": head_hit[1], "headshot": true}
 		closest = distance
 		body = null
 	return hit
+
+
+func _is_own_vehicle(actor: CharacterBody3D, collider: Node3D) -> bool:
+	return collider != null and actor.has_method(&"vehicle_body") and actor.call(&"vehicle_body") == collider
+
+
+func _clear_shot_to(owner: CharacterBody3D, from: Vector3, to: Vector3, envelope: CollisionObject3D) -> bool:
+	var cover := PhysicsRayQueryParameters3D.create(from, to, 1 | 2 | 4 | 8,
+			[owner.get_rid(), envelope.get_rid()])
+	return owner.get_world_3d().direct_space_state.intersect_ray(cover).is_empty()
 
 
 func _ray(owner: CharacterBody3D, from: Vector3, to: Vector3) -> Dictionary:

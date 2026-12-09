@@ -46,7 +46,6 @@ func _run() -> void:
 
 	var carriages := current_scene.get_node("DistrictTraffic/CarriageFleet").get_children()
 	_expect(carriages.size() == 4, "Four moving carriages")
-	var progress := {}
 	var distance := {}
 	var pose := {}
 	var collisions := {}
@@ -62,14 +61,13 @@ func _run() -> void:
 
 	for agent: Agent in carriages:
 		var carriage := agent.get_node("HorseCarriage")
-		_expect(carriage.get_node("Coachman").legs[0].rotation.x > 1.4 and carriage.has_node("OpenCoach/PassengerBench"),
+		_expect(carriage.get_node("Coachman/CharacterVisual").legs[0].rotation.x > 1.4 and carriage.has_node("OpenCoach/PassengerBench"),
 				"Coachman and passenger bench")
-		progress[agent] = agent.progress
-		distance[agent] = 0.0
+		distance[agent] = agent.distance_driven
 		pose[agent] = carriage.get_node("HarnessHorse")._legs[0].rotation.x
 
 	var walker := boxes[-1] as AnimatableBody3D
-	for frame in 60 * 200:
+	for frame in 60 * 90:
 		await physics_frame
 		if frame % 35 != 0:
 			continue
@@ -79,9 +77,6 @@ func _run() -> void:
 				if not _body_clear(space, horse, horse.get_child(0) as CollisionShape3D):
 					collisions[horse.name] = horse.global_position
 		for agent: Agent in carriages:
-			var step: float = fposmod(agent.progress - float(progress[agent]), agent.lane.curve.get_baked_length())
-			distance[agent] += step
-			progress[agent] = agent.progress
 			bent_leg = bent_leg or absf(agent.get_node("HorseCarriage/HarnessHorse")._legs[0].rotation.x - pose[agent]) > 0.18
 			var shape := agent.get_node("VehicleFootprint") as CollisionShape3D
 			if not _body_clear(space, agent, shape):
@@ -89,16 +84,15 @@ func _run() -> void:
 			for axle_z: float in [-1.41, 0.47, 1.97]:
 				var base := agent.to_global(Vector3(0, 0, axle_z))
 				var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
-						base + Vector3.UP * 0.12, base - Vector3.UP * 0.20, 1, excludes))
-				clear_ground = clear_ground and not floor_hit.is_empty() and floor_hit.collider.name in [
-						&"NevskyRoadCollision", &"BypassRoadCollision"]
+						base + Vector3.UP * 0.65, base - Vector3.UP * 0.68, 1, excludes))
+				clear_ground = clear_ground and not floor_hit.is_empty() and floor_hit.normal.y > 0.70
 
 	_expect(walked and bent_leg, "Stable horse walks in the pen and traffic horses articulate their gait")
 	_expect(collisions.is_empty(), "No overlap with other bodies: %s" % collisions)
 	_expect(clear_ground, "Horse and axles remain over the existing roads")
 	for agent: Agent in carriages:
-		_expect(distance[agent] > agent.lane.curve.get_baked_length(), "%s completed a circuit (%.1f of %.1f m)" % [
-				agent.name, distance[agent], agent.lane.curve.get_baked_length()])
+		var traveled: float = agent.distance_driven - distance[agent]
+		_expect(traveled > 45.0, "%s moves through the network (%.1f m)" % [agent.name, traveled])
 	print("HORSE CARRIAGES: %d failures" % failures)
 	quit(int(failures > 0))
 

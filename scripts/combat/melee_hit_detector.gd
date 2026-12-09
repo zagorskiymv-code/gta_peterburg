@@ -2,7 +2,7 @@ extends RefCounted
 
 const Health = preload("res://scripts/combat/health_component.gd")
 const FIST_RADIUS := 0.085
-const TARGET_LAYERS := 2 | 4
+const TARGET_LAYERS := 2 | 4 | 16
 const SOLID_LAYERS := 1 | 8 | TARGET_LAYERS
 
 var _sweep := CapsuleShape3D.new()
@@ -50,6 +50,10 @@ func find_target(attacker: CharacterBody3D, facing: Vector3, reach: float,
 		_ray.to = Vector3(target.global_position.x, _ray.from.y, target.global_position.z)
 		_ray.exclude = [attacker.get_rid()]
 		var ray_hit := space.intersect_ray(_ray)
+		if not ray_hit.is_empty() and target.has_method(&"vehicle_body") \
+				and ray_hit.collider == target.call(&"vehicle_body"):
+			_ray.exclude = [attacker.get_rid(), ray_hit.collider.get_rid()]
+			ray_hit = space.intersect_ray(_ray)
 		if not ray_hit.is_empty() and ray_hit.collider != target:
 			continue
 		best = separation

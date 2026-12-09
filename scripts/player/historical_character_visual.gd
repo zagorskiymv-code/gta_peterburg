@@ -327,10 +327,7 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 		floor_normal: Vector3, vertical_speed: float, sprinting: bool, stride_scale := 1.0,
 		place_feet := false, attack_facing := false) -> void:
 	_advance_blink(delta)
-	if is_damage_reacting():
-		_damage_elapsed = minf(_damage_elapsed + delta, DAMAGE_REACTION_TIME)
-		var peak := 0.022 if _firearm_hit else 0.042
-		_damage_weight = smoothstep(0.0, peak, _damage_elapsed) * (1.0 - smoothstep(0.055, DAMAGE_REACTION_TIME, _damage_elapsed))
+	_sample_damage_reaction(delta)
 	var distance := Vector2(displacement.x, displacement.z).length()
 	var speed := distance / delta
 	_idle_time = fposmod(_idle_time + delta, 12.0)
@@ -412,6 +409,14 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	if _firearm_hit and _damage_weight > 0.0:
 		_apply_firearm_flinch()
 	_sync_hero_rig()
+
+
+func _sample_damage_reaction(delta: float) -> void:
+	if not is_damage_reacting():
+		return
+	_damage_elapsed = minf(_damage_elapsed + delta, DAMAGE_REACTION_TIME)
+	var peak := 0.022 if _firearm_hit else 0.042
+	_damage_weight = smoothstep(0.0, peak, _damage_elapsed) * (1.0 - smoothstep(0.055, DAMAGE_REACTION_TIME, _damage_elapsed))
 
 
 func _apply_firearm_flinch() -> void:
@@ -662,8 +667,21 @@ func pose_sleep() -> void:
 	_sync_hero_rig()
 
 
-func pose_seated(steering: float = 0.0) -> void:
+func pose_seated(steering: float = 0.0, delta := 0.0) -> void:
 	_apply_seated(steering)
+	if delta > 0.0:
+		_sample_damage_reaction(delta)
+		if _firearm_hit and _damage_weight > 0.0:
+			_apply_firearm_flinch()
+	_sync_hero_rig()
+
+
+func pose_unconscious_at_wheel() -> void:
+	_apply_seated(0.0)
+	upper_body.rotation = Vector3(-0.49, -0.08, 0.21)
+	head.rotation = Vector3(0.22, 0.0, 0.23)
+	_bend_elbow(0, 0.23)
+	_bend_elbow(1, 0.38)
 	_sync_hero_rig()
 
 

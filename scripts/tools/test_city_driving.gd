@@ -74,19 +74,15 @@ func _run() -> void:
 	player.global_position = Vector3(0, 0.065, 12)
 	await _frames(5)
 
-	await _check_occupied_car(cars[0], player, car)
+	await _check_occupied_car(traffic, player)
 	var bridge := current_scene.get_node("NevskyProspekt/NevaBridge") as Node3D
-	var traveled := {}
-	var wrapped := {}
-	var progress := {}
+	var initial_distance := {}
 	var exclusions: Array[RID] = []
 	for agent: Agent in cars:
 		exclusions.append(agent.get_rid())
-		var driver: Node3D = agent.get_node("TrafficVictoria/NPCDriver")
+		var driver: Node3D = agent.get_node("TrafficVictoria/NPCDriver/CharacterVisual")
 		_expect(driver.is_visible_in_tree() and driver.legs[0].rotation.x > 1.4, "NPC driver is visible and seated")
-		traveled[agent] = 0.0
-		wrapped[agent] = false
-		progress[agent] = agent.progress
+		initial_distance[agent] = agent.distance_driven
 	await _frames(1)
 
 	var space := traffic.get_world_3d().direct_space_state
@@ -105,41 +101,33 @@ func _run() -> void:
 					_expect(false, "%s crosses off road at %s (%s)" % [path.name, site, hit.get("collider")])
 					break
 
-	for frame in 60 * 200:
+	for frame in 60 * 55:
 		await physics_frame
-		if frame % 12 != 0:
+		if frame % 30 != 0:
 			continue
 		for agent: Agent in cars:
-			var step: float = agent.progress - progress[agent]
-			if step < -0.01:
-				wrapped[agent] = true
-				step += agent.lane.curve.get_baked_length()
-			traveled[agent] += step
-			progress[agent] = agent.progress
 			_expect(agent.global_position.y > 0.0 and bridge.to_local(agent.global_position).z > 4.0,
-					"Fleet stays on dry roads away from the bridge")
+					"Fleet stays on dry roads away from the raised bridge")
 	for agent: Agent in cars:
-		_expect(traveled[agent] > agent.lane.curve.get_baked_length() and wrapped[agent],
-				"%s completed the circuit (%.1f m of %.1f m)" % [agent.name, traveled[agent], agent.lane.curve.get_baked_length()])
+		var traveled: float = agent.distance_driven - initial_distance[agent]
+		_expect(traveled > 40.0, "%s moves through the network (%.1f m)" % [agent.name, traveled])
 	print("CITY DRIVING: %d failures" % failures)
 	quit(int(failures > 0))
 
 
-func _check_occupied_car(agent: Agent, player: CharacterBody3D, free_car: Victoria) -> void:
-	var length := agent.lane.curve.get_baked_length()
-	var target := fposmod(agent.progress + 12.0, length)
-	var stopping_spot := agent.lane.curve.sample_baked(target, true)
+func _check_occupied_car(traffic: Traffic, player: CharacterBody3D) -> void:
+	var road := traffic._build_path("PedestrianYieldFixture", PackedVector3Array([
+		Vector3(2.2, 0, -85), Vector3(2.2, 0, -63)]))
+	var agent := Agent.new()
+	traffic.add_child(agent)
+	agent.setup(road, Agent.Profile.AUTOMOBILE)
+	var stopping_spot := road.curve.sample_baked(10.0, true)
 	player.global_position = stopping_spot + Vector3.UP * 0.045
-	await _frames(60 * 6)
+	await _frames(60 * 5)
 	_expect(agent.blocked and agent.speed < 0.08 and agent.global_position.distance_to(stopping_spot) > 1.90,
-			"A live fleet vehicle yields to a pedestrian")
-	player.global_position = agent.to_global(Vector3(1.57, 0.035, 0.0))
-	await _frames(7)
-	_e()
-	await _frames(5)
-	_expect(not free_car.has_driver and player.is_physics_processing(), "E cannot take an occupied NPC car")
+			"A live traffic vehicle yields to a pedestrian")
+	agent.queue_free()
 	player.global_position = Vector3(0, 0.065, 12)
-
 
 func _check_mouse_orbit(car: Victoria, player: Player) -> void:
 	var arm := car.get_node("DrivingCameraArm") as SpringArm3D

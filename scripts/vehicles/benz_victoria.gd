@@ -29,6 +29,7 @@ var _step_contact := KinematicCollision3D.new()
 
 
 func _ready() -> void:
+	add_to_group(&"player_drivable")
 	model.set_paint(paint)
 	_turn_probe.shape = footprint.shape
 	_turn_probe.collision_mask = collision_mask

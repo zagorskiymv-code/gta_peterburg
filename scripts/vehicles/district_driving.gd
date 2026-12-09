@@ -7,6 +7,9 @@ signal transport_exited(vehicle: Node3D)
 const Victoria = preload("res://scripts/vehicles/benz_victoria.gd")
 const Model = preload("res://scripts/vehicles/victoria_model.gd")
 const Player = preload("res://scripts/player/player_controller.gd")
+const Agent = preload("res://scripts/systems/traffic_agent.gd")
+const TrafficVictoria = preload("res://scripts/vehicles/traffic_victoria.gd")
+const VICTORIA_SCENE = preload("res://scenes/vehicles/benz_victoria.tscn")
 const Visual = preload("res://scripts/player/historical_character_visual.gd")
 
 const ENTRY_DISTANCE := 2.35
@@ -18,6 +21,11 @@ const EXIT_OFFSETS: Array[Vector3] = [
 
 var _player: Player
 var _car: Victoria
+var _original_car: Victoria
+var _original_pose: Transform3D
+var _hijack_request: Agent
+var _mount_after_pull: Victoria
+var _pull_left := 0.0
 var _visual: Visual
 var _camera: Camera3D
 var _follow_arm: SpringArm3D
@@ -36,8 +44,10 @@ var _driver_death := false
 func configure(player: Player, car: Victoria) -> void:
 	_player = player
 	_car = car
+	_original_car = car
 	_visual = player.character_visual
-	_parked_pose = car.global_transform
+	_original_pose = car.global_transform
+	_parked_pose = _original_pose
 	_car.driver_died.connect(_player.die)
 	_player.died.connect(_on_driver_death)
 
@@ -77,25 +87,40 @@ func _input(event: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or event.physical_keycode != KEY_E:
 		return
-	if _player.is_dead or (not _driving and not _can_enter()):
+	if _player.is_dead:
+		return
+	if is_instance_valid(_hijack_request) or is_instance_valid(_mount_after_pull):
+		get_viewport().set_input_as_handled()
+		return
+	if not _driving and not _can_enter() and not _near_traffic():
 		return
 	_player.interrupt_melee()
 	_interaction_pending = true
 	get_viewport().set_input_as_handled()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if _driver_death:
 		_driver_death = false
 		_dismount(_player.global_position)
 		_car.reset_drive(_parked_pose)
 
+	_update_hijack(delta)
 	if _interaction_pending:
 		_interaction_pending = false
 		if _driving:
 			_exit_pending = true
-		elif _can_enter() and _entry_clear():
-			_mount()
+		elif not _mount_after_pull:
+			var available := _near_free_car()
+			if available:
+				_select_car(available)
+				if _can_enter() and _entry_clear():
+					_mount()
+			elif not _hijack_request:
+				var target := _near_traffic()
+				if target:
+					_hijack_request = target
+					target.request_service_stop(true)
 
 	if _driving:
 		_player.global_position = _car.global_position
@@ -115,16 +140,104 @@ func _physics_process(_delta: float) -> void:
 
 
 func _can_enter() -> bool:
-	return _player.is_physics_processing() and not _player.is_dead and not _car.has_driver and _player.is_on_floor() \
-			and _car.is_on_floor() and absf(_car.drive_speed) < 0.15 \
-			and _player.global_position.distance_squared_to(_car.global_position) <= ENTRY_DISTANCE * ENTRY_DISTANCE
+	return _near_free_car() != null
+
+
+func _on_foot() -> bool:
+	return _player.is_physics_processing() and not _player.is_dead and _player.is_on_floor() and _player.equipment.selection_enabled()
+
+
+func _near_free_car() -> Victoria:
+	if not _on_foot():
+		return null
+	var found: Victoria
+	var nearest := ENTRY_DISTANCE * ENTRY_DISTANCE
+	for node in get_tree().get_nodes_in_group(&"player_drivable"):
+		var vehicle := node as Victoria
+		var distance := _player.global_position.distance_squared_to(vehicle.global_position)
+		if distance < nearest and not vehicle.has_driver and vehicle.is_on_floor() and absf(vehicle.drive_speed) < 0.15:
+			found = vehicle
+			nearest = distance
+	return found
+
+
+func _near_traffic() -> Agent:
+	if not _on_foot():
+		return null
+	var found: Agent
+	var nearest := ENTRY_DISTANCE * ENTRY_DISTANCE
+	for node in get_tree().get_nodes_in_group(&"traffic_hijackable"):
+		var vehicle := node as Agent
+		var distance := _player.global_position.distance_squared_to(vehicle.global_position)
+		if distance < nearest and _path_to_vehicle_clear(vehicle):
+			found = vehicle
+			nearest = distance
+	return found
+
+
+func _select_car(vehicle: Victoria) -> void:
+	if _car != vehicle:
+		_car.driver_died.disconnect(_player.die)
+		_car = vehicle
+		_car.driver_died.connect(_player.die)
+		_follow_arm.reparent(_car, false)
+		_follow_arm.clear_excluded_objects()
+		_follow_arm.add_excluded_object(_car.get_rid())
+		_follow_arm.add_excluded_object(_player.get_rid())
+	_parked_pose = _original_pose if vehicle == _original_car else vehicle.global_transform
+
+
+func _update_hijack(delta: float) -> void:
+	if is_instance_valid(_mount_after_pull):
+		_pull_left -= delta
+		if _pull_left <= 0.0:
+			var car := _mount_after_pull
+			_mount_after_pull = null
+			if _on_foot() and _player.global_position.distance_to(car.global_position) <= ENTRY_DISTANCE and _path_to_vehicle_clear(car):
+				_select_car(car)
+				_mount()
+	if not is_instance_valid(_hijack_request):
+		return
+	var agent := _hijack_request
+	var distance := _player.global_position.distance_to(agent.global_position)
+	if not _on_foot() or distance > ENTRY_DISTANCE + 3.1 or not _path_to_vehicle_clear(agent):
+		agent.request_service_stop(false)
+		_hijack_request = null
+		return
+	if not agent.stationary() or distance > ENTRY_DISTANCE:
+		return
+	_hijack_request = null
+	var site := _safe_site(agent, [agent.get_rid()])
+	if not site.is_finite():
+		agent.request_service_stop(false)
+		_exit_denied = true
+		return
+	var traffic_model := agent.get_node("TrafficVictoria") as TrafficVictoria
+	var replacement := VICTORIA_SCENE.instantiate() as Victoria
+	replacement.name = "TakenVictoria"
+	replacement.paint = traffic_model.paint_index
+	var pose := agent.global_transform
+	traffic_model.release_driver(get_parent() as Node3D, site, _player.global_position)
+	agent.collision_layer = 0
+	agent.remove_from_group(&"traffic_hijackable")
+	agent.set_physics_process(false)
+	agent.queue_free()
+	add_child(replacement, true)
+	replacement.reset_drive(pose)
+	_mount_after_pull = replacement
+	_pull_left = 0.38
+	_exit_denied = false
 
 
 func _entry_clear() -> bool:
+	return _path_to_vehicle_clear(_car)
+
+
+func _path_to_vehicle_clear(vehicle: PhysicsBody3D) -> bool:
 	var shoulder := Vector3.UP * 0.96
 	var route := PhysicsRayQueryParameters3D.create(_player.global_position + shoulder,
-			_car.global_position + shoulder, 1 | 4 | 8, [_car.get_rid(), _player.get_rid()])
-	return _car.get_world_3d().direct_space_state.intersect_ray(route).is_empty()
+			vehicle.global_position + shoulder, 1 | 4 | 8, [vehicle.get_rid(), _player.get_rid()])
+	return vehicle.get_world_3d().direct_space_state.intersect_ray(route).is_empty()
 
 
 func _mount() -> void:
@@ -169,28 +282,32 @@ func _dismount(site: Vector3) -> void:
 
 
 func _safe_exit() -> Vector3:
-	var space := _car.get_world_3d().direct_space_state
+	return _safe_site(_car, [_player.get_rid()])
+
+
+func _safe_site(vehicle: PhysicsBody3D, exclusions: Array[RID]) -> Vector3:
+	var space := vehicle.get_world_3d().direct_space_state
 	var player_shape := _player.get_node("CollisionShape3D") as CollisionShape3D
 	var fit := PhysicsShapeQueryParameters3D.new()
 	fit.shape = player_shape.shape
-	fit.collision_mask = _player_mask | 8
-	fit.exclude = [_player.get_rid()]
+	fit.collision_mask = 1 | 2 | 4 | 8
+	fit.exclude = exclusions
 	for offset in EXIT_OFFSETS:
-		var beside := _car.to_global(offset)
+		var beside := vehicle.to_global(offset)
 		var floor_ray := PhysicsRayQueryParameters3D.create(beside + Vector3.UP * 0.55,
-				beside - Vector3.UP * 0.30, 1, [_car.get_rid(), _player.get_rid()])
+				beside - Vector3.UP * 0.30, 1, [vehicle.get_rid(), _player.get_rid()])
 		var floor_hit := space.intersect_ray(floor_ray)
 		if floor_hit.is_empty() or floor_hit.normal.y < 0.83:
 			continue
-		if absf(floor_hit.position.y - _car.global_position.y) > 0.28:
+		if absf(floor_hit.position.y - vehicle.global_position.y) > 0.28:
 			continue
 		var site: Vector3 = floor_hit.position + Vector3.UP * 0.045
 		fit.transform = Transform3D(Basis.IDENTITY, site + player_shape.position)
 		if not space.intersect_shape(fit, 1).is_empty():
 			continue
 		var shoulder := Vector3.UP * 0.92
-		var side_ray := PhysicsRayQueryParameters3D.create(_car.global_position + shoulder, site + shoulder,
-				1 | 4 | 8, [_car.get_rid(), _player.get_rid()])
+		var side_ray := PhysicsRayQueryParameters3D.create(vehicle.global_position + shoulder, site + shoulder,
+				1 | 4 | 8, [vehicle.get_rid(), _player.get_rid()])
 		if space.intersect_ray(side_ray).is_empty():
 			return site
 	return Vector3.INF
@@ -214,4 +331,14 @@ func _update_prompt() -> void:
 		else:
 			hud_hint = ""
 	else:
-		hud_hint = "E — сесть за управление" if _can_enter() else ""
+		if _mount_after_pull:
+			hud_hint = "Водитель покидает машину"
+		elif _hijack_request:
+			hud_hint = "Машина останавливается"
+		elif _can_enter():
+			hud_hint = "E — сесть за управление"
+		elif _near_traffic():
+			hud_hint = "Рядом нет места для выхода" if _exit_denied else "E — вытащить водителя"
+		else:
+			hud_hint = ""
+			_exit_denied = false
