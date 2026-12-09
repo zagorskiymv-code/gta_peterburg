@@ -91,6 +91,16 @@ func _run() -> void:
 	var neva: Vector3 = ambience.blend_at(Vector3(-85, 0, -161))
 	_check(ambience.district == &"Neva" and neva.z > nevsky.z, "Neva water mix")
 	_check((neva - ambience.blend_at(Vector3(-84.95, 0, -161))).length() < 0.01, "continuous blend")
+	var avenue := Vector3(9, 0, -55)
+	var canal := Vector3(45, 0, -55)
+	var avenue_mix: Vector3 = ambience.blend_at(avenue)
+	var dry := DistrictAudio.layer_levels(avenue, avenue_mix, 16.0, 0.0)
+	var night := DistrictAudio.layer_levels(avenue, avenue_mix, 1.0, 0.0)
+	var wet := DistrictAudio.layer_levels(avenue, avenue_mix, 16.0, 1.0)
+	var quayside := DistrictAudio.layer_levels(canal, ambience.blend_at(canal), 16.0, 0.0)
+	_check(dry[1] < dry[0] * 0.2 and is_zero_approx(dry[2]), "wind and water stay behind street activity")
+	_check(quayside[2] > 0.01 and wet[4] > 0.2 and night[0] < dry[0] * 0.2, "water, heavy rain and night remain distinct")
+	_check(audio.library.get_event(&"city").variants[0].get_length() > 30.0, "long street recording is loaded")
 	ambience.reset_clock(420)
 
 	var path := "user://audio-test-preferences.cfg"

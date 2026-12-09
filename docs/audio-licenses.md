@@ -7,13 +7,14 @@
 | Ресурс | Автор и источник | Условия и обработка |
 | --- | --- | --- |
 | Шаги, копыта, лапы, ткань, упряжь, механика, кузова, двигатели, колесо, торможение, интерфейс, колокол и акустические слои | Оригинальный процедурный дизайн для проекта. [AudioSamples](../scripts/audio/audio_samples.gd), [AudioLibrary](../scripts/audio/audio_library.gd) | Внешние записи отсутствуют в процедурной части. Моно PCM 24 кГц, фиксированные seed, огибающие и фильтрация. |
-| `city.ogg`, `wind.ogg`, `water.ogg`, `rain.ogg`, `rain_heavy.ogg` | Оригинальные процедурные стереофоны. [Генератор](../scripts/tools/render_audio_beds.gd) | Стерео 24 кГц, сведение двух каналов, огибающая стыка, Ogg Vorbis. |
+| `wind.ogg`, `water.ogg`, `rain.ogg`, `rain_heavy.ogg` | Оригинальные процедурные стереофоны. [Генератор](../scripts/tools/render_audio_beds.gd) | Стерео 24 кГц, сведение двух каналов, огибающая стыка, Ogg Vorbis. |
 | `salon.ogg`, `promenade.ogg`, `resolution.ogg` | Оригинальный вальсовый мотив и вариации. [Партитура и генератор](../scripts/tools/render_audio_score.py) | Синтез стереофортепиано 44,1 кГц, Ogg Vorbis. |
 
 ## Животные, город и шаги
 
 | Файл в `resources/audio` | Автор и источник | Лицензия и изменения |
 | --- | --- | --- |
+| `ambience/city.ogg` | Записи речи Andrey672, DoctorandusManhattan и Tatiana Kerbush из таблицы ниже, шаги Gravity Sound и оригинальный синтез копыт и деревянных колёс. [Генератор](../scripts/tools/render_city_bed.py) | Сведение под [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Фильтрация, изменение скорости, стереопанорама, 32-секундная петля, Vorbis. |
 | `animals/dog_1.ogg` | Amada44, [Barking of a dog](https://commons.wikimedia.org/wiki/File:Barking_of_a_dog.ogg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Исходный монофайл без изменений. |
 | `animals/dog_2.ogg` | Amada44, [Barking of a dog 2](https://commons.wikimedia.org/wiki/File:Barking_of_a_dog_2.ogg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Исходный монофайл без изменений. |
 | `animals/cat_1.ogg` | Heismark, [Meow of a pleading cat](https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga) | Public domain. Монтаж одного мяуканья 0,25–1,65 с, сглаживание краёв, Vorbis. |

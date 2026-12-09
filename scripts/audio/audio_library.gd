@@ -36,7 +36,7 @@ const LICENSED_BEDS := [&"neva_wave"]
 const BEDS := [&"city", &"wind", &"water", &"rain", &"rain_heavy"]
 const LOOPS := {
 	&"wind": [50, 1.0, 0.013, 0], &"water": [83, 0.97, 0.064, 0],
-	&"city": [58, 0.99, 0.036, 0], &"rain": [121, 1.0, 0.39, 0],
+	&"rain": [121, 1.0, 0.39, 0],
 	&"rain_heavy": [92, 1.0, 0.18, 0], &"wheel": [97, 0.88, 0.17, 7],
 	&"rain_metal": [309, 0.83, 0.49, 12],
 	&"wheel_soft": [61, 0.96, 0.08, 3], &"wheel_wet": [142, 0.95, 0.32, 5],
@@ -99,8 +99,7 @@ func get_event(key: StringName) -> Event:
 		event.max_distance = 185.0
 		event.unit_size = 8.0
 		event.cooldown = 30.0
-	elif key in LOOPS:
-		var spec: Array = LOOPS[key]
+	elif key in BEDS or key in LOOPS:
 		event.looping = true
 		event.priority = 6
 		event.max_distance = 55.0
@@ -111,6 +110,7 @@ func get_event(key: StringName) -> Event:
 			track.loop = true
 			event.variants.append(track)
 		else:
+			var spec: Array = LOOPS[key]
 			event.variants.append(Samples.render(hash(key), 2.0, spec[0], 0.0, spec[1], spec[2], true, spec[3]))
 			if key == &"rain_metal":
 				event.category = &"Weather"

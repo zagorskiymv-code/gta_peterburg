@@ -92,11 +92,7 @@ func update_mix(camera: Camera3D, hour: float, intensity: float, wetness: float,
 		acoustic = current_profile
 		GameAudio.instance.set_room(acoustic)
 	rain = intensity
-	var activity := 0.13 + 0.87 * smoothstep(5.2, 9.0, hour) * (1.0 - smoothstep(18.5, 23.0, hour))
-	var heavy := smoothstep(0.42, 0.95, intensity)
-	var shoreline := 1.0 - smoothstep(16.0, 110.0, Vector2(position.x, position.z).distance_to(Vector2(-85, -161)))
-	var levels := [scene_mix.x * activity * 0.22, scene_mix.y * 0.21, scene_mix.z * 0.22,
-			intensity * (1.0 - heavy * 0.65) * 0.19, intensity * heavy * 0.24, shoreline * 0.14]
+	var levels := layer_levels(position, scene_mix, hour, intensity)
 	for i in _layers.size():
 		var track := _layers[i]
 		var target := linear_to_db(maxf(0.0002, float(levels[i]) * _outside))
@@ -126,6 +122,20 @@ func update_mix(camera: Camera3D, hour: float, intensity: float, wetness: float,
 		_birds_delay = GameAudio.instance.rng.randf_range(8.0, 24.0) if hour < 9.0 else GameAudio.instance.rng.randf_range(18.0, 38.0)
 		if not interior and intensity < 0.53 and hour > 5.0 and hour < 20.5:
 			_play_birds(position)
+
+
+static func layer_levels(position: Vector3, scene_mix: Vector3, hour: float, intensity: float) -> PackedFloat32Array:
+	var activity := 0.13 + 0.87 * smoothstep(5.2, 9.0, hour) * (1.0 - smoothstep(18.5, 23.0, hour))
+	var heavy := smoothstep(0.42, 0.95, intensity)
+	var point := Vector2(position.x, position.z)
+	var shoreline := 1.0 - smoothstep(16.0, 110.0, point.distance_to(Vector2(-85, -161)))
+	var canal_bank := Vector2(clampf(point.x, 48.0, 62.0), clampf(point.y, -90.0, 90.0))
+	var canal := 1.0 - smoothstep(5.0, 29.0, point.distance_to(canal_bank))
+	# Keep the constant wind bed beneath Foley in sheltered districts.
+	var wind := lerpf(0.055, 0.17, smoothstep(0.35, 0.80, scene_mix.y))
+	return PackedFloat32Array([scene_mix.x * activity * 0.32, scene_mix.y * wind,
+			scene_mix.z * maxf(canal, shoreline) * 0.15, intensity * (1.0 - heavy * 0.65) * 0.19,
+			intensity * heavy * 0.24, shoreline * 0.14])
 
 
 func _play_birds(listener: Vector3) -> void:
