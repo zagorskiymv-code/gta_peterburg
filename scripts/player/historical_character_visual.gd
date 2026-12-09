@@ -13,6 +13,14 @@ const THIGH := 0.425
 const SHIN := 0.420
 const ANKLE_HEIGHT := 0.108
 const TURN_SPEED := 12.0
+const HIP_HALF_WIDTH := 0.108
+const STANDING_HALF_WIDTH := 0.084
+const WALK_HALF_WIDTH := 0.068
+const RUN_HALF_WIDTH := 0.073
+# A small resting toe-out, as seen in the CMU standing clips 82_08 and 140_06.
+const STANDING_TOE_OUT := deg_to_rad(9.0)
+const WALK_TOE_OUT := deg_to_rad(4.0)
+const RUN_TOE_OUT := deg_to_rad(2.0)
 
 @onready var body: Node3D = $Body
 @onready var head: Node3D = $Body/UpperBody/Head
@@ -78,6 +86,8 @@ func enable_skeletal_visual() -> void:
 	_hero_motion = HeroAnimation.new()
 	_hero_motion.name = "HeroMotion" if use_hero_rig else "HumanoidMotion"
 	add_child(_hero_motion)
+	_pose_standing_feet()
+	_sync_hero_rig()
 
 
 func configure_portrait(profile: int, skin: Color, hair: Color) -> void:
@@ -217,7 +227,7 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 		_apply_skeletal_pose(delta, local_floor, turn_error, stride, stride_scale,
 				grounded and place_feet, speed > 0.13)
 	else:
-		var local_floor := global_basis.inverse() * floor_normal if grounded else Vector3.UP
+		var local_floor := (global_basis.inverse() * floor_normal).normalized() if grounded else Vector3.UP
 		_apply_pose(delta, stride, local_floor, landing, blend, stride_scale)
 	_sync_hero_rig()
 
@@ -227,13 +237,31 @@ func _sync_hero_rig() -> void:
 		_hero_rig.sync_pose()
 
 
+func _foot_track(index: int, swing: float, movement: float) -> Vector2:
+	# Straight CMU walks 16_15 and 35_01 land on a narrow track. Let the
+	# swinging boot pass the support leg outside that track, then return inward.
+	var side := -1.0 if index == 0 else 1.0
+	var passing := sin(PI * swing)
+	var half_width := lerpf(WALK_HALF_WIDTH, RUN_HALF_WIDTH, run_blend) + 0.014 * passing * passing
+	var toe_out := lerpf(WALK_TOE_OUT, RUN_TOE_OUT, run_blend)
+	var width := lerpf(STANDING_HALF_WIDTH, half_width, movement)
+	var yaw := lerpf(STANDING_TOE_OUT, toe_out, movement) * (1.0 - airborne_blend)
+	return Vector2(side * width, -side * yaw)
+
+
+func _pose_standing_feet() -> void:
+	for index in 2:
+		var track := _foot_track(index, 0.0, 0.0)
+		_pose_leg(index, Vector2(0.0, ANKLE_HEIGHT), Basis(Vector3.UP, track.y),
+				track.x - body.position.x - legs[index].position.x)
+
+
 func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		stride: float, stride_scale: float, place_feet: bool, moving: bool) -> void:
 	var impact_progress := 1.0 - landing_time / 0.19
 	var impact_weight := _landing_strength * (1.0 - movement_blend * 0.45) if landing_time > 0.0 else 0.0
 	_hero_motion.sample(delta, phase, movement_blend, run_blend, airborne_blend, falling_blend,
 			impact_progress, impact_weight)
-	var contact_pitch := atan2(normal.z, maxf(normal.y, 0.55))
 	var arm_blend := 1.0 - exp(-delta * 26.0)
 	var grounded_motion := movement_blend * (1.0 - airborne_blend)
 	var pitches := Vector2.ZERO
@@ -241,31 +269,30 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	var stance := lerpf(HeroAnimation.WALK_STANCE, HeroAnimation.RUN_STANCE, run_blend)
 	var suspension := HeroAnimation.suspension(phase, stance) * run_blend * grounded_motion
 	var offsets: Array[Vector3] = []
+	var ankle_bases: Array[Basis] = []
+	var lateral_targets := Vector2.ZERO
+	var yaws := Vector2.ZERO
 	var swing := Vector2.ZERO
+	var track_movement := grounded_motion if moving or not place_feet else 0.0
 	for index in 2:
 		var side := -1.0 if index == 0 else 1.0
 		var foot := _hero_motion.left_foot if index == 0 else _hero_motion.right_foot
 		var cycle := fposmod(phase + index * 0.5, 1.0)
 		foot += HeroAnimation.gait_foot(cycle, stride, stance, run_blend, run_foot_lift * 1.9) * grounded_motion
 		foot.y += suspension * HeroAnimation.FLIGHT_FOOT_LIFT
-		offsets.append(Vector3(side * 0.108, 0.0, foot.x * stride_scale))
 		swing[index] = maxf(0.0, (cycle - stance) / (1.0 - stance))
+		var track := _foot_track(index, swing[index], track_movement)
+		offsets.append(Vector3(track.x, 0.0, foot.x * stride_scale))
+		yaws[index] = track.y
 		pitches[index] = foot.z
 		lifts[index] = foot.y * stride_scale
-		# Rotate around the landing heel or pushing toe instead of around the ankle.
-		var sole := Vector2(0.0575 if foot.z >= 0.0 else -0.1695, -0.105)
-		var pivot := sole - sole.rotated(-foot.z)
-		feet[index] = _foot_on_grade(foot.x * stride_scale + pivot.x,
-				foot.y * stride_scale + pivot.y, side, normal)
 		var arm := _hero_motion.left_arm if index == 0 else _hero_motion.right_arm
 		arms[index].rotation.x = lerpf(arms[index].rotation.x, arm.x, arm_blend)
 		arms[index].rotation.z = lerpf(arms[index].rotation.z, arm.z * side, arm_blend)
 		_bend_elbow(index, lerpf(elbows[index].rotation.x, arm.y, arm_blend))
 
-	var lateral_targets := Vector2(-0.108, 0.108)
-	var ankle_bases: Array[Basis] = []
 	if place_feet:
-		_foot_placement.sample(self, delta, normal, offsets, swing, moving)
+		_foot_placement.sample(self, delta, normal, offsets, yaws, swing, moving)
 		for index in 2:
 			var ankle := _foot_placement.ankle_pose(index, self, lifts[index], pitches[index], use_hero_rig)
 			feet[index] = Vector2(ankle.origin.z, ankle.origin.y)
@@ -274,7 +301,10 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	else:
 		_foot_placement.reset()
 		for index in 2:
-			ankle_bases.append(Basis(Vector3.RIGHT, pitches[index] + contact_pitch))
+			var ankle := _ankle_on_grade(offsets[index], lifts[index], yaws[index], pitches[index], normal)
+			feet[index] = Vector2(ankle.origin.z, ankle.origin.y)
+			lateral_targets[index] = ankle.origin.x
+			ankle_bases.append(ankle.basis)
 	var hip := HIP_HEIGHT + sin(breath) * 0.003 - _hero_motion.hip_drop - _braking * 0.047
 	hip += suspension * HeroAnimation.FLIGHT_PELVIS_RISE
 	var transfer := cos((phase - 0.17) * TAU) * lerpf(0.028, 0.015, run_blend) * grounded_motion
@@ -297,7 +327,8 @@ func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, b
 	var idle := (1.0 - movement_blend) * (1.0 - airborne_blend)
 	var shift := sin(_idle_time * TAU / 6.0) * idle
 	var suspension := HeroAnimation.suspension(phase, stance) * run_blend * movement_blend
-	var pitches := Vector2.ZERO
+	var ankle_bases: Array[Basis] = []
+	var lateral_targets := Vector2.ZERO
 	for index in 2:
 		var cycle := fposmod(phase + index * 0.5, 1.0)
 		var gait := HeroAnimation.gait_foot(cycle, stride, stance, run_blend, run_foot_lift * 1.9) * movement_blend
@@ -307,10 +338,13 @@ func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, b
 		var foot := Vector2(gait.x * stride_scale + side * 0.027 * idle,
 				(gait.y + suspension * HeroAnimation.FLIGHT_FOOT_LIFT) * stride_scale)
 		foot = foot.lerp(Vector2(air_z, air_y), airborne_blend)
-		pitches[index] = gait.z * (1.0 - airborne_blend)
-		var sole := Vector2(0.0575 if pitches[index] >= 0.0 else -0.1695, -0.105)
-		foot += sole - sole.rotated(-pitches[index])
-		feet[index] = _foot_on_grade(foot.x, foot.y, side, normal)
+		var swing_progress := maxf(0.0, (cycle - stance) / (1.0 - stance))
+		var track := _foot_track(index, swing_progress, movement_blend * (1.0 - airborne_blend))
+		var ankle := _ankle_on_grade(Vector3(track.x, 0.0, foot.x), foot.y, track.y,
+				gait.z * (1.0 - airborne_blend), normal)
+		feet[index] = Vector2(ankle.origin.z, ankle.origin.y)
+		lateral_targets[index] = ankle.origin.x
+		ankle_bases.append(ankle.basis)
 
 		var swing := cos(cycle * TAU)
 		var arm_angle := -swing * lerpf(0.29, 0.51, run_blend) * movement_blend
@@ -323,29 +357,36 @@ func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, b
 	var hip := HIP_HEIGHT + sin(breath) * 0.003 - movement_blend * (0.020 + absf(wave) * 0.012)
 	hip += suspension * HeroAnimation.FLIGHT_PELVIS_RISE * (1.0 - airborne_blend)
 	hip -= landing * 0.085 + airborne_blend * 0.065
-	_place_hips(delta, hip, shift * 0.012)
+	_place_hips(delta, hip, shift * 0.012, lateral_targets)
 	# Lean the coat and head independently so the hip joints and feet stay level.
 	upper_body.rotation.x = -deg_to_rad(run_lean_degrees) * lean + 0.08 * falling_blend - 0.10 * landing
 	upper_body.rotation.y = wave * movement_blend * lerpf(0.034, 0.075, run_blend)
 	upper_body.rotation.z = wave * movement_blend * 0.027 + sin(breath) * 0.009 - shift * .026
 	head.rotation.x = lerpf(head.rotation.x, idle * (sin(_idle_time * .81) * .037 - .012), blend)
 	head.rotation.y = (sin(breath) * .016 + sin(_idle_time * .58) * .065) * idle
-	var pitch := atan2(normal.z, maxf(normal.y, 0.55))
 	for index in 2:
-		_pose_leg(index, feet[index], Basis(Vector3.RIGHT, pitch + pitches[index]))
+		var lateral := lateral_targets[index] - body.position.x - legs[index].position.x
+		_pose_leg(index, feet[index], ankle_bases[index], lateral)
 
 
-func _foot_on_grade(stride: float, lift: float, side: float, normal: Vector3) -> Vector2:
-	var grade := -(normal.z * stride + normal.x * side * 0.108) / maxf(normal.y, 0.55)
-	return Vector2(stride, lift + ANKLE_HEIGHT + clampf(grade, -0.23, 0.23))
+func _ankle_on_grade(offset: Vector3, lift: float, yaw: float, pitch: float, normal: Vector3) -> Transform3D:
+	var forward := Vector3.FORWARD.rotated(Vector3.UP, yaw)
+	var right := forward.cross(normal).normalized()
+	var sole_basis := Basis(right, normal, right.cross(normal))
+	var grade := -(normal.x * offset.x + normal.z * offset.z) / maxf(normal.y, 0.55)
+	offset.y = clampf(grade, -0.23, 0.23)
+	var tilt := Basis(Vector3.RIGHT, pitch)
+	var pivot := FootPlacement.HEEL if pitch >= 0.0 else FootPlacement.TOE
+	var ankle := Vector3.UP * (ANKLE_HEIGHT + lift) + pivot - tilt * pivot
+	return Transform3D(sole_basis * tilt, offset + sole_basis * ankle)
 
 
 func _place_hips(delta: float, hip: float, lateral_shift: float,
-		lateral_targets := Vector2(-0.108, 0.108)) -> void:
+		lateral_targets: Vector2) -> void:
 	var reach := THIGH + SHIN - 0.008
 	body.position.x = lateral_shift
 	for index in legs.size():
-		var side := -0.108 if index == 0 else 0.108
+		var side := -HIP_HALF_WIDTH if index == 0 else HIP_HALF_WIDTH
 		legs[index].position.x = side if _hero_rig else side - lateral_shift
 		var lateral := lateral_targets[index] - body.position.x - legs[index].position.x
 		var foot := feet[index]
@@ -392,8 +433,8 @@ func _pose_leg(index: int, foot: Vector2, foot_basis: Basis, lateral := 0.0) -> 
 func _reset_idle_offsets() -> void:
 	body.position.x = 0.0
 	upper_body.scale = Vector3.ONE
-	legs[0].position.x = -.108
-	legs[1].position.x = .108
+	legs[0].position.x = -HIP_HALF_WIDTH
+	legs[1].position.x = HIP_HALF_WIDTH
 	_set_blink(0.0)
 
 
@@ -424,12 +465,10 @@ func leave_seat() -> void:
 	upper_body.rotation = Vector3.ZERO
 	head.rotation = Vector3.ZERO
 	for index in 2:
-		legs[index].position.x = -0.108 if index == 0 else 0.108
-		legs[index].rotation = Vector3.ZERO
-		knees[index].rotation = Vector3.ZERO
-		ankles[index].rotation = Vector3.ZERO
+		legs[index].position.x = -HIP_HALF_WIDTH if index == 0 else HIP_HALF_WIDTH
 		arms[index].rotation = Vector3.ZERO
 		_bend_elbow(index, 0.0)
+	_pose_standing_feet()
 	_sync_hero_rig()
 
 
@@ -469,7 +508,9 @@ func pose_opening(rise: float, look: float) -> void:
 		var side := -1.0 if index == 0 else 1.0
 		arms[index].rotation = Vector3(0.64 * (1.0 - rise), 0.0, side * 0.10)
 		_bend_elbow(index, 0.63 * (1.0 - rise))
-		_pose_leg(index, Vector2((-0.63 + index * 0.13) * (1.0 - rise), ANKLE_HEIGHT), Basis.IDENTITY)
+		_pose_leg(index, Vector2((-0.63 + index * 0.13) * (1.0 - rise), ANKLE_HEIGHT),
+				Basis(Vector3.UP, -side * STANDING_TOE_OUT * rise),
+				side * (STANDING_HALF_WIDTH - HIP_HALF_WIDTH) * rise)
 	_sync_hero_rig()
 
 

@@ -41,6 +41,25 @@ func _sole_height(ankle: Node3D) -> float:
 	return minf(ankle.to_global(Foot.HEEL).y, ankle.to_global(Foot.TOE).y)
 
 
+func _ankle_width() -> float:
+	var visual = _player.character_visual
+	var across: Vector3 = visual.global_basis.x
+	var span: Vector3 = visual.ankles[1].global_position - visual.ankles[0].global_position
+	return span.dot(across.normalized())
+
+
+func _check_standing_feet() -> void:
+	var visual = _player.character_visual
+	var right: Vector3 = visual.global_basis.x.normalized()
+	var forward: Vector3 = -visual.global_basis.z.normalized()
+	_expect(_ankle_width() > 0.145 and _ankle_width() < 0.192, "Standing uses a compact stance")
+	for index in 2:
+		var boot_forward: Vector3 = -visual.ankles[index].global_basis.z.normalized()
+		var outward := -right if index == 0 else right
+		var toe_out := rad_to_deg(atan2(boot_forward.dot(outward), boot_forward.dot(forward)))
+		_expect(toe_out > 4.0 and toe_out < 14.0, "Each standing boot points slightly outward")
+
+
 func _check_straight_support() -> void:
 	var visual = _player.character_visual
 	var previous: Vector3 = visual.ankles[0].global_position
@@ -49,6 +68,9 @@ func _check_straight_support() -> void:
 	var max_slip := 0.0
 	var lift := Vector2.ZERO
 	var double_support := 0
+	var max_contact_width := 0.0
+	var min_contact_width := INF
+	var max_passing_width := 0.0
 	var highest_support := 0.0
 	var phase_traveled := 0.0
 	var previous_phase: float = visual.phase
@@ -60,8 +82,13 @@ func _check_straight_support() -> void:
 		var right := _sole_height(visual.ankles[1])
 		lift = Vector2(maxf(lift.x, left), maxf(lift.y, right))
 		highest_support = maxf(highest_support, minf(left, right))
+		var width := _ankle_width()
 		if maxf(left, right) < 0.012:
 			double_support += 1
+			min_contact_width = minf(min_contact_width, width)
+			max_contact_width = maxf(max_contact_width, width)
+		if maxf(left, right) > 0.07:
+			max_passing_width = maxf(max_passing_width, width)
 		phase_traveled += fposmod(visual.phase - previous_phase, 1.0)
 		previous_phase = visual.phase
 		var flat: bool = visual.phase > Gait.WALK_STANCE * 0.26 and visual.phase < Gait.WALK_STANCE * 0.51
@@ -75,6 +102,9 @@ func _check_straight_support() -> void:
 	_expect(step_length >= 0.58 and step_length <= 0.67, "Walking uses compact steps")
 	_expect(minf(lift.x, lift.y) > 0.085, "Each walking boot clears the ground during swing")
 	_expect(highest_support < 0.012 and double_support >= 12, "Walking retains its double support periods")
+	_expect(min_contact_width > 0.12 and max_contact_width < 0.15, "Walking contacts land on a narrow track")
+	_expect(max_passing_width > min_contact_width + 0.010 and max_passing_width < 0.17,
+			"The swinging boot clears its partner and returns toward the center before contact")
 
 
 func _check_running_suspension() -> void:
@@ -132,6 +162,7 @@ func _check_reversal() -> void:
 	Input.action_release("move_backward")
 	await _frames(75)
 	_expect(visual.is_motion_settled(), "Finishing steps settle after the player brakes")
+	_check_standing_feet()
 
 
 func _check_right_angle() -> void:
@@ -207,6 +238,7 @@ func _run() -> void:
 	_player = Player.instantiate() as CharacterBody3D
 	root.add_child(_player)
 	await _frames(12)
+	_check_standing_feet()
 	Input.action_press("move_forward")
 	await _frames(48)
 	await _check_straight_support()
