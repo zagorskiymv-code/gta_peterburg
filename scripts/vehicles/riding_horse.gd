@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 signal rider_lost(reason: StringName)
 
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
@@ -40,6 +42,8 @@ func _ready() -> void:
 
 
 func set_ridden(value: bool) -> void:
+	if value != ridden and GameAudio.instance.audible(global_position, 20.0):
+		GameAudio.instance.play_event(&"pedal" if bicycle else &"harness", self, global_position, -3.0, &"Vehicles")
 	ridden = value
 	_turn_remaining = 0.0
 	collision_layer = 3 if value else 1
@@ -69,6 +73,8 @@ func _physics_process(delta: float) -> void:
 			var forward_speed := HORSE_GALLOP_SPEED if sprinting else HORSE_WALK_SPEED
 			target = throttle * (HORSE_REVERSE_SPEED if throttle < 0.0 else forward_speed)
 		if bicycle and Input.is_action_pressed(&"jump"):
+			if Input.is_action_just_pressed(&"jump") and absf(_speed) > 0.6:
+				GameAudio.instance.play_event(&"scuff", self, global_position, -7.0, &"Vehicles")
 			target = 0.0
 		_turn(Input.get_axis(&"move_right", &"move_left") * delta * 1.7)
 	elif bicycle or delivery_mount:
@@ -121,7 +127,7 @@ func _physics_process(delta: float) -> void:
 				ridden and not delivery_mount and _speed > HORSE_WALK_SPEED + 0.2,
 				not is_on_floor(), velocity.y, delivery_mount and ridden and _speed > DELIVERY_WALK_SPEED + 0.2)
 	if bicycle:
-		bike_model.roll(travel * signf(_speed))
+		bike_model.roll(travel * signf(_speed), delta)
 
 
 func _delivery_support(travel: float) -> bool:

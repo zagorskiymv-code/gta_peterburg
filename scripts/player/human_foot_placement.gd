@@ -9,8 +9,10 @@ var settling: bool:
 	get:
 		return _step_index != -1 or _step_progress > 0.0
 
+var contacts: Array[Dictionary] = [{}, {}]
 var _plants: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _planted := [false, false]
+var _swung := [false, false]
 var _soles: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _release_offsets: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _last_position := Vector3.ZERO
@@ -22,7 +24,9 @@ var _step_from := Transform3D.IDENTITY
 
 
 func reset() -> void:
+	contacts = [{}, {}]
 	_planted.fill(false)
+	_swung.fill(false)
 	_initialized = false
 	_release_offsets.fill(Vector3.ZERO)
 	_step_index = -1
@@ -31,6 +35,8 @@ func reset() -> void:
 
 func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector3],
 		yaws: Vector2, swing: Vector2, moving: bool) -> void:
+	contacts[0] = {}
+	contacts[1] = {}
 	var world := visual.global_transform
 	if _last_position.distance_squared_to(world.origin) > 1.0:
 		reset()
@@ -39,6 +45,7 @@ func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector
 	var orientation := world.basis.orthonormalized()
 	var targets: Array[Transform3D] = []
 	var grounded: Array[bool] = []
+	var hits: Array[Dictionary] = []
 	for index in 2:
 		var offset := offsets[index]
 		if not moving:
@@ -58,6 +65,7 @@ func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector
 		targets.append(Transform3D(Basis(right, up, right.cross(up)), point))
 		var static_floor: bool = valid and hit.collider is StaticBody3D and not hit.collider is AnimatableBody3D
 		grounded.append(static_floor)
+		hits.append(hit)
 
 	if not _initialized:
 		_soles.assign(targets)
@@ -72,10 +80,15 @@ func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector
 			var neutral := world * Vector3(offsets[index].x, 0.0, 0.0)
 			var max_reach := 0.65 * world.basis.z.length()
 			var reachable := neutral.slide(Vector3.UP).distance_squared_to(plant.origin.slide(Vector3.UP)) < max_reach * max_reach
+			if swing[index] > 0.0:
+				_swung[index] = true
 			if _planted[index] and (swing[index] > 0.0 or not reachable):
 				_release_offsets[index] = (plant.origin - target.origin).slide(Vector3.UP)
 				_planted[index] = false
 			if swing[index] <= 0.0 and not _planted[index] and grounded[index]:
+				if _swung[index]:
+					contacts[index] = hits[index]
+				_swung[index] = false
 				_plants[index] = target
 				_planted[index] = true
 				_release_offsets[index] = Vector3.ZERO
@@ -88,6 +101,7 @@ func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector
 				_soles[index] = target
 	else:
 		_planted.fill(false)
+		_swung.fill(false)
 		_settle(delta, targets, grounded)
 
 

@@ -1,5 +1,7 @@
 extends Node3D
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 signal objective_changed(mission_id: String, step: Step)
 
 const Mission = preload("res://scripts/systems/mission_definition.gd")
@@ -170,6 +172,8 @@ func start() -> void:
 	if status != Status.FAILED or not _current().keep_on_retry:
 		step_index = 0
 	status = Status.ACTIVE
+	GameAudio.instance.play_ui(&"paper")
+	GameAudio.instance.music.cue(&"mission")
 	_commit()
 	if not _mission.briefing.is_empty():
 		_hud.post_message(_mission.title, _mission.briefing, 5.0)
@@ -206,6 +210,9 @@ func _advance() -> void:
 	if finished:
 		status = Status.COMPLETE
 	var credited := _commit(_mission.reward_rubles if finished else 0, completed_step)
+	GameAudio.instance.play_ui(&"stamp")
+	if finished:
+		GameAudio.instance.music.cue(&"success")
 	if credited < 0:
 		step_index -= 1
 		status = Status.ACTIVE

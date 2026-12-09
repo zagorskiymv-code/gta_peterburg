@@ -1,5 +1,7 @@
 extends Node
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 signal attack_started(clip_index: int)
 signal hit_landed(target: Node, attack: Attack)
 
@@ -73,6 +75,8 @@ func resolve(attacker: CharacterBody3D, visual: Visual, only_target: CharacterBo
 	var fist := weapon_tip if weapon_tip.is_finite() else visual.melee_fist_position(attack.hand)
 	var first := maxf(_previous_time, attack.hit_open)
 	var last := minf(_elapsed, attack.hit_close)
+	if _previous_time < attack.hit_open and _elapsed >= attack.hit_open and fist.is_finite() and GameAudio.instance.audible(fist, 18.0):
+		GameAudio.instance.play_event(&"swing", attacker, fist, -8.0, &"Combat")
 	if not _landed and first < last and _previous_fist.is_finite() and fist.is_finite():
 		var from := _previous_fist.lerp(fist, inverse_lerp(_previous_time, _elapsed, first))
 		var to := _previous_fist.lerp(fist, inverse_lerp(_previous_time, _elapsed, last)) + facing * reach_bonus
@@ -88,7 +92,10 @@ func resolve(attacker: CharacterBody3D, visual: Visual, only_target: CharacterBo
 				else:
 					get_tree().call_group(&"contact_effects", &"show_contact", health.get_parent(), contact,
 							facing, attack.reaction_strength, health.is_dead(), normal, damage_reason)
-					WorldEffects.play_at(attacker, contact, strike_sound, -13.0)
+					if strike_sound:
+						WorldEffects.play_at(attacker, contact, strike_sound, -13.0)
+					else:
+						GameAudio.instance.play_event(&"body", attacker, contact, attack.reaction_strength * 3.5, &"Combat", 16)
 			if not is_attacking():
 				return
 			_landed = true

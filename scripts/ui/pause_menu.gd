@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const GameAudio = preload("res://scripts/audio/audio_manager.gd")
+
 const Period = preload("res://scripts/ui/period_theme.gd")
 
 const MapView = preload("res://scripts/ui/pause_city_map.gd")
@@ -36,6 +38,7 @@ func _ready() -> void:
 	_settings.apply(get_tree().root)
 	_build_shell()
 	if main_menu:
+		GameAudio.instance.music.cue(&"menu")
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		_page("Главное меню")
 	else:
@@ -60,6 +63,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _pause() -> void:
+	GameAudio.instance.play_ui(&"paper")
 	_prior_mouse = Input.mouse_mode
 	_is_open = true
 	get_tree().paused = true
@@ -69,6 +73,7 @@ func _pause() -> void:
 
 
 func _resume() -> void:
+	GameAudio.instance.play_ui(&"paper")
 	_is_open = false
 	_overlay.hide()
 	Input.mouse_mode = _prior_mouse
@@ -203,7 +208,7 @@ func _build_controls(page: Control) -> void:
 		["Управление машиной", "I — двигатель · H — гудок · P — стояночный тормоз · V — камера"],
 		["Передачи и обслуживание", "M — ручной режим · Z/Q — передачи · U — обслуживание · G — толкать · F8 — телеметрия"],
 		["Лошадь", "WASD — движение · Shift — галоп · Пробел — прыжок"],
-		["Велосипед", "WASD — движение · Пробел — тормоз"],
+		["Велосипед", "WASD — движение · Пробел — тормоз · H — звонок"],
 		["Общие", "Мышь — камера · E — взаимодействие, посадка и выход · Esc — пауза"],
 	]:
 		page.add_child(_label(row[0], 20, Period.BURGUNDY))
@@ -215,6 +220,23 @@ func _build_settings(page: Control) -> void:
 	_slider(page, "Общая громкость", 0.0, 1.0, _settings.volume, func(value: float) -> void:
 		_settings.volume = value
 		_save_settings())
+	var labels := ["Музыка", "Окружающий мир", "Погода", "Транспорт", "Голоса", "Боевые эффекты", "Шаги", "Интерфейс"]
+	for i in Preferences.MIX_BUSES.size():
+		var bus: StringName = Preferences.MIX_BUSES[i]
+		_slider(page, labels[i], 0.0, 1.0, _settings.audio_levels.get(bus, 1.0), func(value: float) -> void:
+			_settings.audio_levels[bus] = value
+			_save_settings())
+	_audio_option(page, ["Кинотеатр", "Наушники", "Ночной режим", "Пользовательский"], _settings.dynamic_range,
+			func(index: int) -> void:
+				_settings.dynamic_range = index
+				_save_settings())
+	_slider(page, "Компрессия в пользовательском режиме", 0.0, 1.0, _settings.custom_compression, func(value: float) -> void:
+		_settings.custom_compression = value
+		_save_settings())
+	_audio_option(page, ["Пространственное аудио — низкое", "Пространственное аудио — среднее", "Пространственное аудио — высокое"],
+			_settings.spatial_quality, func(index: int) -> void:
+				_settings.spatial_quality = index
+				_save_settings())
 	_slider(page, "Масштаб 3D-рендера", 0.6, 1.0, _settings.render_scale, func(value: float) -> void:
 		_settings.render_scale = value
 		_save_settings())
@@ -265,6 +287,16 @@ func _build_settings(page: Control) -> void:
 	page.add_child(_feedback)
 
 
+func _audio_option(page: Control, options: Array[String], initial: int, change: Callable) -> void:
+	var selector := OptionButton.new()
+	selector.add_theme_font_override("font", _font)
+	for option in options:
+		selector.add_item(option)
+	selector.select(initial)
+	selector.item_selected.connect(change)
+	page.add_child(selector)
+
+
 func _slider(page: Control, caption: String, minimum: float, maximum: float, initial: float, change: Callable) -> void:
 	var label := _label("%s — %d%%" % [caption, roundi(initial * 100)], 18, INK)
 	page.add_child(label)
@@ -305,7 +337,9 @@ func _button(text: String, action: Callable) -> Button:
 	button.add_theme_stylebox_override("normal", _style(Period.BURGUNDY_DARK, Period.BRASS, 8))
 	button.add_theme_stylebox_override("hover", _style(Period.BURGUNDY, GOLD, 8))
 	button.add_theme_stylebox_override("pressed", _style(Period.BURGUNDY_DARK.lightened(0.07), GOLD, 8))
-	button.pressed.connect(action)
+	button.pressed.connect(func() -> void:
+		GameAudio.instance.play_ui(&"stamp")
+		action.call())
 	return button
 
 

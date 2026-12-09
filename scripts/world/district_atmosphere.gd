@@ -29,6 +29,7 @@ var _render_profile := -1
 var _lamps: Array[OmniLight3D] = []
 var _environment: Environment
 var _sky: ShaderMaterial
+var _audio := preload("res://scripts/audio/district_audio.gd").new()
 var _wind := Vector2.ZERO
 
 @onready var _sun: DirectionalLight3D = $DirectionalLight3D
@@ -38,6 +39,7 @@ var _wind := Vector2.ZERO
 
 func _ready() -> void:
 	add_to_group(&"district_atmosphere")
+	add_child(_audio)
 	hour = fposmod(start_hour, 24.0)
 	_last_time_usec = Time.get_ticks_usec()
 	_environment = $WorldEnvironment.environment
@@ -75,6 +77,7 @@ func _process(delta: float) -> void:
 		_update_lighting()
 
 	var camera := get_viewport().get_camera_3d()
+	_audio.update_mix(camera, hour, _rain_strength, _surface_wetness, delta)
 	_rain.emitting = camera != null and not camera.is_in_group(&"interior_camera") and _rain_strength > 0.0
 	if _rain.emitting:
 		_rain.global_position = camera.global_position + Vector3.UP * 8.0
@@ -87,6 +90,10 @@ func _process(delta: float) -> void:
 
 
 
+func rain_intensity() -> float:
+	return _rain_strength
+
+
 func surface_wetness() -> float:
 	return _surface_wetness
 
@@ -97,6 +104,7 @@ func minute_of_day() -> int:
 
 func sleep_until_morning() -> void:
 	_set_hour(24.0 + MORNING_HOUR)
+	_audio.reset_clock(minute_of_day())
 	_last_time_usec = Time.get_ticks_usec()
 	_update_lighting()
 	_update_lamps(get_viewport().get_camera_3d())
