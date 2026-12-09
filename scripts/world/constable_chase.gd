@@ -171,7 +171,7 @@ func _follow(delta: float, in_view: bool) -> void:
 		_officer.rotation.y = lerp_angle(_officer.rotation.y, atan2(-_facing.x, -_facing.z), minf(1.0, delta * 12.0))
 	else:
 		direction = Vector3.ZERO
-	var speed := 4.6 if in_view else 2.8
+	var speed := 3.85 if in_view else 2.55
 	var target := direction.normalized() * minf(speed, sqrt(12.0 * direction.length()))
 	var horizontal := _officer.velocity.slide(Vector3.UP)
 	var motion := horizontal.move_toward(target, delta * (5.5 if target.length_squared() >= horizontal.length_squared() else 9.0))

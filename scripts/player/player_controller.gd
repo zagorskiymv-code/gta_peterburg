@@ -6,8 +6,8 @@ var is_dead := false
 var interior_location := ""
 var interior_entrance := Vector3.ZERO
 
-const WALK_SPEED := 1.55
-const SPRINT_SPEED := 4.35
+const WALK_SPEED := 1.28
+const SPRINT_SPEED := 3.75
 const GROUND_ACCELERATION := 5.2
 const GROUND_BRAKING := 9.0
 const AIR_ACCELERATION := 2.0
@@ -106,9 +106,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _try_step_up(motion: Vector3) -> bool:
-	if motion.length_squared() < STEP_MARGIN * STEP_MARGIN:
+	if motion.length_squared() < 0.0000001:
 		return false
-	if not test_move(global_transform, motion, _step_collision, STEP_MARGIN):
+	# The edge can cancel horizontal velocity in the previous physics tick.
+	# Probe slightly ahead even when the remaining motion is very small.
+	var forward := motion.normalized()
+	var probe := forward * maxf(motion.length(), 0.035)
+	if not test_move(global_transform, probe, _step_collision, STEP_MARGIN):
 		return false
 	if _step_collision.get_normal().y >= cos(floor_max_angle) or not _step_collision.get_collider() is StaticBody3D \
 			or _step_collision.get_collider() is AnimatableBody3D:
@@ -121,7 +125,7 @@ func _try_step_up(motion: Vector3) -> bool:
 		return false
 
 	# Look past the rounded nose of the capsule for the actual tread.
-	var nose := global_position + motion + motion.normalized() * _capsule_radius
+	var nose := global_position + probe + forward * _capsule_radius
 	var query := PhysicsRayQueryParameters3D.create(nose + rise, nose - Vector3.UP * STEP_MARGIN, 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or hit.normal.y < cos(floor_max_angle):

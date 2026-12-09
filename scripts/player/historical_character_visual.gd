@@ -166,7 +166,7 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	var brake_weight := smoothstep(2.0, 7.5, deceleration) * smoothstep(0.25, 2.4, previous_speed)
 	_braking = lerpf(_braking, brake_weight if grounded else 0.0, 1.0 - exp(-delta * 10.0))
 	var gait_start := 1.7 if sprinting else 2.05
-	var gait_end := 3.9 if sprinting else 4.2
+	var gait_end := 3.45 if sprinting else 3.75
 	var gait_speed := smoothstep(gait_start, gait_end, speed) if active else 0.0
 	var motion_weight := smoothstep(0.045, 0.65, speed) if active else 0.0
 	movement_blend = lerpf(movement_blend, motion_weight, blend)
@@ -199,18 +199,14 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	else:
 		pose = Pose.IDLE
 
-	var stride := lerpf(1.70, 2.48, run_blend) * stride_scale
-	if _hero_motion:
-		var full_stride := lerpf(HeroAnimation.WALK_STRIDE, HeroAnimation.RUN_STRIDE, run_blend)
-		var world_scale := global_basis.z.length()
-		var shortened_stride := speed / (lerpf(0.95, 1.5, run_blend) * world_scale)
-		stride = clampf(shortened_stride / stride_scale, 0.35, full_stride)
-		if active:
-			# During support, local foot travel cancels the body's world travel.
-			var visible_stride := stride * stride_scale * world_scale * maxf(movement_blend, 0.4)
-			phase = fposmod(phase + minf(distance / visible_stride, delta * 2.5), 1.0)
-	elif active:
-		phase = fposmod(phase + distance / stride, 1.0)
+	var full_stride := lerpf(HeroAnimation.WALK_STRIDE, HeroAnimation.RUN_STRIDE, run_blend)
+	var world_scale := global_basis.z.length()
+	var shortened_stride := speed / (lerpf(0.95, 1.5, run_blend) * world_scale)
+	var stride := clampf(shortened_stride / stride_scale, 0.35, full_stride)
+	if active:
+		# During support, local foot travel cancels the body's world travel.
+		var visible_stride := stride * stride_scale * world_scale * maxf(movement_blend, 0.4)
+		phase = fposmod(phase + minf(distance / visible_stride, delta * 2.5), 1.0)
 	breath = fposmod(breath + delta * TAU * 0.48, TAU)
 	var landing := sin(PI * landing_time / 0.19) * (1.0 - movement_blend * 0.45)
 	if _hero_motion:
@@ -243,13 +239,15 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	var pitches := Vector2.ZERO
 	var lifts := Vector2.ZERO
 	var stance := lerpf(HeroAnimation.WALK_STANCE, HeroAnimation.RUN_STANCE, run_blend)
+	var suspension := HeroAnimation.suspension(phase, stance) * run_blend * grounded_motion
 	var offsets: Array[Vector3] = []
 	var swing := Vector2.ZERO
 	for index in 2:
 		var side := -1.0 if index == 0 else 1.0
 		var foot := _hero_motion.left_foot if index == 0 else _hero_motion.right_foot
 		var cycle := fposmod(phase + index * 0.5, 1.0)
-		foot += HeroAnimation.gait_foot(cycle, stride, run_blend, run_foot_lift * 1.65) * grounded_motion
+		foot += HeroAnimation.gait_foot(cycle, stride, stance, run_blend, run_foot_lift * 1.9) * grounded_motion
+		foot.y += suspension * HeroAnimation.FLIGHT_FOOT_LIFT
 		offsets.append(Vector3(side * 0.108, 0.0, foot.x * stride_scale))
 		swing[index] = maxf(0.0, (cycle - stance) / (1.0 - stance))
 		pitches[index] = foot.z
@@ -278,6 +276,7 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		for index in 2:
 			ankle_bases.append(Basis(Vector3.RIGHT, pitches[index] + contact_pitch))
 	var hip := HIP_HEIGHT + sin(breath) * 0.003 - _hero_motion.hip_drop - _braking * 0.047
+	hip += suspension * HeroAnimation.FLIGHT_PELVIS_RISE
 	var transfer := cos((phase - 0.17) * TAU) * lerpf(0.028, 0.015, run_blend) * grounded_motion
 	_place_hips(delta, hip, -transfer - _hero_motion.torso.z * 0.5 * (1.0 - movement_blend), lateral_targets)
 	var torso_pose := _hero_motion.torso
@@ -294,17 +293,23 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 
 
 func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, blend: float, stride_scale: float) -> void:
-	var stance := lerpf(0.50, 0.36, run_blend)
+	var stance := lerpf(HeroAnimation.WALK_STANCE, HeroAnimation.RUN_STANCE, run_blend)
 	var idle := (1.0 - movement_blend) * (1.0 - airborne_blend)
 	var shift := sin(_idle_time * TAU / 6.0) * idle
+	var suspension := HeroAnimation.suspension(phase, stance) * run_blend * movement_blend
+	var pitches := Vector2.ZERO
 	for index in 2:
 		var cycle := fposmod(phase + index * 0.5, 1.0)
-		var foot := _step(cycle, stance, stride, stride_scale) * movement_blend
+		var gait := HeroAnimation.gait_foot(cycle, stride, stance, run_blend, run_foot_lift * 1.9) * movement_blend
 		var side := -1.0 if index == 0 else 1.0
 		var air_z := lerpf(-0.16 if index == 0 else 0.13, -0.06 if index == 0 else 0.11, falling_blend)
 		var air_y := lerpf(0.19 if index == 0 else 0.08, 0.09 if index == 0 else 0.06, falling_blend)
-		foot.x += side * .027 * idle
+		var foot := Vector2(gait.x * stride_scale + side * 0.027 * idle,
+				(gait.y + suspension * HeroAnimation.FLIGHT_FOOT_LIFT) * stride_scale)
 		foot = foot.lerp(Vector2(air_z, air_y), airborne_blend)
+		pitches[index] = gait.z * (1.0 - airborne_blend)
+		var sole := Vector2(0.0575 if pitches[index] >= 0.0 else -0.1695, -0.105)
+		foot += sole - sole.rotated(-pitches[index])
 		feet[index] = _foot_on_grade(foot.x, foot.y, side, normal)
 
 		var swing := cos(cycle * TAU)
@@ -316,7 +321,7 @@ func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, b
 
 	var wave := sin(phase * TAU)
 	var hip := HIP_HEIGHT + sin(breath) * 0.003 - movement_blend * (0.020 + absf(wave) * 0.012)
-	hip += cos(phase * TAU * 2.0) * run_blend * 0.014
+	hip += suspension * HeroAnimation.FLIGHT_PELVIS_RISE * (1.0 - airborne_blend)
 	hip -= landing * 0.085 + airborne_blend * 0.065
 	_place_hips(delta, hip, shift * 0.012)
 	# Lean the coat and head independently so the hip joints and feet stay level.
@@ -327,10 +332,7 @@ func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, b
 	head.rotation.y = (sin(breath) * .016 + sin(_idle_time * .58) * .065) * idle
 	var pitch := atan2(normal.z, maxf(normal.y, 0.55))
 	for index in 2:
-		var cycle := fposmod(phase + index * 0.5, 1.0)
-		var swing_progress := clampf((cycle - stance) / (1.0 - stance), 0.0, 1.0)
-		var ankle_motion := sin(TAU * swing_progress) * run_blend * 0.23 * (1.0 - airborne_blend)
-		_pose_leg(index, feet[index], Basis(Vector3.RIGHT, pitch + ankle_motion))
+		_pose_leg(index, feet[index], Basis(Vector3.RIGHT, pitch + pitches[index]))
 
 
 func _foot_on_grade(stride: float, lift: float, side: float, normal: Vector3) -> Vector2:
@@ -371,15 +373,6 @@ func _set_blink(time: float) -> void:
 	_blink_frame = frame
 	var frames: Array = _portrait.get_meta(&"eye_frames")
 	_portrait.mesh = frames[frame]
-
-
-func _step(cycle: float, stance: float, stride: float, stride_scale: float) -> Vector2:
-	var travel := stance * stride
-	if cycle < stance:
-		return Vector2(-travel * 0.5 + cycle * stride, 0.0)
-	var swing := (cycle - stance) / (1.0 - stance)
-	return Vector2(lerpf(travel * 0.5, -travel * 0.5, smoothstep(0.0, 1.0, swing)),
-			sin(PI * pow(swing, lerpf(1.0, 0.68, run_blend))) * lerpf(0.105, run_foot_lift, run_blend) * stride_scale * stride_scale)
 
 
 func _pose_leg(index: int, foot: Vector2, foot_basis: Basis, lateral := 0.0) -> void:
