@@ -91,6 +91,11 @@ func _pose_rider() -> void:
 		_visual.pose_cycling(_mounted.bike_model.crank_angle())
 	else:
 		_visual.pose_mounted()
+		_follow_saddle(_mounted.horse.saddle_pose())
+
+
+func _follow_saddle(pose: Transform3D) -> void:
+	_visual.transform = pose
 
 
 func _spawn_bicycles() -> void:
@@ -188,10 +193,7 @@ func _mount(target: Node3D) -> void:
 		add_child(_mounted)
 		_mounted.horse = target.get_node("HorseVisual")
 		_mounted.horse.reparent(_mounted, false)
-		var saddle := G.solid_material(Color("#4c3426"))
-		var blanket := G.solid_material(Color("#69403b"))
-		G.box(_mounted.horse, "SaddleBlanket", Vector3(0, 1.60, 0.01), Vector3(0.54, 0.07, 0.51), blanket)
-		G.box(_mounted.horse, "Saddle", Vector3(0, 1.665, 0.02), Vector3(0.39, 0.11, 0.40), saddle)
+		_mounted.horse.equip_saddle()
 		target.queue_free()
 		_mounted.rider_lost.connect(player.die)
 	_mounted.set_ridden(true)
@@ -203,7 +205,10 @@ func _mount(target: Node3D) -> void:
 	player.set_physics_process(false)
 	_visual_pose = _visual.transform
 	_visual.reparent(_mounted, false)
-	_visual.transform = Transform3D(Basis.IDENTITY, (Vector3(0, 1.49, -0.08) if _mounted.bicycle else Vector3(0, 1.74, -0.08)))
+	if _mounted.bicycle:
+		_visual.transform = Transform3D(Basis.IDENTITY, Vector3(0, 1.49, -0.08))
+	else:
+		_mounted.horse.saddle_pose_changed.connect(_follow_saddle)
 	_pose_rider()
 	_arm = SpringArm3D.new()
 	_arm.spring_length = 4.9
@@ -241,6 +246,8 @@ func _entrance() -> Vector3:
 
 
 func _dismount(at: Vector3) -> void:
+	if not _mounted.bicycle:
+		_mounted.horse.saddle_pose_changed.disconnect(_follow_saddle)
 	_mounted.set_ridden(false)
 	_mounted = null
 	_arm.queue_free()

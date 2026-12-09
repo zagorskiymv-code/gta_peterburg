@@ -19,7 +19,6 @@ var _paint: StandardMaterial3D
 var _horse: Horse
 var _coachman: Visual
 var _wheels: Array[Node3D] = []
-var _coachman_hands: Array[Node3D] = []
 var _wheel_radius: Array[float] = []
 var _reins: Array[MeshInstance3D] = []
 var _shafts: Array[MeshInstance3D] = []
@@ -91,8 +90,6 @@ func _ready() -> void:
 	Wardrobe.new().dress(_coachman, Wardrobe.Outfit.COACHMAN, -1,
 			Color.TRANSPARENT, Color.TRANSPARENT, Color.TRANSPARENT)
 	_coachman.pose_seated()
-	for elbow in _coachman.elbows:
-		_coachman_hands.append(elbow.get_node("Hand"))
 	_previous = global_position
 	_heading = global_rotation.y
 	_links()
@@ -117,9 +114,9 @@ func _links() -> void:
 	for index in 2:
 		var side := -1.0 if index == 0 else 1.0
 		_beam(_shafts[index], Vector3(side * 0.48, 0.62, 0.33),
-				_horse.transform * Vector3(side * 0.34, 1.21, -0.38), 0.057)
-		var bit := to_local(_horse.head.to_global(Vector3(side * 0.13, -0.281, -0.335)))
-		_beam(_reins[index], to_local(_coachman_hands[index].global_position), bit, 0.013)
+				to_local(_horse.shaft_attachment(index).global_position), 0.057)
+		_beam(_reins[index], to_local(_coachman.rein_grip(index).global_position),
+				to_local(_horse.bit_attachment(index).global_position), 0.013)
 
 
 func _beam(part: MeshInstance3D, a: Vector3, b: Vector3, width: float) -> void:

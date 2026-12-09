@@ -148,7 +148,7 @@ func _process(delta: float) -> void:
 		if _elapsed >= INSPECTION_TIME:
 			var toward_hero := (_hero.global_position - _contact.global_position).slide(Vector3.UP)
 			_contact.global_rotation.y = atan2(-toward_hero.x, -toward_hero.z)
-			_contact.upper_body.rotation.x = 0.0
+			_contact.finish_inspection()
 			_next_line()
 		return
 	_elapsed += delta

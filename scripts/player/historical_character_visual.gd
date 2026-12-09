@@ -3,6 +3,8 @@ extends Node3D
 enum Pose { IDLE, WALK, RUN, JUMP, FALL, LAND }
 
 const Detail = preload("res://scripts/player/character_detail.gd")
+const HeroAnimation = preload("res://scripts/player/hero_animation.gd")
+const HeroRig = preload("res://scripts/player/hero_rig.gd")
 const Materials = preload("res://scripts/player/character_materials.gd")
 
 const HIP_HEIGHT := 0.934
@@ -23,6 +25,7 @@ const TURN_SPEED := 12.0
 
 @export_range(8.0, 12.0, 0.5) var run_lean_degrees := 10.0
 @export_range(0.06, 0.15, 0.005) var run_foot_lift := 0.115
+@export var use_hero_rig := false
 
 var pose := Pose.IDLE
 var phase := 0.0
@@ -40,8 +43,13 @@ var _idle_time := 0.0
 var _blink_time := 0.0
 var _blink_period := 3.6
 var _portrait: MeshInstance3D
+var _portrait_root: Node3D
 var _blink_frame := 0
 var _sleeve_rigs: Array[Skeleton3D] = []
+var _rein_grips: Array[Marker3D] = [null, null]
+var _attention_yaw := 0.0
+var _hero_rig: HeroRig
+var _hero_motion: HeroAnimation
 
 
 func _ready() -> void:
@@ -49,28 +57,84 @@ func _ready() -> void:
 	for arm in arms:
 		_sleeve_rigs.append(arm.get_node("SleeveRig"))
 	_portrait = head.get_node("PortraitDetails")
+	_portrait_root = head
 	_blink_period = 3.15 + float(abs(hash(str(get_path()))) % 125) * 0.01
 	_blink_time = fposmod(float(get_instance_id()) * .113, _blink_period)
+	if use_hero_rig:
+		enable_skeletal_visual()
+
+
+func enable_skeletal_visual() -> void:
+	if _hero_rig:
+		return
+	_hero_rig = HeroRig.new()
+	_hero_rig.name = "HeroSkeleton" if use_hero_rig else "HumanoidSkeleton"
+	add_child(_hero_rig)
+	_portrait_root = _hero_rig.build(self, use_hero_rig)
+	_hero_motion = HeroAnimation.new()
+	_hero_motion.name = "HeroMotion" if use_hero_rig else "HumanoidMotion"
+	add_child(_hero_motion)
 
 
 func configure_portrait(profile: int, skin: Color, hair: Color) -> void:
-	Detail.configure_face(head, profile, skin, hair)
+	Detail.configure_face(_portrait_root, profile, skin, hair)
 	var skin_material := Materials.get_material(skin, Materials.Finish.SKIN)
 	for elbow in elbows:
 		for part in ["Hand", "Thumb"]:
 			elbow.get_node(part).material_override = skin_material
+	if _hero_rig:
+		_hero_rig.set_hand_material(skin_material)
 	_blink_frame = 0
+
+
+func rein_grip(index: int) -> Marker3D:
+	if _rein_grips[index] == null:
+		var elbow := elbows[index]
+		var grip := Marker3D.new()
+		grip.name = "LeftReinGrip" if index == 0 else "RightReinGrip"
+		grip.position = elbow.get_node("Hand").position
+		elbow.add_child(grip)
+		_rein_grips[index] = grip
+	return _rein_grips[index]
+
+
+func set_idle_phase(phase_offset: float) -> void:
+	breath = fposmod(phase_offset, TAU)
+
+
+func is_motion_settled() -> bool:
+	return pose == Pose.IDLE and movement_blend <= 0.01
+
+
+func pose_attention(delta: float, look_yaw: float, talking: bool) -> void:
+	var target_yaw := look_yaw
+	if talking:
+		target_yaw = sin(breath * 1.8) * 0.055
+		head.rotation.x = sin(breath * 2.1) * 0.085
+		if _hero_motion:
+			var gesture := smoothstep(0.2, 0.95, sin(breath * 1.65))
+			var arm := _hero_motion.left_arm
+			arms[0].rotation.x = lerpf(arms[0].rotation.x, arm.x - 0.24 * gesture, minf(delta * 11.0, 1.0))
+			_bend_elbow(0, lerpf(elbows[0].rotation.x, arm.y + 0.51 * gesture, minf(delta * 11.0, 1.0)))
+	elif look_yaw == 0.0:
+		head.rotation.x = move_toward(head.rotation.x, 0.0, delta * 0.9)
+	_attention_yaw = move_toward(_attention_yaw, target_yaw, delta * 0.95)
+	head.rotation.y += _attention_yaw
+	_sync_hero_rig()
 
 
 func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: bool,
 		floor_normal: Vector3, vertical_speed: float, sprinting: bool, stride_scale := 1.0) -> void:
 	_advance_blink(delta)
 	_idle_time = fposmod(_idle_time + delta, 12.0)
+	var turn_error := 0.0
 	if not direction.is_zero_approx():
 		var target := Vector3(direction.x, 0, direction.z)
 		if get_parent() is Node3D:
 			target = (get_parent() as Node3D).global_basis.inverse() * target
-		rotation.y = rotate_toward(rotation.y, atan2(-target.x, -target.z), TURN_SPEED * delta)
+		var target_yaw := atan2(-target.x, -target.z)
+		turn_error = angle_difference(rotation.y, target_yaw)
+		rotation.y = rotate_toward(rotation.y, target_yaw, TURN_SPEED * delta)
 
 	var distance := Vector2(displacement.x, displacement.z).length()
 	var speed := distance / delta
@@ -78,7 +142,10 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	var active := grounded and speed > 0.12
 	var running := active and sprinting and speed > 4.9
 	movement_blend = lerpf(movement_blend, clampf(speed / 1.6, 0, 1) if active else 0.0, blend)
-	run_blend = lerpf(run_blend, 1.0 if running else 0.0, blend)
+	var gait_speed := 1.0 if running else 0.0
+	if _hero_motion and active and not running:
+		gait_speed = smoothstep(2.45, 6.45, speed)
+	run_blend = lerpf(run_blend, gait_speed, blend)
 	var accelerating := grounded and speed > 0.7 and speed - previous_speed > delta * 7.0
 	var desired_lean := maxf(movement_blend * 0.18 + run_blend * 0.82, 0.55 if accelerating else 0.0)
 	lean = lerpf(lean, desired_lean if active else 0.0, 1.0 - exp(-delta * (11.0 if active else 16.0)))
@@ -89,6 +156,9 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	if grounded:
 		if air_time > 0.12:
 			landing_time = 0.19
+			if _hero_motion:
+				# Ground contact must settle faster than the transition between airborne poses.
+				airborne_blend = minf(airborne_blend, 0.18)
 		air_time = 0.0
 	else:
 		air_time += delta
@@ -104,12 +174,63 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 		pose = Pose.IDLE
 
 	var stride := lerpf(1.70, 2.48, run_blend) * stride_scale
+	if _hero_motion:
+		stride = lerpf(HeroAnimation.WALK_STRIDE, HeroAnimation.RUN_STRIDE, run_blend) * stride_scale
 	if active:
-		phase = fposmod(phase + distance / stride, 1.0)
+		var cycle_delta := distance / stride
+		if _hero_motion:
+			# NPC outfits change visual scale, so match the stride in world metres.
+			cycle_delta /= global_basis.z.length()
+			# Sprint speed belongs to gameplay. Limit the visible cadence at extreme speeds.
+			cycle_delta = minf(cycle_delta, delta * HeroAnimation.MAX_CADENCE)
+		phase = fposmod(phase + cycle_delta, 1.0)
 	breath = fposmod(breath + delta * TAU * 0.48, TAU)
 	var landing := sin(PI * landing_time / 0.19) * (1.0 - movement_blend * 0.45)
-	var local_floor := global_basis.inverse() * floor_normal if grounded else Vector3.UP
-	_apply_pose(delta, stride, local_floor, landing, blend, stride_scale)
+	if _hero_motion:
+		var local_floor := (global_basis.transposed() * floor_normal).normalized() if grounded else Vector3.UP
+		_apply_skeletal_pose(delta, local_floor, turn_error, stride_scale)
+	else:
+		var local_floor := global_basis.inverse() * floor_normal if grounded else Vector3.UP
+		_apply_pose(delta, stride, local_floor, landing, blend, stride_scale)
+	_sync_hero_rig()
+
+
+func _sync_hero_rig() -> void:
+	if _hero_rig:
+		_hero_rig.sync_pose()
+
+
+func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float, stride_scale: float) -> void:
+	var impact_progress := 1.0 - landing_time / 0.19
+	var impact_weight := 1.0 - movement_blend * 0.45 if landing_time > 0.0 else 0.0
+	_hero_motion.sample(delta, phase, movement_blend, run_blend, airborne_blend, falling_blend,
+			impact_progress, impact_weight)
+	var contact_pitch := atan2(normal.z, maxf(normal.y, 0.55))
+	var arm_blend := 1.0 - exp(-delta * 19.0)
+	for index in 2:
+		var side := -1.0 if index == 0 else 1.0
+		var foot := _hero_motion.left_foot if index == 0 else _hero_motion.right_foot
+		# Rotate around the landing heel or pushing toe instead of around the ankle.
+		var sole := Vector2(0.063 if foot.z >= 0.0 else -0.173, -0.102)
+		var pivot := sole - sole.rotated(-foot.z)
+		feet[index] = _foot_on_grade(foot.x * stride_scale + pivot.x,
+				foot.y * stride_scale * stride_scale + maxf(0.0, pivot.y), side, normal)
+		var arm := _hero_motion.left_arm if index == 0 else _hero_motion.right_arm
+		arms[index].rotation.x = lerpf(arms[index].rotation.x, arm.x, arm_blend)
+		arms[index].rotation.z = lerpf(arms[index].rotation.z, arm.z * side, arm_blend)
+		_bend_elbow(index, lerpf(elbows[index].rotation.x, arm.y, arm_blend))
+
+	var hip := HIP_HEIGHT + sin(breath) * 0.003 - _hero_motion.hip_drop
+	_place_hips(delta, hip, -_hero_motion.torso.z * 0.5 * (1.0 - movement_blend))
+	var torso_pose := _hero_motion.torso
+	torso_pose.x += deg_to_rad(10.0 - run_lean_degrees) * run_blend * movement_blend
+	torso_pose.x -= maxf(0.0, lean - movement_blend * 0.18 - run_blend * 0.82) * 0.07
+	torso_pose.z -= clampf(turn_error, -0.75, 0.75) * 0.10 * movement_blend
+	upper_body.rotation = torso_pose
+	head.rotation.x = lerpf(head.rotation.x, -torso_pose.x * 0.32, arm_blend)
+	head.rotation.y = lerpf(head.rotation.y, turn_error * 0.18 * movement_blend - torso_pose.y * 0.48, arm_blend)
+	_pose_leg(0, feet[0], contact_pitch + _hero_motion.left_foot.z)
+	_pose_leg(1, feet[1], contact_pitch + _hero_motion.right_foot.z)
 
 
 func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, blend: float, stride_scale: float) -> void:
@@ -124,8 +245,7 @@ func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, b
 		var air_y := lerpf(0.19 if index == 0 else 0.08, 0.09 if index == 0 else 0.06, falling_blend)
 		foot.x += side * .027 * idle
 		foot = foot.lerp(Vector2(air_z, air_y), airborne_blend)
-		var grade := -(normal.z * foot.x + normal.x * side * 0.108) / maxf(normal.y, 0.55)
-		feet[index] = Vector2(foot.x, foot.y + ANKLE_HEIGHT + clampf(grade, -0.23, 0.23))
+		feet[index] = _foot_on_grade(foot.x, foot.y, side, normal)
 
 		var swing := cos(cycle * TAU)
 		var arm_angle := -swing * lerpf(0.29, 0.51, run_blend) * movement_blend
@@ -138,15 +258,7 @@ func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, b
 	var hip := HIP_HEIGHT + sin(breath) * 0.003 - movement_blend * (0.020 + absf(wave) * 0.012)
 	hip += cos(phase * TAU * 2.0) * run_blend * 0.014
 	hip -= landing * 0.085 + airborne_blend * 0.065
-	var reach := THIGH + SHIN - 0.008
-	for foot in feet:
-		hip = minf(hip, foot.y + sqrt(maxf(0, reach * reach - foot.x * foot.x)))
-	body.position.x = shift * .012
-	# Offset the hip pivots so the planted feet stay in place.
-	for leg in legs:
-		var side := -1.0 if leg == legs[0] else 1.0
-		leg.position.x = side * .108 - body.position.x
-	body.position.y = minf(lerpf(body.position.y, hip, 1.0 - exp(-delta * 23.0)), hip)
+	_place_hips(delta, hip, shift * 0.012)
 	# Lean the coat and head independently so the hip joints and feet stay level.
 	upper_body.rotation.x = -deg_to_rad(run_lean_degrees) * lean + 0.08 * falling_blend - 0.10 * landing
 	upper_body.rotation.y = wave * movement_blend * lerpf(0.034, 0.075, run_blend)
@@ -161,9 +273,26 @@ func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, b
 		_pose_leg(index, feet[index], pitch + ankle_motion)
 
 
+func _foot_on_grade(stride: float, lift: float, side: float, normal: Vector3) -> Vector2:
+	var grade := -(normal.z * stride + normal.x * side * 0.108) / maxf(normal.y, 0.55)
+	return Vector2(stride, lift + ANKLE_HEIGHT + clampf(grade, -0.23, 0.23))
+
+
+func _place_hips(delta: float, hip: float, lateral_shift: float) -> void:
+	var reach := THIGH + SHIN - 0.008
+	for foot in feet:
+		hip = minf(hip, foot.y + sqrt(maxf(0, reach * reach - foot.x * foot.x)))
+	body.position.x = lateral_shift
+	# Offset the hip pivots so the planted feet stay in place.
+	for index in legs.size():
+		legs[index].position.x = (-0.108 if index == 0 else 0.108) - lateral_shift
+	body.position.y = minf(lerpf(body.position.y, hip, 1.0 - exp(-delta * 23.0)), hip)
+
+
 func _bend_elbow(index: int, angle: float) -> void:
 	elbows[index].rotation.x = angle
-	_sleeve_rigs[index].set_bone_pose_rotation(1, Quaternion(Vector3.RIGHT, angle))
+	if not _hero_rig:
+		_sleeve_rigs[index].set_bone_pose_rotation(1, Quaternion(Vector3.RIGHT, angle))
 
 
 func _advance_blink(delta: float) -> void:
@@ -210,6 +339,11 @@ func _reset_idle_offsets() -> void:
 
 
 func pose_seated(steering: float = 0.0) -> void:
+	_apply_seated(steering)
+	_sync_hero_rig()
+
+
+func _apply_seated(steering: float) -> void:
 	_reset_idle_offsets()
 	rotation = Vector3.ZERO
 	body.position.y = 0.025
@@ -235,10 +369,11 @@ func leave_seat() -> void:
 		ankles[index].rotation = Vector3.ZERO
 		arms[index].rotation = Vector3.ZERO
 		_bend_elbow(index, 0.0)
+	_sync_hero_rig()
 
 
 func pose_mounted() -> void:
-	pose_seated()
+	_apply_seated(0.0)
 	for index in 2:
 		legs[index].rotation.x = 0.86
 		legs[index].position.x = -0.20 if index == 0 else 0.20
@@ -247,11 +382,12 @@ func pose_mounted() -> void:
 		ankles[index].rotation.x = 0.24
 		arms[index].rotation.x = 0.68
 		_bend_elbow(index, 0.60)
+	_sync_hero_rig()
 
 
 
 func pose_cycling(angle: float) -> void:
-	pose_seated()
+	_apply_seated(0.0)
 	upper_body.rotation.x = -0.21
 	for index in 2:
 		var phase_angle := angle + index * PI
@@ -260,6 +396,7 @@ func pose_cycling(angle: float) -> void:
 		ankles[index].rotation.x = -legs[index].rotation.x - knees[index].rotation.x
 		arms[index].rotation.x = 0.72
 		_bend_elbow(index, 0.27)
+	_sync_hero_rig()
 
 
 func pose_opening(rise: float, look: float) -> void:
@@ -272,6 +409,7 @@ func pose_opening(rise: float, look: float) -> void:
 		arms[index].rotation = Vector3(0.64 * (1.0 - rise), 0.0, side * 0.10)
 		_bend_elbow(index, 0.63 * (1.0 - rise))
 		_pose_leg(index, Vector2((-0.63 + index * 0.13) * (1.0 - rise), ANKLE_HEIGHT), 0.0)
+	_sync_hero_rig()
 
 
 func pose_conversation(time: float, duration: float, speaking: bool) -> void:
@@ -283,6 +421,7 @@ func pose_conversation(time: float, duration: float, speaking: bool) -> void:
 	arms[1].rotation.x = -gesture * 0.58
 	arms[1].rotation.z = -gesture * 0.31
 	_bend_elbow(1, gesture * 0.86)
+	_sync_hero_rig()
 
 
 func pose_inspect(time: float, duration: float) -> void:
@@ -291,3 +430,9 @@ func pose_inspect(time: float, duration: float) -> void:
 	head.rotation.x = (0.12 + sin(time * 5.0) * 0.12) * lean_in
 	arms[1].rotation.x = -0.56 * lean_in
 	_bend_elbow(1, 0.31 * lean_in)
+	_sync_hero_rig()
+
+
+func finish_inspection() -> void:
+	upper_body.rotation.x = 0.0
+	_sync_hero_rig()

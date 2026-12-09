@@ -53,6 +53,7 @@ func configure(mission: Manager, player: CharacterBody3D) -> void:
 	add_child(_officer)
 	Wardrobe.new().dress(visual, Wardrobe.Outfit.PATROLMAN, Wardrobe.Hat.FORAGE_CAP,
 			Color("#242d38"), Color("#63363a"), Color("#30323b"))
+	visual.enable_skeletal_visual()
 	_court = Marker3D.new()
 	_court.name = "HidingCourt"
 	_court.position = Vector3(24.6, 0.025, 113.8)

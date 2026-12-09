@@ -12,9 +12,10 @@ const STALL_SECONDS := 2.0
 const TALK_DISTANCE := 2.35
 const SHADOW_SILHOUETTE := {
 	&"CoatShoulders": true, &"CoatTorso": true, &"CoatHem": true, &"CoatSkirts": true,
-	&"LongSkirt": true, &"ShoulderCape": true, &"Skull": true, &"BowlerCrown": true,
+	&"GoredSkirt": true, &"ShoulderCape": true, &"Skull": true, &"BowlerCrown": true,
 	&"SilkTopHat": true, &"CapCrown": true, &"UpperSleeve": true, &"ForeSleeve": true,
 	&"Thigh": true, &"TrouserLeg": true, &"BootShaft": true, &"BootUpper": true,
+	&"TailoredCostume": true,
 }
 
 @export var citizen_type := CitizenType.RESIDENT
@@ -62,7 +63,6 @@ var _attention_time := 0.0
 var _talk_cooldown := 0.0
 var _recovery_cooldown := 0.0
 var _head_target := 0.0
-var _head_yaw := 0.0
 var _partner: CharacterBody3D
 var _probe := KinematicCollision3D.new()
 var stride_scale := 1.0
@@ -75,14 +75,16 @@ func _ready() -> void:
 	_pace = _rng.randf_range(0.97, 1.06)
 	_idle_check = _rng.randf_range(0.3, 2.4)
 	_wait_remaining = wait_time
-	visual.breath = fposmod(global_position.x * 0.73 + global_position.z * 0.43, TAU)
+	visual.set_idle_phase(global_position.x * 0.73 + global_position.z * 0.43)
 	var selected := outfit
 	if selected == Wardrobe.Outfit.DEFAULT:
 		selected = [Wardrobe.Outfit.WORKER, Wardrobe.Outfit.OVERCOAT, Wardrobe.Outfit.SENTRY][citizen_type]
 	if variation_seed != 0:
 		_vary_clothes(selected)
 	var hat := -1 if headwear == Headwear.TYPE_DEFAULT else headwear - 1
-	stride_scale = Wardrobe.new().dress(visual, selected, hat, coat_color, waistcoat_color, trousers_color)
+	var portrait_seed := variation_seed if variation_seed != 0 else hash(str(name))
+	stride_scale = Wardrobe.new().dress(visual, selected, hat, coat_color, waistcoat_color, trousers_color, portrait_seed)
+	visual.enable_skeletal_visual()
 	if crowd_lod:
 		for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 			if mesh.visible and mesh.name in SHADOW_SILHOUETTE:
@@ -116,7 +118,7 @@ func _physics_process(delta: float) -> void:
 	if not active:
 		_end_talk()
 		state = State.IDLE
-		if is_on_floor() and visual.pose == CharacterVisual.Pose.IDLE and visual.movement_blend <= 0.01:
+		if is_on_floor() and visual.is_motion_settled():
 			_animation_time = 0.0
 			_animation_travel = Vector3.ZERO
 			return
@@ -130,7 +132,7 @@ func _physics_process(delta: float) -> void:
 		_stalled = 0.0 if traveled >= delta * 0.16 else _stalled + delta
 	if active and _recovery_cooldown <= 0.0 and (_stalled >= STALL_SECONDS or global_position.y < -0.6):
 		_recover_route()
-	if active or visual.pose != CharacterVisual.Pose.IDLE or visual.movement_blend > 0.01 or not is_on_floor():
+	if active or not visual.is_motion_settled() or not is_on_floor():
 		if state == State.TALK and is_instance_valid(_partner):
 			_face(_partner.global_position - global_position, delta)
 		elif not motion.is_zero_approx():
@@ -271,13 +273,7 @@ func _animate_attention(delta: float) -> void:
 	var target := 0.0
 	if state == State.LOOK_AROUND:
 		target = _head_target * smoothstep(0.0, 0.38, _attention_time)
-	elif state == State.TALK:
-		target = sin(visual.breath * 1.8) * 0.055
-		visual.head.rotation.x = sin(visual.breath * 2.1) * 0.085
-	else:
-		visual.head.rotation.x = move_toward(visual.head.rotation.x, 0.0, delta * 0.9)
-	_head_yaw = move_toward(_head_yaw, target, delta * 0.95)
-	visual.head.rotation.y += _head_yaw
+	visual.pose_attention(delta, target, state == State.TALK)
 
 
 func _recover_route() -> void:

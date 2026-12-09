@@ -21,6 +21,7 @@ position = Vector3(0, 0.875, 0)
 shape = SubResource("CapsuleCollision")
 
 [node name="CharacterVisual" parent="." instance=ExtResource("2_visual")]
+use_hero_rig = true
 
 [node name="CameraPivot" type="Node3D" parent="."]
 position = Vector3(0, 1.4, 0)

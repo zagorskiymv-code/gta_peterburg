@@ -6,10 +6,16 @@ uniform int finish = 0;
 uniform int profile = 0;
 uniform float base_roughness : hint_range(0.0, 1.0) = 0.9;
 uniform float base_specular : hint_range(0.0, 1.0) = 0.18;
+uniform sampler2D portrait_albedo : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D hair_albedo : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D wool_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wool_normal : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D wool_ao_roughness : filter_linear_mipmap, repeat_enable;
 
 varying vec3 object_metres;
 varying vec3 object_normal;
 varying vec3 anatomy;
+varying float has_bind_cloth_uv;
 
 float grain_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -29,16 +35,51 @@ float spot(vec2 point, vec2 center, vec2 radius) {
 	return exp(-dot(delta, delta));
 }
 
+vec4 portrait_color(vec3 point, vec3 normal) {
+	bool woman = profile == 4 || profile == 8 || profile == 9;
+	bool elder = profile == 5 || profile == 10;
+	bool weathered = profile == 0 || profile == 7 || profile == 11 || profile == 13;
+	vec2 tile = woman ? vec2(0, 1) : (elder ? vec2(1, 1) : (weathered ? vec2(0, 0) : vec2(1, 0)));
+	float eye_row = woman ? 0.409 : (elder ? 0.378 : (weathered ? 0.388 : 0.397));
+	vec2 face_uv = vec2(0.50 + point.x * 4.12, eye_row + (0.176 - point.y) * 5.37);
+	vec2 atlas_uv = (tile + clamp(face_uv, vec2(0.015), vec2(0.985))) * 0.5;
+	float eye_width = abs(abs(point.x) - 0.037);
+	float eye_gap = spot(vec2(eye_width, point.y), vec2(0.0, 0.176), vec2(0.018, 0.0065));
+	float coverage = smoothstep(0.12, 0.58, -normal.z)
+		* (1.0 - smoothstep(0.057, 0.078, abs(point.x)))
+		* smoothstep(0.062, 0.083, point.y) * (1.0 - smoothstep(0.222, 0.247, point.y));
+	coverage *= 1.0 - smoothstep(0.20, 0.75, eye_gap);
+	vec3 complexion = mix(vec3(1), clamp(tint.rgb / vec3(0.42, 0.19, 0.11), 0.62, 1.65), 0.25);
+	return vec4(texture(portrait_albedo, atlas_uv).rgb * complexion, coverage * 0.96);
+}
+
+vec3 fabric_relief(vec3 n, vec3 p, vec2 uv, vec2 relief) {
+	vec3 dp_x = dFdx(p);
+	vec3 dp_y = dFdy(p);
+	vec2 du_x = dFdx(uv);
+	vec2 du_y = dFdy(uv);
+	float determinant = du_x.x * du_y.y - du_x.y * du_y.x;
+	vec3 t = (dp_x * du_y.y - dp_y * du_x.y) * sign(determinant);
+	vec3 b = (dp_y * du_x.x - dp_x * du_y.x) * sign(determinant);
+	t -= n * dot(t, n);
+	b -= n * dot(b, n);
+	t *= inversesqrt(max(dot(t, t), 1e-12));
+	b *= inversesqrt(max(dot(b, b), 1e-12));
+	return normalize(n + (relief.x * t + relief.y * b) * smoothstep(1e-8, 1e-6, abs(determinant)));
+}
+
 void vertex() {
 	vec3 dimensions = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
 	object_metres = VERTEX * dimensions;
 	anatomy = VERTEX;
 	object_normal = NORMAL;
+	has_bind_cloth_uv = 1.0 - step(0.75, COLOR.a);
 }
 
 void fragment() {
 	vec3 albedo = tint.rgb;
 	float rough = base_roughness;
+	float occlusion = 1.0;
 	if (finish == 6) {
 		float radius = length((UV - 0.5) * 0.024);
 		float width = max(fwidth(radius), 0.00015);
@@ -47,11 +88,11 @@ void fragment() {
 		float fibers = sin(angle * 31.0 + radius * 850.0) * sin(angle * 19.0 - radius * 1700.0);
 		float detail = 1.0 - smoothstep(.3, 1.8, fwidth(radius) * 1600.0);
 		vec3 iris = tint.rgb * (1.0 + fibers * .19 * detail);
-		iris *= 1.0 - .60 * smoothstep(.0043, .00575, radius);
+		iris *= 1.0 - .60 * smoothstep(.0045, .0061, radius);
 		iris = mix(iris, tint.rgb * vec3(1.22, .89, .64), spot(vec2(radius, 0.0), vec2(.0031, 0.0), vec2(.0006, 1.0)) * .42);
-		iris = mix(vec3(0.018), iris, smoothstep(0.002 - width, 0.002 + width, radius));
-		vec3 white = mix(sclera.rgb, sclera.rgb * vec3(.87, .64, .62), smoothstep(.31, .49, abs(eye.x)));
-		albedo = mix(iris, white, smoothstep(0.00575 - width, 0.00575 + width, radius));
+		iris = mix(vec3(0.009), iris, smoothstep(0.00265 - width, 0.00265 + width, radius));
+		vec3 white = mix(sclera.rgb * .62, sclera.rgb * vec3(.68, .47, .44), smoothstep(.31, .49, abs(eye.x)));
+		albedo = mix(iris, white, smoothstep(0.0061 - width, 0.0061 + width, radius));
 	} else if (finish == 7) {
 		vec2 face = vec2(abs(anatomy.x), anatomy.y);
 		float pores = cloth_grain(anatomy.xy * 1250.0);
@@ -82,13 +123,19 @@ void fragment() {
 			float stubble = spot(face, vec2(.031, .092), vec2(.041, .026)) * front;
 			albedo = mix(albedo, albedo * vec3(.71, .76, .80), stubble*(.32 + pores*.64));
 		}
+		vec4 portrait = portrait_color(anatomy, object_normal);
+		albedo = mix(albedo, portrait.rgb, portrait.a);
 	} else if (finish == 2) {
 		float sweep = anatomy.x + .49 * anatomy.z + .26 * anatomy.y;
 		float flow = sweep * 1260.0 + 3.4 * sin(anatomy.y * 36.0 + anatomy.z * 19.0);
 		float strands = cos(flow) * (1.0 - smoothstep(.35, 2.7, fwidth(flow)));
-		float tone = .068 * sin(sweep * 305.0 + 1.7 * sin(anatomy.y * 35.0));
-		albedo *= 1.0 + strands * .057 + tone;
-		rough += strands * .014;
+		vec2 comb = vec2(sweep * 17.0, anatomy.y * 8.0 + anatomy.z * 2.0);
+		vec2 swatch = 1.0 - abs(fract(comb * 0.5) * 2.0 - 1.0);
+		vec3 photo = textureGrad(hair_albedo, vec2(.507) + swatch * .486,
+			dFdx(comb) * .486, dFdy(comb) * .486).rgb;
+		float tone = dot(photo, vec3(.299, .587, .114));
+		albedo *= mix(.70, 1.45, smoothstep(.034, .26, tone)) * (1.0 + strands * .05);
+		rough = mix(rough, 0.7, smoothstep(.01, .35, tone) * 0.52);
 	} else if (finish == 1) {
 		float pores = cloth_grain(anatomy.xy * 1080.0);
 		albedo *= 1.0 + pores * .08;
@@ -105,16 +152,29 @@ void fragment() {
 			albedo *= 1.0 + wear*.23 + grain*.14;
 			rough += wear * .19;
 		}
-		if (finish == 0 || finish == 5) {
-			float angle = dot(grain_uv, vec2(430.0, 670.0));
-			float thread = cos(angle) * (1.0 - smoothstep(.5, 2.8, fwidth(angle)));
+		if (finish == 9) {
+			float line = UV.x * 30.0;
+			float edge = max(fwidth(line), 0.045);
+			float stripe = (1.0 - smoothstep(0.06, 0.06 + edge, abs(fract(line) - 0.5)))
+				* (1.0 - smoothstep(0.3, 0.8, edge));
+			albedo = mix(albedo, albedo * vec3(1.16, 1.15, 1.13), stripe);
+		}
+		if (finish == 0 || finish == 5 || finish == 9) {
+			vec2 cloth_uv = mix(grain_uv, UV2, has_bind_cloth_uv) * (finish == 5 ? 3.2 : 2.45);
+			vec3 textile = texture(wool_albedo, cloth_uv).rgb;
+			vec2 fabric_channels = texture(wool_ao_roughness, cloth_uv).rg;
 			float dye = sin(p.y * 19.0 + p.z * 13.0) * sin(p.x * 17.0 - p.y * 7.0);
-			albedo *= 1.0 + thread * .025 + dye * .046;
-			rough += thread * .022;
+			float weave = dot(textile, vec3(.299, .587, .114));
+			albedo *= mix(.62, 1.52, smoothstep(.057, .32, weave)) * (1.02 + dye * .16);
+			rough = mix(rough, fabric_channels.g, 0.68);
+			occlusion = mix(1.0, fabric_channels.r, 0.54);
+			vec2 relief = (texture(wool_normal, cloth_uv).xy * 2.0 - 1.0) * 0.45;
+			NORMAL = fabric_relief(NORMAL, VERTEX, cloth_uv, relief);
 		}
 	}
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(rough, 0.15, 1.0);
 	METALLIC = 0.0;
 	SPECULAR = base_specular;
+	AO = occlusion;
 }

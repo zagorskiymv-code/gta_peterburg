@@ -38,6 +38,7 @@ func _contact(label: String, at: Vector3, yaw: float, outfit: Wardrobe.Outfit) -
 	add_child(contact)
 	var coat := Color("#433342") if outfit == Wardrobe.Outfit.MERCHANT else Color.TRANSPARENT
 	Wardrobe.new().dress(visual, outfit, -1, coat, Color.TRANSPARENT, Color.TRANSPARENT)
+	visual.enable_skeletal_visual()
 
 
 func objective_changed(mission_id: String, step: Step) -> void:
@@ -68,12 +69,9 @@ func _prepare_horse(place: Transform3D) -> void:
 		_horse.name = "DeliveryHorse"
 		_horse.delivery_mount = true
 		var model := HorseVisual.new()
+		model.saddled = true
 		_horse.horse = model
 		_horse.add_child(model)
-		var saddle := Geometry.solid_material(Color("#4c3426"))
-		var blanket := Geometry.solid_material(Color("#69403b"))
-		Geometry.box(model, "SaddleBlanket", Vector3(0, 1.60, 0.01), Vector3(0.54, 0.07, 0.51), blanket)
-		Geometry.box(model, "Saddle", Vector3(0, 1.665, 0.02), Vector3(0.39, 0.11, 0.40), saddle)
 		add_child(_horse)
 		_horse.rider_lost.connect(get_parent().get_node("PlayerSpawn/Player").die)
 	_horse.global_transform = place

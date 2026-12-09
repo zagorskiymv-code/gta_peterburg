@@ -41,6 +41,20 @@ const PORTRAITS := {
 	Outfit.VENDOR: [13, "#a57058", "#4e3b2e"],
 	Outfit.COACHMAN: [6, "#aa775e", "#4b392f"],
 }
+const PORTRAIT_VARIANTS := {
+	Outfit.FROCK_COAT: [2, 1, 11],
+	Outfit.OVERCOAT: [1, 2, 11],
+	Outfit.LADY_IN_DRESS: [4, 8, 9],
+	Outfit.LADY_IN_CAPE: [8, 4, 9],
+	Outfit.SENTRY: [3, 6, 7],
+	Outfit.PATROLMAN: [6, 3, 11],
+	Outfit.WORKER: [7, 3, 13],
+	Outfit.MERCHANT: [11, 1, 13],
+	Outfit.CLERK: [12, 2, 7],
+	Outfit.TOWNSWOMAN: [9, 4, 8],
+	Outfit.ELDER: [5, 5, 1],
+	Outfit.VENDOR: [13, 7, 11],
+}
 
 static var _skirt_mesh: ArrayMesh
 static var _coat_skirt_mesh: ArrayMesh
@@ -53,7 +67,8 @@ var _brass := Materials.get_material(Color("#af8750"), Materials.Finish.METAL)
 var _linen := Materials.get_material(Color("#c7bda5"), Materials.Finish.COTTON)
 
 
-func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest: Color, trousers: Color) -> float:
+func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest: Color, trousers: Color,
+		portrait_seed := 0) -> float:
 	var preset: Array = PRESETS[outfit]
 	var coat_tint := coat if coat.a > 0.0 else Color(preset[3])
 	var accent_tint := vest if vest.a > 0.0 else Color(preset[4])
@@ -70,7 +85,7 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 	for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		if mesh.material_override in replacements:
 			mesh.material_override = replacements[mesh.material_override]
-	_portrait(visual, outfit)
+	_portrait(visual, outfit, portrait_seed)
 	var style: Hat = preset[2] if hat_override < 0 else hat_override
 	_headwear(visual.head, style, outfit)
 
@@ -95,9 +110,12 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 	return preset[0]
 
 
-func _portrait(visual: Visual, outfit: Outfit) -> void:
+func _portrait(visual: Visual, outfit: Outfit, portrait_seed: int) -> void:
 	var portrait: Array = PORTRAITS[outfit]
 	var face: int = portrait[0]
+	if portrait_seed != 0 and PORTRAIT_VARIANTS.has(outfit):
+		var variants: Array = PORTRAIT_VARIANTS[outfit]
+		face = variants[posmod(portrait_seed, variants.size())]
 	var complexion := Color(portrait[1])
 	var hair := Color(portrait[2])
 	visual.configure_portrait(face, complexion, hair)

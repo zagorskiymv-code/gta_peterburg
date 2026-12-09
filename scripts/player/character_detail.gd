@@ -292,7 +292,7 @@ static func configure_face(head: Node3D, character: int, skin: Color, hair_color
 	var beard := head.get_node_or_null("Beard") as MeshInstance3D
 	if character in [5, 10]:
 		if not face.has("Beard"):
-			face["Beard"] = Head.beard(character, .029 if character == 10 else .009)
+			face["Beard"] = Head.beard(character, .018 if character == 10 else .009)
 		if beard == null:
 			beard = _part(head, "Beard", face["Beard"], hair_material)
 		beard.mesh = face["Beard"]
