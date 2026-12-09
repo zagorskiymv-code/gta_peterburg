@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/items/period_weapon_model.gd" id="1"]
+
+[node name="PeriodRifle" type="Node3D"]
+script = ExtResource("1")
+kind = 1

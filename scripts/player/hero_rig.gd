@@ -26,6 +26,9 @@ var _mesh_surfaces: Dictionary = {}
 var _hidden_parts: Array[MeshInstance3D] = []
 var _costume: MeshInstance3D
 var _hand_surface := -1
+var _hand_bones: Array[int] = []
+var _right_hand_equipment: BoneAttachment3D
+var _stowed_equipment: Dictionary[int, Node3D] = {}
 
 
 func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
@@ -58,6 +61,7 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		var lower_arm := _joint(side + "LowerArm", upper_arm, elbow)
 		var hand_part: MeshInstance3D = elbow.get_node("Hand")
 		var hand := _joint(side + "Hand", lower_arm, elbow, hand_part.position)
+		_hand_bones.append(hand)
 		_add_part(arm.get_node("UpperSleeve"), upper_arm, lower_arm)
 		for part_name: String in ["Cuff", "ShirtCuff", "Hand", "Thumb"]:
 			_add_part(elbow.get_node(part_name), hand if part_name in ["Hand", "Thumb"] else lower_arm)
@@ -139,6 +143,41 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 func set_hand_material(material: Material) -> void:
 	if _hand_surface >= 0:
 		_costume.set_surface_override_material(_hand_surface, material)
+
+
+func fist_position(index: int) -> Vector3:
+	var hand := _hand_bones[index]
+	# Read the hand's driver with the same bind offset as the skin, before
+	# Skeleton3D commits its deferred pose update for rendering.
+	return _drivers[hand].to_global(_offsets[hand] + Vector3(0, -0.035, 0))
+
+
+func right_hand_equipment_socket() -> BoneAttachment3D:
+	if _right_hand_equipment == null:
+		_right_hand_equipment = BoneAttachment3D.new()
+		_right_hand_equipment.name = "RightHandEquipment"
+		_right_hand_equipment.bone_idx = _hand_bones[1]
+		add_child(_right_hand_equipment)
+	return _right_hand_equipment
+
+
+func stowed_equipment_socket(slot: int) -> Node3D:
+	if not _stowed_equipment.has(slot):
+		var back := slot == 2
+		var attachment := BoneAttachment3D.new()
+		attachment.name = "StowedWeapon%d" % slot
+		attachment.bone_idx = find_bone("Spine" if back else "Hips")
+		add_child(attachment)
+		var socket := Node3D.new()
+		attachment.add_child(socket)
+		if back:
+			socket.position = Vector3(-0.08, 0.07, 0.24)
+			socket.basis = Basis(Vector3.BACK, -0.40) * Basis(Vector3.RIGHT, 1.37)
+		else:
+			socket.position = Vector3(0.255 if slot == 1 else -0.215, -0.085, 0.035)
+			socket.rotation = Vector3(-1.43, 0, 0)
+		_stowed_equipment[slot] = socket
+	return _stowed_equipment[slot]
 
 
 func sync_pose() -> void:

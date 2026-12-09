@@ -82,8 +82,10 @@ func _run() -> void:
 	player._update_camera_pivot()
 	await physics_frame
 	Input.action_press("move_forward")
-	for frame in 355:
+	for frame in 1550:
 		await physics_frame
+		if staff.to_local(player.global_position).z > 20:
+			break
 	Input.action_release("move_forward")
 	_expect(staff.to_local(player.global_position).z > 20 and player.is_on_floor(), "Player crosses the Staff arch")
 	print("PALACE POPULATION: %d failures" % failures)

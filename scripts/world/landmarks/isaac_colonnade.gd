@@ -78,6 +78,7 @@ func _physics_process(_delta: float) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
 		if is_instance_valid(player) and (_near(ground_stop) or _near(upper_stop)):
+			player.interrupt_melee()
 			request_pending = true
 			get_viewport().set_input_as_handled()
 
@@ -101,6 +102,7 @@ func _transfer(marker: Marker3D) -> void:
 	query.exclude = [player.get_rid()]
 	if not world.intersect_shape(query, 1).is_empty():
 		return
+	player.leave_combat_context()
 	player.global_position = floor_hit.position + Vector3.UP * 0.045
 	player.velocity = Vector3.ZERO
 	player.reset_physics_interpolation()

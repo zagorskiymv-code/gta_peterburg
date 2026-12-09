@@ -47,6 +47,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E:
 		if not player.is_dead and (is_instance_valid(_mounted) or is_instance_valid(_candidate())):
+			player.interrupt_melee()
 			_key = true
 			get_viewport().set_input_as_handled()
 
@@ -197,6 +198,8 @@ func _mount(target: Node3D) -> void:
 		target.queue_free()
 		_mounted.rider_lost.connect(player.die)
 	_mounted.set_ridden(true)
+	player.leave_combat_context()
+	player.equipment.set_suspended(&"transport", true)
 	_layer = player.collision_layer
 	_mask = player.collision_mask
 	player.collision_layer = 0
@@ -260,7 +263,9 @@ func _dismount(at: Vector3) -> void:
 	_visual.leave_seat()
 	player.reset_physics_interpolation()
 	player.set_physics_process(true)
-	player.spring_arm.get_node("Camera3D").make_current()
+	player.equipment.set_suspended(&"transport", false)
+	if not player.is_dead:
+		player.spring_arm.get_node("Camera3D").make_current()
 
 
 func _exit_site() -> Vector3:

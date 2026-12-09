@@ -6,6 +6,10 @@ enum Headwear { TYPE_DEFAULT, BOWLER, CAP, BARE }
 
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
 const CharacterVisual = preload("res://scripts/player/historical_character_visual.gd")
+const HealthComponent = preload("res://scripts/combat/health_component.gd")
+const CitizenCombat = preload("res://scripts/npc/citizen_combat.gd")
+const CombatProfile = preload("res://scripts/npc/citizen_combat_profile.gd")
+const Player = preload("res://scripts/player/player_controller.gd")
 const WALK_ACCELERATION := 3.5
 const WALK_BRAKING := 4.5
 const WAYPOINT_TOLERANCE := 0.10
@@ -38,7 +42,12 @@ const SHADOW_SILHOUETTE := {
 @export var waistcoat_color := Color.TRANSPARENT
 @export var trousers_color := Color.TRANSPARENT
 
+@export_group("Combat")
+@export var retaliates := true
+@export var combat_profile: CombatProfile = preload("res://resources/combat/citizen_profile.tres")
+
 @onready var visual: CharacterVisual = $CharacterVisual
+@onready var health: HealthComponent = $Health
 
 # Populations opt into distance tiers. Bodies and visuals remain in the tree in every tier.
 var crowd_lod := false
@@ -68,9 +77,12 @@ var _head_target := 0.0
 var _partner: CharacterBody3D
 var _probe := KinematicCollision3D.new()
 var stride_scale := 1.0
+var combat: CitizenCombat
 
 
 func _ready() -> void:
+	health.died.connect(_on_health_depleted)
+	health.damage_taken.connect(_on_damage_taken)
 	_observer = get_tree().get_first_node_in_group(&"district_explorer") as Node3D
 	add_to_group(&"street_citizens")
 	_rng.seed = hash(str(get_path()))
@@ -116,8 +128,18 @@ func _physics_process(delta: float) -> void:
 		active = active and not _lod_sleeping
 	_talk_cooldown = maxf(0.0, _talk_cooldown - delta)
 	_recovery_cooldown = maxf(0.0, _recovery_cooldown - delta)
-	var motion := _choose_motion(delta) if active else Vector3.ZERO
-	if not active:
+	var combat_step := combat != null and combat.is_active()
+	var motion := Vector3.ZERO
+	if combat_step:
+		if not retaliates or is_in_group(&"story_contacts"):
+			combat.disengage()
+		motion = combat.plan(delta)
+		if combat.needs_route_recovery:
+			combat.needs_route_recovery = false
+			_recover_route()
+	elif active:
+		motion = _choose_motion(delta)
+	else:
 		_end_talk()
 		state = State.IDLE
 		if is_on_floor() and visual.is_motion_settled():
@@ -125,7 +147,7 @@ func _physics_process(delta: float) -> void:
 			_animation_travel = Vector3.ZERO
 			return
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-	if state == State.WALK:
+	if combat_step or state == State.WALK:
 		horizontal = horizontal.move_toward(motion, WALK_ACCELERATION * delta)
 		horizontal = horizontal.limit_length(motion.length())
 	else:
@@ -135,28 +157,71 @@ func _physics_process(delta: float) -> void:
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity += get_gravity() * delta
+	var stepped := combat_step and combat.try_step(horizontal * delta)
 	move_and_slide()
-	if active and state == State.WALK:
+	if stepped:
+		apply_floor_snap()
+	if active and not combat_step and state == State.WALK:
 		var traveled := get_position_delta().dot(motion.normalized())
 		_stalled = 0.0 if traveled >= delta * 0.16 else _stalled + delta
-	if active and _recovery_cooldown <= 0.0 and (_stalled >= STALL_SECONDS or global_position.y < -0.6):
+	if active and not combat_step and _recovery_cooldown <= 0.0 and (_stalled >= STALL_SECONDS or global_position.y < -0.6):
 		_recover_route()
-	if active or not visual.is_motion_settled() or not is_on_floor():
-		if state == State.TALK and is_instance_valid(_partner):
+	if combat_step or active or not visual.is_motion_settled() or not is_on_floor():
+		if combat_step and not combat.facing.is_zero_approx():
+			_face(combat.facing, delta)
+		elif not combat_step and state == State.TALK and is_instance_valid(_partner):
 			_face(_partner.global_position - global_position, delta)
 		elif not motion.is_zero_approx():
 			_face(motion, delta)
 		_animation_time += delta
 		_animation_travel += get_position_delta()
 		var interval := 0.0
-		if crowd_lod and activity_radius > 0.0:
+		if not combat_step and not visual.is_damage_reacting() and crowd_lod and activity_radius > 0.0:
 			interval = 1.0 / 15.0 if distance > 43.0 else (1.0 / 30.0 if distance > 26.0 else 0.0)
 		if _animation_time >= interval:
+			if combat_step:
+				combat.animate(visual, _animation_time)
 			visual.animate(_animation_time, _animation_travel, Vector3.ZERO, is_on_floor(),
-					get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, false, stride_scale, not crowd_lod or distance <= 24.0)
-			_animate_attention(_animation_time)
+					get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, false, stride_scale,
+					combat_step or not crowd_lod or distance <= 24.0)
+			if combat_step:
+				combat.after_motion(visual)
+			elif not visual.is_damage_reacting():
+				_animate_attention(_animation_time)
 			_animation_time = 0.0
 			_animation_travel = Vector3.ZERO
+
+
+func _on_damage_taken(_amount: int, reason: StringName, source: Node, direction: Vector3) -> void:
+	var firearm_hit := reason == &"firearm"
+	if firearm_hit and not health.is_dead():
+		visual.react_to_damage(direction, true)
+	var player := source as Player
+	if player == null or health.is_dead() or not retaliates or not is_physics_processing() \
+			or is_in_group(&"story_contacts") or not player.can_be_combat_target() \
+			or combat_profile == null or combat_profile.strikes.is_empty():
+		return
+	if combat == null:
+		combat = CitizenCombat.new(self, combat_profile, $CollisionShape3D.shape.radius)
+		visual.enable_melee_support()
+	if not combat.is_active():
+		_end_talk()
+		_wait_remaining = 0.0
+		_stalled = 0.0
+		state = State.IDLE
+		_animation_time = 0.0
+		_animation_travel = Vector3.ZERO
+	combat.provoke(player, direction, not firearm_hit)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED and combat != null:
+		combat.disengage()
+
+
+func _exit_tree() -> void:
+	if combat:
+		combat.disable()
 
 
 func _choose_motion(delta: float) -> Vector3:
@@ -239,6 +304,8 @@ func _try_talk() -> bool:
 		return false
 	for candidate in get_tree().get_nodes_in_group(&"street_citizens"):
 		if candidate == self or candidate.citizen_type == CitizenType.SOLDIER or is_instance_valid(candidate._partner):
+			continue
+		if candidate.combat != null and candidate.combat.is_active():
 			continue
 		if candidate._talk_cooldown > 0.0 or candidate.state == State.WALK or not candidate.is_on_floor() or not candidate._is_active() or candidate._lod_sleeping:
 			continue
@@ -388,7 +455,30 @@ func _vary_clothes(selected: Wardrobe.Outfit) -> void:
 
 
 func fall_after_vehicle_impact(direction: Vector3) -> void:
-	if not _begin_impact(direction):
+	health.apply_damage(health.get_current_health(), &"vehicle_impact", null, direction)
+
+
+func launch_from_horse(direction: Vector3, horse: PhysicsBody3D) -> void:
+	health.apply_damage(health.get_current_health(), &"horse_impact", horse, direction)
+
+
+func _on_health_depleted(reason: StringName, source: Node, direction: Vector3) -> void:
+	struck_down = true
+	if combat:
+		combat.disable()
+		visual.set_melee_pose(0, 0.0, 0.0)
+		visual.set_melee_reaction(Vector3.ZERO)
+	_end_talk()
+	state = State.IDLE
+	remove_from_group(&"street_citizens")
+	set_deferred("collision_layer", 0)
+	velocity = Vector3.ZERO
+	visual.leave_seat()
+	if not direction.slide(Vector3.UP).is_zero_approx():
+		rotation.y = atan2(-direction.x, -direction.z)
+	visual.rotation = Vector3.ZERO
+	if reason == &"horse_impact" and source is PhysicsBody3D:
+		_begin_impact_flight(direction, source)
 		return
 	set_physics_process(false)
 	set_deferred("collision_mask", 0)
@@ -400,28 +490,12 @@ func fall_after_vehicle_impact(direction: Vector3) -> void:
 	fall.tween_callback(queue_free)
 
 
-func launch_from_horse(direction: Vector3, horse: PhysicsBody3D) -> void:
-	if not _begin_impact(direction):
-		return
+func _begin_impact_flight(direction: Vector3, horse: PhysicsBody3D) -> void:
 	add_collision_exception_with(horse)
 	# Keep world collisions during flight so the character cannot fly through a building.
 	collision_mask = 1
 	velocity = direction * 24.0 + Vector3.UP * 6.5
 	_launched = true
-
-
-func _begin_impact(direction: Vector3) -> bool:
-	if struck_down:
-		return false
-	struck_down = true
-	_end_talk()
-	remove_from_group(&"street_citizens")
-	set_deferred("collision_layer", 0)
-	velocity = Vector3.ZERO
-	visual.leave_seat()
-	rotation.y = atan2(-direction.x, -direction.z)
-	visual.rotation = Vector3.ZERO
-	return true
 
 
 func _advance_impact_flight(delta: float) -> void:

@@ -6,6 +6,8 @@ const Notifications = preload("res://scripts/ui/district_notifications.gd")
 const Instrument = preload("res://scripts/ui/vehicle_instrument.gd")
 const Atmosphere = preload("res://scripts/world/district_atmosphere.gd")
 const Minimap = preload("res://scripts/ui/district_minimap.gd")
+const Weapon = preload("res://scripts/items/weapon_definition.gd")
+const FISTS_ICON = preload("res://resources/weapons/icons/fists.svg")
 
 const PARCHMENT := Period.CREAM
 const GOLD := Period.BRASS
@@ -35,6 +37,12 @@ var _mission_card: PanelContainer
 var _mission_title: Label
 var _mission_goal: Label
 var _health: ProgressBar
+var _health_value: Label
+var _weapon_icon: TextureRect
+var _weapon_name: Label
+var _weapon_slot: Label
+var _ammo: Label
+var _reticle: Label
 var _wallet: Label
 var _time_label: Label
 var _hint: Label
@@ -67,16 +75,27 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stack.add_theme_constant_override("separation", 5)
 	health_card.add_child(stack)
-	stack.add_child(_label("Здоровье", 16, PARCHMENT))
+	var health_row := HBoxContainer.new()
+	health_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stack.add_child(health_row)
+	var health_title := _label("Здоровье", 16, PARCHMENT)
+	health_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	health_row.add_child(health_title)
+	_health_value = _label("", 16, PARCHMENT)
+	_health_value.name = "HealthValue"
+	health_row.add_child(_health_value)
 	_health = ProgressBar.new()
 	_health.name = "HealthBar"
 	_health.show_percentage = false
-	_health.value = 100
+	_health.max_value = player.health.get_max_health()
+	_health.value = player.health.get_current_health()
 	_health.custom_minimum_size = Vector2(0, 10)
 	_health.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_health.add_theme_stylebox_override("background", _style(Period.BURGUNDY_DARK, Period.BRASS, Vector4.ZERO))
 	_health.add_theme_stylebox_override("fill", _style(Period.BURGUNDY.lightened(0.12), Period.BRASS_LIGHT, Vector4.ZERO))
 	stack.add_child(_health)
+	_update_health(player.health.get_current_health(), player.health.get_max_health())
+	player.health.health_changed.connect(_update_health)
 	var wallet_card := _card(Period.DARK, Period.BRASS, Vector4(12, 5, 12, 5))
 	wallet_card.name = "Wallet"
 	_layout.add_child(wallet_card)
@@ -96,6 +115,11 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 	wallet_row.add_child(_wallet)
 	atmosphere.minute_changed.connect(_update_game_clock)
 	_update_game_clock(atmosphere.minute_of_day())
+	_build_equipment_card()
+	player.equipment.equipped_changed.connect(_update_equipment)
+	player.equipment.ammunition_changed.connect(_update_ammo)
+	player.firearm.status_changed.connect(_update_ammo)
+	_update_equipment(player.equipment.equipped, player.equipment.active_slot)
 
 	_notices = Notifications.new()
 	_notices.name = "Notifications"
@@ -147,6 +171,7 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 func _process(delta: float) -> void:
 	if not is_instance_valid(_player):
 		return
+	_reticle.visible = _player.firearm.is_aiming and _player.firearm.aim > 0.15 and _player.equipment.selection_enabled() and not _player.is_dead
 	var vehicle = _driving.current_vehicle()
 	if is_instance_valid(vehicle) and not _player.is_dead:
 		_instrument.show()
@@ -164,10 +189,6 @@ func _process(delta: float) -> void:
 	var dead: bool = _player.is_dead
 	if dead != _was_dead:
 		_was_dead = dead
-		if _health_fade:
-			_health_fade.kill()
-		_health_fade = create_tween()
-		_health_fade.tween_property(_health, "value", 0.0 if dead else 100.0, 0.30)
 		if dead:
 			_notices.hide()
 		_minimap.visible = not dead
@@ -188,6 +209,85 @@ func _process(delta: float) -> void:
 	if hint.is_empty() and _intro_left > 0.0 and not is_instance_valid(vehicle):
 		hint = INTRO_HINT
 	_show_hint(hint)
+
+
+func _update_health(current: int, maximum: int) -> void:
+	_health_value.text = "%d/%d" % [current, maximum]
+	_health.max_value = maximum
+	if _health_fade:
+		_health_fade.kill()
+	if not is_equal_approx(_health.value, float(current)):
+		_health_fade = create_tween()
+		_health_fade.tween_property(_health, "value", float(current), 0.30)
+
+
+func _build_equipment_card() -> void:
+	var card := _card(Period.DARK, Period.BRASS, Vector4(10, 5, 12, 5))
+	card.name = "Equipment"
+	_layout.add_child(card)
+	_pin(card, Vector2(1, 0), Vector2(270, 61), Vector2(22, 126))
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 10)
+	card.add_child(row)
+	_weapon_icon = TextureRect.new()
+	_weapon_icon.name = "WeaponIcon"
+	_weapon_icon.custom_minimum_size = Vector2(35, 35)
+	_weapon_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_weapon_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_weapon_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_weapon_icon)
+	var stack := VBoxContainer.new()
+	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_theme_constant_override("separation", 0)
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(stack)
+	_weapon_name = _label("", 17, PARCHMENT)
+	_weapon_name.name = "WeaponName"
+	_weapon_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_weapon_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	stack.add_child(_weapon_name)
+	_ammo = _label("", 15, Period.BRASS_LIGHT)
+	_ammo.name = "Ammunition"
+	stack.add_child(_ammo)
+	_reticle = _label("+", 23, PARCHMENT)
+	_reticle.name = "AimReticle"
+	_reticle.add_theme_color_override("font_outline_color", Color("#35251c"))
+	_reticle.add_theme_constant_override("outline_size", 4)
+	_reticle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_reticle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layout.add_child(_reticle)
+	_reticle.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_reticle.offset_left = -16.0
+	_reticle.offset_top = -16.0
+	_reticle.offset_right = 16.0
+	_reticle.offset_bottom = 16.0
+	_reticle.hide()
+	_weapon_slot = _label("", 16, Period.BRASS_LIGHT)
+	_weapon_slot.name = "WeaponSlot"
+	row.add_child(_weapon_slot)
+
+
+func _update_equipment(definition: Weapon, slot: int) -> void:
+	_weapon_icon.texture = definition.icon if definition else FISTS_ICON
+	_weapon_name.text = definition.display_name if definition else "Кулаки"
+	_weapon_slot.text = str(slot)
+	match slot:
+		Weapon.Slot.RIFLE: _reticle.text = "·"
+		Weapon.Slot.KNIFE: _reticle.text = "×"
+		_: _reticle.text = "+"
+	_update_ammo()
+
+
+func _update_ammo() -> void:
+	var definition: Weapon = _player.equipment.equipped
+	_ammo.visible = definition != null and definition.is_firearm()
+	if _ammo.visible:
+		var count: Vector2i = _player.inventory.ammo_for(definition)
+		var status := "Перезарядка · " if _player.firearm.reload_remaining > 0.0 else ""
+		_ammo.text = "%s%d / %d" % [status, count.x, count.y]
 
 
 func _update_game_clock(minute: int) -> void:
@@ -250,7 +350,7 @@ func _fit() -> void:
 	var narrow := _layout.size.x < 760.0
 	_pin(_mission_card, Vector2.ZERO, Vector2(246 if narrow else 290, 60), Vector2(18, 55))
 	var notice_width := minf(420.0, _layout.size.x - 32.0)
-	_pin(_notices, Vector2(0.5, 0.0), Vector2(notice_width, 55), Vector2(0, 130 if narrow else 27))
+	_pin(_notices, Vector2(0.5, 0.0), Vector2(notice_width, 55), Vector2(0, 183 if narrow else 27))
 	_pin(_hint_card, Vector2(0, 1), Vector2(minf(440.0, maxf(200.0, _layout.size.x - 36.0)), 38),
 			Vector2(18, 228 if narrow else 240))
 	_pin(_instrument, Vector2.ONE, Vector2(162, 195), Vector2(18, 23))

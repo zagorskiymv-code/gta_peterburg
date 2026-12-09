@@ -4,6 +4,7 @@ const Manager = preload("res://scripts/systems/mission_manager.gd")
 const Step = preload("res://scripts/systems/mission_step.gd")
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
 const Character := preload("res://scenes/player/historical_character_visual.tscn")
+const StoryHealth = preload("res://scripts/npc/story_health.gd")
 
 const MISSION := "the_constable_never_sleeps"
 const POST := Vector3(-29.4, 0.002, 11.5)
@@ -16,6 +17,7 @@ const EYE := Vector3(0, 1.59, 0)
 var _mission: Manager
 var _player: CharacterBody3D
 var _officer: CharacterBody3D
+var _officer_health: StoryHealth
 var _court: Marker3D
 var _goal: Step
 var _grid := AStarGrid2D.new()
@@ -51,6 +53,11 @@ func configure(mission: Manager, player: CharacterBody3D) -> void:
 	_officer.add_child(collider)
 	var visual := Character.instantiate()
 	_officer.add_child(visual)
+	_officer_health = StoryHealth.new()
+	_officer_health.name = "Health"
+	_officer_health.controlled_by_chase = true
+	_officer.add_child(_officer_health)
+	_officer_health.died.connect(_on_officer_death)
 	add_child(_officer)
 	Wardrobe.new().dress(visual, Wardrobe.Outfit.PATROLMAN, Wardrobe.Hat.FORAGE_CAP,
 			Color("#242d38"), Color("#63363a"), Color("#30323b"))
@@ -64,6 +71,9 @@ func configure(mission: Manager, player: CharacterBody3D) -> void:
 
 
 func _park_officer() -> void:
+	_officer_health.set_vulnerable(false)
+	if _officer_health.is_dead():
+		return
 	_officer.hide()
 	_officer.process_mode = Node.PROCESS_MODE_DISABLED
 
@@ -78,6 +88,8 @@ func _objective_changed(id: String, step: Step) -> void:
 	if step.kind == Step.Kind.INTERACT_NPC:
 		var needs_checkpoint := _started or _player.global_position.distance_to(POST) > step.radius
 		_goal = null
+		_officer_health.set_vulnerable(false)
+		_officer_health.reset_for_retry()
 		_officer.global_position = POST
 		_officer.velocity = Vector3.ZERO
 		_officer.get_node("CharacterVisual").reset_locomotion()
@@ -90,6 +102,7 @@ func _objective_changed(id: String, step: Step) -> void:
 		_officer.rotation.y = atan2(-_facing.x, -_facing.z)
 		return
 	_goal = step
+	_officer_health.set_vulnerable(true)
 	_started = true
 	_last_seen = _player.global_position
 	_route.clear()
@@ -102,7 +115,7 @@ func _objective_changed(id: String, step: Step) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not _goal or _player.is_dead:
+	if not _goal or _player.is_dead or _officer_health.is_dead():
 		return
 	var in_view := _can_see_player()
 	var gap := _officer.global_position.distance_to(_player.global_position)
@@ -129,6 +142,10 @@ func _physics_process(delta: float) -> void:
 		_displayed = caption
 		_mission.set_chase_prompt(_court, caption)
 	_follow(delta, in_view)
+
+
+func _on_officer_death(_reason: StringName, _source: Node, _direction: Vector3) -> void:
+	_mission.resolve_chase(_court, false)
 
 
 func _can_see_player() -> bool:

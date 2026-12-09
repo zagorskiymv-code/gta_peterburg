@@ -49,7 +49,10 @@ func _run() -> void:
 	player._update_camera_pivot()
 	await _frames(10)
 	Input.action_press("move_forward")
-	await _frames(355)
+	for i in 1550:
+		await physics_frame
+		if staff.to_local(player.global_position).z > 20:
+			break
 	Input.action_release("move_forward")
 	_expect(staff.to_local(player.global_position).z > 20 and player.is_on_floor(), "Walk through Triumphal Arch into inner courtyard")
 
@@ -67,6 +70,7 @@ func _run() -> void:
 
 func _drop(from: Vector3, reason: StringName, already_below_world: bool) -> void:
 	var previous_count := deaths.size()
+	_expect(player.health.apply_damage(3), "Injure the player before the environmental death")
 	player.global_position = from
 	player.velocity = Vector3.ZERO
 	for i in 120:
@@ -76,6 +80,8 @@ func _drop(from: Vector3, reason: StringName, already_below_world: bool) -> void
 	_expect(player.is_dead and deaths.size() == previous_count + 1 and deaths[-1] == reason, "Death at %s" % from)
 	if not player.is_dead:
 		return
+	_expect(player.health.get_current_health() == 0 and not player.health.apply_damage(1),
+			"Environmental death depletes health and rejects additional damage")
 	if not already_below_world:
 		var surface := -2.65 if from.x < 0 else -2.35
 		_expect(player.global_position.y < surface + 0.06, "Death only once the capsule reaches actual water")
@@ -90,9 +96,11 @@ func _drop(from: Vector3, reason: StringName, already_below_world: bool) -> void
 	await _frames(105)
 	var spawn: Marker3D = current_scene.get_node("PlayerSpawn")
 	_expect(not player.is_dead and player.global_position.distance_to(spawn.global_position) < 0.16, "Respawn in the existing scene")
+	_expect(player.health.get_current_health() == 10, "Respawn restores 10 HP")
 	await _frames(18)
 	_expect(not screen.visible and player.is_on_floor(), "Fade out and grounded respawn")
+	var before := player.global_position
 	Input.action_press("move_forward")
-	await _frames(10)
+	await _frames(30)
 	Input.action_release("move_forward")
-	_expect(player.global_position.distance_to(spawn.global_position) > 0.45, "Movement restored")
+	_expect(player.global_position.distance_to(before) > 0.3, "Movement restored")

@@ -3,6 +3,14 @@
 [ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_controller"]
 
 [ext_resource type="PackedScene" path="res://scenes/player/historical_character_visual.tscn" id="2_visual"]
+[ext_resource type="Script" path="res://scripts/combat/health_component.gd" id="3_health"]
+[ext_resource type="Script" path="res://scripts/combat/melee_controller.gd" id="4_melee"]
+[ext_resource type="Script" path="res://scripts/combat/melee_attack.gd" id="5_attack"]
+[ext_resource type="Resource" path="res://resources/combat/left_jab.tres" id="6_jab"]
+[ext_resource type="Resource" path="res://resources/combat/right_cross.tres" id="7_cross"]
+[ext_resource type="Resource" path="res://resources/combat/hook.tres" id="8_hook"]
+[ext_resource type="Script" path="res://scripts/items/weapon_inventory.gd" id="9_inventory"]
+[ext_resource type="Script" path="res://scripts/items/equipment_controller.gd" id="10_equipment"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleCollision"]
 radius = 0.33
@@ -23,8 +31,22 @@ script = ExtResource("1_controller")
 position = Vector3(0, 0.875, 0)
 shape = SubResource("CapsuleCollision")
 
+[node name="Health" type="Node" parent="."]
+script = ExtResource("3_health")
+
+[node name="Melee" type="Node" parent="."]
+script = ExtResource("4_melee")
+combo = Array[ExtResource("5_attack")]([ExtResource("6_jab"), ExtResource("7_cross"), ExtResource("8_hook")])
+
 [node name="CharacterVisual" parent="." instance=ExtResource("2_visual")]
 use_hero_rig = true
+enable_melee_animation = true
+
+[node name="WeaponInventory" type="Node" parent="."]
+script = ExtResource("9_inventory")
+
+[node name="Equipment" type="Node" parent="."]
+script = ExtResource("10_equipment")
 
 [node name="CameraPivot" type="Node3D" parent="."]
 position = Vector3(0, 1.4, 0)

@@ -79,6 +79,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if _player.is_dead or (not _driving and not _can_enter()):
 		return
+	_player.interrupt_melee()
 	_interaction_pending = true
 	get_viewport().set_input_as_handled()
 
@@ -127,6 +128,8 @@ func _entry_clear() -> bool:
 
 
 func _mount() -> void:
+	_player.leave_combat_context()
+	_player.equipment.set_suspended(&"transport", true)
 	_driving = true
 	_exit_denied = false
 	_car.set_driver_occupied(true)
@@ -160,7 +163,9 @@ func _dismount(site: Vector3) -> void:
 	_visual.leave_seat()
 	_player.reset_physics_interpolation()
 	_player.set_physics_process(true)
-	_player.spring_arm.get_node("Camera3D").make_current()
+	_player.equipment.set_suspended(&"transport", false)
+	if not _player.is_dead:
+		_player.spring_arm.get_node("Camera3D").make_current()
 
 
 func _safe_exit() -> Vector3:

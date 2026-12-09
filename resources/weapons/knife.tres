@@ -1,0 +1,44 @@
+[gd_resource type="Resource" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/weapon_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/weapons/icons/knife.svg" id="2"]
+[ext_resource type="PackedScene" path="res://resources/weapons/knife_model.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/combat/melee_attack.gd" id="4"]
+[ext_resource type="AudioStream" path="res://resources/weapons/audio/knife.wav" id="5"]
+
+[sub_resource type="Resource" id="slash"]
+script = ExtResource("4")
+clip_index = 3
+hand = 1
+windup = 0.13
+hit_open = 0.18
+hit_close = 0.27
+chain_open = 0.25
+chain_close = 0.39
+recovery = 0.23
+reach = 1.18
+reaction_strength = 0.48
+
+[sub_resource type="Resource" id="thrust"]
+script = ExtResource("4")
+clip_index = 4
+hand = 1
+windup = 0.16
+hit_open = 0.23
+hit_close = 0.32
+recovery = 0.25
+reach = 1.22
+reaction_strength = 0.52
+
+[resource]
+script = ExtResource("1")
+id = &"period_knife"
+display_name = "Нож"
+slot = 3
+icon = ExtResource("2")
+model = ExtResource("3")
+grip = Transform3D(0.9781476, 0.2079117, 0, -0.2079117, 0.9781476, 0, 0, 0, 1, -0.005, 0.004, -0.012)
+damage = 2
+range_m = 1.22
+shot_sound = ExtResource("5")
+strikes = Array[ExtResource("4")]([SubResource("slash"), SubResource("thrust")])

@@ -2,10 +2,12 @@ extends Node3D
 
 signal minute_changed(minute_of_day: int)
 
-enum Weather { CLEAR, OVERCAST, RAIN }
+enum Weather { CLEAR, OVERCAST, RAIN, FOG }
 
-const WEATHER_INTERVALS := [125.0, 95.0, 80.0]
-const WEATHER_CLOUD_COVER := [0.0, 0.72, 1.0]
+const WEATHER_INTERVALS := [125.0, 95.0, 80.0, 92.0]
+const WEATHER_CLOUD_COVER := [0.0, 0.72, 1.0, 0.83]
+const MORNING_HOUR := 7.0
+const SUN_SHADOW_DISTANCES := [53.0, 78.0, 132.0]
 const LAMP_COUNT := 12
 const LAMP_DISTANCE := 42.0
 
@@ -13,14 +15,17 @@ const LAMP_DISTANCE := 42.0
 @export_range(60.0, 3600.0, 1.0) var day_duration := 1440.0
 
 var hour: float
+var day_index := 0
 var _last_time_usec: int
 var weather := Weather.CLEAR
 var _weather_elapsed := 0.0
 var _cloud_cover := 0.0
+var _fog_strength := 0.0
 var _rain_strength := 0.0
 var _surface_wetness := 0.0
 var _lighting_elapsed := 0.0
 var _lamp_elapsed := 0.0
+var _render_profile := -1
 var _lamps: Array[OmniLight3D] = []
 var _environment: Environment
 var _sky: ShaderMaterial
@@ -32,10 +37,12 @@ var _wind := Vector2.ZERO
 
 
 func _ready() -> void:
+	add_to_group(&"district_atmosphere")
 	hour = fposmod(start_hour, 24.0)
 	_last_time_usec = Time.get_ticks_usec()
 	_environment = $WorldEnvironment.environment
 	_sky = _environment.sky.sky_material
+	set_render_profile(1)
 	for index in LAMP_COUNT:
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.69, 0.40)
@@ -57,6 +64,7 @@ func _process(delta: float) -> void:
 	if _weather_elapsed >= WEATHER_INTERVALS[weather]:
 		_next_weather()
 
+	_fog_strength = move_toward(_fog_strength, float(weather == Weather.FOG), delta / 16.0)
 	_cloud_cover = move_toward(_cloud_cover, WEATHER_CLOUD_COVER[weather], delta / 16.0)
 	_rain_strength = move_toward(_rain_strength, float(weather == Weather.RAIN), delta / 10.0)
 	var drying_time := 25.0 if _rain_strength > _surface_wetness else 95.0
@@ -83,8 +91,27 @@ func minute_of_day() -> int:
 	return floori(hour * 60.0)
 
 
+func sleep_until_morning() -> void:
+	_set_hour(24.0 + MORNING_HOUR)
+	_last_time_usec = Time.get_ticks_usec()
+	_update_lighting()
+	_update_lamps(get_viewport().get_camera_3d())
+
+
+func set_render_profile(value: int) -> void:
+	var profile := clampi(value, 0, SUN_SHADOW_DISTANCES.size() - 1)
+	if profile == _render_profile:
+		return
+	_render_profile = profile
+	_environment.ssr_enabled = profile == 2
+	_environment.ssao_enabled = profile >= 1
+	_sun.directional_shadow_max_distance = SUN_SHADOW_DISTANCES[profile]
+	_moon.directional_shadow_max_distance = minf(70.0, SUN_SHADOW_DISTANCES[profile])
+
+
 func _set_hour(value: float) -> void:
 	var previous := minute_of_day()
+	day_index += floori(value / 24.0)
 	hour = fposmod(value, 24.0)
 	var current := minute_of_day()
 	if current != previous:
@@ -100,14 +127,17 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_update_lighting()
 			_update_lamps(get_viewport().get_camera_3d())
 		KEY_F6:
-			_next_weather()
+			_next_weather(true)
 		_:
 			return
 	get_viewport().set_input_as_handled()
 
 
-func _next_weather() -> void:
-	weather = ((weather + 1) % Weather.size()) as Weather
+func _next_weather(manual := false) -> void:
+	if weather == Weather.RAIN and not manual and randf() >= 0.32:
+		weather = Weather.CLEAR
+	else:
+		weather = ((weather + 1) % Weather.size()) as Weather
 	_weather_elapsed = 0.0
 
 
@@ -153,7 +183,8 @@ func _update_lighting() -> void:
 	_environment.ambient_light_color = Color(0.54, 0.59, 0.71).lerp(Color(0.78, 0.84, 0.92), day)
 	_environment.ambient_light_energy = lerpf(0.12, 0.44, day) * (1.0 - 0.11 * _cloud_cover)
 	_environment.fog_light_color = horizon.lerp(top, 0.4)
-	_environment.fog_density = 0.0010 + 0.00165 * _cloud_cover + 0.0025 * _rain_strength
+	_environment.fog_density = 0.0018 + 0.00165 * _cloud_cover + 0.0025 * _rain_strength + 0.016 * _fog_strength
+	_environment.fog_sky_affect = lerpf(0.20, 0.80, _fog_strength)
 	RenderingServer.global_shader_parameter_set(&"district_wetness", _surface_wetness)
 	RenderingServer.global_shader_parameter_set(&"district_lamplight", _lamp_level())
 

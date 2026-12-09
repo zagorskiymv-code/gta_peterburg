@@ -6,6 +6,7 @@ const HorseVisual = preload("res://scripts/vehicles/horse_visual.gd")
 const Character := preload("res://scenes/player/historical_character_visual.tscn")
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
+const StoryHealth = preload("res://scripts/npc/story_health.gd")
 
 var _horse: Horse
 var _origin: Transform3D
@@ -35,6 +36,9 @@ func _contact(label: String, at: Vector3, yaw: float, outfit: Wardrobe.Outfit) -
 	contact.add_child(collision)
 	var visual := Character.instantiate()
 	contact.add_child(visual)
+	var health := StoryHealth.new()
+	health.name = "Health"
+	contact.add_child(health)
 	add_child(contact)
 	var coat := Color("#433342") if outfit == Wardrobe.Outfit.MERCHANT else Color.TRANSPARENT
 	Wardrobe.new().dress(visual, outfit, -1, coat, Color.TRANSPARENT, Color.TRANSPARENT)

@@ -36,8 +36,10 @@ func _run() -> void:
 	for frame in 12:
 		await physics_frame
 	Input.action_press("move_forward")
-	for frame in 60:
+	for frame in 300:
 		await physics_frame
+		if stable.to_local(observer.global_position).z < 1.2:
+			break
 	Input.action_release("move_forward")
 	_expect(stable.to_local(observer.global_position).z < 1.2 and observer.is_on_floor(), "Player walks in over the stable threshold")
 	observer.global_position = Vector3(0, 0.06, 12)

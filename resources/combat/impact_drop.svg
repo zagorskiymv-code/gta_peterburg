@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="drop" cx=".40" cy=".47" r=".56">
+      <stop stop-color="#fff" stop-opacity=".96"/>
+      <stop offset=".54" stop-color="#ddd" stop-opacity=".84"/>
+      <stop offset=".86" stop-color="#aaa" stop-opacity=".44"/>
+      <stop offset="1" stop-color="#999" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#drop)" d="M7 36c1-8 9-9 13-16 4-6 7-10 15-10 7 0 9 8 14 15 5 5 9 8 7 15-3 10-13 12-22 13-13 1-28-8-27-17z"/>
+</svg>

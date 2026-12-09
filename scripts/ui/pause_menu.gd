@@ -196,6 +196,7 @@ func _refresh_map() -> void:
 func _build_controls(page: Control) -> void:
 	for row in [
 		["Пешком", "WASD — движение · Shift — бег · Пробел — прыжок · F — вход и выход"],
+		["Экипировка", "ЛКМ — атака · ПКМ — прицел · R — перезарядка · 1–3 / колесо — оружие · 0 — кулаки"],
 		["Автомобиль", "W/S — газ и задний ход · A/D — поворот · Пробел — тормоз"],
 		["Лошадь", "WASD — движение · Shift — галоп · Пробел — прыжок"],
 		["Велосипед", "WASD — движение · Пробел — тормоз"],
@@ -213,6 +214,17 @@ func _build_settings(page: Control) -> void:
 	_slider(page, "Масштаб 3D-рендера", 0.6, 1.0, _settings.render_scale, func(value: float) -> void:
 		_settings.render_scale = value
 		_save_settings())
+	var detail := OptionButton.new()
+	detail.name = "CityDetail"
+	detail.add_theme_font_override("font", _font)
+	detail.add_theme_font_size_override("font_size", 17)
+	for option in ["Детализация города — низкая", "Детализация города — средняя", "Детализация города — высокая"]:
+		detail.add_item(option)
+	detail.select(_settings.city_detail)
+	detail.item_selected.connect(func(index: int) -> void:
+		_settings.city_detail = index
+		_save_settings())
+	page.add_child(detail)
 	var sync := CheckButton.new()
 	sync.text = "Вертикальная синхронизация"
 	sync.button_pressed = _settings.vsync
@@ -224,6 +236,16 @@ func _build_settings(page: Control) -> void:
 		_settings.vsync = value
 		_save_settings())
 	page.add_child(sync)
+	var effects := OptionButton.new()
+	effects.add_theme_font_override("font", _font)
+	effects.add_theme_font_size_override("font_size", 17)
+	for option in ["Эффекты попаданий — выкл.", "Эффекты попаданий — минимум", "Эффекты попаданий — полные"]:
+		effects.add_item(option)
+	effects.select(_settings.contact_effects)
+	effects.item_selected.connect(func(index: int) -> void:
+		_settings.contact_effects = index
+		_save_settings())
+	page.add_child(effects)
 	page.add_child(_feedback)
 
 

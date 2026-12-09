@@ -1,0 +1,24 @@
+[gd_resource type="Resource" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/weapon_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/weapons/icons/pistol.svg" id="2"]
+[ext_resource type="PackedScene" path="res://resources/weapons/revolver_model.tscn" id="3"]
+[ext_resource type="AudioStream" path="res://resources/weapons/audio/revolver.wav" id="4"]
+[ext_resource type="AudioStream" path="res://resources/weapons/audio/load_revolver.wav" id="5"]
+
+[resource]
+script = ExtResource("1")
+id = &"period_pistol"
+display_name = "Револьвер обр. 1895 г."
+slot = 1
+icon = ExtResource("2")
+model = ExtResource("3")
+damage = 3
+range_m = 36.0
+attack_interval = 0.37
+ammo_capacity = 7
+reserve_limit = 42
+reload_time = 0.39
+recoil = 0.061
+shot_sound = ExtResource("4")
+reload_sound = ExtResource("5")

@@ -8,6 +8,7 @@ const WALK_STANCE := 0.62
 const RUN_STANCE := 0.33
 const FLIGHT_FOOT_LIFT := 0.030
 const FLIGHT_PELVIS_RISE := 0.028
+const MeleeClips = preload("res://scripts/player/hero_melee_clips.gd")
 const CHANNELS := ["left_foot", "right_foot", "left_arm", "right_arm", "torso", "hip_drop"]
 const REST_VALUES := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, 0.0]
 
@@ -65,6 +66,8 @@ const RUN_TORSO: Array[Vector3] = [
 
 static var _library: AnimationLibrary
 static var _graph: AnimationNodeBlendTree
+static var _melee_library: AnimationLibrary
+static var _melee_graph: AnimationNodeBlendTree
 
 # Feet contain stride (forward is -Z), lift and ankle pitch. Arms contain
 # shoulder pitch, elbow flexion and outward rotation. Angles are in radians.
@@ -74,6 +77,12 @@ var left_arm := Vector3.ZERO
 var right_arm := Vector3.ZERO
 var torso := Vector3.ZERO
 var hip_drop := 0.0
+var enable_melee := false
+var melee_left_arm := Vector3.ZERO
+var melee_right_arm := Vector3.ZERO
+var melee_torso := Vector3.ZERO
+var melee_yaw := Vector2.ZERO
+var _player: AnimationPlayer
 var _tree: AnimationTree
 
 
@@ -81,16 +90,35 @@ func _ready() -> void:
 	if _library == null:
 		_library = _build_library()
 		_graph = _build_graph()
-	var player := AnimationPlayer.new()
-	player.name = "AnimationPlayer"
-	player.add_animation_library(&"", _library)
-	add_child(player)
+	if enable_melee:
+		_prepare_melee_library()
+	_player = AnimationPlayer.new()
+	_player.name = "AnimationPlayer"
+	_player.add_animation_library(&"", _melee_library if enable_melee else _library)
+	add_child(_player)
 	_tree = AnimationTree.new()
 	_tree.name = "AnimationTree"
 	_tree.anim_player = NodePath("../AnimationPlayer")
 	_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	_tree.tree_root = _graph
+	_tree.tree_root = _melee_graph if enable_melee else _graph
 	add_child(_tree)
+
+
+func enable_melee_support() -> void:
+	if enable_melee:
+		return
+	enable_melee = true
+	_prepare_melee_library()
+	_player.remove_animation_library(&"")
+	_player.add_animation_library(&"", _melee_library)
+	_tree.tree_root = _melee_graph
+
+
+func _prepare_melee_library() -> void:
+	if _melee_library == null:
+		_melee_library = _build_library()
+		MeleeClips.add_to(_melee_library)
+		_melee_graph = _build_graph(true)
 
 
 func sample(delta: float, phase: float, moving: float, running: float, airborne: float,
@@ -105,7 +133,14 @@ func sample(delta: float, phase: float, moving: float, running: float, airborne:
 	_tree.advance(delta)
 
 
-func _build_graph() -> AnimationNodeBlendTree:
+func set_melee_sample(clip_index: int, time: float, active: bool) -> void:
+	_tree.set("parameters/Melee/add_amount", 1.0 if active else 0.0)
+	if active:
+		_tree.set("parameters/Strike/blend_position", float(clip_index))
+		_tree.set("parameters/StrikeTime/seek_request", time)
+
+
+func _build_graph(include_melee := false) -> AnimationNodeBlendTree:
 	var graph := AnimationNodeBlendTree.new()
 	var gait := AnimationNodeBlendSpace1D.new()
 	gait.min_space = 0.0
@@ -132,7 +167,22 @@ func _build_graph() -> AnimationNodeBlendTree:
 	graph.connect_node(&"LandingTime", 0, &"Land")
 	graph.connect_node(&"Impact", 0, &"Flight")
 	graph.connect_node(&"Impact", 1, &"LandingTime")
-	graph.connect_node(&"output", 0, &"Impact")
+	if include_melee:
+		var strikes := AnimationNodeBlendSpace1D.new()
+		strikes.min_space = 0.0
+		strikes.max_space = float(MeleeClips.NAMES.size() - 1)
+		strikes.blend_mode = AnimationNodeBlendSpace1D.BLEND_MODE_DISCRETE
+		for index in MeleeClips.NAMES.size():
+			strikes.add_blend_point(_clip(MeleeClips.NAMES[index]), float(index), -1, MeleeClips.NAMES[index])
+		graph.add_node(&"Strike", strikes, Vector2(620, 560))
+		graph.add_node(&"StrikeTime", AnimationNodeTimeSeek.new(), Vector2(830, 560))
+		graph.add_node(&"Melee", AnimationNodeAdd2.new(), Vector2(1040, 0))
+		graph.connect_node(&"StrikeTime", 0, &"Strike")
+		graph.connect_node(&"Melee", 0, &"Impact")
+		graph.connect_node(&"Melee", 1, &"StrikeTime")
+		graph.connect_node(&"output", 0, &"Melee")
+	else:
+		graph.connect_node(&"output", 0, &"Impact")
 	return graph
 
 

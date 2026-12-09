@@ -5,14 +5,18 @@ const PATH := "user://game_preferences.cfg"
 var volume := 1.0
 var render_scale := 1.0
 var vsync := true
+var contact_effects := 2
+var city_detail := 1
 
 
-func load_values() -> void:
+func load_values(path: String = PATH) -> void:
 	var config := ConfigFile.new()
-	if config.load(PATH) == OK:
+	if config.load(path) == OK:
 		volume = clampf(float(config.get_value("audio", "master", 1.0)), 0.0, 1.0)
 		render_scale = clampf(float(config.get_value("graphics", "render_scale", 1.0)), 0.6, 1.0)
 		vsync = bool(config.get_value("graphics", "vsync", true))
+		contact_effects = clampi(int(config.get_value("graphics", "contact_effects", 2)), 0, 2)
+		city_detail = clampi(int(config.get_value("graphics", "city_detail", 1)), 0, 2)
 
 
 func apply(window: Window) -> void:
@@ -21,13 +25,18 @@ func apply(window: Window) -> void:
 		AudioServer.set_bus_mute(master, volume <= 0.001)
 		AudioServer.set_bus_volume_db(master, linear_to_db(maxf(volume, 0.001)))
 	window.scaling_3d_scale = render_scale
+	window.get_tree().call_group(&"contact_effects", &"set_quality", contact_effects)
+	window.get_tree().call_group(&"city_render_chunks", &"set_profile", city_detail)
+	window.get_tree().call_group(&"district_atmosphere", &"set_render_profile", city_detail)
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 
 
-func save_values() -> Error:
+func save_values(path: String = PATH) -> Error:
 	var config := ConfigFile.new()
 	config.set_value("audio", "master", volume)
 	config.set_value("graphics", "render_scale", render_scale)
 	config.set_value("graphics", "vsync", vsync)
-	return config.save(PATH)
+	config.set_value("graphics", "contact_effects", contact_effects)
+	config.set_value("graphics", "city_detail", city_detail)
+	return config.save(path)

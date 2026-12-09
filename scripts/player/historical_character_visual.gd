@@ -17,10 +17,15 @@ const HIP_HALF_WIDTH := 0.108
 const STANDING_HALF_WIDTH := 0.084
 const WALK_HALF_WIDTH := 0.068
 const RUN_HALF_WIDTH := 0.073
+const DAMAGE_REACTION_TIME := 0.37
 # A small resting toe-out, as seen in the CMU standing clips 82_08 and 140_06.
 const STANDING_TOE_OUT := deg_to_rad(9.0)
 const WALK_TOE_OUT := deg_to_rad(4.0)
 const RUN_TOE_OUT := deg_to_rad(2.0)
+
+const MAX_BLOOD_MARKS := 6
+const HEAD_CENTER := Vector3(0, 0.181, -0.006)
+const HEAD_RADIUS := 0.114
 
 @onready var body: Node3D = $Body
 @onready var head: Node3D = $Body/UpperBody/Head
@@ -35,6 +40,7 @@ const RUN_TOE_OUT := deg_to_rad(2.0)
 @export_range(8.0, 12.0, 0.5) var run_lean_degrees := 10.0
 @export_range(0.06, 0.15, 0.005) var run_foot_lift := 0.115
 @export var use_hero_rig := false
+@export var enable_melee_animation := false
 
 var pose := Pose.IDLE
 var phase := 0.0
@@ -62,6 +68,19 @@ var _hero_rig: HeroRig
 var _hero_motion: HeroAnimation
 var _foot_placement := FootPlacement.new()
 var _braking := 0.0
+var _melee_weight := 0.0
+var _melee_clip := 0
+var _melee_time := 0.0
+var _melee_reaction := Vector3.ZERO
+var _damage_direction := Vector3.ZERO
+var _damage_elapsed := DAMAGE_REACTION_TIME
+var _damage_weight := 0.0
+var _firearm_hit := false
+var _blood_marks: Array[MeshInstance3D] = []
+var _hidden_head_parts: Array[Node3D] = []
+var _neck_cap: MeshInstance3D
+var weapon_pose: Array = []
+const WeaponPose = preload("res://scripts/player/weapon_pose.gd")
 
 
 func _ready() -> void:
@@ -70,6 +89,8 @@ func _ready() -> void:
 		_sleeve_rigs.append(arm.get_node("SleeveRig"))
 	_portrait = head.get_node("PortraitDetails")
 	_portrait_root = head
+	if get_parent() is CharacterBody3D:
+		add_to_group(&"humanoid_hit_visual")
 	_blink_period = 3.15 + float(abs(hash(str(get_path()))) % 125) * 0.01
 	_blink_time = fposmod(float(get_instance_id()) * .113, _blink_period)
 	if use_hero_rig:
@@ -85,6 +106,7 @@ func enable_skeletal_visual() -> void:
 	_portrait_root = _hero_rig.build(self, use_hero_rig)
 	_hero_motion = HeroAnimation.new()
 	_hero_motion.name = "HeroMotion" if use_hero_rig else "HumanoidMotion"
+	_hero_motion.enable_melee = enable_melee_animation
 	add_child(_hero_motion)
 	_pose_standing_feet()
 	_sync_hero_rig()
@@ -117,7 +139,11 @@ func set_idle_phase(phase_offset: float) -> void:
 
 
 func is_motion_settled() -> bool:
-	return pose == Pose.IDLE and movement_blend <= 0.01 and not _foot_placement.settling
+	return pose == Pose.IDLE and movement_blend <= 0.01 and not _foot_placement.settling and not is_damage_reacting()
+
+
+func is_damage_reacting() -> bool:
+	return _damage_elapsed < DAMAGE_REACTION_TIME
 
 
 func pose_attention(delta: float, look_yaw: float, talking: bool) -> void:
@@ -150,13 +176,161 @@ func reset_locomotion() -> void:
 	air_time = 0.0
 	_landing_strength = 0.0
 	_braking = 0.0
+	_damage_elapsed = DAMAGE_REACTION_TIME
+	_damage_weight = 0.0
 	_foot_placement.reset()
+
+
+func head_hit_center() -> Vector3:
+	return head.to_global(HEAD_CENTER)
+
+
+func head_hit_radius() -> float:
+	return HEAD_RADIUS * head.global_basis.y.length()
+
+
+func remove_head() -> void:
+	if not _hidden_head_parts.is_empty():
+		return
+	for node in _portrait_root.get_children():
+		var part := node as Node3D
+		if part is MeshInstance3D and part in _blood_marks:
+			_blood_marks.erase(part)
+			part.hide()
+			part.queue_free()
+		elif part and part.visible and part.name != &"Neck":
+			part.hide()
+			_hidden_head_parts.append(part)
+	var cut := SphereMesh.new()
+	cut.radius = 0.047
+	cut.height = 0.026
+	cut.radial_segments = 10
+	cut.rings = 4
+	var blood := StandardMaterial3D.new()
+	blood.albedo_color = Color("#681518")
+	blood.roughness = 0.78
+	cut.material = blood
+	_neck_cap = MeshInstance3D.new()
+	_neck_cap.mesh = cut
+	_neck_cap.position = Vector3(0, 0.097, 0)
+	_portrait_root.add_child(_neck_cap)
+
+
+func clear_blood_marks() -> void:
+	for mark in _blood_marks:
+		mark.hide()
+		mark.queue_free()
+	_blood_marks.clear()
+
+
+func clear_blood_and_restore_head() -> void:
+	clear_blood_marks()
+	for part in _hidden_head_parts:
+		if is_instance_valid(part):
+			part.show()
+	_hidden_head_parts.clear()
+	if is_instance_valid(_neck_cap):
+		_neck_cap.hide()
+		_neck_cap.queue_free()
+	_neck_cap = null
+
+
+func stick_blood_mark(mark: MeshInstance3D, at: Vector3, normal: Vector3, size: float) -> void:
+	var anchor: Node3D = upper_body
+	var point := upper_body.to_local(at)
+	var outward := (upper_body.global_basis.inverse() * normal).slide(Vector3.UP).normalized()
+	if outward.is_zero_approx():
+		outward = Vector3.FORWARD
+	var head_distance := at.distance_to(head_hit_center())
+	if head_distance < head_hit_radius() * 1.18 and _hidden_head_parts.is_empty():
+		anchor = _portrait_root
+		outward = (at - head_hit_center()).normalized()
+		point = anchor.to_local(head_hit_center() + outward * head_hit_radius() * 0.98)
+		outward = (anchor.global_basis.inverse() * outward).normalized()
+	elif point.y < -0.07 or (absf(point.x) > 0.23 and point.y < 0.45):
+		var side := 0 if point.x < 0.0 else 1
+		var leg_hit := point.y < -0.07
+		anchor = legs[side] if leg_hit else arms[side]
+		var joint := knees[side] if leg_hit else elbows[side]
+		point = anchor.to_local(at)
+		if point.y < joint.position.y:
+			anchor = joint
+			point = anchor.to_local(at)
+		outward = (anchor.global_basis.inverse() * normal).slide(Vector3.UP).normalized()
+		if outward.is_zero_approx():
+			outward = Vector3.FORWARD
+		point = Vector3(0.0, clampf(point.y, -0.27 if leg_hit else -0.23, -0.03), 0.0)
+		point += outward * (0.080 if leg_hit else 0.060)
+		size *= 0.73
+	else:
+		if not _hidden_head_parts.is_empty() and head_distance < head_hit_radius() * 1.4:
+			point.y = 0.435
+		var tangent := Vector3(outward.z, 0.0, -outward.x)
+		var across := clampf(point.dot(tangent), -0.072, 0.072)
+		var radius := Vector3(0.224, 0.0, 0.162 if outward.z < 0.0 else 0.143)
+		point = Vector3(outward.x * radius.x, clampf(point.y, -0.065, 0.435), outward.z * radius.z) + tangent * across
+	if outward.is_zero_approx():
+		outward = Vector3.FORWARD
+	if _blood_marks.size() >= MAX_BLOOD_MARKS:
+		var oldest: MeshInstance3D = _blood_marks.pop_front()
+		oldest.hide()
+		oldest.queue_free()
+	anchor.add_child(mark)
+	var up := Vector3.FORWARD if absf(outward.y) > 0.92 else Vector3.UP
+	var basis := Basis.looking_at(-outward, up).rotated(outward, randf_range(-0.7, 0.7))
+	mark.transform = Transform3D(basis.scaled(Vector3.ONE * size), point + outward * 0.01)
+	_blood_marks.append(mark)
+
+
+func set_melee_pose(clip_index: int, time: float, weight: float) -> void:
+	_melee_clip = clip_index
+	_melee_time = time
+	_melee_weight = weight
+
+
+func enable_melee_support() -> void:
+	if _hero_motion and not enable_melee_animation:
+		_hero_motion.enable_melee_support()
+		enable_melee_animation = true
+
+
+func set_melee_reaction(rotation_offset: Vector3) -> void:
+	_melee_reaction = rotation_offset
+
+
+func react_to_damage(direction: Vector3, firearm_hit := false) -> void:
+	var local := (global_basis.inverse() * direction).slide(Vector3.UP)
+	_damage_direction = local.normalized() if not local.is_zero_approx() else Vector3.BACK
+	# Restart the impulse from the current weight instead of accumulating joint offsets.
+	_firearm_hit = firearm_hit
+	_damage_elapsed = (0.022 if firearm_hit else 0.042) * clampf(_damage_weight, 0.0, 1.0)
+
+
+func melee_fist_position(index: int) -> Vector3:
+	return _hero_rig.fist_position(index) if _hero_rig else Vector3.INF
+
+
+func right_hand_equipment_socket() -> BoneAttachment3D:
+	return _hero_rig.right_hand_equipment_socket() if _hero_rig else null
+
+
+func stowed_equipment_socket(slot: int) -> Node3D:
+	return _hero_rig.stowed_equipment_socket(slot) if _hero_rig else null
+
+
+func weapon_grip_transform() -> Transform3D:
+	var hand := elbows[1].get_node("Hand") as Node3D
+	return Transform3D(elbows[1].global_basis.orthonormalized(), hand.global_position)
 
 
 func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: bool,
 		floor_normal: Vector3, vertical_speed: float, sprinting: bool, stride_scale := 1.0,
-		place_feet := false) -> void:
+		place_feet := false, attack_facing := false) -> void:
 	_advance_blink(delta)
+	if is_damage_reacting():
+		_damage_elapsed = minf(_damage_elapsed + delta, DAMAGE_REACTION_TIME)
+		var peak := 0.022 if _firearm_hit else 0.042
+		_damage_weight = smoothstep(0.0, peak, _damage_elapsed) * (1.0 - smoothstep(0.055, DAMAGE_REACTION_TIME, _damage_elapsed))
 	var distance := Vector2(displacement.x, displacement.z).length()
 	var speed := distance / delta
 	_idle_time = fposmod(_idle_time + delta, 12.0)
@@ -168,6 +342,8 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 		var target_yaw := atan2(-target.x, -target.z)
 		turn_error = angle_difference(rotation.y, target_yaw)
 		var turn_rate := lerpf(4.5, 9.0, smoothstep(0.1, 1.8, speed)) if place_feet and grounded else TURN_SPEED
+		if attack_facing:
+			turn_rate = 23.0
 		rotation.y = rotate_toward(rotation.y, target_yaw, turn_rate * delta)
 
 	var blend := 1.0 - exp(-delta * 14.0)
@@ -229,7 +405,21 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	else:
 		var local_floor := (global_basis.inverse() * floor_normal).normalized() if grounded else Vector3.UP
 		_apply_pose(delta, stride, local_floor, landing, blend, stride_scale)
+	if not weapon_pose.is_empty():
+		var flinch := _damage_weight * 0.30 if _firearm_hit else 0.0
+		WeaponPose.apply(arms, elbows, weapon_pose[0], weapon_pose[1] * (1.0 - flinch), weapon_pose[2],
+				weapon_pose[3], weapon_pose[4], weapon_pose[5], weapon_pose[6])
+	if _firearm_hit and _damage_weight > 0.0:
+		_apply_firearm_flinch()
 	_sync_hero_rig()
+
+
+func _apply_firearm_flinch() -> void:
+	var side := _damage_direction.x
+	var fore := _damage_direction.z
+	var snap := _damage_weight
+	upper_body.rotation += Vector3(fore * 0.22, side * 0.18, -side * 0.20) * snap
+	head.rotation.z += side * 0.13 * snap
 
 
 func _sync_hero_rig() -> void:
@@ -260,6 +450,8 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		stride: float, stride_scale: float, place_feet: bool, moving: bool) -> void:
 	var impact_progress := 1.0 - landing_time / 0.19
 	var impact_weight := _landing_strength * (1.0 - movement_blend * 0.45) if landing_time > 0.0 else 0.0
+	if enable_melee_animation:
+		_hero_motion.set_melee_sample(_melee_clip, _melee_time, _melee_weight > 0.0)
 	_hero_motion.sample(delta, phase, movement_blend, run_blend, airborne_blend, falling_blend,
 			impact_progress, impact_weight)
 	var arm_blend := 1.0 - exp(-delta * 26.0)
@@ -287,9 +479,20 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		pitches[index] = foot.z
 		lifts[index] = foot.y * stride_scale
 		var arm := _hero_motion.left_arm if index == 0 else _hero_motion.right_arm
-		arms[index].rotation.x = lerpf(arms[index].rotation.x, arm.x, arm_blend)
-		arms[index].rotation.z = lerpf(arms[index].rotation.z, arm.z * side, arm_blend)
-		_bend_elbow(index, lerpf(elbows[index].rotation.x, arm.y, arm_blend))
+		var arm_response := arm_blend
+		if enable_melee_animation:
+			var strike_arm := _hero_motion.melee_left_arm if index == 0 else _hero_motion.melee_right_arm
+			arm = arm.lerp(strike_arm, _melee_weight)
+			arm_response = lerpf(arm_blend, 1.0, _melee_weight)
+			arms[index].rotation.y = _hero_motion.melee_yaw[index] * _melee_weight
+		var damage := _damage_weight
+		if damage > 0.0:
+			arm.x += damage * (-_damage_direction.z * 0.30 + _damage_direction.x * side * 0.24)
+			arm.y += damage * 0.29
+			arm.z += damage * (0.18 + _damage_direction.x * side * 0.12)
+		arms[index].rotation.x = lerpf(arms[index].rotation.x, arm.x, arm_response)
+		arms[index].rotation.z = lerpf(arms[index].rotation.z, arm.z * side, arm_response)
+		_bend_elbow(index, lerpf(elbows[index].rotation.x, arm.y, arm_response))
 
 	if place_feet:
 		_foot_placement.sample(self, delta, normal, offsets, yaws, swing, moving)
@@ -308,15 +511,20 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	var hip := HIP_HEIGHT + sin(breath) * 0.003 - _hero_motion.hip_drop - _braking * 0.047
 	hip += suspension * HeroAnimation.FLIGHT_PELVIS_RISE
 	var transfer := cos((phase - 0.17) * TAU) * lerpf(0.028, 0.015, run_blend) * grounded_motion
-	_place_hips(delta, hip, -transfer - _hero_motion.torso.z * 0.5 * (1.0 - movement_blend), lateral_targets)
+	hip -= _damage_weight * 0.078
+	var weight_shift := _hero_motion.melee_torso.z * _melee_weight * 0.20 + _damage_direction.x * _damage_weight * 0.067
+	_place_hips(delta, hip, -transfer - _hero_motion.torso.z * 0.5 * (1.0 - movement_blend) + weight_shift, lateral_targets)
 	var torso_pose := _hero_motion.torso
 	torso_pose.x += deg_to_rad(10.0 - run_lean_degrees) * run_blend * movement_blend
 	torso_pose.x -= maxf(0.0, lean - movement_blend * 0.18 - run_blend * 0.82) * 0.07
 	torso_pose.x += _braking * 0.105
 	torso_pose.z -= clampf(turn_error, -0.75, 0.75) * 0.10 * movement_blend
+	torso_pose = torso_pose.lerp(_hero_motion.melee_torso, _melee_weight) + _melee_reaction
+	torso_pose += Vector3(_damage_direction.z * 0.35, _damage_direction.x * 0.13, -_damage_direction.x * 0.31) * _damage_weight
 	upper_body.rotation = torso_pose
-	head.rotation.x = lerpf(head.rotation.x, -torso_pose.x * 0.32, arm_blend)
+	head.rotation.x = lerpf(head.rotation.x, -torso_pose.x * 0.32 + _damage_weight * 0.15, arm_blend)
 	head.rotation.y = lerpf(head.rotation.y, turn_error * 0.18 * movement_blend - torso_pose.y * 0.48, arm_blend)
+	head.rotation.z = _damage_direction.x * _damage_weight * 0.12
 	for index in 2:
 		var lateral := lateral_targets[index] - body.position.x - legs[index].position.x
 		_pose_leg(index, feet[index], ankle_bases[index], lateral)
@@ -364,6 +572,7 @@ func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, b
 	upper_body.rotation.z = wave * movement_blend * 0.027 + sin(breath) * 0.009 - shift * .026
 	head.rotation.x = lerpf(head.rotation.x, idle * (sin(_idle_time * .81) * .037 - .012), blend)
 	head.rotation.y = (sin(breath) * .016 + sin(_idle_time * .58) * .065) * idle
+	head.rotation.z = 0.0
 	for index in 2:
 		var lateral := lateral_targets[index] - body.position.x - legs[index].position.x
 		_pose_leg(index, feet[index], ankle_bases[index], lateral)
@@ -438,6 +647,21 @@ func _reset_idle_offsets() -> void:
 	_set_blink(0.0)
 
 
+func pose_sleep() -> void:
+	leave_seat()
+	upper_body.rotation.x = 0.02
+	head.rotation = Vector3(0.08, -0.07, 0.02)
+	for index in 2:
+		var side := -1.0 if index == 0 else 1.0
+		legs[index].rotation = Vector3(0.04, 0.0, side * 0.035)
+		knees[index].rotation = Vector3(-0.08, 0.0, 0.0)
+		ankles[index].rotation = Vector3(0.13, 0.0, 0.0)
+		arms[index].rotation = Vector3(-0.02, 0.0, side * 0.23)
+		_bend_elbow(index, 0.10 if index == 0 else 0.14)
+	_set_blink(_blink_period - 0.095)
+	_sync_hero_rig()
+
+
 func pose_seated(steering: float = 0.0) -> void:
 	_apply_seated(steering)
 	_sync_hero_rig()
@@ -460,8 +684,8 @@ func _apply_seated(steering: float) -> void:
 
 func leave_seat() -> void:
 	reset_locomotion()
-	body.position.x = 0.0
-	body.position.y = HIP_HEIGHT
+	body.rotation = Vector3.ZERO
+	body.position = Vector3.UP * HIP_HEIGHT
 	upper_body.rotation = Vector3.ZERO
 	head.rotation = Vector3.ZERO
 	for index in 2:

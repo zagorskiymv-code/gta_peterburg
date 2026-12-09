@@ -1,0 +1,24 @@
+[gd_resource type="Resource" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/weapon_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/weapons/icons/rifle.svg" id="2"]
+[ext_resource type="PackedScene" path="res://resources/weapons/rifle_model.tscn" id="3"]
+[ext_resource type="AudioStream" path="res://resources/weapons/audio/rifle.wav" id="4"]
+[ext_resource type="AudioStream" path="res://resources/weapons/audio/load_rifle.wav" id="5"]
+
+[resource]
+script = ExtResource("1")
+id = &"period_rifle"
+display_name = "Винтовка обр. 1891 г."
+slot = 2
+icon = ExtResource("2")
+model = ExtResource("3")
+damage = 5
+range_m = 92.0
+attack_interval = 1.02
+ammo_capacity = 5
+reserve_limit = 35
+reload_time = 1.55
+recoil = 0.099
+shot_sound = ExtResource("4")
+reload_sound = ExtResource("5")

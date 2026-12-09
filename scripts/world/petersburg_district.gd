@@ -21,6 +21,9 @@ const BARANOV := preload("res://scenes/npc/baranov.tscn")
 const PAUSE_MENU := preload("res://scenes/ui/pause_menu.tscn")
 const HUD := preload("res://scenes/ui/district_hud.tscn")
 const Opening = preload("res://scripts/world/new_holland_opening.gd")
+const WeaponEffects = preload("res://scripts/combat/weapon_effects.gd")
+const CityRenderChunks = preload("res://scripts/world/city_render_chunks.gd")
+const ContactEffects = preload("res://scripts/combat/contact_effects.gd")
 @export var play_opening := false
 @export var resume_campaign := false
 
@@ -89,6 +92,16 @@ func _ready() -> void:
 	StreetDetails.new().build(self)
 	RouteLinks.new().build(self, paving, flagstone)
 	if not Engine.is_editor_hint():
+		var chunks := CityRenderChunks.new()
+		chunks.name = "CityRenderChunks"
+		add_child(chunks)
+		chunks.configure(self)
+		var impacts := ContactEffects.new()
+		impacts.name = "ContactEffects"
+		var weapon_effects := WeaponEffects.new()
+		weapon_effects.name = "WeaponEffects"
+		add_child(weapon_effects)
+		add_child(impacts)
 		var interiors := Interiors.new()
 		interiors.name = "DistrictInteriors"
 		add_child(interiors)

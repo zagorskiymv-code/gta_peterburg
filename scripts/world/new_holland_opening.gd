@@ -24,6 +24,7 @@ var _final_camera := Transform3D.IDENTITY
 func start(world: Node3D, spawn: Marker3D, player: Player, hud: CanvasLayer, pause_menu: CanvasLayer) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_player = player
+	_player.equipment.set_suspended(&"intro", true)
 	_hud = hud
 	_pause = pause_menu
 	# Resolve the existing cargo and wait for the generated ground colliders to register.
@@ -34,6 +35,7 @@ func start(world: Node3D, spawn: Marker3D, player: Player, hud: CanvasLayer, pau
 	var ground := space.intersect_ray(PhysicsRayQueryParameters3D.create(
 			at + Vector3.UP * 0.36, at - Vector3.UP * 0.25, 1))
 	if ground.is_empty() or ground.normal.y < 0.90:
+		_player.equipment.set_suspended(&"intro", false)
 		push_warning("Пролог: не найден пол у ящиков")
 		queue_free()
 		return
@@ -45,6 +47,7 @@ func start(world: Node3D, spawn: Marker3D, player: Player, hud: CanvasLayer, pau
 	fit.collision_mask = 1 | 4 | 8
 	fit.exclude = [player.get_rid()]
 	if not space.intersect_shape(fit, 1).is_empty():
+		_player.equipment.set_suspended(&"intro", false)
 		push_warning("Пролог: место у ящиков занято")
 		queue_free()
 		return
@@ -169,6 +172,7 @@ func _finish() -> void:
 	_game_camera.make_current()
 	_pause.process_mode = Node.PROCESS_MODE_ALWAYS
 	_hud.show()
+	_player.equipment.set_suspended(&"intro", false)
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	finished.emit()

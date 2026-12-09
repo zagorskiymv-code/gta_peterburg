@@ -6,6 +6,8 @@ const Mission = preload("res://scripts/systems/mission_definition.gd")
 const Step = preload("res://scripts/systems/mission_step.gd")
 const Conversation = preload("res://scripts/world/mission_conversation.gd")
 const Wallet = preload("res://scripts/systems/wallet.gd")
+const StoryHealth = preload("res://scripts/npc/story_health.gd")
+const Equipment = preload("res://scripts/items/equipment_controller.gd")
 const SAVE_PATH := Wallet.SAVE_PATH
 enum Status { AVAILABLE, ACTIVE, FAILED, COMPLETE }
 
@@ -24,6 +26,9 @@ var _start_after_opening := false
 var _next_missions: Array[Mission]
 var _pause_menu: CanvasLayer
 var _story := false
+var _active_contact: StoryHealth
+var _fallen_contact: StoryHealth
+var _equipment: Equipment
 
 
 func configure(world: Node3D, player: CharacterBody3D, hud: CanvasLayer, mission: Mission,
@@ -40,6 +45,11 @@ func configure(world: Node3D, player: CharacterBody3D, hud: CanvasLayer, mission
 	var file := ConfigFile.new()
 	file.load(save_path)
 	_hud.set_wallet_balance(Wallet.balance(file))
+	_equipment = player.get_node_or_null("Equipment") as Equipment
+	if _equipment:
+		if not start_after_opening:
+			_equipment.restore_from(file)
+		_equipment.state_changed.connect(_save_inventory)
 	_update_display()
 
 
@@ -54,6 +64,8 @@ func resume_story() -> String:
 	if file.load(save_path) != OK:
 		start()
 		return _mission.id
+	if _equipment:
+		_equipment.restore_from(file)
 	var chain: Array[Mission] = [_mission]
 	chain.append_array(_next_missions)
 	var saved_id := String(file.get_value("campaign", "current_mission", ""))
@@ -152,6 +164,9 @@ func start() -> void:
 	if not _mission or _mission.steps.is_empty() or _player.is_dead or status not in [Status.AVAILABLE, Status.FAILED]:
 		return
 	_start_after_opening = false
+	if is_instance_valid(_fallen_contact):
+		_fallen_contact.reset_for_retry()
+	_fallen_contact = null
 	if status != Status.FAILED or not _current().keep_on_retry:
 		step_index = 0
 	status = Status.ACTIVE
@@ -224,6 +239,7 @@ func _fail_active_mission() -> void:
 	if status == Status.ACTIVE:
 		status = Status.FAILED
 		_report_failure = true
+		_update_story_contact(null)
 		_commit()
 
 
@@ -256,7 +272,10 @@ func _can_interact() -> bool:
 	if not step.inspection_subject.is_empty() and not _world.has_node(step.inspection_subject):
 		return false
 	var npc := _target(step) as CharacterBody3D
-	return _in_range(step, npc) and (npc.is_in_group(&"street_citizens") or npc.is_in_group(&"story_contacts"))
+	if not _in_range(step, npc) or not (npc.is_in_group(&"street_citizens") or npc.is_in_group(&"story_contacts")):
+		return false
+	var health := npc.get_node_or_null("Health") as StoryHealth
+	return health == null or not health.is_dead()
 
 
 func _clear_interaction(npc: Node3D) -> bool:
@@ -373,6 +392,8 @@ func _commit(reward_rubles := 0, completed_step: Step = null) -> int:
 	if status == Status.COMPLETE and _mission.unlocks_story_chapter > 0:
 		var chapter := int(file.get_value("campaign", "story_chapter", 1))
 		file.set_value("campaign", "story_chapter", maxi(chapter, _mission.unlocks_story_chapter))
+	if _equipment:
+		_equipment.write_to(file)
 	var error := Wallet.save(file, save_path)
 	if error != OK:
 		push_warning("Не удалось сохранить прогресс задания (%d)" % error)
@@ -382,9 +403,48 @@ func _commit(reward_rubles := 0, completed_step: Step = null) -> int:
 	return credited
 
 
+func _save_inventory() -> void:
+	var file := ConfigFile.new()
+	var load_error := file.load(save_path)
+	if load_error != OK and load_error != ERR_FILE_NOT_FOUND:
+		push_warning("Не удалось прочитать сохранение для записи инвентаря (%d)" % load_error)
+		return
+	if _equipment.write_to(file):
+		var error := Wallet.save(file, save_path)
+		if error != OK:
+			push_warning("Не удалось сохранить инвентарь (%d)" % error)
+
+
 func _publish_objective() -> void:
-	objective_changed.emit(_mission.id, _current() if status == Status.ACTIVE else null)
+	var step: Step = _current() if status == Status.ACTIVE else null
+	_update_story_contact(step)
+	objective_changed.emit(_mission.id, step)
 	_update_display()
+
+
+func _update_story_contact(step: Step) -> void:
+	var next: StoryHealth
+	if step and step.kind == Step.Kind.INTERACT_NPC:
+		var contact := _target(step)
+		if is_instance_valid(contact):
+			var health := contact.get_node_or_null("Health") as StoryHealth
+			if health and not health.controlled_by_chase:
+				next = health
+	if next == _active_contact:
+		return
+	if is_instance_valid(_active_contact):
+		_active_contact.set_vulnerable(false)
+		_active_contact.died.disconnect(_on_contact_death)
+	_active_contact = next
+	if next:
+		next.reset_for_retry()
+		next.set_vulnerable(true)
+		next.died.connect(_on_contact_death)
+
+
+func _on_contact_death(_reason: StringName, _source: Node, _direction: Vector3) -> void:
+	_fallen_contact = _active_contact
+	_fail_active_mission()
 
 
 func _migrate_receipts(file: ConfigFile) -> void:

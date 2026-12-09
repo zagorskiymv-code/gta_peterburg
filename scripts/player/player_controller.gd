@@ -1,8 +1,18 @@
 extends CharacterBody3D
 
 signal died(reason: StringName)
+signal combat_context_left
+
+const HealthComponent = preload("res://scripts/combat/health_component.gd")
+const MeleeController = preload("res://scripts/combat/melee_controller.gd")
+const CharacterStep = preload("res://scripts/world/character_step.gd")
+const Inventory = preload("res://scripts/items/weapon_inventory.gd")
+const Firearm = preload("res://scripts/combat/firearm_controller.gd")
+const Definition = preload("res://scripts/items/weapon_definition.gd")
+const Equipment = preload("res://scripts/items/equipment_controller.gd")
 
 var is_dead := false
+var death_direction := Vector3.ZERO
 var interior_location := ""
 var interior_entrance := Vector3.ZERO
 
@@ -12,19 +22,27 @@ const GROUND_ACCELERATION := 5.2
 const GROUND_BRAKING := 9.0
 const AIR_ACCELERATION := 2.0
 const JUMP_SPEED := 4.2
-const MAX_STEP_HEIGHT := 0.19
-const STEP_MARGIN := 0.005
 const MOUSE_SENSITIVITY := 0.0025
 const MIN_CAMERA_PITCH := -70.0
 const MAX_CAMERA_PITCH := 30.0
+const AIM_DISTANCE := 2.65
+const AIM_SHOULDER_OFFSET := 0.58
+const AIM_FOV := 55.0
+const PLAYER_REACH_BONUS := 0.12
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
+@onready var _camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 
-@onready var _pivot_height := camera_pivot.position.y
+@onready var _pivot_origin := camera_pivot.position
 @onready var _camera_distance := spring_arm.spring_length
+@onready var _camera_fov := _camera.fov
 
 @onready var character_visual := $CharacterVisual
+@onready var health: HealthComponent = $Health
+@onready var melee: MeleeController = $Melee
+@onready var inventory: Inventory = $WeaponInventory
+@onready var equipment: Equipment = $Equipment
 @onready var _capsule_radius: float = $CollisionShape3D.shape.radius
 
 var camera_yaw := 0.0
@@ -32,23 +50,58 @@ var camera_pitch := 0.0
 var camera_pitch_limit := MAX_CAMERA_PITCH
 var _interior_camera_clearance := INF
 var _step_collision := KinematicCollision3D.new()
+var _shoulder_query := PhysicsShapeQueryParameters3D.new()
+var _shoulder_clearance := 1.0
+var _switch_recovery := 0.0
+var firearm := Firearm.new()
+var _fist_combo: Array[MeleeController.Attack]
 
 
 func _ready() -> void:
+	_fist_combo = melee.combo.duplicate()
+	melee.reach_bonus = PLAYER_REACH_BONUS
+	equipment.configure(inventory, character_visual)
+	firearm.configure(inventory, equipment)
+	equipment.weapon_attack_requested.connect(_on_weapon_attack)
+	equipment.equipped_changed.connect(_on_equipment_changed)
+	health.died.connect(_on_health_depleted)
+	health.damage_taken.connect(_on_damage_taken)
 	camera_yaw = rotation.y + camera_pivot.rotation.y
 	camera_pitch = camera_pivot.rotation.x
 	spring_arm.add_excluded_object(get_rid())
+	_shoulder_query.shape = spring_arm.shape
+	_shoulder_query.collision_mask = spring_arm.collision_mask
+	_shoulder_query.exclude = [get_rid()]
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_dead:
 		return
+	if (event is InputEventKey or event is InputEventMouseButton) and _can_use_equipment():
+		if equipment.handle_selection(event):
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed(&"ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		interrupt_melee()
+		firearm.cancel()
+		_update_camera_pivot()
+	elif event.is_action_pressed(&"reload_weapon") and _can_melee() and is_on_floor():
+		firearm.reload(self)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"attack_primary"):
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		elif _can_melee() and _switch_recovery == 0.0 and is_on_floor() \
+				and (not Input.is_action_pressed(&"sprint") or firearm.is_aiming or
+					(equipment.equipped != null and equipment.equipped.is_firearm())):
+			var facing := Vector3.FORWARD.rotated(Vector3.UP, camera_yaw)
+			if not equipment.request_weapon_attack(facing):
+				melee.request_attack(facing)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
+			and _camera.is_current() and is_physics_processing():
 		camera_yaw = wrapf(camera_yaw - event.screen_relative.x * MOUSE_SENSITIVITY, -PI, PI)
 		camera_pitch = clampf(
 			camera_pitch - event.screen_relative.y * MOUSE_SENSITIVITY,
@@ -61,10 +114,17 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
+	_switch_recovery = maxf(0.0, _switch_recovery - delta)
 	var move_input := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_backward")
 	var direction := Vector3(move_input.x, 0.0, move_input.y).rotated(Vector3.UP, camera_yaw)
 	var sprinting := Input.is_action_pressed(&"sprint")
-	var speed := SPRINT_SPEED if sprinting else WALK_SPEED
+	var allowed := _can_melee() and is_on_floor()
+	var aiming := Input.is_action_pressed(&"aim_weapon")
+	firearm.tick(self, delta, aiming, allowed)
+	var aiming_with_knife := firearm.is_aiming and equipment.active_slot == Definition.Slot.KNIFE
+	if aiming_with_knife:
+		sprinting = false
+	var speed := lerpf(SPRINT_SPEED, 2.65, firearm.aim) if sprinting else WALK_SPEED * lerpf(1.0, 0.53, firearm.aim)
 	var grounded := is_on_floor()
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	var target := direction * speed
@@ -78,7 +138,7 @@ func _physics_process(delta: float) -> void:
 		# Brake along the old heading before pushing off across it.
 		target = Vector3.ZERO
 		acceleration = GROUND_BRAKING
-	elif horizontal.length_squared() <= 0.8 * 0.8 and not target.is_zero_approx() \
+	elif not firearm.is_aiming and not melee.is_attacking() and horizontal.length_squared() <= 0.8 * 0.8 and not target.is_zero_approx() \
 			and (-character_visual.global_basis.z).dot(target.normalized()) < 0.20:
 		target = Vector3.ZERO
 		acceleration = GROUND_BRAKING
@@ -100,41 +160,114 @@ func _physics_process(delta: float) -> void:
 	var facing := travel.slide(Vector3.UP)
 	if facing.length_squared() < pow(0.8 * delta, 2.0) and not direction.is_zero_approx():
 		facing = direction
+	if melee.is_attacking() and (not _can_melee() or not is_on_floor() or sprinting):
+		interrupt_melee()
+	melee.advance(delta)
+	melee.apply_animation(character_visual)
+	var attack_facing := melee.is_attacking()
+	if attack_facing:
+		facing = melee.facing
+	var definition := equipment.equipped
+	var point_weapon := allowed and (firearm.is_aiming or firearm.has_queued_shot())
+	if not attack_facing and point_weapon:
+		facing = Vector3.FORWARD.rotated(Vector3.UP, camera_yaw)
+		attack_facing = true
+	var reload_pose := 0.0
+	if definition and firearm.reload_remaining > 0.0:
+		reload_pose = sin(PI * (1.0 - firearm.reload_remaining / definition.reload_time))
+	character_visual.weapon_pose = [equipment.active_slot, firearm.pose_weight, firearm.aim,
+			camera_pitch if point_weapon else 0.0, firearm.recoil, reload_pose, melee.is_attacking()]
 	character_visual.animate(delta, travel, facing,
 			is_on_floor(), get_floor_normal() if is_on_floor() else Vector3.UP,
-			velocity.y, sprinting, 1.0, true)
+			velocity.y, sprinting, 1.0, true, attack_facing)
+	equipment.animate_knife(delta)
+	var tip := Vector3.INF
+	var blade_base := Vector3.INF
+	if definition and not definition.strikes.is_empty():
+		var knife_model := equipment.held_model()
+		var blade := knife_model.get_node_or_null("BladeTip") as Marker3D if knife_model else null
+		if blade:
+			var wrist: Transform3D = character_visual.weapon_grip_transform()
+			if melee.is_attacking():
+				var ready_basis := equipment.knife_ready_basis(wrist.basis, melee.facing, firearm.aim)
+				knife_model.basis = melee.blade_basis(wrist.basis, ready_basis)
+				var blade_transform := wrist * knife_model.transform
+				tip = blade_transform * blade.position
+				var heel := knife_model.get_node_or_null("BladeHeel") as Marker3D
+				if heel:
+					blade_base = blade_transform * heel.position
+			else:
+				var ready: Vector3 = facing if point_weapon else -character_visual.global_basis.z
+				equipment.align_knife(ready.normalized(), firearm.aim)
+	melee.resolve(self, character_visual, null, tip, blade_base)
+	if definition and definition.is_firearm() and allowed:
+		var view: Vector3 = -character_visual.global_basis.z.normalized()
+		if point_weapon:
+			view = Vector3.FORWARD.rotated(Vector3.RIGHT, camera_pitch).rotated(Vector3.UP, camera_yaw)
+		firearm.orient_and_fire(self, _camera, view, character_visual.weapon_grip_transform().origin)
+	_update_shoulder_clearance()
+	_update_camera_pivot()
+
+
+func _can_melee() -> bool:
+	return _can_use_equipment() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
+func _can_use_equipment() -> bool:
+	return not is_dead and is_physics_processing() and can_process() and _camera.is_current() and equipment.selection_enabled()
+
+
+func _on_weapon_attack(definition: Definition, direction: Vector3) -> void:
+	if definition.is_firearm():
+		firearm.request_shot()
+	elif not definition.strikes.is_empty():
+		melee.request_attack(direction)
+
+
+func _on_equipment_changed(definition: Definition, _slot: int) -> void:
+	_switch_recovery = maxf(_switch_recovery, melee.remaining_duration())
+	interrupt_melee()
+	firearm.weapon_changed()
+	var blade := definition != null and not definition.strikes.is_empty()
+	if blade and equipment.held_model() and equipment.held_model().has_node("BladeTip"):
+		_switch_recovery = maxf(_switch_recovery, Equipment.KNIFE_TRANSITION)
+	melee.combo = definition.strikes if blade else _fist_combo
+	melee.damage = definition.damage if blade else 1
+	melee.damage_reason = &"knife" if blade else &"unarmed"
+	melee.strike_sound = definition.shot_sound if blade else null
+
+
+func interrupt_melee() -> void:
+	if melee.is_attacking() and equipment.equipped and not equipment.equipped.strikes.is_empty():
+		var model := equipment.held_model()
+		if model and model.has_node("BladeTip"):
+			model.basis = equipment.equipped.grip.basis
+	melee.cancel()
+	character_visual.set_melee_pose(0, 0.0, 0.0)
+
+
+func can_be_combat_target() -> bool:
+	return not is_dead and is_physics_processing() and can_process() and (collision_layer & 2) != 0
+
+
+func leave_combat_context() -> void:
+	_switch_recovery = 0.0
+	interrupt_melee()
+	firearm.cancel()
+	character_visual.weapon_pose.clear()
+	_update_camera_pivot()
+	combat_context_left.emit()
+
+
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT) and melee:
+		interrupt_melee()
+		firearm.cancel()
+		_update_camera_pivot()
 
 
 func _try_step_up(motion: Vector3) -> bool:
-	if motion.length_squared() < 0.0000001:
-		return false
-	# The edge can cancel horizontal velocity in the previous physics tick.
-	# Probe slightly ahead even when the remaining motion is very small.
-	var forward := motion.normalized()
-	var probe := forward * maxf(motion.length(), 0.035)
-	if not test_move(global_transform, probe, _step_collision, STEP_MARGIN):
-		return false
-	if _step_collision.get_normal().y >= cos(floor_max_angle) or not _step_collision.get_collider() is StaticBody3D \
-			or _step_collision.get_collider() is AnimatableBody3D:
-		return false
-	var rise := Vector3.UP * (MAX_STEP_HEIGHT + STEP_MARGIN)
-	if test_move(global_transform, rise, null, STEP_MARGIN):
-		return false
-	var raised := global_transform.translated(rise)
-	if test_move(raised, motion, null, STEP_MARGIN):
-		return false
-
-	# Look past the rounded nose of the capsule for the actual tread.
-	var nose := global_position + probe + forward * _capsule_radius
-	var query := PhysicsRayQueryParameters3D.create(nose + rise, nose - Vector3.UP * STEP_MARGIN, 1)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty() or hit.normal.y < cos(floor_max_angle):
-		return false
-	var step_height: float = hit.position.y - global_position.y
-	if step_height <= STEP_MARGIN or step_height > MAX_STEP_HEIGHT:
-		return false
-	global_position.y += step_height + STEP_MARGIN
-	return true
+	return CharacterStep.try_step(self, motion, _capsule_radius, _step_collision)
 
 
 func set_camera_pitch_limit(degrees: float = MAX_CAMERA_PITCH) -> void:
@@ -150,28 +283,84 @@ func set_interior_camera_clearance(distance: float) -> void:
 	_update_camera_pivot()
 
 
+func _camera_anchor() -> Vector3:
+	var upward_view := smoothstep(deg_to_rad(44.0), deg_to_rad(66.0), camera_pitch)
+	return _pivot_origin + Vector3.UP * (0.66 * upward_view + firearm.aim * 0.10)
+
+
+func _shoulder_offset() -> Vector3:
+	return Vector3.RIGHT.rotated(Vector3.UP, camera_yaw - rotation.y) * (firearm.aim * AIM_SHOULDER_OFFSET)
+
+
+func _update_shoulder_clearance() -> void:
+	_shoulder_clearance = 1.0
+	if firearm.aim <= 0.0 or not _shoulder_query.shape:
+		return
+	_shoulder_query.transform = Transform3D(Basis.IDENTITY, to_global(_camera_anchor()))
+	_shoulder_query.motion = global_basis * _shoulder_offset()
+	var sweep := get_world_3d().direct_space_state.cast_motion(_shoulder_query)
+	if not sweep.is_empty():
+		_shoulder_clearance = sweep[0]
+
+
 func _update_camera_pivot() -> void:
 	var upward_view := smoothstep(deg_to_rad(44.0), deg_to_rad(66.0), camera_pitch)
-	camera_pivot.position.y = _pivot_height + 0.66 * upward_view
-	spring_arm.spring_length = minf(lerpf(_camera_distance, 0.45, upward_view), _interior_camera_clearance)
-	camera_pivot.rotation = Vector3(camera_pitch, camera_yaw - rotation.y, 0.0)
-
+	camera_pivot.position = _camera_anchor() + _shoulder_offset() * _shoulder_clearance
+	var distance := lerpf(_camera_distance, AIM_DISTANCE, firearm.aim)
+	spring_arm.spring_length = minf(lerpf(distance, 0.45, upward_view), _interior_camera_clearance)
+	_camera.fov = lerpf(_camera_fov, AIM_FOV, firearm.aim)
+	var kick: float = equipment.equipped.recoil * firearm.recoil * 0.32 if equipment.equipped else 0.0
+	camera_pivot.rotation = Vector3(camera_pitch + kick, camera_yaw - rotation.y, 0.0)
 
 
 func die(reason: StringName) -> void:
 	if is_dead:
 		return
 	is_dead = true
+	equipment.set_suspended(&"death", true)
+	leave_combat_context()
 	velocity = Vector3.ZERO
+	if not health.is_dead():
+		health.apply_damage(health.get_current_health(), reason)
 	died.emit(reason)
 
 
+func _on_health_depleted(reason: StringName, _source: Node, _direction: Vector3) -> void:
+	if not is_dead:
+		die(reason)
+
+
+func _on_damage_taken(_amount: int, reason: StringName, source: Node, direction: Vector3) -> void:
+	var impact := direction.slide(Vector3.UP)
+	if impact.is_zero_approx() and source is Node3D:
+		impact = (global_position - source.global_position).slide(Vector3.UP)
+	if health.is_dead():
+		death_direction = impact.normalized()
+	elif is_physics_processing():
+		character_visual.react_to_damage(impact, reason == &"firearm")
+
+
 func respawn_at(destination: Vector3) -> void:
+	leave_combat_context()
 	global_position = destination
 	velocity = Vector3.ZERO
 	character_visual.reset_locomotion()
 	reset_physics_interpolation()
+
+
+func revive_at(destination: Vector3) -> void:
+	if not is_dead:
+		return
+	health.restore_full()
+	if health.is_dead():
+		return
+	character_visual.clear_blood_and_restore_head()
+	respawn_at(destination)
+	character_visual.leave_seat()
+	death_direction = Vector3.ZERO
+	_camera.make_current()
 	is_dead = false
+	equipment.set_suspended(&"death", false)
 
 
 func map_position() -> Vector3:

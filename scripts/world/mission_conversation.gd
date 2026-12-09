@@ -4,9 +4,11 @@ signal finished
 
 const Period = preload("res://scripts/ui/period_theme.gd")
 const Visual = preload("res://scripts/player/historical_character_visual.gd")
+const Equipment = preload("res://scripts/items/equipment_controller.gd")
 
 var _hero: Visual
 var _contact: Visual
+var _equipment: Equipment
 var _game_camera: Camera3D
 var _hud: CanvasLayer
 var _pause_menu: CanvasLayer
@@ -28,6 +30,9 @@ func start(player: Node3D, npc: Node3D, hud: CanvasLayer, pause_menu: CanvasLaye
 		contact_name: String, lines: PackedStringArray, subject: Node3D = null) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_hero = player.get_node("CharacterVisual")
+	_equipment = player.get_node_or_null("Equipment") as Equipment
+	if _equipment:
+		_equipment.set_suspended(&"dialogue", true)
 	_contact = npc.get_node("CharacterVisual")
 	_hero_yaw = _hero.rotation.y
 	_contact_yaw = _contact.rotation.y
@@ -168,6 +173,8 @@ func _finish() -> void:
 	_game_camera.make_current()
 	_pause_menu.process_mode = _pause_mode
 	_hud.show()
+	if is_instance_valid(_equipment):
+		_equipment.set_suspended(&"dialogue", false)
 	get_tree().paused = false
 	finished.emit()
 	queue_free()

@@ -7,6 +7,8 @@ const Lighting = preload("res://scripts/world/interior_lighting.gd")
 const PARQUET := preload("res://materials/interior_parquet.gdshader")
 const TEXTILE := preload("res://materials/interior_textile.gdshader")
 const Basement = preload("res://scripts/world/palace_basement.gd")
+const Armory = preload("res://scripts/world/basement_armory.gd")
+const SingerSleep = preload("res://scripts/world/singer_sleep.gd")
 const Cathedral = preload("res://scripts/world/landmarks/isaac_interior.gd")
 const Period = preload("res://scripts/ui/period_theme.gd")
 const INTERACTION_RADIUS := 2.1
@@ -26,6 +28,9 @@ var _portals: Array[Portal] = []
 var _inside := false
 var _current_room: Node3D
 var _basement: Node3D
+var _singer_room: Node3D
+var _singer_sleep: SingerSleep
+var _armory: Armory
 var _avatar_hidden_by_camera := false
 var _nearby: Portal
 var _wood := Surfaces.make(Color("#604330"), Finish.WOOD)
@@ -49,7 +54,12 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 
 	var singer: Node3D = world.get_node("Landmarks/SingerHouse")
 	var palace: Node3D = world.get_node("Landmarks/WinterPalace")
-	_add_room(singer, "Дом Зингера", Vector3(-7.9, 0.18, -1.392), -90.0, false)
+	_singer_room = _add_room(singer, "Дом Зингера", Vector3(-7.9, 0.18, -1.392), -90.0, false)
+	_singer_sleep = SingerSleep.new()
+	_singer_sleep.name = "SingerBed"
+	_singer_sleep.position = Vector3(2.98, 0, -4.55)
+	_singer_room.add_child(_singer_sleep)
+	_singer_sleep.configure(player, world.get_node("Lighting"))
 	var gallery := _add_room(palace, "Зимний дворец", Vector3(0, 0.16, 13.95), 0.0, true)
 	var basement := G.group(self, "PalaceBasement", palace.global_position + Vector3.UP * (ROOM_HEIGHT - 32.0))
 	_basement = basement
@@ -57,6 +67,10 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 	_environments[basement] = Lighting.environment(Color("#c7ae9b"), 0.22, 0.53)
 	var cellar_builder := Basement.new()
 	cellar_builder.build(basement)
+	_armory = Armory.new()
+	_armory.name = "Armory"
+	basement.add_child(_armory)
+	_armory.configure(player)
 	cellar_builder.gallery_door(gallery)
 	_link(gallery, Vector3(4.75, 0.08, -3.1), -90.0, "F — спуститься в подвал", true,
 			basement, Vector3(0, 1.48, 11.6), 180.0, "F — вернуться в галерею")
@@ -141,6 +155,7 @@ func _apply_stair_camera(clearance: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	_singer_sleep.refresh_prompt(_current_room == _singer_room)
 	_nearby = null
 	if _can_enter():
 		var closest := INTERACTION_RADIUS * INTERACTION_RADIUS
@@ -162,7 +177,11 @@ func _can_enter() -> bool:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or event.physical_keycode != KEY_F:
 		return
-	if _nearby == null or not _can_enter() or _player.global_position.distance_to(_nearby.marker.global_position) > INTERACTION_RADIUS:
+	if not _can_enter():
+		return
+	if _nearby == null or _player.global_position.distance_to(_nearby.marker.global_position) > INTERACTION_RADIUS:
+		if _current_room == _singer_room and _singer_sleep.try_sleep():
+			get_viewport().set_input_as_handled()
 		return
 	var target := _portals[_nearby.destination]
 	if not _inside and target.inside:
@@ -195,6 +214,7 @@ func _on_player_died(_reason: StringName) -> void:
 func _set_inside(room: Node3D) -> void:
 	var was_inside := _inside
 	_current_room = room
+	_armory.set_active(room == _basement)
 	_inside = room != null
 	if room != _basement:
 		_apply_stair_camera(INF)
