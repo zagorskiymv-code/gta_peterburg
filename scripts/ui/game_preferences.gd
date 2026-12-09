@@ -7,6 +7,8 @@ var render_scale := 1.0
 var vsync := true
 var contact_effects := 2
 var city_detail := 1
+var driving_mode := 1
+var camera_shake := 0.55
 
 
 func load_values(path: String = PATH) -> void:
@@ -18,6 +20,9 @@ func load_values(path: String = PATH) -> void:
 		contact_effects = clampi(int(config.get_value("graphics", "contact_effects", 2)), 0, 2)
 		city_detail = clampi(int(config.get_value("graphics", "city_detail", 1)), 0, 2)
 
+		driving_mode = clampi(int(config.get_value("driving", "mode", 1)), 0, 2)
+		camera_shake = clampf(float(config.get_value("driving", "camera_shake", 0.55)), 0.0, 1.0)
+
 
 func apply(window: Window) -> void:
 	var master := AudioServer.get_bus_index("Master")
@@ -28,6 +33,7 @@ func apply(window: Window) -> void:
 	window.get_tree().call_group(&"contact_effects", &"set_quality", contact_effects)
 	window.get_tree().call_group(&"city_render_chunks", &"set_profile", city_detail)
 	window.get_tree().call_group(&"district_atmosphere", &"set_render_profile", city_detail)
+	window.get_tree().call_group(&"district_driving", &"set_driving_preferences", driving_mode, camera_shake)
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 
@@ -39,4 +45,6 @@ func save_values(path: String = PATH) -> Error:
 	config.set_value("graphics", "vsync", vsync)
 	config.set_value("graphics", "contact_effects", contact_effects)
 	config.set_value("graphics", "city_detail", city_detail)
+	config.set_value("driving", "mode", driving_mode)
+	config.set_value("driving", "camera_shake", camera_shake)
 	return config.save(path)

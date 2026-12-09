@@ -82,8 +82,13 @@ func _run() -> void:
 	await _frames(12)
 	_e()
 	await _frames(44)
-	_expect(racer.has_driver and visual.get_parent() == racer and visual.position.is_equal_approx(racer.driver_seat()),
+	_expect(racer.has_driver and visual.get_parent() == racer and visual.position.distance_to(racer.driver_seat() + Vector3.UP * racer.suspension.attitude.y) < 0.06,
 			"The city racer is accessible and uses its own seat position")
+	var chase_camera := root.get_camera_3d()
+	_key(KEY_V)
+	_expect(root.get_camera_3d() != chase_camera and not visual.visible, "Cockpit camera hides the seated avatar")
+	_key(KEY_V)
+	_expect(root.get_camera_3d() == chase_camera and visual.visible, "Cinematic view restores the visible seated avatar")
 	_e()
 	await _frames(39)
 	_expect(not racer.has_driver and visual.get_parent() == player, "The player can leave the racer")
@@ -166,8 +171,12 @@ func _mouse_motion(offset: Vector2) -> void:
 
 
 func _e() -> void:
+	_key(KEY_E)
+
+
+func _key(code: int) -> void:
 	var event := InputEventKey.new()
-	event.physical_keycode = KEY_E
+	event.physical_keycode = code
 	event.pressed = true
 	root.push_input(event)
 

@@ -14,6 +14,21 @@ var vehicle_name := ""
 var speed_kmh := 0.0
 var _needle := 0.0
 var _dial_limit := 25
+var _status := ""
+var _warning := ""
+var _fuel := 1.0
+
+
+func show_condition(gear: int, fuel: float, health: float, running: bool, brake: bool) -> void:
+	var position := "R" if gear < 0 else ("N" if gear == 0 else str(gear))
+	var status := "%s  ·  %s%s" % [position, ("%d%%" % roundi(health * 100.0)) if running else "ВЫКЛ.", "  ·  ТОРМОЗ" if brake else ""]
+	var warning := "НЕИСПРАВНОСТЬ" if health < 0.45 else "МАЛО ТОПЛИВА" if fuel < 0.12 else ""
+	if _status != status or _warning != warning or absf(_fuel - fuel) > 0.005:
+		_status = status
+		_warning = warning
+		_fuel = fuel
+		queue_redraw()
+
 
 
 func show_speed(title: String, actual_speed: float, delta: float, top_speed: float) -> void:
@@ -62,9 +77,14 @@ func _draw() -> void:
 	draw_string(dial_font, center + Vector2(-26, 22), "км/ч",
 			HORIZONTAL_ALIGNMENT_CENTER, 52, 12, INK)
 
-	var plaque := Rect2(0, 145, size.x, 49)
+	var plaque := Rect2(0, 145, size.x, 72)
 	draw_rect(plaque, Period.DARK)
 	draw_rect(plaque, BRASS, false, 1.0)
 	draw_line(plaque.position, Vector2(plaque.end.x, plaque.position.y), BRIGHT, 1.0, true)
 	draw_string(dial_font, Vector2(0, 165), vehicle_name, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, FACE)
-	draw_string(dial_font, Vector2(0, 183), "E — Выйти", HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, BRIGHT)
+	draw_string(dial_font, Vector2(0, 183), _status, HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, BRIGHT)
+	draw_string(dial_font, Vector2(11, 196), "Бензин", HORIZONTAL_ALIGNMENT_LEFT, -1, 9, BRIGHT)
+	draw_rect(Rect2(48, 191, size.x - 62, 4), BRASS.darkened(0.65))
+	draw_rect(Rect2(48, 191, (size.x - 62) * _fuel, 4), BRIGHT)
+	draw_string(dial_font, Vector2(0, 209), _warning if not _warning.is_empty() else "E — Выйти",
+			HORIZONTAL_ALIGNMENT_CENTER, size.x, 11, BRIGHT)

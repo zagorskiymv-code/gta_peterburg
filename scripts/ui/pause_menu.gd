@@ -7,6 +7,7 @@ const Preferences = preload("res://scripts/ui/game_preferences.gd")
 const GAME := "res://scenes/world/new_game.tscn"
 const CONTINUE := "res://scenes/world/continue_game.tscn"
 const Wallet = preload("res://scripts/systems/wallet.gd")
+const DRIVING_GROUND := "res://scenes/vehicles/driving_ground.tscn"
 const MAIN := "res://scenes/ui/main_menu.tscn"
 const GOLD := Period.BRASS_LIGHT
 const INK := Period.INK
@@ -118,6 +119,7 @@ func _build_shell() -> void:
 		if save.load(Wallet.SAVE_PATH) == OK and (save.has_section("campaign") or save.has_section("again_twenty_five")):
 			navigation.add_child(_button("Продолжить сюжет", func() -> void: _change_scene(CONTINUE)))
 		navigation.add_child(_button("Начать игру", func() -> void: _change_scene(GAME)))
+		navigation.add_child(_button("Автополигон", func() -> void: _change_scene(DRIVING_GROUND)))
 	else:
 		navigation.add_child(_button("Продолжить", _resume))
 		navigation.add_child(_button("Карта", func() -> void: _page("Карта")))
@@ -197,7 +199,9 @@ func _build_controls(page: Control) -> void:
 	for row in [
 		["Пешком", "WASD — движение · Shift — бег · Пробел — прыжок · F — вход и выход"],
 		["Экипировка", "ЛКМ — атака · ПКМ — прицел · R — перезарядка · 1–3 / колесо — оружие · 0 — кулаки"],
-		["Автомобиль", "W/S — газ и задний ход · A/D — поворот · Пробел — ручник"],
+		["Автомобиль", "W/S — газ и торможение / задний ход · A/D — поворот · Ctrl — тормоз · Пробел — ручник"],
+		["Управление машиной", "I — двигатель · H — гудок · P — стояночный тормоз · V — камера"],
+		["Передачи и обслуживание", "M — ручной режим · Z/Q — передачи · U — обслуживание · G — толкать · F8 — телеметрия"],
 		["Лошадь", "WASD — движение · Shift — галоп · Пробел — прыжок"],
 		["Велосипед", "WASD — движение · Пробел — тормоз"],
 		["Общие", "Мышь — камера · E — взаимодействие, посадка и выход · Esc — пауза"],
@@ -246,6 +250,18 @@ func _build_settings(page: Control) -> void:
 		_settings.contact_effects = index
 		_save_settings())
 	page.add_child(effects)
+	var driving := OptionButton.new()
+	driving.add_theme_font_override("font", _font)
+	for option in ["Вождение — аркада", "Вождение — реализм", "Вождение — симуляция"]:
+		driving.add_item(option)
+	driving.select(_settings.driving_mode)
+	driving.item_selected.connect(func(index: int) -> void:
+		_settings.driving_mode = index
+		_save_settings())
+	page.add_child(driving)
+	_slider(page, "Тряска автомобильной камеры", 0.0, 1.0, _settings.camera_shake, func(value: float) -> void:
+		_settings.camera_shake = value
+		_save_settings())
 	page.add_child(_feedback)
 
 

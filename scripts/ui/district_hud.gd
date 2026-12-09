@@ -33,6 +33,7 @@ var _driving: Node
 var _riding: Node
 var _minimap: Minimap
 var _instrument: Instrument
+var _telemetry: Label
 var _mission_card: PanelContainer
 var _mission_title: Label
 var _mission_goal: Label
@@ -149,6 +150,12 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 	_instrument.hide()
 	_instrument.resized.connect(_instrument.queue_redraw)
 	_layout.add_child(_instrument)
+	_telemetry = _label("", 15, PARCHMENT)
+	_telemetry.add_theme_color_override("font_outline_color", Color.BLACK)
+	_telemetry.add_theme_constant_override("outline_size", 6)
+	_telemetry.position = Vector2(20, 120)
+	_telemetry.hide()
+	_layout.add_child(_telemetry)
 	_mission_card = _card(Period.DARK, Period.BRASS, Vector4(13, 9, 13, 10))
 	_mission_card.name = "MissionStatus"
 	_layout.add_child(_mission_card)
@@ -176,7 +183,13 @@ func _process(delta: float) -> void:
 	if is_instance_valid(vehicle) and not _player.is_dead:
 		_instrument.show()
 		_instrument.show_speed(vehicle.display_name, vehicle.road_speed_kmh, delta, vehicle.top_speed_kmh)
+		_instrument.show_condition(vehicle.engine.gear, vehicle.engine.fuel / vehicle.profile.tank_litres,
+				vehicle.damage.engine, vehicle.engine.running, vehicle.handbrake_engaged())
+		_telemetry.visible = _driving.telemetry
+		if _telemetry.visible:
+			_telemetry.text = _driving.telemetry_text()
 	elif _instrument.visible:
+		_telemetry.hide()
 		_instrument.hide()
 		_instrument.clear_reading()
 	_clock += delta
@@ -353,7 +366,7 @@ func _fit() -> void:
 	_pin(_notices, Vector2(0.5, 0.0), Vector2(notice_width, 55), Vector2(0, 183 if narrow else 27))
 	_pin(_hint_card, Vector2(0, 1), Vector2(minf(440.0, maxf(200.0, _layout.size.x - 36.0)), 38),
 			Vector2(18, 228 if narrow else 240))
-	_pin(_instrument, Vector2.ONE, Vector2(162, 195), Vector2(18, 23))
+	_pin(_instrument, Vector2.ONE, Vector2(162, 217), Vector2(18, 23))
 	_pin(_minimap, Vector2(0, 1), Vector2(164, 164) if narrow else Vector2(198, 198), Vector2(18, 23))
 
 

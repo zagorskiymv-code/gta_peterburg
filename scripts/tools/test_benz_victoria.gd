@@ -41,8 +41,8 @@ func _run() -> void:
 
 	Input.action_press("move_forward")
 	await _frames(60)
-	_expect(car.drive_speed > 1.1 and car.drive_speed < 1.55, "Progressive acceleration")
-	await _frames(286)
+	_expect(car.drive_speed > 1.05 and car.drive_speed < 2.0, "Progressive acceleration")
+	await _frames(585)
 	_expect(absf(car.drive_speed * 3.6 - 25.0) < 0.2 and car.is_on_floor(), "Top speed about 25 km/h")
 	for wheel in wheels:
 		_expect(absf(wheel.rotation.x) > 0.01, "Wheel spins when the car moves")
@@ -52,7 +52,7 @@ func _run() -> void:
 	Input.action_release("jump")
 	Input.action_release("move_forward")
 	var braking_distance := brake_at.distance_to(car.global_position)
-	_expect(car.drive_speed < 0.05 and braking_distance > 10.0 and braking_distance < 12.5, "Locked wheels increase stopping distance")
+	_expect(car.drive_speed < 0.05 and braking_distance > 8.0 and braking_distance < 11.5, "Locked wheels increase stopping distance")
 
 	_key(KEY_R)
 	await _frames(12)

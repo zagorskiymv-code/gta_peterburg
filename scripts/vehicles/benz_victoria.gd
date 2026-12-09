@@ -3,18 +3,25 @@ extends CharacterBody3D
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
 const Model = preload("res://scripts/vehicles/victoria_model.gd")
 const Atmosphere = preload("res://scripts/world/district_atmosphere.gd")
-const LOCK_SPEED := 3.2
-const SERVICE_DECELERATION := 3.1
-const REVERSE_SPEED := 1.8
-const MAX_STEERING := 0.53
+const Profile = preload("res://scripts/vehicles/vehicle_physics_profile.gd")
+const Dynamics = preload("res://scripts/vehicles/vehicle_dynamics.gd")
+const Suspension = preload("res://scripts/vehicles/vehicle_suspension.gd")
+const Powertrain = preload("res://scripts/vehicles/vehicle_powertrain.gd")
+const Damage = preload("res://scripts/vehicles/vehicle_damage.gd")
+const Sound = preload("res://scripts/vehicles/vehicle_audio.gd")
+const Effects = preload("res://scripts/vehicles/vehicle_effects.gd")
+const Surface = preload("res://scripts/vehicles/vehicle_surface.gd")
+const STOCK_PROFILE = preload("res://resources/vehicles/benz_victoria.tres")
+
 const MAX_STEP_HEIGHT := 0.34
 const STEP_CLEARANCE := 0.008
 
 signal driver_died(reason: StringName)
 
 @export var display_name := "Benz Victoria"
-@export var top_speed_kmh := 25.0
-@export var acceleration := 1.34
+@export var profile: Profile = STOCK_PROFILE
+var top_speed_kmh: float:
+	get: return profile.top_speed_kmh
 @export var paint := Model.Paint.BURGUNDY
 
 @onready var model: Model = $Model
@@ -29,23 +36,46 @@ var _turn := 0.0
 var wheels_locked := false
 var _handbrake := false
 var _service_brake := false
-var _travel_heading := Vector3.ZERO
-var _recovering_slip := false
+var dynamics := Dynamics.new()
+var suspension := Suspension.new()
+var engine := Powertrain.new()
+var damage := Damage.new()
+var wetness := 0.0
+var parking_brake := false
+var _vertical_speed := 0.0
+var _push := Vector3.ZERO
+var _sound: Sound
+var _effects: Effects
 var _atmosphere: Atmosphere
 var _turn_probe := PhysicsShapeQueryParameters3D.new()
 var _step_contact := KinematicCollision3D.new()
+var _bumper_probe := PhysicsRayQueryParameters3D.new()
+var _obstacle_normal := Vector3.ZERO
 
 
 func _ready() -> void:
 	add_to_group(&"player_drivable")
 	model.set_paint(paint)
+	engine.configure(profile)
+	suspension.configure(get_rid())
+	_atmosphere = get_tree().get_first_node_in_group(&"district_atmosphere") as Atmosphere
+	var controller := get_tree().get_first_node_in_group(&"district_driving")
+	if controller:
+		dynamics.mode = controller.driving_mode
 	_turn_probe.shape = footprint.shape
 	_turn_probe.collision_mask = collision_mask
 	_turn_probe.exclude = [get_rid()]
+	_bumper_probe.collision_mask = 1
+	_bumper_probe.exclude = _turn_probe.exclude
 
 
 func set_driver_occupied(occupied: bool) -> void:
 	has_driver = occupied
+	if occupied and not _sound and DisplayServer.get_name() != "headless":
+		_sound = Sound.new()
+		add_child(_sound)
+		_effects = Effects.new()
+		add_child(_effects)
 	# The existing water volumes monitor layer 2. Only a player-occupied car reports a death.
 	set_deferred("collision_layer", 11 if occupied else 9)
 
@@ -78,92 +108,162 @@ func reset_drive(pose: Transform3D) -> void:
 	drive_speed = 0.0
 	steering = 0.0
 	wheels_locked = false
-	_travel_heading = Vector3.ZERO
-	_recovering_slip = false
+	dynamics.reset()
+	suspension.reset()
+	engine.reset_motion()
+	_vertical_speed = 0.0
+	parking_brake = false
 	velocity = Vector3.ZERO
 	set_drive_input(0.0, 0.0, false)
 	model.animate_running_gear(0.0, 0.0)
 
 
+func push(direction: Vector3) -> void:
+	_push = direction
+
+
+func horn() -> void:
+	if _sound:
+		_sound.horn()
+
+
+func service_vehicle(refuel: bool, repair: bool) -> void:
+	if refuel:
+		engine.fuel = profile.tank_litres
+	if repair:
+		damage.repair()
+
+
+func handbrake_engaged() -> bool:
+	return _handbrake or parking_brake
+
+
 func _physics_process(delta: float) -> void:
 	var start := global_position
-	var grounded := is_on_floor()
-	var old_speed := drive_speed
-	if not is_instance_valid(_atmosphere):
-		_atmosphere = get_tree().get_first_node_in_group(&"district_atmosphere") as Atmosphere
-	var wetness := _atmosphere.surface_wetness() if _atmosphere else 0.0
-	var top_speed := top_speed_kmh / 3.6
-	var desired_speed := _throttle * (top_speed if _throttle >= 0.0 else REVERSE_SPEED)
-	var opposite := desired_speed * drive_speed < 0.0
-	wheels_locked = _handbrake and (absf(old_speed) >= LOCK_SPEED or (wheels_locked and absf(old_speed) > 0.05))
-	var rate := acceleration
-	if _handbrake or _service_brake or opposite:
-		desired_speed = 0.0
-		rate = SERVICE_DECELERATION * lerpf(1.0, 0.75, wetness)
-		if wheels_locked:
-			rate = lerpf(2.15, 1.15, wetness)
-	elif is_zero_approx(_throttle):
-		rate = 0.65
-	if grounded:
-		drive_speed = move_toward(drive_speed, desired_speed, rate * delta)
-	var steering_limit := MAX_STEERING * lerpf(1.0, 0.68, absf(drive_speed) / top_speed)
-	steering = move_toward(steering, _turn * steering_limit, 1.85 * delta)
-	var roll_speed := (old_speed + drive_speed) * 0.5
-	if _travel_heading.is_zero_approx():
-		_travel_heading = -global_basis.z.normalized()
-	if grounded and absf(roll_speed) > 0.015:
-		var yaw_gain := lerpf(1.25, 1.60, wetness) if wheels_locked else 1.0
-		_turn_on_road(roll_speed * tan(steering) / model.wheelbase() * yaw_gain * delta)
+	var previous_motion := dynamics.planar_velocity
+	var gravity := get_gravity()
+	var on_floor := is_on_floor()
+	var push_force := _push * 320.0 if on_floor and previous_motion.length() < 1.05 else Vector3.ZERO
+	_push = Vector3.ZERO
+	wetness = _atmosphere.surface_wetness() if is_instance_valid(_atmosphere) else 0.0
+	suspension.sample(self, profile, model.front_axle(), model.rear_axle(), wetness, delta)
+	wetness = maxf(wetness, suspension.local_wetness)
+	var handbrake := handbrake_engaged()
+	var service_brake := _service_brake or (_throttle * drive_speed < -0.16 and absf(drive_speed) > 0.28)
+	var pedal := 0.0 if handbrake or service_brake else _throttle
+	var uphill := suspension.normal.dot(global_basis.z) * signf(pedal)
+	var drive_force := engine.force(drive_speed, pedal, damage.engine, dynamics.mode == Dynamics.Mode.ARCADE, delta, uphill)
+	var turn := dynamics.advance(profile, suspension, damage, global_basis, delta, drive_force, _turn,
+			service_brake, handbrake, gravity.length(), push_force)
+	if absf(turn) > 0.00001 and not _turn_on_road(turn):
+		dynamics.yaw_rate *= 0.32
 
-	var forward := -global_basis.z.normalized()
-	if grounded:
-		if wheels_locked:
-			_recovering_slip = true
-			var grip := lerpf(3.0, 1.1, wetness)
-			_travel_heading = _travel_heading.slerp(forward, 1.0 - exp(-grip * delta)).normalized()
-		elif _recovering_slip and absf(roll_speed) >= 0.05:
-			# Recover lateral grip progressively after releasing the handbrake.
-			var grip := lerpf(36.0, 15.0, wetness)
-			_travel_heading = _travel_heading.slerp(forward, 1.0 - exp(-grip * delta)).normalized()
-			_recovering_slip = _travel_heading.dot(forward) < 0.99995
-		else:
-			_travel_heading = forward
-			_recovering_slip = false
-		var horizontal := _travel_heading * roll_speed
-		if _try_step(horizontal * delta):
-			# Refresh floor state without applying horizontal displacement twice.
-			velocity = Vector3.DOWN * 1.0
-		else:
-			velocity = horizontal
+	var motion := (previous_motion + dynamics.planar_velocity) * 0.5
+	if on_floor:
+		_vertical_speed = -0.7
 	else:
-		velocity += get_gravity() * delta
+		_vertical_speed += gravity.y * delta
+	var stepped := on_floor and _try_step(motion * delta)
+	if on_floor and not stepped and motion.length_squared() < 0.75 and not _obstacle_normal.is_zero_approx():
+		# Hold a slow contact at the collision margin while preserving tangential movement.
+		var inward := minf(0.0, dynamics.planar_velocity.dot(_obstacle_normal))
+		dynamics.planar_velocity -= inward * _obstacle_normal
+		motion -= minf(0.0, motion.dot(_obstacle_normal)) * _obstacle_normal
+	velocity = (Vector3.ZERO if stepped else motion) + Vector3.UP * _vertical_speed
 	move_and_slide()
-	if has_driver and absf(roll_speed) >= 0.35:
-		for index in get_slide_collision_count():
-			var impact := get_slide_collision(index)
-			var citizen := impact.get_collider() as Citizen
-			var direction := _travel_heading * signf(roll_speed)
-			if citizen and direction.dot(impact.get_normal()) < -0.30:
-				citizen.fall_after_vehicle_impact(direction)
+	_resolve_impacts(motion, delta)
+	if is_on_floor():
+		if not on_floor:
+			damage.impact(maxf(0.0, -_vertical_speed - 2.4), Vector2.ZERO, profile.durability)
+		_vertical_speed = 0.0
+	elif is_on_ceiling():
+		_vertical_speed = minf(0.0, _vertical_speed)
+
+	dynamics.refresh(global_basis)
+	drive_speed = dynamics.longitudinal_speed
+	steering = dynamics.steering
+	wheels_locked = handbrake and dynamics.rear_lock > 0.55 and dynamics.planar_velocity.length() > 0.18
 	var displacement := global_position - start
+	if handbrake or service_brake:
+		dynamics.brake_distance += displacement.slide(Vector3.UP).length()
 	road_speed_kmh = displacement.slide(Vector3.UP).length() * 3.6 / delta
-	var distance := displacement.dot(forward)
-	if grounded and absf(roll_speed) > 0.1 and absf(displacement.dot(_travel_heading)) < absf(roll_speed) * delta * 0.38:
-		drive_speed = 0.0
-	model.animate_running_gear(distance, steering, wheels_locked)
+	suspension.update_body(profile, dynamics.acceleration, road_speed_kmh / 3.6, delta)
+	model.animate_suspension(suspension.attitude, suspension.offsets, damage.wheels)
+	model.animate_wheels(dynamics.wheel_speeds, steering, dynamics.rear_lock, delta)
+	damage.impact_pulse = move_toward(damage.impact_pulse, 0.0, delta * 2.5)
+	if _effects:
+		var speed := dynamics.planar_velocity.length()
+		_effects.update_effects(suspension, dynamics, damage, wetness, speed, engine.running, engine.throttle)
+		var tire_slip := maxf(dynamics.tire_slip[0], dynamics.tire_slip[2])
+		var road_tone := (0.28 if suspension.kinds[2] == Surface.Kind.WOOD else 0.0) - wetness * 0.15
+		_sound.update_audio(engine.running, engine.rpm, engine.throttle, engine.gear, speed,
+				suspension.vibration, tire_slip, handbrake or service_brake, damage.engine, road_tone, delta)
+	if has_driver and dynamics.mode != Dynamics.Mode.ARCADE:
+		for index in 4:
+			damage.wear(index, dynamics.tire_slip[index], absf(drive_speed), delta)
+
+
+func _resolve_impacts(motion: Vector3, delta: float) -> void:
+	for index in get_slide_collision_count():
+		var hit := get_slide_collision(index)
+		var normal := hit.get_normal()
+		if absf(normal.y) > 0.62:
+			continue
+		normal = normal.slide(Vector3.UP).normalized()
+		var relative := motion - hit.get_collider_velocity().slide(Vector3.UP)
+		var closing := maxf(0.0, -relative.dot(normal))
+		if closing < 0.04:
+			continue
+		var citizen := hit.get_collider() as Citizen
+		if citizen and has_driver and closing > 0.35:
+			citizen.fall_after_vehicle_impact(motion.normalized())
+		var inward := minf(0.0, dynamics.planar_velocity.dot(normal))
+		var impulse := normal * (-inward + maxf(0.0, closing - 2.0) * 0.09)
+		dynamics.planar_velocity += impulse
+		var arm := (hit.get_position() - global_position).slide(Vector3.UP)
+		dynamics.yaw_rate += clampf(arm.cross(impulse).y / pow(profile.yaw_radius, 2.0), -1.5, 1.5) * 0.26
+		if closing > 2.0:
+			var side := Vector2(normal.dot(global_basis.z), -normal.dot(global_basis.x))
+			damage.impact(closing, side, profile.durability)
+		elif motion.length_squared() < delta:
+			dynamics.yaw_rate *= 0.75
 
 
 func _try_step(motion: Vector3) -> bool:
-	if motion.length_squared() < 0.000001 or not test_move(global_transform, motion, _step_contact):
+	_obstacle_normal = Vector3.ZERO
+	if motion.length_squared() < 0.0000001:
 		return false
-	var floor_limit := cos(floor_max_angle)
-	if _step_contact.get_normal().dot(up_direction) >= floor_limit:
+	# A sub-centimetre integration step can end inside the contact margin at a curb.
+	var reach := motion.normalized() * maxf(motion.length(), 0.045)
+	if not test_move(global_transform, reach, _step_contact):
+		return false
+	var normal := _step_contact.get_normal()
+	if normal.dot(up_direction) >= cos(floor_max_angle):
 		return false
 	# Pedestrians and vehicles are yielded to, even if their collider is small.
 	if not _step_contact.get_collider() is StaticBody3D:
 		return false
+	if _step_to(global_transform.translated(reach)):
+		return true
+	# A wall reaches bumper height. A tessellated road seam may register as a
+	# vertical sweep contact below the bumper and must stay traversable.
+	if _bumper_blocked(reach.normalized()):
+		_obstacle_normal = normal.slide(Vector3.UP).normalized()
+	return false
 
-	return _step_to(global_transform.translated(motion))
+
+func _bumper_blocked(direction: Vector3) -> bool:
+	var hull := footprint.shape as BoxShape3D
+	if not hull:
+		return false
+	var local_direction := global_basis.transposed() * direction
+	var half := hull.size * 0.5
+	var edge := minf(half.x / maxf(absf(local_direction.x), 0.001), half.z / maxf(absf(local_direction.z), 0.001))
+	var offset := footprint.position
+	offset.y = 0.38
+	_bumper_probe.from = to_global(offset)
+	_bumper_probe.to = _bumper_probe.from + direction * (edge + 0.075)
+	return not get_world_3d().direct_space_state.intersect_ray(_bumper_probe).is_empty()
 
 
 func _step_to(destination: Transform3D) -> bool:
@@ -188,16 +288,13 @@ func _step_to(destination: Transform3D) -> bool:
 	return true
 
 
-func _turn_on_road(angle: float) -> void:
+func _turn_on_road(angle: float) -> bool:
 	var proposed := global_transform
 	proposed.basis = Basis(Vector3.UP, angle) * proposed.basis
-	# Rotate about the rear axle, where the bicycle approximation has zero lateral slip.
-	var rear := Vector3(0, 0, model.rear_axle())
-	proposed.origin += global_basis * rear - proposed.basis * rear
 	_turn_probe.transform = proposed * footprint.transform
 	_turn_probe.transform.origin += Vector3.UP * 0.018
 	var obstacles := get_world_3d().direct_space_state.intersect_shape(_turn_probe, 1)
 	if obstacles.is_empty():
 		global_transform = proposed
-	elif obstacles[0].collider is StaticBody3D:
-		_step_to(proposed)
+		return true
+	return obstacles[0].collider is StaticBody3D and _step_to(proposed)

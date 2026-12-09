@@ -9,6 +9,11 @@ const Player = preload("res://scripts/player/player_controller.gd")
 const Agent = preload("res://scripts/systems/traffic_agent.gd")
 const TrafficVictoria = preload("res://scripts/vehicles/traffic_victoria.gd")
 const VICTORIA_SCENE = preload("res://scenes/vehicles/benz_victoria.tscn")
+const Geometry = preload("res://scripts/world/district_geometry.gd")
+const Dynamics = preload("res://scripts/vehicles/vehicle_dynamics.gd")
+const Surface = preload("res://scripts/vehicles/vehicle_surface.gd")
+const GARAGE := Vector3(-3.25, 0.0, 62.0)
+const FUEL_STAND := Vector3(3.25, 0.0, 69.0)
 const Visual = preload("res://scripts/player/historical_character_visual.gd")
 
 const ENTRY_DISTANCE := 2.35
@@ -44,9 +49,31 @@ var _transfer_left := 0.0
 var _stepping_out := false
 var _transfer_site := Vector3.ZERO
 var _approach_basis := Basis.IDENTITY
+var driving_mode := Dynamics.Mode.REALISTIC
+var camera_shake := 0.55
+var telemetry := false
+var _camera_mode := 0
+var _cockpit: Camera3D
+var _orbit_idle := 0.0
+var _camera_clock := 0.0
+var _camera_anchor := Vector3.ZERO
+var _notice := ""
+var _notice_left := 0.0
+var _service_pending := false
+
+
+func set_driving_preferences(mode: int, shake: float) -> void:
+	driving_mode = mode as Dynamics.Mode
+	camera_shake = shake
+	for node in get_tree().get_nodes_in_group(&"player_drivable"):
+		var vehicle := node as Victoria
+		vehicle.dynamics.mode = driving_mode
+		if driving_mode == Dynamics.Mode.ARCADE:
+			vehicle.engine.automatic = true
 
 
 func configure(player: Player, car: Victoria) -> void:
+	add_to_group(&"district_driving")
 	_player = player
 	_car = car
 	_original_car = car
@@ -73,6 +100,11 @@ func configure(player: Player, car: Victoria) -> void:
 	_camera.fov = 63.0
 	_camera.near = 0.08
 	_follow_arm.add_child(_camera)
+	_cockpit = Camera3D.new()
+	_cockpit.name = "DriverView"
+	_cockpit.near = 0.06
+	_car.add_child(_cockpit)
+	_build_service_stands()
 
 
 
@@ -80,6 +112,12 @@ func _input(event: InputEvent) -> void:
 	if not _driving or _player.is_dead or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return
 	if event is InputEventMouseMotion:
+		_orbit_idle = 3.0
+		if _camera_mode == 1:
+			_cockpit.rotation.y = clampf(_cockpit.rotation.y - event.screen_relative.x * Player.MOUSE_SENSITIVITY, -1.35, 1.35)
+			_cockpit.rotation.x = clampf(_cockpit.rotation.x - event.screen_relative.y * Player.MOUSE_SENSITIVITY, -0.75, 0.75)
+			get_viewport().set_input_as_handled()
+			return
 		_follow_arm.rotation.y = wrapf(
 				_follow_arm.rotation.y - event.screen_relative.x * Player.MOUSE_SENSITIVITY, -PI, PI)
 		_follow_arm.rotation.x = clampf(
@@ -90,9 +128,14 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo or event.physical_keycode != KEY_E:
+	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if _player.is_dead:
+		return
+	if _driving and _transfer_left <= 0.0 and _vehicle_control(event.physical_keycode):
+		get_viewport().set_input_as_handled()
+		return
+	if event.physical_keycode != KEY_E:
 		return
 	if _transfer_left > 0.0:
 		get_viewport().set_input_as_handled()
@@ -113,6 +156,12 @@ func _physics_process(delta: float) -> void:
 		_dismount(_player.global_position)
 		_car.reset_drive(_parked_pose)
 
+	_notice_left = maxf(0.0, _notice_left - delta)
+	if _service_pending:
+		_service_pending = false
+		_service()
+	if not _driving and Input.is_physical_key_pressed(KEY_G):
+		_try_push()
 	_update_hijack(delta)
 	if _interaction_pending:
 		_interaction_pending = false
@@ -135,15 +184,22 @@ func _physics_process(delta: float) -> void:
 	elif _driving:
 		_player.global_position = _car.global_position
 		var handbrake := not _exit_pending and Input.is_action_pressed(&"jump")
+		var service_brake := _exit_pending or Input.is_physical_key_pressed(KEY_CTRL)
 		_car.set_drive_input(Input.get_axis(&"move_backward", &"move_forward"),
-				Input.get_axis(&"move_right", &"move_left"), handbrake, _exit_pending)
+				Input.get_axis(&"move_right", &"move_left"), handbrake, service_brake)
+		_visual.position = _car.driver_seat() + Vector3.UP * _car.suspension.attitude.y
 		_visual.pose_seated(_car.steering)
-		if _exit_pending and absf(_car.drive_speed) < 0.15 and _car.is_on_floor():
+		_visual.rotation.z = _car.suspension.attitude.z * 0.65
+		if _exit_pending and _car.dynamics.planar_velocity.length() < 0.15 and _car.is_on_floor():
 			_exit_pending = false
 			var site := _safe_exit()
 			_exit_denied = not site.is_finite()
 			if not _exit_denied:
 				_stepping_out = true
+				if _camera_mode == 1:
+					_camera_mode = 0
+					_visual.show()
+					_camera.make_current()
 				_transfer_left = EXIT_DURATION
 				_transfer_site = _car.to_local(site)
 				_approach_basis = Basis(Vector3.UP, _approach_yaw(_transfer_site))
@@ -168,7 +224,7 @@ func _near_free_car() -> Victoria:
 	for node in get_tree().get_nodes_in_group(&"player_drivable"):
 		var vehicle := node as Victoria
 		var distance := _player.global_position.distance_squared_to(vehicle.global_position)
-		if distance < nearest and not vehicle.has_driver and vehicle.is_on_floor() and absf(vehicle.drive_speed) < 0.15:
+		if distance < nearest and not vehicle.has_driver and vehicle.is_on_floor() and vehicle.dynamics.planar_velocity.length() < 0.15:
 			found = vehicle
 			nearest = distance
 	return found
@@ -194,6 +250,7 @@ func _select_car(vehicle: Victoria) -> void:
 		_car = vehicle
 		_car.driver_died.connect(_player.die)
 		_follow_arm.reparent(_car, false)
+		_cockpit.reparent(_car, false)
 		_follow_arm.clear_excluded_objects()
 		_follow_arm.add_excluded_object(_car.get_rid())
 		_follow_arm.add_excluded_object(_player.get_rid())
@@ -274,6 +331,10 @@ func _mount() -> void:
 	_sample_transfer(0.0)
 	_visual.reset_physics_interpolation()
 	_follow_arm.rotation = Vector3(deg_to_rad(DEFAULT_CAMERA_PITCH), 0.0, 0.0)
+	_cockpit.rotation = Vector3.ZERO
+	_camera_mode = 0
+	_orbit_idle = 0.0
+	_camera_anchor = _car.global_position
 	_camera.make_current()
 
 
@@ -320,8 +381,9 @@ func _dismount(site: Vector3) -> void:
 	_transfer_left = 0.0
 	_stepping_out = false
 	_exit_pending = false
-	_car.set_drive_input(0.0, 0.0, true)
+	_car.set_drive_input(0.0, 0.0, false)
 	_car.set_driver_occupied(false)
+	_visual.show()
 	_player.global_position = site
 	_player.velocity = Vector3.ZERO
 	_player.collision_layer = _player_layer
@@ -387,6 +449,10 @@ func _update_prompt() -> void:
 			hud_hint = "Остановка для выхода"
 		elif _exit_denied:
 			hud_hint = "Рядом нет безопасного места для выхода"
+		elif _notice_left > 0.0:
+			hud_hint = _notice
+		elif _service_location() != 0:
+			hud_hint = "U — обслуживание"
 		else:
 			hud_hint = ""
 	else:
@@ -398,8 +464,158 @@ func _update_prompt() -> void:
 			var available := _near_free_car()
 			if available:
 				hud_hint = "E — сесть за управление (%s)" % available.display_name
+				if not available.engine.running:
+					hud_hint += " · G — толкать (ручник отпущен)"
 			elif _near_traffic():
 				hud_hint = "Рядом нет места для выхода" if _exit_denied else "E — вытащить водителя"
 			else:
 				hud_hint = ""
 				_exit_denied = false
+
+
+func _vehicle_control(key: int) -> bool:
+	match key:
+		KEY_I:
+			_car.engine.toggle(_car.damage.engine)
+			_show_notice("Двигатель работает" if _car.engine.running else "Двигатель выключен")
+		KEY_H:
+			_car.horn()
+		KEY_P:
+			if _car.dynamics.planar_velocity.length() < 0.45:
+				_car.parking_brake = not _car.parking_brake
+		KEY_M:
+			if driving_mode != Dynamics.Mode.ARCADE:
+				_car.engine.automatic = not _car.engine.automatic
+				_show_notice("Автоматические передачи" if _car.engine.automatic else "Ручные передачи · Z / Q")
+		KEY_Z, KEY_Q:
+			if not _car.engine.automatic:
+				_car.engine.shift(1 if key == KEY_Q else -1)
+		KEY_V:
+			_camera_mode = (_camera_mode + 1) % 3
+			_visual.visible = _camera_mode != 1
+			if _camera_mode == 1:
+				_cockpit.make_current()
+			else:
+				_camera.make_current()
+		KEY_F8:
+			telemetry = not telemetry
+		KEY_U:
+			_service_pending = true
+		_:
+			return false
+	return true
+
+
+func _process(delta: float) -> void:
+	if not _driving:
+		return
+	_orbit_idle = maxf(0.0, _orbit_idle - delta)
+	_camera_clock += delta
+	var speed := _car.road_speed_kmh / 3.6
+	var speed_fraction := clampf(_car.road_speed_kmh / _car.top_speed_kmh, 0.0, 1.0)
+	var shake := (_car.suspension.vibration * speed * 0.004 + _car.damage.impact_pulse * 0.055) * camera_shake
+	var sway := sin(_camera_clock * 37.0) * shake
+	var weight := 1.0 - exp(-delta * 5.0)
+	_camera.fov = lerpf(_camera.fov, 63.0 + speed_fraction * 7.0, weight)
+	_follow_arm.spring_length = lerpf(_follow_arm.spring_length, 5.25 + speed_fraction * 0.85
+			+ maxf(0.0, _car.dynamics.acceleration.x) * 0.21, weight)
+	var car_position := _car.global_position
+	_camera_anchor = _camera_anchor.lerp(car_position, 1.0 - exp(-delta * 9.0))
+	var lag := (_camera_anchor - car_position).slide(Vector3.UP).limit_length(0.45)
+	var local_lag := _car.global_basis.transposed() * lag
+	_follow_arm.position = Vector3(sway, 1.53 + sway * 0.6, 0.02) + local_lag
+	if _orbit_idle <= 0.0 and _camera_mode != 1:
+		var target := clampf(-_car.dynamics.yaw_rate * 0.34 + _car.dynamics.slip_angle * 0.25, -0.65, 0.65)
+		if _camera_mode == 2:
+			target += 1.13 + sin(_camera_clock * 0.42) * 0.40
+		_follow_arm.rotation.y = lerp_angle(_follow_arm.rotation.y, target, weight * 0.54)
+		_follow_arm.rotation.x = lerpf(_follow_arm.rotation.x, deg_to_rad(-12.0 if _camera_mode == 2 else DEFAULT_CAMERA_PITCH), weight * 0.54)
+	_cockpit.position = _car.driver_seat() + Vector3(sway, 0.58 + _car.suspension.attitude.y, -0.16)
+	_cockpit.fov = lerpf(_cockpit.fov, 69.0 + speed_fraction * 5.0, weight)
+	_cockpit.rotation.z = _car.suspension.attitude.z * 0.45 + sway * 0.45
+	if _camera_mode == 1 and _orbit_idle <= 0.0:
+		_cockpit.rotation.x = lerpf(_cockpit.rotation.x, 0.0, weight * 0.5)
+		_cockpit.rotation.y = lerpf(_cockpit.rotation.y, 0.0, weight * 0.5)
+
+
+func _try_push() -> void:
+	var vehicle := _near_free_car()
+	if not vehicle:
+		for node in get_tree().get_nodes_in_group(&"player_drivable"):
+			var candidate := node as Victoria
+			if candidate.global_position.distance_squared_to(_player.global_position) < ENTRY_DISTANCE * ENTRY_DISTANCE:
+				vehicle = candidate
+				break
+	if not vehicle or not _on_foot() or vehicle.has_driver or vehicle.engine.running or vehicle.parking_brake:
+		return
+	if _path_to_vehicle_clear(vehicle):
+		var direction := (_player.global_position.direction_to(vehicle.global_position)).slide(Vector3.UP).normalized()
+		vehicle.push(direction)
+
+
+func _service_location() -> int:
+	if _car.dynamics.planar_velocity.length() > 0.22:
+		return 0
+	if _car.global_position.distance_squared_to(GARAGE) <= 7.0:
+		return 1
+	if _car.global_position.distance_squared_to(FUEL_STAND) <= 7.0:
+		return 2
+	return 0
+
+
+func _service() -> void:
+	var spot := _service_location()
+	if spot == 0:
+		_show_notice("Остановитесь у мастерской или у стойки «Бензинъ»")
+	elif _car.engine.running:
+		_show_notice("Выключите двигатель клавишей I")
+	else:
+		_car.service_vehicle(spot == 2, spot == 1)
+		_show_notice("Заправлено из канистры" if spot == 2 else "Двигатель и колёса отремонтированы")
+
+
+func _show_notice(message: String) -> void:
+	_notice = message
+	_notice_left = 3.5
+
+
+func _build_service_stands() -> void:
+	var wood := Geometry.solid_material(Color("#65472e"))
+	var brass := Geometry.solid_material(Color("#b98b51"))
+	var garage := GARAGE + Vector3.LEFT * 1.4
+	var fuel := FUEL_STAND + Vector3.RIGHT * 1.4
+	_add_service_sign("Мастерская", garage, Color("#ead2a4"))
+	_add_service_sign("Бензинъ", fuel, Color("#ead2a4"))
+	Geometry.box(self, "ToolChest", garage + Vector3.UP * 0.31, Vector3(0.42, 0.40, 0.84), wood)
+	Geometry.box(self, "ToolChestLatch", garage + Vector3(0.22, 0.40, 0), Vector3(0.025, 0.12, 0.11), brass)
+	Geometry.box(self, "PetrolCrate", fuel + Vector3.UP * 0.24, Vector3(0.47, 0.32, 0.57), wood)
+	var tin := CylinderMesh.new()
+	tin.top_radius = 0.14
+	tin.bottom_radius = 0.14
+	tin.height = 0.29
+	Geometry.mesh_part(self, "PetrolTin", fuel + Vector3.UP * 0.55, tin, brass)
+	Geometry.box(self, "TinHandle", fuel + Vector3.UP * 0.71, Vector3(0.16, 0.034, 0.048), wood)
+
+
+func _add_service_sign(title: String, at: Vector3, color: Color) -> void:
+	var signpost := Label3D.new()
+	signpost.text = title
+	signpost.font_size = 57
+	signpost.pixel_size = 0.005
+	signpost.modulate = color
+	signpost.outline_size = 11
+	signpost.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(signpost)
+	signpost.global_position = at + Vector3.UP * 1.62
+
+
+func telemetry_text() -> String:
+	var d := _car.dynamics
+	var sus := _car.suspension
+	return ("Vx %.2f  Vy %.2f м/с  β %.1f°  ω %.1f°/с
+Сцепление П/З %.0f/%.0f Н · нагрузки %.0f %.0f / %.0f %.0f Н
+%s / %s · влага %.0f%% · торм. путь %.1f м · %.0f об/мин" %
+			[d.longitudinal_speed, d.lateral_speed, rad_to_deg(d.slip_angle), rad_to_deg(d.yaw_rate),
+			d.grips[0] + d.grips[1], d.grips[2] + d.grips[3], d.loads[0], d.loads[1], d.loads[2], d.loads[3],
+			Surface.NAMES[sus.kinds[0]], Surface.NAMES[sus.kinds[1]], _car.wetness * 100.0,
+			d.brake_distance, _car.engine.rpm])

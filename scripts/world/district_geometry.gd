@@ -38,7 +38,7 @@ static func mesh_part(parent: Node3D, label: String, center: Vector3,
 	return part
 
 
-static func collider(parent: Node3D, label: String, center: Vector3, size: Vector3) -> void:
+static func collider(parent: Node3D, label: String, center: Vector3, size: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = label
 	body.position = center
@@ -49,6 +49,7 @@ static func collider(parent: Node3D, label: String, center: Vector3, size: Vecto
 	collision.shape = shape
 	body.add_child(collision)
 	parent.add_child(body, true)
+	return body
 
 
 static func batch(parent: Node3D, label: String, mesh: Mesh, material: Material,

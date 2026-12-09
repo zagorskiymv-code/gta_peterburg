@@ -32,6 +32,9 @@ var _front: Array[Node3D] = []
 var _axles: Array[Node3D] = []
 var _radii: Array[float] = []
 var _tiller: Node3D
+var _pivots: Array[Node3D] = []
+var _body_parts: Array[Node3D] = []
+var _body_poses: Array[Transform3D] = []
 
 
 func _ready() -> void:
@@ -49,6 +52,10 @@ func _ready() -> void:
 		_build_racer()
 	else:
 		_build_body()
+	for node in get_children():
+		var part := node as Node3D
+		_body_parts.append(part)
+		_body_poses.append(part.transform)
 	_build_chassis()
 	for front in [true, false]:
 		var z := front_axle() if front else rear_axle()
@@ -89,6 +96,23 @@ func animate_running_gear(distance: float, steering: float, rear_locked := false
 		var wheel_angle := atan2(tan(steering), 1.0 + pivot.position.x * curvature)
 		pivot.rotation.y = wheel_angle
 	_tiller.rotation.y = steering * 0.7
+
+
+func animate_suspension(attitude: Vector3, offsets: PackedFloat32Array, tyre_health: PackedFloat32Array) -> void:
+	var pose := Transform3D(Basis.from_euler(Vector3(attitude.x, 0, attitude.z)), Vector3.UP * attitude.y)
+	for index in _body_parts.size():
+		_body_parts[index].transform = pose * _body_poses[index]
+	for index in _pivots.size():
+		var pivot := _pivots[index]
+		pivot.position.y = _radii[index] + offsets[index]
+		pivot.rotation.z = (1.0 - tyre_health[index]) * (0.16 if index % 2 else -0.16)
+
+
+func animate_wheels(speeds: PackedFloat32Array, steering: float, lock: float, delta: float) -> void:
+	animate_running_gear(0.0, steering)
+	for index in _axles.size():
+		var roll := speeds[index] * (1.0 - smoothstep(0.0, 0.55, lock) if index >= 2 else 1.0)
+		_axles[index].rotate_x(-roll * delta / _radii[index])
 
 
 func _build_chassis() -> void:
@@ -181,6 +205,7 @@ func _build_tiller(at: Vector3) -> void:
 
 func _wheel(at: Vector3, radius: float, front: bool) -> void:
 	var pivot := G.group(self, "SteeringPivot" if front else "RearWheel", at)
+	_pivots.append(pivot)
 	var wheel := G.group(pivot, "WheelSpin")
 	if front:
 		_front.append(pivot)

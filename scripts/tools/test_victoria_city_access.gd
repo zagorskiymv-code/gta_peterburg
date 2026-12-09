@@ -3,6 +3,9 @@ extends SceneTree
 ## godot --headless --path . --fixed-fps 60 --script res://scripts/tools/test_victoria_city_access.gd
 
 const Victoria = preload("res://scripts/vehicles/benz_victoria.gd")
+const TrafficAgent = preload("res://scripts/systems/traffic_agent.gd")
+
+var _traffic_probe := PhysicsRayQueryParameters3D.new()
 
 var car: Victoria
 var failures := 0
@@ -16,6 +19,8 @@ func _run() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
 	car = current_scene.get_node("VehicleTrial/BenzVictoria")
+	_traffic_probe.collision_mask = 8
+	_traffic_probe.exclude = [car.get_rid()]
 
 	await _curb(Vector3(0, 0.08, 34), Vector3(5.7, 0, 34))
 	_expect(car.global_position.x > 5.45 and car.global_position.y > 0.045, "Drive onto the raised east sidewalk")
@@ -24,10 +29,10 @@ func _run() -> void:
 	await _curb(Vector3(0, 0.09, 16), Vector3(5.4, 0, 16))
 	_expect(car.global_position.x > 5.15 and car.global_position.y > 0.10, "Traverse the original street's beveled pavement")
 
-	await _curb(Vector3(43, 0.11, -27), Vector3(66, 0, -27))
-	_expect(car.global_position.x > 65.7 and car.global_position.y > -0.06, "Cross the existing arched canal bridge")
-	await _curb(Vector3(26.5, 0.10, 86), Vector3(26.5, 0, 100))
-	_expect(car.global_position.z > 99.75 and car.global_position.y > -0.06, "Use the New Holland bridge and its ground seams")
+	await _curb(Vector3(43, 0.11, -27), Vector3(66, 0, -27), 1.0)
+	_expect(car.global_position.x > 65.7 and car.global_position.y > -0.06, "Cross the existing arched canal bridge: %s" % car.global_position)
+	await _curb(Vector3(26.5, 0.10, 86), Vector3(26.5, 0, 100), 1.0)
+	_expect(car.global_position.z > 99.75 and car.global_position.y > -0.06, "Use the New Holland bridge and its ground seams: %s" % car.global_position)
 
 	await _curb(Vector3(24, 0.08, -203), Vector3(24, 0, -174))
 	_expect(car.global_position.z > -174.26 and car.global_position.y > -0.05, "Drive through the General Staff arch")
@@ -48,17 +53,19 @@ func _run() -> void:
 	await _place(route.sample_baked(0.0), route.sample_baked(2.0))
 	var arrived := false
 	var length := route.get_baked_length()
-	for frame in 60 * 87:
+	# Follow the live convoy through the bends without assuming the road stays clear.
+	for frame in 60 * 135:
 		var progress := route.get_closest_offset(car.global_position)
 		if progress > length - 0.65:
 			arrived = true
 			break
-		_aim(route.sample_baked(minf(length, progress + 3.0), true), 0.73)
+		_follow(route.sample_baked(minf(length, progress + 3.0), true))
 		await physics_frame
 		if car.global_position.y < -0.35:
 			break
 	_expect(arrived and bridge.to_local(car.global_position).z < -42.0,
-			"Northbound Nevsky connects to Palace Bridge with traffic active: %s" % car.global_position)
+			"Northbound Nevsky reaches Palace Bridge with traffic active: %s, engine %.2f, speed %.2f" %
+			[car.global_position, car.damage.engine, car.drive_speed])
 
 	# The visible raised leaf remains a physical barrier, as it is for the pedestrian.
 	var leaf := bridge.to_global(Vector3(-1.15, 0.0, -64.0))
@@ -72,13 +79,13 @@ func _run() -> void:
 	quit(int(failures > 0))
 
 
-func _curb(from: Vector3, to: Vector3) -> void:
+func _curb(from: Vector3, to: Vector3, throttle := 0.6) -> void:
 	await _place(from, to)
 	for frame in 60 * 12:
 		var remaining := (car.global_position - to).slide(Vector3.UP).length()
 		if remaining < 0.18:
 			return
-		_aim(to, 0.6)
+		_aim(to, throttle)
 		await physics_frame
 
 
@@ -89,10 +96,29 @@ func _place(from: Vector3, to: Vector3) -> void:
 		await physics_frame
 
 
-func _aim(target: Vector3, throttle: float) -> void:
+func _follow(target: Vector3) -> void:
+	var direction := -car.global_basis.z
+	var speed := maxf(car.drive_speed, 0.0)
+	_traffic_probe.from = car.global_position + Vector3.UP * 0.57
+	_traffic_probe.to = _traffic_probe.from + direction * (4.0 + speed * 0.75)
+	var hit := car.get_world_3d().direct_space_state.intersect_ray(_traffic_probe)
+	var agent := hit.get("collider") as TrafficAgent
+	if not agent:
+		_aim(target, 0.73)
+		return
+
+	var gap := _traffic_probe.from.distance_to(hit.position) - 1.56
+	var leading_speed := agent.speed * maxf(0.0, direction.dot(-agent.global_basis.z))
+	var target_speed := maxf(0.0, leading_speed + (gap - 0.55 - speed * 0.36) * 1.4)
+	var braking := speed > target_speed + 0.16 or gap < 0.34
+	var throttle := clampf((target_speed - speed) * 0.85, 0.0, 0.73)
+	_aim(target, throttle, braking)
+
+
+func _aim(target: Vector3, throttle: float, braking := false) -> void:
 	var delta := car.global_position - target
 	var error := angle_difference(car.global_rotation.y, atan2(delta.x, delta.z))
-	car.set_drive_input(throttle, clampf(error * 2.45, -1.0, 1.0), false)
+	car.set_drive_input(throttle, clampf(error * 2.45, -1.0, 1.0), false, braking)
 
 
 func _expect(condition: bool, message: String) -> void:
