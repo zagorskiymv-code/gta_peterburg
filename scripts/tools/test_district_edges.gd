@@ -3,6 +3,7 @@ extends SceneTree
 ## godot --headless --path . --fixed-fps 60 --script res://scripts/tools/test_district_edges.gd
 
 const RouteLinks = preload("res://scripts/world/district_route_links.gd")
+const PlayerController = preload("res://scripts/player/player_controller.gd")
 
 var failures := 0
 var space: PhysicsDirectSpaceState3D
@@ -104,7 +105,10 @@ func _walk(from: Vector3, direction: Vector3, limit: float, closed: bool) -> voi
 		await physics_frame
 	Input.action_press("move_forward")
 	Input.action_press("sprint")
-	for i in (115 if closed else 104):
+	# Allow enough time to reach the barrier or cross the sampled boundary at human sprint speed.
+	var travel := limit - from.dot(direction)
+	var frames := ceili((travel / PlayerController.SPRINT_SPEED + 1.0) * Engine.physics_ticks_per_second)
+	for i in frames:
 		if closed and i == 15:
 			Input.action_press("jump")
 		elif closed and i == 28:

@@ -40,6 +40,7 @@ func configure(mission: Manager, player: CharacterBody3D) -> void:
 	_officer.collision_layer = 4
 	_officer.collision_mask = 1 | 4 | 8
 	_officer.floor_snap_length = 0.3
+	_officer.floor_constant_speed = true
 	_officer.add_to_group(&"story_contacts")
 	var shape := CapsuleShape3D.new()
 	shape.radius = 0.29
@@ -79,6 +80,7 @@ func _objective_changed(id: String, step: Step) -> void:
 		_goal = null
 		_officer.global_position = POST
 		_officer.velocity = Vector3.ZERO
+		_officer.get_node("CharacterVisual").reset_locomotion()
 		_officer.reset_physics_interpolation()
 		_officer.process_mode = Node.PROCESS_MODE_INHERIT
 		_officer.show()
@@ -169,14 +171,17 @@ func _follow(delta: float, in_view: bool) -> void:
 		_officer.rotation.y = lerp_angle(_officer.rotation.y, atan2(-_facing.x, -_facing.z), minf(1.0, delta * 12.0))
 	else:
 		direction = Vector3.ZERO
-	var speed := 6.4 if in_view else 4.4
-	var motion := direction.normalized() * speed
+	var speed := 4.6 if in_view else 2.8
+	var target := direction.normalized() * minf(speed, sqrt(12.0 * direction.length()))
+	var horizontal := _officer.velocity.slide(Vector3.UP)
+	var motion := horizontal.move_toward(target, delta * (5.5 if target.length_squared() >= horizontal.length_squared() else 9.0))
 	_officer.velocity.x = motion.x
 	_officer.velocity.z = motion.z
 	_officer.velocity.y = 0.0 if _officer.is_on_floor() else _officer.velocity.y - 9.8 * delta
 	_officer.move_and_slide()
-	_officer.get_node("CharacterVisual").animate(delta, _officer.get_position_delta(), direction.normalized(),
-			_officer.is_on_floor(), Vector3.UP, _officer.velocity.y, in_view)
+	_officer.get_node("CharacterVisual").animate(delta, _officer.get_position_delta(), Vector3.ZERO,
+			_officer.is_on_floor(), _officer.get_floor_normal() if _officer.is_on_floor() else Vector3.UP,
+			_officer.velocity.y, in_view)
 
 
 func _clear_walk_to(at: Vector3) -> bool:

@@ -6,8 +6,11 @@ var is_dead := false
 var interior_location := ""
 var interior_entrance := Vector3.ZERO
 
-const WALK_SPEED := 5.0
-const SPRINT_SPEED := 38.0
+const WALK_SPEED := 1.55
+const SPRINT_SPEED := 4.35
+const GROUND_ACCELERATION := 5.2
+const GROUND_BRAKING := 9.0
+const AIR_ACCELERATION := 2.0
 const JUMP_SPEED := 4.2
 const MOUSE_SENSITIVITY := 0.0025
 const MIN_CAMERA_PITCH := -70.0
@@ -58,16 +61,27 @@ func _physics_process(delta: float) -> void:
 	var direction := Vector3(move_input.x, 0.0, move_input.y).rotated(Vector3.UP, camera_yaw)
 	var sprinting := Input.is_action_pressed(&"sprint")
 	var speed := SPRINT_SPEED if sprinting else WALK_SPEED
-	velocity.x = direction.x * speed
-	velocity.z = direction.z * speed
+	var grounded := is_on_floor()
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	var target := direction * speed
+	var acceleration := GROUND_ACCELERATION
+	if target.length_squared() < horizontal.length_squared() or horizontal.dot(target) < 0.0:
+		acceleration = GROUND_BRAKING
+	if not grounded:
+		acceleration = AIR_ACCELERATION
+	horizontal = horizontal.move_toward(target, acceleration * delta)
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
 
-	if not is_on_floor():
+	if not grounded:
 		velocity += get_gravity() * delta
 	elif Input.is_action_just_pressed(&"jump"):
 		velocity.y = JUMP_SPEED
 
 	move_and_slide()
-	character_visual.animate(delta, get_position_delta(), direction,
+	var travel := get_position_delta()
+	var facing := Vector3(travel.x, 0.0, travel.z) if travel.length_squared() > 0.000004 else direction
+	character_visual.animate(delta, travel, facing,
 			is_on_floor(), get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, sprinting)
 
 
@@ -103,6 +117,7 @@ func die(reason: StringName) -> void:
 func respawn_at(destination: Vector3) -> void:
 	global_position = destination
 	velocity = Vector3.ZERO
+	character_visual.reset_locomotion()
 	reset_physics_interpolation()
 	is_dead = false
 
