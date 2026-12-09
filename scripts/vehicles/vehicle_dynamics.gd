@@ -65,7 +65,10 @@ func advance(spec: Profile, road: Suspension, damage: Damage, basis: Basis, delt
 	grade += external_force / spec.mass
 	var soft_ground := minf(road.surfaces[2].y, road.surfaces[3].y)
 	var breakaway := spec.mass * gravity * spec.rolling_resistance * soft_ground * 0.75
-	if speed < 0.14 and absf(drive_force) < breakaway and external_force.is_zero_approx() and (brakes or grade.length() < 0.28):
+	var can_rest := grade.length() < 0.28
+	if speed < 0.14 and brakes:
+		can_rest = _can_hold_grade(spec, road, damage, basis, service_brake, handbrake, gravity, grade)
+	if speed < 0.14 and absf(drive_force) < breakaway and external_force.is_zero_approx() and can_rest:
 		planar_velocity = Vector3.ZERO
 		yaw_rate = 0.0
 		acceleration = acceleration.lerp(Vector2.ZERO, 1.0 - exp(-delta * 9.0))
@@ -84,6 +87,41 @@ func advance(spec: Profile, road: Suspension, damage: Damage, basis: Basis, delt
 		_yaw_step += step_angle
 		pose = Basis(Vector3.UP, step_angle) * pose
 	return _yaw_step
+
+
+func _can_hold_grade(spec: Profile, road: Suspension, damage: Damage, basis: Basis,
+		service_brake: bool, handbrake: bool, gravity: float, grade: Vector3) -> bool:
+	var required := Vector2(grade.dot(-basis.z), grade.dot(basis.x)) * spec.mass
+	if required.is_zero_approx():
+		return true
+	var weight := spec.mass * gravity * road.normal.y
+	if weight <= 0.0:
+		return false
+	# At rest the brakes oppose gravity, transferring load toward the downhill axle.
+	var front_share := clampf(spec.front_weight + required.x * spec.center_height / (weight * spec.wheelbase),
+			0.14, 0.84)
+	var longitudinal_fraction := absf(required.normalized().x)
+	var capacity := 0.0
+	for index in 4:
+		var front := index < 2
+		var share := front_share if front else 1.0 - front_share
+		var load := weight * share * 0.5 * road.contacts[index]
+		var grip := _contact_grip(spec, damage, index, load, road.surfaces[index].x)
+		var brake_limit := _brake_request(spec, front, service_brake, handbrake) * road.surfaces[index].z
+		capacity += minf(grip, brake_limit / maxf(longitudinal_fraction, 0.001))
+	return required.length() <= capacity
+
+
+func _contact_grip(spec: Profile, damage: Damage, index: int, load: float, surface_grip: float) -> float:
+	var axle_grip := spec.front_grip if index < 2 else spec.rear_grip
+	return load * axle_grip * surface_grip * lerpf(0.56, 1.0, damage.wheels[index]) * (1.13 if mode == Mode.ARCADE else 1.0)
+
+
+func _brake_request(spec: Profile, front: bool, service_brake: bool, handbrake: bool) -> float:
+	var brake_request := spec.mass * spec.brake_deceleration * (0.30 if front else 0.20)
+	if not service_brake and handbrake:
+		brake_request *= 0.37 if front else 1.8
+	return brake_request
 
 
 func _integrate(spec: Profile, road: Suspension, damage: Damage, basis: Basis, wheel_angle: Vector2,
@@ -113,16 +151,13 @@ func _integrate(spec: Profile, road: Suspension, damage: Damage, basis: Basis, w
 		var sideways_speed := tire_speed.dot(Vector2(wheel_heading.y, wheel_heading.x))
 		wheel_speeds[index] = rolling_speed
 		var surface := road.surfaces[index]
-		var grip := loads[index] * (spec.front_grip if front else spec.rear_grip) * surface.x
-		grip *= lerpf(0.56, 1.0, damage.wheels[index]) * (1.13 if mode == Mode.ARCADE else 1.0)
+		var grip := _contact_grip(spec, damage, index, loads[index], surface.x)
 		grips[index] = grip
 
 		var lateral_ratio := sideways_speed / maxf(absf(rolling_speed), 1.45)
 		var longitudinal := drive_force * 0.5 if not front and not braking else 0.0
 		if braking:
-			var brake_request := spec.mass * spec.brake_deceleration * (0.30 if front else 0.20)
-			if not service_brake and handbrake:
-				brake_request *= 0.37 if front else 1.8
+			var brake_request := _brake_request(spec, front, service_brake, handbrake)
 			longitudinal -= clampf(rolling_speed * spec.mass * 0.23 / dt, -brake_request, brake_request) * surface.z
 		var rolling_drag := loads[index] * spec.rolling_resistance * surface.y
 		longitudinal -= clampf(rolling_speed * spec.mass * 0.08, -rolling_drag, rolling_drag)
@@ -147,7 +182,8 @@ func _integrate(spec: Profile, road: Suspension, damage: Damage, basis: Basis, w
 	var tire_acceleration := (total - drag) / spec.mass
 	acceleration = acceleration.lerp(tire_acceleration, 1.0 - exp(-12.0 * dt))
 	planar_velocity += (forward * tire_acceleration.x + right * tire_acceleration.y + grade) * dt
-	if braking and speed < 0.3 and planar_velocity.dot(forward * local_speed.x + right * local_speed.y) <= 0.0:
+	# Clamp a sign change during braking, but allow gravity to start a slide from rest.
+	if braking and speed > 0.00001 and speed < 0.3 and planar_velocity.dot(forward * local_speed.x + right * local_speed.y) <= 0.0:
 		planar_velocity = Vector3.ZERO
 	yaw_rate += moment / (spec.mass * spec.yaw_radius * spec.yaw_radius) * dt
 	var low_speed_damping := 9.0 * (1.0 - smoothstep(0.0, 1.4, speed))

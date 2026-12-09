@@ -31,6 +31,9 @@ func _run() -> void:
 	var hill := G.group(_track, "Hill", Vector3(41, 1.22, -9))
 	hill.rotation.x = deg_to_rad(5.5)
 	_surface(hill, "Incline", Vector3.DOWN * 0.13, Vector3(9, 0.26, 30), Surface.Kind.COBBLE)
+	var ice_hill := G.group(_track, "IceHill", Vector3(57, 2.45, -9))
+	ice_hill.rotation.x = deg_to_rad(15.0)
+	_surface(ice_hill, "IcyIncline", Vector3.DOWN * 0.13, Vector3(9, 0.26, 30), Surface.Kind.ICE)
 	G.collider(_track, "Curb", Vector3(-8, 0.07, -9), Vector3(4, 0.14, 3.2))
 	G.collider(_track, "Barrier", Vector3(20, 0.6, -7.5), Vector3(3.2, 1.2, 0.5))
 	car = Racer.instantiate() as Car
@@ -53,6 +56,21 @@ func _run() -> void:
 	await _seconds(4)
 	_expect(car.global_position.y > 0.60 and car.drive_speed > 0.5 and car.drive_speed < flat_speed - 0.30,
 			"The car climbs and accelerates more slowly on grade: %.2f m/s, y %.2f" % [car.drive_speed, car.global_position.y])
+
+	await _place(Vector3(41, 1.43, -9), true)
+	var parked_at := car.global_position
+	await _seconds(1)
+	_expect(car.global_position.distance_to(parked_at) < 0.035, "The parking brake holds on dry cobbles")
+	car.parking_brake = false
+	await _seconds(1)
+	_expect(car.global_position.z > parked_at.z + 0.21, "Releasing the brake allows rollback")
+
+	await _place(Vector3(57, 2.91, -9), true)
+	await _seconds(1)
+	_expect(car.is_on_floor() and car.suspension.kinds[0] == Surface.Kind.ICE
+			and car.global_position.z > -8.75 and car.drive_speed < -0.3,
+			"The parking brake cannot hold on a steep icy slope (z %.2f m, speed %.2f m/s)" %
+			[car.global_position.z, car.drive_speed])
 
 	await _place(Vector3(-8, 0.06, 0))
 	car.set_drive_input(1, 0, false)
@@ -140,8 +158,9 @@ func _surface(parent: Node3D, label: String, at: Vector3, size: Vector3, kind: S
 		body.set_meta(&"surface_wetness", wet)
 
 
-func _place(where: Vector3) -> void:
+func _place(where: Vector3, parked := false) -> void:
 	car.reset_drive(Transform3D(Basis.IDENTITY, where))
+	car.parking_brake = parked
 	await _seconds(0.35)
 
 
