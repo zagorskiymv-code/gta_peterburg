@@ -17,6 +17,7 @@ var _last_position := Vector3.ZERO
 var _initialized := false
 var _step_index := -1
 var _step_progress := 0.0
+var _step_lift := 0.0
 var _step_from := Transform3D.IDENTITY
 
 
@@ -29,12 +30,13 @@ func reset() -> void:
 
 
 func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector3],
-		swing: Vector2, moving: bool) -> void:
+		yaws: Vector2, swing: Vector2, moving: bool) -> void:
 	var world := visual.global_transform
 	if _last_position.distance_squared_to(world.origin) > 1.0:
 		reset()
 	_last_position = world.origin
 	var space := visual.get_world_3d().direct_space_state
+	var orientation := world.basis.orthonormalized()
 	var targets: Array[Transform3D] = []
 	var grounded: Array[bool] = []
 	for index in 2:
@@ -48,7 +50,7 @@ func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector
 		var hit := space.intersect_ray(query)
 		var up := (world.basis.inverse().transposed() * normal).normalized()
 		var valid: bool = not hit.is_empty() and hit.normal.y >= 0.67
-		var forward := -world.basis.z.normalized()
+		var forward := orientation * Vector3.FORWARD.rotated(Vector3.UP, yaws[index])
 		if valid:
 			point = hit.position
 			up = hit.normal
@@ -91,25 +93,26 @@ func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector
 
 func _settle(delta: float, targets: Array[Transform3D], grounded: Array[bool]) -> void:
 	if _step_index == -1:
-		var largest_error := 0.055
+		var largest_error := 0.028
 		for index in 2:
 			if not grounded[index]:
 				_soles[index] = targets[index]
 				continue
 			var distance := _soles[index].origin.distance_to(targets[index].origin)
 			var angle := _soles[index].basis.z.angle_to(targets[index].basis.z)
-			var error := maxf(distance, angle * 0.17)
+			var error := maxf(distance, angle * 0.36)
 			if error > largest_error:
 				_step_index = index
 				largest_error = error
 		_step_progress = 0.0
 		if _step_index != -1:
 			_step_from = _soles[_step_index]
+			_step_lift = minf(0.085, 0.022 + largest_error * 0.35)
 	if _step_index != -1:
 		_step_progress = minf(_step_progress + delta / STEP_TIME, 1.0)
 		_soles[_step_index] = _step_from.interpolate_with(targets[_step_index],
 				smoothstep(0.0, 1.0, _step_progress))
-		_soles[_step_index].origin.y += sin(PI * _step_progress) * 0.085
+		_soles[_step_index].origin.y += sin(PI * _step_progress) * _step_lift
 		if _step_progress >= 1.0:
 			_step_index = -1
 
