@@ -140,7 +140,7 @@ func copy_geometry_from(source: Node2D, world: Node3D) -> void:
 		"Landmarks/WinterPalace": "Зимний дворец",
 		"Landmarks/AlexanderGarden": "Александровский сад",
 		"Landmarks/NewHolland": "Новая Голландия",
-		"Landmarks/SingerHouse": "Дом Зингера",
+		"Landmarks/SingerHouse": "Магазин швейных машин",
 		"EastBankQuarter/LindenCourt": "Липовый двор",
 		"EastBankQuarter/EastMarket": "Восточные ряды",
 		"EastBankQuarter/GardenCourt": "Оранжерея",

@@ -6,6 +6,11 @@ enum Kind { TENEMENT, MERCHANT, SHOP, CIVIC, WAREHOUSE }
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Finish = Surfaces.Finish
+const Profile = preload("res://scripts/world/facade_profile.gd")
+const Record = preload("res://scripts/world/city_building_record.gd")
+const Registry = preload("res://scripts/world/city_building_registry.gd")
+const CATALOG = preload("res://resources/architecture/frontages.tres")
+const PURPOSES := [&"tenement", &"merchant_house", &"shop", &"civic", &"warehouse"]
 const WINDOW := preload("res://scenes/world/props/facade_window.tscn")
 
 var unit_box := BoxMesh.new()
@@ -16,6 +21,7 @@ var soot := Geometry.solid_material(Color("#544941"))
 var doors_panel := Surfaces.make(Color("#614638"), Finish.WOOD)
 var iron := Geometry.solid_material(Color("#343b38"))
 var drain := CylinderMesh.new()
+var glass := Surfaces.glazing()
 var wood := Surfaces.make(Color("#4d3528"), Finish.WOOD)
 var window_batches: Dictionary = {}
 var window_template: Node3D
@@ -52,10 +58,24 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	var tint := Color.from_hsv(color.h, minf(color.s * 1.12, 0.50), color.v * 0.88)
 	var wall := Surfaces.brick(tint.lerp(Color("#95594a"), 0.58)) if kind == Kind.WAREHOUSE \
 			else Surfaces.make(tint, Finish.PLASTER)
-	var variant := absi(roundi(location.x * 10.0) + roundi(location.y * 10.0))
+	var id := _lot_id(parent, label, location)
+	var variant := id.hash()
+	var profile := _profile_for(kind, variant)
+	if kind != Kind.WAREHOUSE:
+		wall.set_shader_parameter(&"plaster_weathering", profile.weathering)
+	var record := _describe(building, id, label, profile, floors, Vector3(width, height, depth))
+	record.purpose = PURPOSES[kind]
+	record.finishes = PackedStringArray(["brick" if kind == Kind.WAREHOUSE else "plaster", "granite", "painted_roof_sheet"])
+	record.footprint = PackedVector2Array([
+		Vector2(-width * 0.5, -front), Vector2(width * 0.5, -front),
+		Vector2(width * 0.5, front), Vector2(-width * 0.5, front),
+	])
+	record.main_entrance = building.to_global(Vector3(0, 0.04, front + 0.60))
+	record.has_main_entrance = true
+	record.entrance_outward = building.global_basis.z.normalized()
 	var roof_colors := ["#344642", "#4a4e56", "#60433a", "#465653"]
 	var roof_color := Color("#594039") if kind == Kind.WAREHOUSE else Color(roof_colors[variant % roof_colors.size()])
-	var roof_material := Geometry.solid_material(roof_color)
+	var roof_material := Surfaces.make(roof_color, Finish.SHEET_METAL)
 	Geometry.box(building, "Masonry", Vector3(0, height * 0.5, 0), Vector3(width, height, depth), wall, true)
 	Geometry.box(building, "Plinth", Vector3(0, 0.23, 0), Vector3(width + 0.13, 0.46, depth + 0.13), stone)
 	Geometry.box(building, "Cornice", Vector3(0, height - 0.10, 0), Vector3(width + 0.36, 0.28, depth + 0.36), trim)
@@ -82,7 +102,8 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 		var x := width * (0.28 if i == 0 else -0.27)
 		var shaft_height := 0.88 + ((variant + i) % 4) * 0.25
 		var shaft_width := 0.70 if kind == Kind.WAREHOUSE else 0.48 + (variant % 2) * 0.11
-		var base := height + rise * 0.58
+		var base := height - 0.03
+		shaft_height += rise
 		stacks.append(Geometry.box_transform(Vector3(x, base + shaft_height * 0.5, 0), Vector3(shaft_width, shaft_height, 0.58)))
 		caps.append(Geometry.box_transform(Vector3(x, base + shaft_height, 0), Vector3(shaft_width + 0.12, 0.13, 0.69)))
 	Geometry.batch(building, "BrickFlues", unit_box, brick_stack, stacks)
@@ -94,6 +115,8 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	var pipes: Array[Transform3D] = []
 	var base_course: Array[Transform3D] = []
 	var niche_jambs: Array[Transform3D] = []
+	var ornaments: Array[Transform3D] = []
+	var balcony := kind == Kind.MERCHANT and width >= 10.0
 	for side in 4:
 		var orientation := Basis(Vector3.UP, side * PI * 0.5)
 		var span := width if side % 2 == 0 else depth
@@ -105,18 +128,23 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 					Vector3(0, y, wall_depth + 0.006), Vector3(span + 0.10, 0.211, 0.12 - index * 0.015)))
 		trim_transforms.append(side_transform * Geometry.box_transform(
 				Vector3(0, height - 0.29, wall_depth + 0.06), Vector3(span + 0.16, 0.11, 0.18)))
-		var bays := maxi(2, int(span / 2.15))
-		if side == 0:
-			bays |= 1
+		var bay_spacing := 2.48 if kind in [Kind.WAREHOUSE, Kind.SHOP] else 2.18
+		var bays := maxi(1, floori(span / bay_spacing))
+		if side == 0 and bays % 2 == 0:
+			bays -= 1
+		var bay_width := span / bays
 		for floor_index in floors:
 			var y := 1.73 + floor_index * floor_height
 			if floor_index > 0:
 				trim_transforms.append(Transform3D(orientation, Vector3.ZERO) * Geometry.box_transform(
 						Vector3(0, y - 1.02, wall_depth), Vector3(span, 0.13, 0.18)))
 			for bay in bays:
-				if side == 0 and floor_index == 0 and bay * 2 == bays - 1:
+				if side == 0 and bay * 2 == bays - 1 and (floor_index == 0 or (balcony and floor_index == 1)):
+					if floor_index == 0 and bays == 1:
+						window_transforms.append(Transform3D(Basis.from_scale(Vector3(0.82, 0.16, 1.0)),
+								Vector3(0, 2.86, front + 0.17)))
 					continue
-				var x := (float(bay) / float(bays - 1) - 0.5) * (span - 2.1)
+				var x := (bay + 0.5) * bay_width - span * 0.5
 				var dimensions := Vector3.ONE
 				if kind == Kind.WAREHOUSE:
 					dimensions = Vector3(0.82, 0.79, 1)
@@ -124,21 +152,30 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 					dimensions = Vector3(1.39, 1.19, 1) if kind == Kind.SHOP else Vector3(1.16, 1.12, 1)
 				var placement := Vector3(x, y, wall_depth)
 				window_transforms.append(Transform3D(orientation.scaled_local(dimensions), orientation * placement))
-				if floor_index == 0:
-					for jamb_side in [-1.0, 1.0]:
-						var jamb := placement + Vector3(jamb_side * 0.47 * dimensions.x, 0, 0.15)
-						niche_jambs.append(side_transform * Geometry.box_transform(
-								jamb, Vector3(0.13, 1.40 * dimensions.y, 0.22)))
-					if kind != Kind.WAREHOUSE:
-						var key := placement + Vector3(0, 0.80 * dimensions.y, 0.15)
-						trim_transforms.append(side_transform * Geometry.box_transform(
-								key, Vector3(0.19, 0.23, 0.27)))
-				if floor_index == 1 and kind in [Kind.TENEMENT, Kind.MERCHANT]:
-					var cap_width := 1.37 if kind == Kind.MERCHANT else 1.18
+				for jamb_side in [-1.0, 1.0]:
+					var jamb := placement + Vector3(jamb_side * 0.465 * dimensions.x, 0, 0.15)
+					niche_jambs.append(side_transform * Geometry.box_transform(
+							jamb, Vector3(0.13 * dimensions.x, 1.38 * dimensions.y, 0.22)))
+				if floor_index == 0 and kind != Kind.WAREHOUSE:
+					var key := placement + Vector3(0, 0.80 * dimensions.y, 0.15)
 					trim_transforms.append(side_transform * Geometry.box_transform(
-							placement + Vector3(0, 0.80, 0.15), Vector3(cap_width, 0.10, 0.29)))
-					trim_transforms.append(Transform3D(orientation, Vector3.ZERO) * Geometry.box_transform(
-							placement + Vector3(0, 0.86, 0.125), Vector3(1.25, 0.15, 0.22)))
+							key, Vector3(0.19, 0.23, 0.27)))
+				if (side == 0 and floor_index == 1) or (kind == Kind.WAREHOUSE and floor_index == 0):
+					var hood := placement + Vector3(0, 0.79 * dimensions.y, 0.19)
+					_window_hood(ornaments, side_transform, hood, dimensions.x, profile.ornament)
+		if side == 0 and profile.brackets:
+			for bay in bays:
+				var x := (bay + 0.5) * bay_width - span * 0.5
+				ornaments.append(Geometry.box_transform(Vector3(x, height - 0.32, front + 0.11),
+						Vector3(0.25, 0.32, 0.29)))
+		if profile.rusticated and side == 0:
+			# Short courses fit the piers between ground-floor openings.
+			for bay in range(1, bays):
+				var x := bay * bay_width - span * 0.5
+				var block_width := minf(0.56, bay_width - 1.53)
+				for course in 6:
+					ornaments.append(Geometry.box_transform(Vector3(x, 0.93 + 0.29 * course, front + 0.035),
+							Vector3(block_width, 0.24, 0.13)))
 		if side == 0 or side == 2:
 			for sign_x in [-1, 1]:
 				var position := Vector3(sign_x * (span * 0.5 - 0.25), height * 0.5, wall_depth + 0.07)
@@ -149,6 +186,7 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 							Vector3(0.20, height - 0.55, 0.14)))
 	Geometry.batch(building, "CutStoneBase", unit_box, stone, base_course)
 	Geometry.batch(building, "WindowReveals", unit_box, trim, niche_jambs)
+	Geometry.batch(building, "FacadeOrnaments", unit_box, trim, ornaments)
 	Geometry.batch(building, "Downpipes", drain, iron, pipes)
 	building.set_meta(&"facade_window_transforms", window_transforms)
 	_batch_windows(building, window_transforms)
@@ -174,12 +212,17 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 		Geometry.batch(building, "ForgedWarehouseDoorStraps", unit_box, iron, straps)
 
 	trim_transforms.append(Geometry.box_transform(Vector3(0, 2.68, front + 0.18), Vector3(portal + 0.62, 0.17, 0.40)))
-	if kind == Kind.CIVIC or kind == Kind.MERCHANT:
+	if profile.pilasters and width >= 7.0:
 		for side in [-1, 1]:
-			var x: float = side * (width * 0.41 if kind == Kind.CIVIC else width * 0.46)
+			var x: float = side * (width * 0.5 - 0.31)
 			trim_transforms.append(Geometry.box_transform(Vector3(x, height * 0.5, front + 0.14), Vector3(0.36, height - 0.3, 0.31)))
 			trim_transforms.append(Geometry.box_transform(Vector3(x, height - 0.32, front + 0.17), Vector3(0.58, 0.22, 0.43)))
-	if kind == Kind.MERCHANT and width >= 10.0:
+	if balcony:
+		Geometry.box(building, "BalconyFrenchDoor", Vector3(0, 4.65, front + 0.16),
+				Vector3(1.13, 1.90, 0.19), wood)
+		for x in [-0.24, 0.24]:
+			Geometry.box(building, "BalconyDoorGlass", Vector3(x, 4.87, front + 0.263),
+					Vector3(0.37, 1.14, 0.05), glass)
 		Geometry.box(building, "BalconySlab", Vector3(0, 3.65, front + 0.43), Vector3(2.6, 0.14, 0.90), stone)
 		var rails: Array[Transform3D] = []
 		for i in 9:
@@ -201,19 +244,78 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 		Geometry.batch(building, "ClassicalColumns", shaft, trim, colonnade)
 		var pediment := PrismMesh.new()
 		pediment.size = Vector3(width * 0.54, 1.05, 0.45)
-		Geometry.mesh_part(building, "CivicPediment", Vector3(0, height + 0.44, front + 0.17), pediment, trim)
+		Geometry.mesh_part(building, "CivicPediment", Vector3(0, height + 0.36, front - 0.04), pediment, trim)
 	if kind == Kind.SHOP:
 		Geometry.box(building, "Signboard", Vector3(0, 3.13, front + 0.15), Vector3(width - 1.25, 0.34, 0.16), roof_material)
 		var sign_label := Label3D.new()
 		sign_label.name = "HandPaintedSign"
 		sign_label.position = Vector3(0, 3.13, front + 0.245)
-		sign_label.text = "ТОРГОВАЯ  ЛАВКА"
+		sign_label.text = "МАНУФАКТУРНАЯ ЛАВКА" if label == "NevskyDraper" else "ТОРГОВАЯ  ЛАВКА"
+		if label == "NevskyDraper":
+			record.title = "Мануфактурная лавка"
 		sign_label.font_size = 38
 		sign_label.pixel_size = 0.005
 		sign_label.outline_size = 0
 		sign_label.modulate = Color("#eed7a0")
 		building.add_child(sign_label)
 	Geometry.batch(building, "StoneTrim", unit_box, trim, trim_transforms)
+
+
+func _profile_for(kind: Kind, variant: int) -> Profile:
+	match kind:
+		Kind.CIVIC:
+			return CATALOG.civic
+		Kind.WAREHOUSE:
+			return CATALOG.warehouse
+	var choices := CATALOG.commercial if kind in [Kind.SHOP, Kind.MERCHANT] else CATALOG.residential
+	return choices[variant % choices.size()]
+
+
+func _lot_id(parent: Node3D, label: String, location: Vector2) -> StringName:
+	var district_path := ""
+	var ancestor: Node = parent
+	while ancestor:
+		var script := ancestor.get_script() as Script
+		if script and script.resource_path == "res://scripts/world/petersburg_district.gd":
+			break
+		district_path = String(ancestor.name) + "/" + district_path
+		ancestor = ancestor.get_parent()
+	return StringName("%s%s@%d,%d" % [district_path, label, roundi(location.x * 100), roundi(location.y * 100)])
+
+
+func _describe(building: Node3D, id: StringName, label: String, profile: Profile,
+		floors: int, dimensions: Vector3) -> Record:
+	var record := Record.new()
+	record.id = id
+	record.title = label
+	record.district = String(id).get_slice("/", 0)
+	record.architectural_style = profile.id
+	record.floors = floors
+	record.dimensions = dimensions
+	record.wear = profile.weathering
+	record.frontage_transform = building.global_transform
+	building.set_meta(&"city_building", record)
+	building.add_to_group(Registry.GROUP)
+	return record
+
+
+func _window_hood(parts: Array[Transform3D], orientation: Transform3D, at: Vector3,
+		width: float, ornament: Profile.Ornament) -> void:
+	var half_span := width * 0.56
+	if ornament == Profile.Ornament.LINTEL:
+		parts.append(orientation * Geometry.box_transform(at, Vector3(half_span * 2.0, 0.13, 0.29)))
+		return
+	var rise := 0.22 if ornament == Profile.Ornament.ARCH else 0.15
+	var segments := 2 if ornament == Profile.Ornament.PEDIMENT else 6
+	var previous := at + Vector3.LEFT * half_span
+	for index in range(1, segments + 1):
+		var along := 2.0 * index / segments - 1.0
+		var point := at + Vector3(along * half_span, rise * (1.0 - along * along), 0.0)
+		var chord := point - previous
+		var section := Basis(Vector3.BACK, atan2(chord.y, chord.x))
+		section = section.scaled_local(Vector3(chord.length() + 0.04, 0.10, 0.24))
+		parts.append(orientation * Transform3D(section, (point + previous) * 0.5))
+		previous = point
 
 
 func _batch_windows(building: Node3D, placements: Array[Transform3D]) -> void:
@@ -258,6 +360,18 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 		roof_center += point
 	roof_center /= outline.size()
 	var apex := Vector3(roof_center.x, height + rise, roof_center.y)
+	var bounds := Rect2(outline[0], Vector2.ZERO)
+	for point in outline:
+		bounds = bounds.expand(point)
+	var id := _lot_id(parent, label, bounds.get_center())
+	var purpose := Kind.SHOP if not shop_edges.is_empty() else Kind.TENEMENT
+	var profile := _profile_for(purpose, id.hash())
+	var record := _describe(building, id, label, profile, floors, Vector3(bounds.size.x, height, bounds.size.y))
+	record.purpose = PURPOSES[purpose]
+	record.footprint = outline
+	record.finishes = PackedStringArray(["plaster", "painted_roof_sheet"])
+	var masonry := Surfaces.make(color, Finish.PLASTER)
+	masonry.set_shader_parameter(&"plaster_weathering", profile.weathering)
 	var wall := SurfaceTool.new()
 	var roof_surface := SurfaceTool.new()
 	for surface in [wall, roof_surface]:
@@ -287,17 +401,26 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 			moldings.append(Transform3D(side.scaled_local(Vector3(span, 0.17, 0.17)),
 					mid + Vector3.UP * y + outward * 0.035))
 		var bays := floori(span / 2.1)
+		var has_door := i in shop_edges and span >= 3.8
+		if has_door and bays % 2 == 0:
+			bays += 1
 		for bay in bays:
 			var location := a.lerp(b, (bay + 0.5) / bays)
 			for floor_index in floors:
 				var storefront := floor_index == 0 and i in shop_edges
+				if storefront and has_door and bay * 2 == bays - 1:
+					continue
 				var elevation := (floor_index + 0.56) * height / floors
-				var scale := Vector3(1.35, 1.30, 1) if storefront else Vector3.ONE
+				var scale := Vector3(minf(1.35, span / bays / 1.32), 1.22, 1) if storefront else Vector3.ONE
 				windows.append(Transform3D(side.scaled_local(scale), location + Vector3.UP * elevation))
-			if i in shop_edges:
+			if i in shop_edges and not (has_door and bay * 2 == bays - 1):
 				Geometry.box(building, "ShopLintel", location + Vector3.UP * 2.85 + outward * 0.11,
 						Vector3(1.4, 0.28, 0.22), wood).basis = side
-		if i in shop_edges and span > 3:
+		if has_door:
+			if not record.has_main_entrance:
+				record.has_main_entrance = true
+				record.main_entrance = building.to_global(mid + outward * 0.58 + Vector3.UP * 0.04)
+				record.entrance_outward = (building.global_basis * outward).normalized()
 			Geometry.box(building, "ShopDoor", mid + Vector3.UP * 1.21 + outward * 0.17,
 					Vector3(1.0, 2.42, 0.12), wood).basis = side
 	for index in range(1, outline.size() - 1):
@@ -305,8 +428,8 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 			wall.add_vertex(Vector3(outline[i].x, 0, outline[i].y))
 	for surface in [wall, roof_surface]:
 		surface.generate_normals()
-	Geometry.mesh_part(building, "PolygonMasonry", Vector3.ZERO, wall.commit(), Surfaces.make(color, Finish.PLASTER))
-	Geometry.mesh_part(building, "HippedRoof", Vector3.ZERO, roof_surface.commit(), Geometry.solid_material(roof_color))
+	Geometry.mesh_part(building, "PolygonMasonry", Vector3.ZERO, wall.commit(), masonry)
+	Geometry.mesh_part(building, "HippedRoof", Vector3.ZERO, roof_surface.commit(), Surfaces.make(roof_color, Finish.SHEET_METAL))
 	Geometry.batch(building, "StoneCourses", unit_box, trim, moldings)
 	_batch_windows(building, windows)
 	Geometry.box(building, "Chimney", apex + Vector3.UP * 0.26, Vector3(0.54, 0.84, 0.60), brick_stack)

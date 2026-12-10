@@ -1,5 +1,7 @@
 extends Node3D
 
+const BuildingRecord = preload("res://scripts/world/city_building_record.gd")
+
 const GameAudio = preload("res://scripts/audio/audio_manager.gd")
 
 const G = preload("res://scripts/world/district_geometry.gd")
@@ -56,7 +58,7 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 
 	var singer: Node3D = world.get_node("Landmarks/SingerHouse")
 	var palace: Node3D = world.get_node("Landmarks/WinterPalace")
-	_singer_room = _add_room(singer, "Дом Зингера", Vector3(-7.9, 0.18, -1.392), -90.0, false)
+	_singer_room = _add_room(singer, "Магазин швейных машин", Vector3(-7.9, 0.18, -1.392), -90.0, false)
 	_singer_sleep = SingerSleep.new()
 	_singer_sleep.name = "SingerBed"
 	_singer_sleep.position = Vector3(2.98, 0, -4.55)
@@ -88,6 +90,8 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 	_audio_zone(nave, Vector3(57, 34, 37), 0.44, &"Cathedral")
 	_link(cathedral, Vector3(0, 1.03, 25.75), 0.0, "F — войти в Исаакиевский собор", false,
 			nave, Vector3(25.2, 0.08, 0), -90.0, "F — выйти из собора")
+	var draper: Node3D = world.get_node("Infill/UrbanBlocks/MainStreetWesternBlock/NevskyDraper")
+	_add_draper(draper)
 	_player.died.connect(_on_player_died)
 
 
@@ -102,6 +106,17 @@ func _add_room(building: Node3D, title: String, entry: Vector3, yaw: float, pala
 	_link(building, entry, yaw, "F — войти · " + title, false,
 			room, Vector3(0, 0.08, 4.65), 180.0, "F — выйти на улицу")
 	return room
+
+
+func _add_draper(building: Node3D) -> void:
+	var record := building.get_meta(&"city_building") as BuildingRecord
+	var room := G.group(self, "DraperShop", building.global_position + Vector3.UP * ROOM_HEIGHT)
+	room.set_meta(&"location", "Мануфактурная лавка")
+	_environments[room] = Lighting.environment(Color("#dfc5a5"), 0.40, 0.52)
+	_build_room(room, false, true)
+	_audio_zone(room, Vector3(10, 5, 12), 0.12, &"Showroom")
+	_link(building, building.to_local(record.main_entrance), 0, "F — войти · Мануфактурная лавка", false,
+			room, Vector3(0, 0.08, 4.65), 180.0, "F — выйти на улицу")
 
 
 func _link(from: Node3D, entry: Vector3, from_yaw: float, from_text: String, from_inside: bool,
@@ -241,7 +256,7 @@ func _audio_zone(room: Node3D, dimensions: Vector3, wet: float, profile: StringN
 	GameAudio.Zone.mount(room, Vector3.UP * (dimensions.y * 0.5 - 1.0), dimensions, wet)
 
 
-func _build_room(room: Node3D, palace: bool) -> void:
+func _build_room(room: Node3D, palace: bool, draper := false) -> void:
 	var width := 13.0 if palace else 10.0
 	var height := 5.3 if palace else 4.1
 	var wool := _fabric(Color("#6d2935") if palace else Color("#37584f"), Color("#c29f62"), false)
@@ -271,6 +286,8 @@ func _build_room(room: Node3D, palace: bool) -> void:
 		for z in [-3.9, 0.0, 3.9]:
 			if palace:
 				_gallery_panel(room, Vector3(edge, 0, z), side, wool)
+			elif draper:
+				_cloth_shelves(room, Vector3(edge - side * 0.53, 0, z), side)
 			else:
 				_singer_display(room, Vector3(edge, 0, z), side, wool)
 
@@ -285,7 +302,8 @@ func _build_room(room: Node3D, palace: bool) -> void:
 		G.box(room, "Handle", Vector3(x, 1.12, 5.53), Vector3(0.06, 0.19, 0.08), _gold)
 	for z in [-3.4, 0.0, 3.4]:
 		_ceiling_lamp(room, Vector3(0, height, z), palace)
-	_nameplate(room, "Парадная галерея" if palace else "Товарищество Зингеръ", wool, walls)
+	var store_title := "Мануфактурная лавка" if draper else "Швейныя машины"
+	_nameplate(room, "Парадная галерея" if palace else store_title, wool, walls)
 	if palace:
 		for x in [-3.0, 3.0]:
 			G.box(room, "SetteeBase", Vector3(x, 0.22, -4.95), Vector3(2.5, 0.44, 0.72), _wood, true)
@@ -303,6 +321,30 @@ func _build_room(room: Node3D, palace: bool) -> void:
 		for x in [-0.75, -0.28, 0.74]:
 			var brochure := G.box(room, "PaperCatalogue", Vector3(x, 1.202, -4.37), Vector3(0.23, 0.043, 0.30), _cream)
 			brochure.rotation.y = x * 0.22
+
+
+func _cloth_shelves(room: Node3D, at: Vector3, direction: int) -> void:
+	var casework := G.group(room, "DraperyShelves", at)
+	casework.rotation.y = -direction * PI * 0.5
+	G.collider(casework, "ShelfCollision", Vector3.UP * 1.05, Vector3(1.96, 2.10, 0.55))
+	for edge in [-0.98, 0.98]:
+		G.box(casework, "OakUpright", Vector3(edge, 1.05, 0), Vector3(0.09, 2.10, 0.51), _wood)
+	for index in 4:
+		G.box(casework, "Shelf", Vector3(0, 0.25 + 0.46 * index, 0), Vector3(1.92, 0.08, 0.51), _wood)
+	var bolts := CylinderMesh.new()
+	bolts.radial_segments = 12
+	bolts.top_radius = 0.108
+	bolts.bottom_radius = 0.108
+	bolts.height = 0.41
+	var shades := [Color("#8b5244"), Color("#4c5968"), Color("#555e42"), Color("#a9906c")]
+	for index in shades.size():
+		var positions: Array[Transform3D] = []
+		for level in 4:
+			for slot in 2:
+				var x := -0.84 + ((index * 2 + slot + level * 3) % 8) * 0.24
+				positions.append(Transform3D(Basis(Vector3.RIGHT, PI / 2.0),
+						Vector3(x, 0.40 + level * 0.46, 0.012)))
+		G.batch(casework, "ClothBolts", bolts, G.solid_material(shades[index]), positions)
 
 
 func _fabric(tint: Color, ornament: Color, runner: bool) -> ShaderMaterial:

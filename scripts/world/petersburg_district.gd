@@ -22,6 +22,7 @@ const PAUSE_MENU := preload("res://scenes/ui/pause_menu.tscn")
 const HUD := preload("res://scenes/ui/district_hud.tscn")
 const Opening = preload("res://scripts/world/new_holland_opening.gd")
 const WeaponEffects = preload("res://scripts/combat/weapon_effects.gd")
+const BuildingRegistry = preload("res://scripts/world/city_building_registry.gd")
 const CityRenderChunks = preload("res://scripts/world/city_render_chunks.gd")
 const ContactEffects = preload("res://scripts/combat/contact_effects.gd")
 @export var play_opening := false
@@ -92,6 +93,10 @@ func _ready() -> void:
 	StreetDetails.new().build(self)
 	RouteLinks.new().build(self, paving, flagstone)
 	if not Engine.is_editor_hint():
+		var registry := BuildingRegistry.new()
+		registry.name = "CityBuildingRegistry"
+		add_child(registry)
+		registry.configure(self)
 		var chunks := CityRenderChunks.new()
 		chunks.name = "CityRenderChunks"
 		add_child(chunks)

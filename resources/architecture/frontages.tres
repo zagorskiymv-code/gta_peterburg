@@ -1,0 +1,66 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/facade_catalog.gd" id="1"]
+
+[ext_resource type="Script" path="res://scripts/world/facade_profile.gd" id="2"]
+
+[sub_resource type="Resource" id="classicism"]
+script = ExtResource("2")
+id = &"classicism"
+ornament = 0
+rusticated = true
+pilasters = true
+brackets = false
+weathering = 0.54
+
+[sub_resource type="Resource" id="empire"]
+script = ExtResource("2")
+id = &"empire"
+ornament = 2
+rusticated = false
+pilasters = true
+brackets = false
+weathering = 0.48
+
+[sub_resource type="Resource" id="neo_baroque"]
+script = ExtResource("2")
+id = &"neo_baroque"
+ornament = 1
+rusticated = true
+pilasters = true
+brackets = true
+weathering = 0.66
+
+[sub_resource type="Resource" id="eclecticism"]
+script = ExtResource("2")
+id = &"eclecticism"
+ornament = 1
+rusticated = false
+pilasters = false
+brackets = true
+weathering = 0.92
+
+[sub_resource type="Resource" id="neo_renaissance"]
+script = ExtResource("2")
+id = &"neo_renaissance"
+ornament = 2
+rusticated = true
+pilasters = false
+brackets = true
+weathering = 0.72
+
+[sub_resource type="Resource" id="industrial_brick"]
+script = ExtResource("2")
+id = &"industrial_brick"
+ornament = 3
+rusticated = false
+pilasters = false
+brackets = false
+weathering = 1.0
+
+[resource]
+script = ExtResource("1")
+residential = Array[ExtResource("2")]([SubResource("classicism"), SubResource("eclecticism"), SubResource("neo_renaissance")])
+commercial = Array[ExtResource("2")]([SubResource("empire"), SubResource("neo_baroque"), SubResource("neo_renaissance"), SubResource("eclecticism")])
+civic = SubResource("classicism")
+warehouse = SubResource("industrial_brick")
