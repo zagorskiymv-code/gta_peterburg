@@ -49,15 +49,12 @@ func _close_residual_lots(root: Node3D, facades: RefCounted, paving: Material) -
 		["GardenMerchantAnnex", 34.55, 22.75, 180, 8.3, 5.5, 3, F.Kind.MERCHANT, "#c5b294"],
 		["MainStreetNorthWing", 20.3, -17.25, 180, 11.2, 5.2, 3, F.Kind.TENEMENT, "#beb5a2"],
 		["MainStreetSouthWing", 19.85, 11.7, 0, 9.0, 6.1, 3, F.Kind.MERCHANT, "#c9b59f"],
-		["WesternCornerBackWing", -73.35, -13.1, 180, 8.0, 10.4, 3, F.Kind.TENEMENT, "#aea99b"],
-		["GrocerStoreWing", -73.0, 15.175, 0, 7.2, 6.65, 3, F.Kind.WAREHOUSE, "#ae8a72"],
 		["OuterQuayFrontLink", 83.0, 22.95, 0, 11.5, 5.1, 3, F.Kind.TENEMENT, "#c1b19c"],
 		["OuterQuayMerchantLink", 82.25, 48.1, 0, 11.9, 5.5, 3, F.Kind.MERCHANT, "#b3b39c"],
 	]:
 		facades.add_building(blocks, lot[0], Vector2(lot[1], lot[2]), lot[3],
 				Vector2(lot[4], lot[5]), lot[6], lot[7], Color(lot[8]))
 	Courtyards.new().build_service_gate(blocks, Vector2(-25.75, 79), paving)
-	_slab(blocks, "WesternPassage", Vector2(-71.3,1.3), Vector2(22.6,3.15), paving, 0.024)
 	_slab(blocks, "MainStreetServicingCourt", Vector2(18.5,-4.0), Vector2(8.5,7.5), paving, 0.022)
 
 

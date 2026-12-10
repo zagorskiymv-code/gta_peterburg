@@ -72,10 +72,10 @@ func _ink(mesh: MeshInstance3D) -> int:
 	if (material and material.shader == COBBLE) or label in ["MainSouth", "Sidewalk", "WestSidewalk",
 			"EastSidewalk", "NevskySidewalks", "BypassSidewalks", "BridgeFootways", "PalaceApproach",
 			"MillionnayaStreet", "WestBlockFootway", "LaneWestFootway", "LinkStreetFootway",
-			"LaneEastFootway", "NevskyWestFootway", "SouthBlockFootway", "MerchantFootway", "GardenApproach", "NorthQuay", "SouthQuay", "WestPromenade", "CrossStreetContinuation",
+			"LaneEastFootway", "NevskyWestFootway", "SouthBlockFootway", "MerchantFootway", "GardenApproach", "NorthQuay", "SouthQuay", "CrossStreetContinuation",
 			"NorthernLaneContinuation", "SouthernAxialStreet", "OuterQuayContinuation", "TimberDeck",
-			"IsaacEmbankmentFootway", "SouthernEmbankmentFootway", "PalaceGardenExit", "PalaceQuayFootway",
-			"QuayArchApproach", "MerchantArchFloor", "CourtyardExitWalk", "WestCrossingApproach", "EastCrossingApproach",
+			"IsaacEmbankmentFootway", "SouthernEmbankmentFootway", "InlandFootway", "PalaceGardenExit", "PalaceQuayFootway",
+			"QuayArchApproach", "QuayArchCrossing", "MerchantArchFloor", "CourtyardExitWalk", "WestCrossingApproach", "EastCrossingApproach",
 			"CanalGardenWalk", "WestFootbridgeApproach", "WestFootbridgeQuay", "StoneRamp", "EastFootbridgeApproach"]:
 		return Ink.STREET
 	if label in STRUCTURES or label.ends_with("Masonry") or label == "MasonryPier":

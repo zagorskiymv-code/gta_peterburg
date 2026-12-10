@@ -61,6 +61,12 @@ func _isaac_garden(garden: Node3D, stone: Material) -> void:
 	_tile(garden, "GardenCourt", Vector2(0, 2), Vector2(55, 22), stone, 0.028)
 	for x in [-16.0, 16.0]:
 		for z in [-2.9, 8.5]:
+			if x < 0 and z > 0:
+				# Keep the new road clear at the garden's south-west entrance.
+				_tile(garden, "Lawn", Vector2(-3.5, z), Vector2(2.4, 6), grass, 0.067)
+				for offset in [-1.6, 1.6]:
+					Vegetation.shrub(garden, Vector3(-3.5, 0.067, z + offset), 0.86)
+				continue
 			_tile(garden, "Lawn", Vector2(x, z), Vector2(18.5, 6), grass, 0.067)
 			for offset in [-4.5, 0.0, 4.5]:
 				var height := 4.45 if offset == 0.0 else 5.15

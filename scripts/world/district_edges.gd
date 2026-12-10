@@ -59,8 +59,6 @@ func build(parent: Node3D, paving: Material, flagstone: Material) -> void:
 	_quay(west, "SouthReach", -90, -RouteLinks.WATER_STEPS_Z - RouteLinks.WATER_STEPS_HALF_WIDTH, 0.0)
 	_quay(west, "SouthReachAboveSteps", -RouteLinks.WATER_STEPS_Z + RouteLinks.WATER_STEPS_HALF_WIDTH, 94, 0.0)
 	_quay(west, "NorthReach", 226.7, 290, 0.0)
-	_tile(west, "WestPromenade", -90, 94, -2.7, 0.25, 0.016, flagstone)
-	_tile(west, "CrossStreetQuayJunction", 22, 32, -13, -2.69, 0.004, paving)
 	_tile(west, "NorthPromenade", 226.7, 290, -1.95, 0.24, 0.016, flagstone)
 
 

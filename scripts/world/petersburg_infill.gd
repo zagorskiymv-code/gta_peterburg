@@ -16,7 +16,7 @@ func build(parent: Node3D, paving: Material, stone: Material) -> void:
 	var roads := Geometry.group(parent, "SideStreets")
 	# Bounds are x minimum, x maximum, z minimum, z maximum.
 	var network := {
-		"WestStreet": Vector4(-60, -54, -22, 65),
+		"WestStreet": Vector4(-60.5, -54, -92.7, 89),
 		"WestLaneLink": Vector4(-54, -32, 25, 31),
 		"SouthernCrossStreet": Vector4(-60, -4, 65, 71),
 		"SouthernCrossStreetEast": Vector4(4, 43, 65, 71),
@@ -24,7 +24,6 @@ func build(parent: Node3D, paving: Material, stone: Material) -> void:
 		"CanalGardenLane": Vector4(29, 42, 14, 19),
 		"OuterBankLane": Vector4(68, 74, 4, 70),
 		"OuterBankLink": Vector4(68, 74, 0, 4),
-		"WesternCrossStreet": Vector4(-76, -69, -72, -32),
 		"NorthernQuayStreet": Vector4(38, 44, -183.25, -94),
 		"AdmiraltyCrossStreet": Vector4(4, 38, -124.5, -117.5),
 		"WestPalaceLane": Vector4(-63, -8.5, -188.5, -183.5),
@@ -37,8 +36,7 @@ func build(parent: Node3D, paving: Material, stone: Material) -> void:
 
 	_build_houses(Geometry.group(parent, "AdditionalFrontages"))
 	var parks := Geometry.group(parent, "NeighbourhoodGardens")
-	_garden(parks, Vector2(-72, 45), Vector2(21, 23), stone)
-	_garden(parks, Vector2(-44, -59), Vector2(24, 19), stone)
+	_garden(parks, Vector2(-42.25, -59), Vector2(22, 19), stone)
 	_garden(parks, Vector2(35, 38), Vector2(11, 23), stone, true)
 	_garden(parks, Vector2(26.55, -145.7), Vector2(7.4, 17.4), stone)
 	_garden(parks, Vector2(-41.8, -245), Vector2(7.8, 20), stone)
@@ -48,20 +46,15 @@ func build(parent: Node3D, paving: Material, stone: Material) -> void:
 func _build_houses(parent: Node3D) -> void:
 	var facade := Facades.new()
 	var lots := [
-		["WesternCorner", -65.2, -10.0, 90, 18.4, 8.4, 4, Facades.Kind.TENEMENT, "#b9bbb0"],
-		["Grocer", -65.2, 10.975, 90, 14.75, 8.4, 3, Facades.Kind.SHOP, "#d8b580"],
 		["SouthwestCourt", -47.7, 48.8, -90, 23.8, 10.6, 4, Facades.Kind.TENEMENT, "#c8aa9d"],
 		["SouthernRow", -26.05, 59.15, 0, 16.5, 8.7, 3, Facades.Kind.MERCHANT, "#d3c3a5"],
-		["SouthernPrintworks", -41.7, 79.45, 180, 25.4, 10.9, 3, Facades.Kind.WAREHOUSE, "#a98370"],
+		["SouthernPrintworks", -37.6, 79.45, 180, 17.2, 10.9, 3, Facades.Kind.WAREHOUSE, "#a98370"],
 		["SouthernTailor", -15.1, 79.45, 180, 14.8, 10.9, 3, Facades.Kind.SHOP, "#c5b596"],
 		["QuayCustoms", 35.35, 7.05, -90, 13.9, 9.3, 3, Facades.Kind.CIVIC, "#d9c3a0"],
 		["QuayMerchant", 35.55, 57.8, -90, 12.0, 8.9, 4, Facades.Kind.MERCHANT, "#c5c8ac"],
 		["OuterBankRow", 80.45, 13.55, -90, 13.7, 8.3, 4, Facades.Kind.TENEMENT, "#cbaf9f"],
 		["OuterBankWarehouse", 80.45, 35.5, -90, 19.5, 8.3, 3, Facades.Kind.WAREHOUSE, "#aa8b78"],
 		["OuterBankSouthHouse", 80.45, 57.5, -90, 13.3, 8.3, 4, Facades.Kind.MERCHANT, "#c6c19d"],
-		["WesternWorkshop", -65, -53.6, -90, 20.2, 6.0, 3, Facades.Kind.WAREHOUSE, "#b99881"],
-		["WesternTenement", -82.15, -54.05, 90, 23.7, 8.1, 4, Facades.Kind.TENEMENT, "#c8bea8"],
-		["WestNorthCorner", -60.7, -75.15, 180, 11.8, 8.7, 3, Facades.Kind.MERCHANT, "#ccac95"],
 		["NorthernMarket", 49.4, -108.1, -90, 20.4, 7.2, 3, Facades.Kind.SHOP, "#c5b294"],
 		["NorthernCornerTenement", 49.4, -137.4, -90, 25.2, 7.2, 4, Facades.Kind.TENEMENT, "#d6c6a8"],
 		["MillionnayaCorner", 49.65, -171.4, -90, 21.8, 7.7, 4, Facades.Kind.MERCHANT, "#c6b6a4"],
