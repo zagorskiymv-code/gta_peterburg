@@ -33,7 +33,7 @@ func _initialize() -> void:
 func _option(key: String, fallback: String) -> String:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with(key + "="):
-			return argument.get_slice("=", 1)
+			return argument.trim_prefix(key + "=")
 	return fallback
 
 
@@ -58,10 +58,18 @@ func _run() -> void:
 	_player.set_physics_process(false)
 	_clock = current_scene.get_node("Lighting")
 	_interior_setup()
+	var preferences: RefCounted = Preferences.new()
 	if mode == "comparison":
 		# This path also runs against older revisions which predate graphics presets.
+		if preferences.has_method("use_preset"):
+			preferences.call(&"use_preset", 3)
+			preferences.set(&"antialiasing", 0)
+			preferences.set(&"vsync", false)
+			preferences.call(&"apply_graphics", root)
 		current_scene.get_node("CityRenderChunks").set_profile(3)
+		current_scene.get_node("CityRenderChunks").set_distance_scales(1.0, 1.0)
 		_clock.set_render_profile(3)
+		_clock.set_graphics_overrides(1.0, 1.0, 1.0, true)
 		if _clock.has_method("set_shadow_quality"):
 			_clock.set_shadow_quality(3)
 			_clock.set_weather_quality(3)
@@ -73,7 +81,6 @@ func _run() -> void:
 		Engine.max_fps = 0
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	else:
-		var preferences: RefCounted = Preferences.new()
 		preferences.call(&"use_preset", preset)
 		preferences.set(&"dynamic_resolution", false)
 		preferences.set(&"vsync", false)
