@@ -91,7 +91,7 @@ func set_profile(value: int) -> void:
 		var base := detail
 		if name_lower.begins_with("treemesh"):
 			base = [185.0, 245.0, 350.0, 500.0][profile]
-			instance.lod_bias = [0.85, 1.0, 1.35, 2.0][profile]
+			instance.lod_bias = [0.7, 0.9, 1.0, 1.0][profile]
 		elif name_lower.begins_with("shrub"):
 			base = minf(105.0, detail + 12.0)
 		instance.visibility_range_end = base * _vegetation_scale
@@ -387,6 +387,14 @@ func _process(delta: float) -> void:
 func _set_dependencies(record: Dictionary, enabled: bool) -> void:
 	for instance: GeometryInstance3D in record.sources:
 		instance.visibility_parent = instance.get_path_to(record.proxy) if enabled else NodePath()
+
+
+func _exit_tree() -> void:
+	# Consume the outstanding ResourceLoader requests before tearing down the renderer.
+	for record in _stream_records:
+		if record.pending:
+			ResourceLoader.load_threaded_get(record.path)
+			record.pending = false
 
 
 func _build_occluder(center: Vector3, boxes: Array[Transform3D]) -> void:

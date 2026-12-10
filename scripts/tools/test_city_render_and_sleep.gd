@@ -59,7 +59,22 @@ func _test_render_profiles(district: Node) -> void:
 	var restored := Preferences.new()
 	restored.load_values(path)
 	_expect(restored.city_detail == 2 and restored.show_fps, "Graphics profile and FPS preference persist")
+	settings.use_preset(4)
+	settings.scaling_method = 3
+	settings.resolution_target = 3
+	settings.resolution_min = 0.64
+	settings.fps_limit = 3
+	_expect(settings.save_values(path) == OK, "Save Balanced with FSR 2 and a dynamic resolution range")
+	restored.load_values(path)
+	_expect(restored.dynamic_resolution and restored.scaling_method == 3 and restored.fps_limit == 3
+			and restored.resolution_target == 3 and is_equal_approx(restored.resolution_min, 0.64),
+			"Upscaler, frame cap and dynamic resolution options round-trip")
+	restored.apply_graphics(root)
+	var lighting: Atmosphere = district.get_node("Lighting")
+	_expect(lighting._rain.amount == 500 and is_equal_approx(lighting._sun.directional_shadow_max_distance, 55.0),
+			"Balanced applies the medium rain and shadow budgets")
 	DirAccess.remove_absolute(path)
+	settings.use_preset(1)
 	settings.city_detail = 1
 	settings.show_fps = false
 	settings.apply(root)
@@ -70,13 +85,29 @@ func _test_render_profiles(district: Node) -> void:
 	pause_menu._page("Настройки")
 	_expect(pause_menu.find_child("CityDetail", true, false) != null, "Graphics selector exists in Settings")
 	_expect(pause_menu.find_child("ShowFps", true, false) is CheckButton, "FPS checkbox exists in Settings")
+	var overlay := district.get_node("PerformanceOverlay")
+	var toggle := InputEventKey.new()
+	toggle.keycode = KEY_F10
+	toggle.pressed = true
+	overlay._unhandled_key_input(toggle)
+	_expect(overlay.visible and overlay.is_processing(), "F10 enables performance sampling and display")
+	overlay._unhandled_key_input(toggle)
+	_expect(not overlay.visible and not overlay.is_processing(), "Hidden performance overlay stops sampling")
 
 
 func _test_weather(lighting: Atmosphere) -> void:
+	# Save data may restore rain or fog before the test starts.
+	lighting.weather = Atmosphere.Weather.CLEAR
+	lighting._weather_elapsed = 0.0
+	lighting._fog_strength = 0.0
+	lighting._cloud_cover = 0.0
+	lighting._rain_strength = 0.0
+	lighting._surface_wetness = 0.0
+	lighting._update_lighting()
 	var base := lighting._environment.fog_density
 	_expect(lighting._environment.fog_enabled and base > 0.0015, "Clear city has a light haze")
 	for state in 3:
-		_key(KEY_F6)
+		lighting._next_weather(true)
 	_expect(lighting.weather == Atmosphere.Weather.FOG and is_zero_approx(lighting._fog_strength),
 			"Heavy fog starts as a smooth weather transition")
 	lighting._process(8.0)
@@ -84,7 +115,7 @@ func _test_weather(lighting: Atmosphere) -> void:
 	lighting._process(8.0)
 	_expect(lighting._environment.fog_density > 0.015 and lighting._environment.fog_density > base * 5.0,
 			"Heavy fog substantially reduces distant visibility")
-	_key(KEY_F6)
+	lighting._next_weather(true)
 	lighting._process(16.0)
 	_expect(lighting.weather == Atmosphere.Weather.CLEAR and is_zero_approx(lighting._fog_strength),
 			"Heavy fog clears gradually")

@@ -64,7 +64,10 @@ func configure(city: Node3D, explorer: CharacterBody3D, display: CanvasLayer, ca
 	_lab_only = city.get_meta(&"city_lab", false)
 	if _lab_only:
 		record.path = "user://city_lab.cfg"
-	record.load_state()
+	if city.has_meta(&"performance_benchmark"):
+		record.readable = false
+	else:
+		record.load_state()
 	if record.data.has("weather"):
 		clock.weather = clampi(int(record.data["weather"]), 0, Atmosphere.Weather.size() - 1) as Atmosphere.Weather
 	reputation.record = record
