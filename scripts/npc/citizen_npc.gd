@@ -110,6 +110,9 @@ var _flee_probe_left := 0.0
 var _flee_origin := Vector3.ZERO
 var _flee_motion := Vector3.ZERO
 var _fear_floor := PhysicsRayQueryParameters3D.new()
+var _walk_probe_frame := -1
+var _walk_probe_heading := Vector3.ZERO
+var _walk_probe_blocked := false
 
 
 func _ready() -> void:
@@ -515,13 +518,22 @@ func _choose_motion(delta: float) -> Vector3:
 	state = State.WALK
 	var heading := offset / distance
 	var look_ahead := minf(AVOIDANCE_DISTANCE, distance)
-	if test_move(global_transform, heading * look_ahead, _probe, 0.01):
-		var collider := _probe.get_collider()
-		if collider is CharacterBody3D:
-			# Keep to the verified route and yield rather than stepping into the road or water.
-			state = State.WAIT
-			_stalled += delta
-			return Vector3.ZERO
+	var frame := Engine.get_physics_frames()
+	var interval := 1
+	if crowd_lod and is_instance_valid(_observer):
+		var distance_squared := global_position.distance_squared_to(_observer.global_position)
+		interval = 1 if distance_squared < 625.0 else (3 if distance_squared < 2500.0 else 8)
+	if _walk_probe_frame < 0 or frame - _walk_probe_frame >= interval * 2 \
+			or posmod(frame + get_instance_id(), interval) == 0 or heading.dot(_walk_probe_heading) < 0.97:
+		_walk_probe_frame = frame
+		_walk_probe_heading = heading
+		_walk_probe_blocked = test_move(global_transform, heading * look_ahead, _probe, 0.01) \
+				and _probe.get_collider() is CharacterBody3D
+	if _walk_probe_blocked:
+		# Keep to the verified route and yield rather than stepping into the road or water.
+		state = State.WAIT
+		_stalled += delta
+		return Vector3.ZERO
 	var braking_speed := sqrt(2.0 * WALK_BRAKING * (distance - WAYPOINT_TOLERANCE * 0.5))
 	return heading * minf(walk_speed * _pace * _city_speed, minf(braking_speed, distance / delta))
 

@@ -39,6 +39,7 @@ var _route_again := 16.0
 var _clear_time := 0.0
 var _yield_left := 0.0
 var _floor_ray := PhysicsRayQueryParameters3D.new()
+var _lead_ray := PhysicsRayQueryParameters3D.new()
 
 var _profile: Array
 var _height := SENSOR_HEIGHT
@@ -159,10 +160,13 @@ func _lead_ahead(lane_heading: Vector3) -> PhysicsBody3D:
 	var space := get_world_3d().direct_space_state
 	var nearest := 8.5
 	var selected: PhysicsBody3D
+	_lead_ray.collision_mask = 2 | 4 | 8
+	_lead_ray.exclude = [get_rid()]
 	for side: float in [0.0, -0.75, 0.75]:
 		var origin := global_position + Vector3.UP * 0.92 + global_basis.x * side
-		var ray := PhysicsRayQueryParameters3D.create(origin, origin - lane_heading * nearest, 2 | 4 | 8, [get_rid()])
-		var hit := space.intersect_ray(ray)
+		_lead_ray.from = origin
+		_lead_ray.to = origin - lane_heading * nearest
+		var hit := space.intersect_ray(_lead_ray)
 		if not hit.is_empty():
 			selected = hit.collider as PhysicsBody3D
 			nearest = origin.distance_to(hit.position)
@@ -284,13 +288,18 @@ func _physics_process(delta: float) -> void:
 
 
 func _clear_distance(horizon: float) -> float:
+	if horizon <= 0.0:
+		return 0.0
 	var checked := 0.0
+	var start := _pose_at(progress)
 	while checked < horizon:
 		var next := minf(checked + 0.9, horizon)
-		var fraction := _free_step(_pose_at(progress + checked), _pose_at(progress + next))
+		var finish := _pose_at(progress + next)
+		var fraction := _free_step(start, finish)
 		if fraction < 1.0:
 			return lerpf(checked, next, fraction)
 		checked = next
+		start = finish
 	return horizon
 
 

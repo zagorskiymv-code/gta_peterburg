@@ -1,5 +1,7 @@
 extends Node3D
 
+var _query := PhysicsRayQueryParameters3D.new()
+
 const GameAudio = preload("res://scripts/audio/audio_manager.gd")
 
 const G = preload("res://scripts/world/district_geometry.gd")
@@ -161,8 +163,10 @@ func _ground_at(at: Vector3) -> Dictionary:
 
 
 func _ray(from: Vector3, to: Vector3, mask: int) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(from, to, mask)
-	return get_world_3d().direct_space_state.intersect_ray(query)
+	_query.from = from
+	_query.to = to
+	_query.collision_mask = mask
+	return get_world_3d().direct_space_state.intersect_ray(_query)
 
 
 func _animate(delta: float, travel: float, turn: float) -> void:
