@@ -113,3 +113,11 @@ district_lamplight={
 "type": "float",
 "value": 0.0
 }
+district_rain={
+"type": "float",
+"value": 0.0
+}
+district_water_detail={
+"type": "float",
+"value": 1.0
+}

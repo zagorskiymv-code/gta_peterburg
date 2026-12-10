@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const Acoustics = preload("res://scripts/audio/acoustic_zone.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Facades = preload("res://scripts/world/district_facades.gd")
@@ -57,6 +58,8 @@ func _gate(parent: Node3D, title: String, center: Vector3, yaw: float, height :=
 	var gate := Geometry.group(parent, title, center)
 	gate.rotation_degrees.y = yaw
 	gate.scale.z = depth / (2.0 * FRONT)
+	var acoustics := Acoustics.mount(parent, center + Vector3.UP * 1.65, Vector3(3.35, 3.30, depth), 0.22)
+	acoustics.rotation_degrees.y = yaw
 	for side in [-1, 1]:
 		Geometry.box(gate, "MasonryPier", Vector3(side * 2.49, height * 0.5, 0),
 				Vector3(1.4, height, FRONT * 2.0), plaster, true)

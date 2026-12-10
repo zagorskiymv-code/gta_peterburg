@@ -199,6 +199,9 @@ func holland(root: Node3D, paving: Material) -> void:
 		_prop(island,LAMP,at)
 	for at: Vector3 in [Vector3(22.6,0.025,112),Vector3(37.2,0.025,127.0)]:
 		_crates(island,at)
+	# Loading pockets sit alongside the wood stores, clear of the arch and cart route.
+	_timber_stack(island, Vector3(23.45, 0.025, 110.55), 1.72)
+	_timber_stack(island, Vector3(37.95, 0.025, 125.35), 2.12)
 
 
 func squares(root: Node3D, paving: Material) -> void:
@@ -259,7 +262,7 @@ func _cart(root: Node3D, at: Vector3) -> void:
 	var cart := G.group(root,"ParkedWoodenCart",at)
 	G.box(cart,"CartBed",Vector3(0,0.66,0),Vector3(1.17,0.18,1.8),wood,true)
 	for i in 5:
-		var board := G.box(cart, "SalvagedTimber", Vector3((i % 3 - 1) * 0.24, 0.792 + i / 3 * 0.072, 0.03),
+		var board := G.box(cart, "SalvagedTimber", Vector3((i % 3 - 1) * 0.24, 0.792 + i / 3 * 0.074, 0.03),
 				Vector3(0.20, 0.074, 1.39 - (i % 2) * 0.26), salvaged_wood)
 		board.rotation.y = (i - 2) * 0.055
 	for x in [-0.66,0.66]:
@@ -278,7 +281,7 @@ func _crates(root: Node3D, at: Vector3) -> void:
 	var cargo := G.group(root,"QuayCargo",at)
 	var battens: Array[Transform3D] = []
 	for i in 3:
-		var center := Vector3((i % 2) * 0.64, 0.27 + i / 2 * 0.28, float(i % 2) * 0.50)
+		var center := Vector3((i % 2) * 0.64, 0.245 + i / 2 * 0.49, float(i % 2) * 0.50)
 		G.box(cargo, "SlattedCrate", center, Vector3(0.53, 0.49, 0.48), wood, true)
 		for x in [-0.19, 0.19]:
 			for z in [-0.245, 0.245]:
@@ -291,6 +294,24 @@ func _crates(root: Node3D, at: Vector3) -> void:
 		var radius: float = 0.251 - absf(height) * 0.15
 		_cylinder(cargo, "BarrelHoop", barrel + Vector3.UP * height, 0.034, radius, radius, iron, 14)
 	_cylinder(cargo, "BarrelLid", barrel + Vector3.UP * 0.281, 0.012, 0.185, 0.185, wood, 14)
+
+
+func _timber_stack(root: Node3D, at: Vector3, length: float) -> void:
+	var stack := G.group(root, "TimberLoadingStack", at)
+	var boards: Array[Transform3D] = []
+	var runners: Array[Transform3D] = []
+	for row in 4:
+		var y := 0.10 + row * 0.136
+		for z in [-0.38, 0.38]:
+			runners.append(G.box_transform(Vector3(0, y - 0.069, z * length),
+					Vector3(0.98, 0.062, 0.115)))
+		for column in 4:
+			var x := (column - 1.5) * 0.232
+			boards.append(G.box_transform(Vector3(x, y, (column % 2 - 0.5) * 0.05),
+					Vector3(0.222, 0.076, length - 0.06 * ((row + column) % 3))))
+	G.batch(stack, "SawnBoards", box, salvaged_wood, boards)
+	G.batch(stack, "TimberSpacers", box, wood, runners)
+	G.collider(stack, "TimberStackCollision", Vector3.UP * 0.273, Vector3(0.98, 0.546, length + 0.05))
 
 
 func _billboard(root: Node3D, at: Vector3) -> void:

@@ -46,6 +46,7 @@ func build(parent: Node3D, paving: Material, flagstone: Material) -> void:
 	water.size = Vector2(172, 300)
 	var water_material := ShaderMaterial.new()
 	water_material.shader = WATER
+	water_material.set_shader_parameter(&"river_exposure", 0.95)
 	var show_ship := parent.get_node_or_null("../Landmarks/ScarletSailsShip") as Node3D
 	if show_ship:
 		water_material.set_shader_parameter(&"festival_glimmer", Vector3(show_ship.global_position.x + 7,

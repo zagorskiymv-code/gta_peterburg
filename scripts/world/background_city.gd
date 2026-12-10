@@ -56,6 +56,7 @@ func _base(city: Node3D) -> void:
 	sea.size = Vector2(1210, 1940)
 	var material := ShaderMaterial.new()
 	material.shader = WATER
+	material.set_shader_parameter(&"river_exposure", 0.95)
 	var at := Vector3(-694.9, -2.85, -175)
 	var water := G.mesh_part(city, "DistantNeva", at, sea, material)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -63,7 +64,9 @@ func _base(city: Node3D) -> void:
 	DEATH.add_at_surface(city, at, sea.size)
 	var southern_cut := PlaneMesh.new()
 	southern_cut.size = Vector2(14, 122)
-	var canal := G.mesh_part(city, "DistantCanal", Vector3(55,-2.35,207), southern_cut, material)
+	var canal_material := material.duplicate() as ShaderMaterial
+	canal_material.set_shader_parameter(&"river_exposure", 0.0)
+	var canal := G.mesh_part(city, "DistantCanal", Vector3(55,-2.35,207), southern_cut, canal_material)
 	canal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	DEATH.add_at_surface(city, canal.position, southern_cut.size)
 

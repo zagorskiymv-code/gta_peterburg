@@ -2,9 +2,9 @@ extends Node3D
 
 const DISTANT_SHADER = preload("res://materials/city_distant_facade.gdshader")
 const TILE_SIZE := 48.0
-const CLOSE_RANGE := [48.0, 72.0, 107.0]
-const DETAIL_RANGE := [55.0, 86.0, 135.0]
-const SKYLINE_RANGE := [410.0, 590.0, 820.0]
+const CLOSE_RANGE := [48.0, 72.0, 107.0, 132.0]
+const DETAIL_RANGE := [55.0, 86.0, 135.0, 172.0]
+const SKYLINE_RANGE := [410.0, 590.0, 820.0, 980.0]
 const STATIC_ROOTS := [
 	"Buildings", "Landmarks", "Infill", "NevskyProspekt", "BackgroundCity",
 	"EastBankQuarter", "StreetDetails", "DistrictEdges", "Canal", "Square", "Props", "PalaceStables",
@@ -13,10 +13,13 @@ const SMALL_NAMES := ["streetlamp", "gaslamp", "bench", "bollard", "grassblade",
 	"flower", "glazing", "windowreveal", "brickflue", "fluecap", "drainpipe", "ornament", "shutters"]
 
 var profile := 1
+var _distance_scale := 1.0
+var _vegetation_scale := 1.0
 var _applied_profile := -1
 var _proxies: Array[MeshInstance3D] = []
 var _facade_details: Array[GeometryInstance3D] = []
 var _street_details: Array[GeometryInstance3D] = []
+var _vegetation: Array[GeometryInstance3D] = []
 var _skyline: Array[GeometryInstance3D] = []
 var _occluders: Array[OccluderInstance3D] = []
 var _material := ShaderMaterial.new()
@@ -36,14 +39,18 @@ func configure(district: Node3D) -> void:
 	set_profile(profile)
 
 
+func chunk_count() -> int:
+	return _proxies.size()
+
+
 func set_profile(value: int) -> void:
 	profile = clampi(value, 0, CLOSE_RANGE.size() - 1)
 	if profile == _applied_profile:
 		return
 	_applied_profile = profile
-	var close: float = CLOSE_RANGE[profile]
+	var close: float = CLOSE_RANGE[profile] * _distance_scale
 	var detail: float = DETAIL_RANGE[profile]
-	var distant: float = SKYLINE_RANGE[profile]
+	var distant: float = SKYLINE_RANGE[profile] * _distance_scale
 	for proxy in _proxies:
 		var bounds := proxy.get_aabb().size
 		var variation: float = proxy.get_meta(&"variation")
@@ -57,11 +64,24 @@ func set_profile(value: int) -> void:
 	for instance in _street_details:
 		instance.visibility_range_end = detail
 		instance.visibility_range_end_margin = 9.0
+	for instance in _vegetation:
+		var base := 105.0 if String(instance.name).begins_with("Shrub") else detail
+		instance.visibility_range_end = base * _vegetation_scale
+		instance.visibility_range_end_margin = 9.0
 	for instance in _skyline:
 		instance.visibility_range_end = distant
 		instance.visibility_range_end_margin = 25.0
 	# Software occlusion has the largest payoff in nearby streets where walls hide whole blocks.
 	get_viewport().use_occlusion_culling = true
+
+
+func set_distance_scales(distance: float, vegetation: float) -> void:
+	if is_equal_approx(_distance_scale, distance) and is_equal_approx(_vegetation_scale, vegetation):
+		return
+	_distance_scale = distance
+	_vegetation_scale = vegetation
+	_applied_profile = -1
+	set_profile(profile)
 
 
 func _collect(node: Node, tiles: Dictionary, background: bool, small_prop := false) -> void:
@@ -73,7 +93,9 @@ func _collect(node: Node, tiles: Dictionary, background: bool, small_prop := fal
 	var small := small_prop or SMALL_NAMES.any(func(hint: String) -> bool: return label.contains(hint))
 	var geometry := node as GeometryInstance3D
 	if geometry:
-		if small or (background and label.begins_with("stonebands")):
+		if label.begins_with("grassblade") or label.begins_with("flower") or label.begins_with("shrub"):
+			_vegetation.append(geometry)
+		elif small or (background and label.begins_with("stonebands")):
 			_street_details.append(geometry)
 		elif background and (label.begins_with("stucco") or label.begins_with("pitchedroof")):
 			_skyline.append(geometry)

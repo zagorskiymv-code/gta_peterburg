@@ -254,13 +254,37 @@ func _build_settings(page: Control) -> void:
 	detail.name = "CityDetail"
 	detail.add_theme_font_override("font", _font)
 	detail.add_theme_font_size_override("font_size", 17)
-	for option in ["Детализация города — низкая", "Детализация города — средняя", "Детализация города — высокая"]:
+	for option in ["Детализация города — низкая", "Детализация города — средняя", "Детализация города — высокая",
+			"Детализация города — ультра"]:
 		detail.add_item(option)
 	detail.select(_settings.city_detail)
 	detail.item_selected.connect(func(index: int) -> void:
 		_settings.city_detail = index
 		_save_settings())
 	page.add_child(detail)
+	_slider(page, "Дальность теней", 0.5, 1.0, _settings.shadow_distance, func(value: float) -> void:
+		_settings.shadow_distance = value
+		_save_settings())
+	_slider(page, "Дальность города", 0.65, 1.0, _settings.view_distance, func(value: float) -> void:
+		_settings.view_distance = value
+		_save_settings())
+	_slider(page, "Дальность мелкой растительности", 0.5, 1.0, _settings.vegetation_distance, func(value: float) -> void:
+		_settings.vegetation_distance = value
+		_save_settings())
+	_slider(page, "Детализация воды", 0.0, 1.0, _settings.water_detail, func(value: float) -> void:
+		_settings.water_detail = value
+		_save_settings())
+	_slider(page, "Плотность тумана", 0.5, 1.0, _settings.fog_density, func(value: float) -> void:
+		_settings.fog_density = value
+		_save_settings())
+	var reflections := CheckButton.new()
+	reflections.text = "Экранные отражения (High / Ultra, Forward+)"
+	reflections.button_pressed = _settings.reflections
+	reflections.add_theme_font_override("font", _font)
+	reflections.toggled.connect(func(enabled: bool) -> void:
+		_settings.reflections = enabled
+		_save_settings())
+	page.add_child(reflections)
 	var sync := CheckButton.new()
 	sync.text = "Вертикальная синхронизация"
 	sync.button_pressed = _settings.vsync

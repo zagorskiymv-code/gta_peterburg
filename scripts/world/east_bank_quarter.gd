@@ -73,6 +73,8 @@ func build(world: Node3D, paving: Material) -> void:
 		for z in [-34.6, -19.4]:
 			_prop(quarter, LAMP, Vector3(x, 0.046, z))
 	_pump(workshops, Vector3(9, 0.025, 5))
+	_joinery_bench(workshops, Vector3(10.43, 0.022, -6.5), false)
+	_joinery_bench(workshops, Vector3(10.43, 0.022, 1.8), true)
 	for x in [-10.0, -6.5, 6.0]:
 		_crates(workshops, Vector3(x, 0.023, 15))
 	_sign(court, "ЛИПОВЫЙ ДВОРЪ", Vector3(0, 3.04, -12.62))
@@ -265,6 +267,30 @@ func _pump(parent: Node3D, at: Vector3) -> void:
 	G.box(pump, "Spout", Vector3(0, 1.05, 0.24), Vector3(0.15, 0.12, 0.47), _iron)
 	G.box(pump, "Lever", Vector3(0, 1.27, -0.35), Vector3(0.07, 0.08, 0.64), _iron).rotation.x = -0.45
 	G.box(pump, "StoneTrough", Vector3(0, 0.16, 0.65), Vector3(0.75, 0.32, 0.69), _stone, true)
+
+
+func _joinery_bench(parent: Node3D, at: Vector3, has_stock: bool) -> void:
+	var bench := G.group(parent, "JoinerWorkbench", at)
+	bench.rotation.y = -PI * 0.5
+	var timber: Array[Transform3D] = []
+	for x in [-0.73, 0.73]:
+		for z in [-0.29, 0.29]:
+			timber.append(G.box_transform(Vector3(x, 0.40, z), Vector3(0.13, 0.80, 0.13)))
+		timber.append(G.box_transform(Vector3(x, 0.27, 0), Vector3(0.11, 0.11, 0.66)))
+	timber.append(G.box_transform(Vector3(0, 0.27, 0.25), Vector3(1.48, 0.096, 0.10)))
+	timber.append(G.box_transform(Vector3(0, 0.85, 0), Vector3(1.81, 0.10, 0.77)))
+	timber.append(G.box_transform(Vector3(0.61, 0.95, 0.40), Vector3(0.31, 0.10, 0.17)))
+	G.batch(bench, "OakWorkbench", _box, _timber, timber)
+	G.box(bench, "ViseScrew", Vector3(0.61, 0.87, 0.49), Vector3(0.05, 0.05, 0.23), _iron)
+	G.box(bench, "ViseHandle", Vector3(0.61, 0.87, 0.60), Vector3(0.035, 0.24, 0.04), _iron)
+	if has_stock:
+		for i in 3:
+			G.box(bench, "PlanedBoard", Vector3(-0.15, 0.926, -0.25 + 0.17 * i),
+					Vector3(1.18 - 0.16 * i, 0.052, 0.137), _timber)
+	else:
+		G.box(bench, "PlaneBody", Vector3(-0.23, 0.94, 0.02), Vector3(0.35, 0.08, 0.114), _timber)
+		G.box(bench, "PlaneIron", Vector3(-0.21, 0.98, 0.02), Vector3(0.04, 0.11, 0.088), _iron).rotation.z = 0.45
+	G.collider(bench, "WorkbenchCollision", Vector3(0, 0.51, 0.07), Vector3(1.81, 1.02, 0.92))
 
 
 func _crates(parent: Node3D, at: Vector3) -> void:

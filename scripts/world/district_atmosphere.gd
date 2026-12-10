@@ -7,7 +7,7 @@ enum Weather { CLEAR, OVERCAST, RAIN, FOG }
 const WEATHER_INTERVALS := [125.0, 95.0, 80.0, 92.0]
 const WEATHER_CLOUD_COVER := [0.0, 0.72, 1.0, 0.83]
 const MORNING_HOUR := 7.0
-const SUN_SHADOW_DISTANCES := [53.0, 78.0, 132.0]
+const SUN_SHADOW_DISTANCES := [53.0, 78.0, 132.0, 170.0]
 const LAMP_COUNT := 12
 const LAMP_DISTANCE := 42.0
 
@@ -26,6 +26,10 @@ var _surface_wetness := 0.0
 var _lighting_elapsed := 0.0
 var _lamp_elapsed := 0.0
 var _render_profile := -1
+var _shadow_scale := 1.0
+var _water_scale := 1.0
+var _fog_scale := 1.0
+var _reflections := true
 var _lamps: Array[OmniLight3D] = []
 var _environment: Environment
 var _sky: ShaderMaterial
@@ -127,10 +131,25 @@ func set_render_profile(value: int) -> void:
 	if profile == _render_profile:
 		return
 	_render_profile = profile
-	_environment.ssr_enabled = profile == 2
-	_environment.ssao_enabled = profile >= 1
-	_sun.directional_shadow_max_distance = SUN_SHADOW_DISTANCES[profile]
-	_moon.directional_shadow_max_distance = minf(70.0, SUN_SHADOW_DISTANCES[profile])
+	var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
+	_environment.ssr_enabled = forward_plus and profile >= 2 and _reflections
+	_environment.ssao_enabled = forward_plus and profile >= 1
+	RenderingServer.global_shader_parameter_set(&"district_water_detail", [0.35, 0.7, 0.9, 1.0][profile] * _water_scale)
+	_sun.directional_shadow_max_distance = SUN_SHADOW_DISTANCES[profile] * _shadow_scale
+	_moon.directional_shadow_max_distance = minf(70.0, _sun.directional_shadow_max_distance)
+
+
+func set_graphics_overrides(shadow: float, water: float, fog: float, reflections: bool) -> void:
+	if _shadow_scale == shadow and _water_scale == water and _fog_scale == fog and _reflections == reflections:
+		return
+	_shadow_scale = shadow
+	_water_scale = water
+	_fog_scale = fog
+	_reflections = reflections
+	var profile := _render_profile
+	_render_profile = -1
+	set_render_profile(profile)
+	_update_lighting()
 
 
 func _set_hour(value: float) -> void:
@@ -176,7 +195,7 @@ func _update_lighting() -> void:
 	var twilight := (1.0 - smoothstep(0.02, 0.42, absf(height))) * (1.0 - 0.82 * _cloud_cover)
 	var azimuth := 43.0 + (hour - 16.0) * 15.0
 	_sun.rotation_degrees = Vector3(-height * 48.0, azimuth, 0.0)
-	_sun.light_energy = 1.25 * smoothstep(0.0, 0.48, height) * (1.0 - 0.84 * _cloud_cover)
+	_sun.light_energy = 1.07 * smoothstep(0.0, 0.48, height) * (1.0 - 0.84 * _cloud_cover)
 	var sun_color_blend := smoothstep(0.05, 0.72, height)
 	_sun.light_color = Color(1.0, 0.68, 0.43).lerp(Color(1.0, 0.96, 0.86), sun_color_blend)
 	var camera := get_viewport().get_camera_3d()
@@ -208,8 +227,9 @@ func _update_lighting() -> void:
 	_environment.ambient_light_color = Color(0.54, 0.59, 0.71).lerp(Color(0.78, 0.84, 0.92), day)
 	_environment.ambient_light_energy = lerpf(0.12, 0.44, day) * (1.0 - 0.11 * _cloud_cover)
 	_environment.fog_light_color = horizon.lerp(top, 0.4)
-	_environment.fog_density = 0.0018 + 0.00165 * _cloud_cover + 0.0025 * _rain_strength + 0.016 * _fog_strength
+	_environment.fog_density = (0.0018 + 0.00165 * _cloud_cover + 0.0025 * _rain_strength + 0.016 * _fog_strength) * _fog_scale
 	_environment.fog_sky_affect = lerpf(0.20, 0.80, _fog_strength)
+	RenderingServer.global_shader_parameter_set(&"district_rain", _rain_strength)
 	RenderingServer.global_shader_parameter_set(&"district_wetness", _surface_wetness)
 	RenderingServer.global_shader_parameter_set(&"district_lamplight", _lamp_level())
 

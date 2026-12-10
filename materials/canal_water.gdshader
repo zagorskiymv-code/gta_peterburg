@@ -1,5 +1,8 @@
 shader_type spatial;
 
+global uniform float district_rain;
+global uniform float district_water_detail;
+uniform float river_exposure : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 festival_glimmer = vec3(0.0);
 uniform vec3 basin_center = vec3(0.0);
 
@@ -17,6 +20,20 @@ vec2 wave_slope(vec2 point, vec2 direction, float frequency, float speed, float 
 	return direction * (cos(phase) * strength);
 }
 
+vec2 rain_slope(vec2 point) {
+	vec2 grid = point * 2.6;
+	vec2 cell = floor(grid);
+	vec2 jitter = fract(sin(vec2(dot(cell, vec2(127.1, 311.7)),
+		dot(cell, vec2(269.5, 183.3)))) * 43758.54);
+	vec2 radial = fract(grid) - mix(vec2(0.26), vec2(0.74), jitter);
+	float radius = length(radial);
+	float age = fract(TIME * (0.97 + jitter.y * 0.48) + jitter.x);
+	float front = radius - age * 0.32;
+	float ripple = sin(front * 57.0) * exp(-abs(front) * 31.0);
+	float envelope = smoothstep(0.0, 0.12, age) * (1.0 - age) * (1.0 - smoothstep(0.19, 0.24, radius));
+	return radial / max(radius, 0.01) * ripple * envelope;
+}
+
 void fragment() {
 	vec2 current = world_position + vec2(
 		sin(world_position.y * 0.20 + TIME * 0.13),
@@ -31,7 +48,11 @@ void fragment() {
 	vec2 ripples = wave_slope(current, vec2(0.34, 0.94), 5.2, -1.7, 0.092);
 	ripples += wave_slope(current, vec2(0.96, -0.28), 8.6, 2.2, 0.062);
 	vec2 fine = wave_slope(current, vec2(-0.71, 0.71), 14.5, 3.2, 0.065);
-	vec2 slope = swell + ripples * medium_detail + fine * fine_detail;
+	vec2 slope = swell * mix(0.48, 1.17, river_exposure)
+		+ ripples * medium_detail + fine * fine_detail * district_water_detail;
+	if (district_rain > 0.01 && fine_detail > 0.0 && district_water_detail > 0.0) {
+		slope += rain_slope(current) * 0.25 * district_rain * fine_detail * district_water_detail;
+	}
 	if (basin_center.z > 0.0) {
 		vec2 radial = world_position - basin_center.xy;
 		float radius = length(radial);
@@ -44,7 +65,7 @@ void fragment() {
 	float broad_variation = sin(current.x * 0.32 + current.y * 0.47 - TIME * 0.22);
 	float body_tint = 0.43 + broad_variation * 0.17 + slope.y * 0.28;
 	ALBEDO = mix(DEEP_WATER, LIGHT_WATER, body_tint);
-	ROUGHNESS = mix(0.28, 0.17, medium_detail);
+	ROUGHNESS = mix(0.33, 0.20, medium_detail) + district_rain * 0.07;
 	SPECULAR = 0.55;
 
 	// Preserve the red light on the Neva and break it up across the wave faces.
