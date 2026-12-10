@@ -5,6 +5,7 @@ const CACHE_VERSION := 2
 const CACHE_FOLDER := "user://city_hlod"
 const STREAM_BUDGET := 2
 const TILE_SIZE := 48.0
+const DETAIL_TILE_SIZE := 24.0
 const CLOSE_RANGE := [48.0, 72.0, 107.0, 132.0]
 const DETAIL_RANGE := [55.0, 86.0, 135.0, 172.0]
 const SKYLINE_RANGE := [410.0, 590.0, 820.0, 980.0]
@@ -234,7 +235,9 @@ func _collect_batch(instance: GeometryInstance3D, batches: Dictionary) -> void:
 		mesh = source.mesh
 	if mesh == null or instance.material_overlay != null:
 		return
-	var key := [mesh, instance.material_override, instance.cast_shadow, instance.layers]
+	var at := instance.global_position
+	var cell := Vector2i(floori(at.x / DETAIL_TILE_SIZE), floori(at.z / DETAIL_TILE_SIZE))
+	var key := [mesh, instance.material_override, instance.cast_shadow, instance.layers, cell]
 	if not batches.has(key):
 		batches[key] = []
 	batches[key].append(instance)
