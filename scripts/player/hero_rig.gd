@@ -2,6 +2,7 @@ extends Skeleton3D
 
 const MeshProfiles = preload("res://scripts/player/character_head.gd")
 const Materials = preload("res://scripts/player/character_materials.gd")
+const HeroCostume = preload("res://scripts/player/hero_costume.gd")
 
 # From boot top to high waist. Each row describes height, side radius,
 # fore/aft radius and the fore/aft offset of a tailored trouser leg.
@@ -27,8 +28,10 @@ var _hidden_parts: Array[MeshInstance3D] = []
 var _costume: MeshInstance3D
 var _hand_surface := -1
 var _hand_bones: Array[int] = []
+var _finger_bones: Array[int] = []
 var _right_hand_equipment: BoneAttachment3D
 var _stowed_equipment: Dictionary[int, Node3D] = {}
+var _weapon_belt: BoneAttachment3D
 
 
 func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
@@ -48,6 +51,10 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		_add_part(part, chest, lower, Vector2(0.96, 1.17))
 
 	var thighs: Array[int] = []
+	var shins: Array[int] = []
+	var forearms: Array[int] = []
+	var upper_arms: Array[int] = []
+	var boots: Array[int] = []
 	if _trouser_meshes.is_empty():
 		_trouser_meshes = [_trouser_leg(-1.0), _trouser_leg(1.0)]
 	for i in 2:
@@ -59,6 +66,8 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 				Vector3(sign_x * 0.10, 0.44, 0))
 		var upper_arm := _joint(side + "UpperArm", arm_socket, arm)
 		var lower_arm := _joint(side + "LowerArm", upper_arm, elbow)
+		upper_arms.append(upper_arm)
+		forearms.append(lower_arm)
 		var hand_part: MeshInstance3D = elbow.get_node("Hand")
 		var hand := _joint(side + "Hand", lower_arm, elbow, hand_part.position)
 		_hand_bones.append(hand)
@@ -72,7 +81,9 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		var thigh := _joint(side + "UpperLeg", hips, leg)
 		thighs.append(thigh)
 		var shin := _joint(side + "LowerLeg", thigh, knee)
+		shins.append(shin)
 		var foot := _joint(side + "Foot", shin, ankle)
+		boots.append(foot)
 		_joint(side + "Toes", foot, ankle, Vector3(0, -0.075, -0.132))
 		var trousers: MeshInstance3D = leg.get_node("Thigh")
 		var boot_shaft: MeshInstance3D = knee.get_node("BootShaft")
@@ -88,6 +99,22 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		_add_part(boot_shaft, shin)
 		for part_name: String in ["BootUpper", "Sole", "StackedHeel", "VampCreases"]:
 			_add_part(ankle.get_node(part_name), foot)
+	if visual.redesigned_hero:
+		var head_rest := get_bone_global_rest(head_bone)
+		var neckline := Vector2(0.012, 0.064) + Vector2.ONE * head_rest.origin.y
+		_add_geometry(HeroCostume.NECK, head_rest, HeroCostume.skin_material(), head_bone, neck, neckline)
+		for i in 2:
+			var side := "Left" if i == 0 else "Right"
+			var finger := _joint(side + "Fingers", _hand_bones[i], visual.elbows[i],
+					Vector3(0.010 if i == 0 else -0.010, -0.299, -0.017))
+			_finger_bones.append(finger)
+			_bind_hero_limbs(i, upper_arms[i], forearms[i], _hand_bones[i], finger, boots[i])
+		for panel in HeroCostume.body_panels():
+			_add_geometry(panel.mesh, get_bone_global_rest(hips),
+					panel.material, chest, hips, Vector2(1.02, 1.17))
+		var trouser_bones := PackedInt32Array([hips, thighs[0], thighs[1], shins[0], shins[1]])
+		_add_geometry(HeroCostume.TROUSERS, Transform3D.IDENTITY, HeroCostume.trouser_material(),
+				hips, -1, Vector2.ZERO, -1, 1.0, trouser_bones)
 
 	var tails: MeshInstance3D = visual.upper_body.get_node("CoatHem")
 	if tails.visible:
@@ -140,9 +167,25 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 	return portrait
 
 
+func _bind_hero_limbs(index: int, upper_arm: int, forearm: int, hand: int, fingers: int, foot: int) -> void:
+	_add_geometry(HeroCostume.rolled_sleeve(index), get_bone_global_rest(upper_arm),
+			HeroCostume.shirt_material(), upper_arm, forearm, Vector2.ZERO)
+	_add_geometry(HeroCostume.forearm(index), get_bone_global_rest(forearm),
+			HeroCostume.skin_material(), forearm, -1, Vector2.ZERO, -1, 1.0,
+			PackedInt32Array([forearm, hand, fingers]))
+	for panel in HeroCostume.boot_panels(index):
+		_add_geometry(panel.mesh, get_bone_global_rest(foot), panel.material, foot, -1, Vector2.ZERO)
+
+
 func set_hand_material(material: Material) -> void:
 	if _hand_surface >= 0:
 		_costume.set_surface_override_material(_hand_surface, material)
+
+
+func set_grip(left: float, right: float) -> void:
+	if _finger_bones.size() == 2:
+		set_bone_pose_rotation(_finger_bones[0], Quaternion(Vector3.BACK, left * 1.57))
+		set_bone_pose_rotation(_finger_bones[1], Quaternion(Vector3.BACK, -right * 1.57))
 
 
 func fist_position(index: int) -> Vector3:
@@ -164,6 +207,15 @@ func right_hand_equipment_socket() -> BoneAttachment3D:
 func stowed_equipment_socket(slot: int) -> Node3D:
 	if not _stowed_equipment.has(slot):
 		var back := slot == 2
+		if not back and not _finger_bones.is_empty():
+			if _weapon_belt == null:
+				_weapon_belt = BoneAttachment3D.new()
+				_weapon_belt.name = "WeaponBelt"
+				_weapon_belt.bone_idx = find_bone("Hips")
+				add_child(_weapon_belt)
+				HeroCostume.fit_weapon_belt(_weapon_belt)
+			_stowed_equipment[slot] = HeroCostume.fit_weapon_carrier(_weapon_belt, slot == 3)
+			return _stowed_equipment[slot]
 		var attachment := BoneAttachment3D.new()
 		attachment.name = "StowedWeapon%d" % slot
 		attachment.bone_idx = find_bone("Spine" if back else "Hips")
@@ -171,13 +223,24 @@ func stowed_equipment_socket(slot: int) -> Node3D:
 		var socket := Node3D.new()
 		attachment.add_child(socket)
 		if back:
-			socket.position = Vector3(-0.08, 0.07, 0.24)
-			socket.basis = Basis(Vector3.BACK, -0.40) * Basis(Vector3.RIGHT, 1.37)
+			var coatless := not _finger_bones.is_empty()
+			socket.position = Vector3(-0.08, 0.034, 0.180) if coatless else Vector3(-0.08, 0.07, 0.24)
+			socket.basis = Basis(Vector3.BACK, -0.57 if coatless else -0.40) * Basis(Vector3.RIGHT, 1.37)
 		else:
 			socket.position = Vector3(0.255 if slot == 1 else -0.215, -0.085, 0.035)
 			socket.rotation = Vector3(-1.43, 0, 0)
 		_stowed_equipment[slot] = socket
 	return _stowed_equipment[slot]
+
+
+func set_sidearm_carriers(has_revolver: bool, has_knife: bool) -> void:
+	if _weapon_belt == null:
+		return
+	_weapon_belt.visible = has_revolver or has_knife
+	if _stowed_equipment.has(1):
+		_stowed_equipment[1].get_parent().visible = has_revolver
+	if _stowed_equipment.has(3):
+		_stowed_equipment[3].get_parent().visible = has_knife
 
 
 func sync_pose() -> void:
@@ -220,7 +283,8 @@ func _add_part(part: MeshInstance3D, primary: int, secondary := -1, blend_range 
 
 
 func _add_geometry(mesh: Mesh, bind: Transform3D, material: Material, primary: int,
-		secondary: int, blend_range: Vector2, right_secondary := -1, blend_strength := 1.0) -> void:
+		secondary: int, blend_range: Vector2, right_secondary := -1, blend_strength := 1.0,
+		bone_map := PackedInt32Array()) -> void:
 	if not _mesh_surfaces.has(material):
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -231,6 +295,7 @@ func _add_geometry(mesh: Mesh, bind: Transform3D, material: Material, primary: i
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var source_uv = arrays[Mesh.ARRAY_TEX_UV]
+	var source_bones = arrays[Mesh.ARRAY_BONES]
 	var source_weights = arrays[Mesh.ARRAY_WEIGHTS]
 	var source_indices = arrays[Mesh.ARRAY_INDEX]
 	var has_uv: bool = source_uv != null and not source_uv.is_empty()
@@ -250,8 +315,16 @@ func _add_geometry(mesh: Mesh, bind: Transform3D, material: Material, primary: i
 		# Store the fabric projection at bind time so the weave follows the garment.
 		surface.set_uv2(Vector2(point.x + point.z * 0.71, point.y + point.z * 0.55))
 		surface.set_color(Color(1.0, 1.0, 1.0, 0.5))
-		surface.set_bones(joint_ids)
-		surface.set_weights(PackedFloat32Array([1.0 - blend, blend - right, right, 0.0]))
+		if bone_map.is_empty():
+			surface.set_bones(joint_ids)
+			surface.set_weights(PackedFloat32Array([1.0 - blend, blend - right, right, 0.0]))
+		else:
+			var start := i * 4
+			var remapped := PackedInt32Array()
+			for skin_index in range(start, start + 4):
+				remapped.append(bone_map[source_bones[skin_index]])
+			surface.set_bones(remapped)
+			surface.set_weights(source_weights.slice(start, start + 4))
 		surface.add_vertex(point)
 	if source_indices == null or source_indices.is_empty():
 		for i in vertices.size():

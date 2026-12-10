@@ -11,6 +11,8 @@ uniform sampler2D hair_albedo : source_color, filter_linear_mipmap, repeat_disab
 uniform sampler2D wool_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wool_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D wool_ao_roughness : filter_linear_mipmap, repeat_enable;
+uniform sampler2D tanned_leather_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool use_tanned_leather = false;
 
 varying vec3 object_metres;
 varying vec3 object_normal;
@@ -151,6 +153,13 @@ void fragment() {
 			float wear = cloth_grain(grain_uv * 31.0);
 			albedo *= 1.0 + wear*.23 + grain*.14;
 			rough += wear * .19;
+			if (use_tanned_leather) {
+				vec2 hide_uv = mix(grain_uv, UV2, has_bind_cloth_uv) * 4.0;
+				vec3 dye = texture(tanned_leather_albedo, hide_uv).rgb;
+				float grain_value = dot(dye, vec3(.299, .587, .114));
+				albedo *= mix(.74, 1.24, smoothstep(.16, .37, grain_value));
+				rough += .07 + (grain_value - .24) * .28;
+			}
 		}
 		if (finish == 9) {
 			float line = UV.x * 30.0;

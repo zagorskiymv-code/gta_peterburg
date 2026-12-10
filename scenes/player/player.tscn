@@ -40,6 +40,7 @@ combo = Array[ExtResource("5_attack")]([ExtResource("6_jab"), ExtResource("7_cro
 
 [node name="CharacterVisual" parent="." instance=ExtResource("2_visual")]
 use_hero_rig = true
+redesigned_hero = true
 enable_melee_animation = true
 
 [node name="WeaponInventory" type="Node" parent="."]

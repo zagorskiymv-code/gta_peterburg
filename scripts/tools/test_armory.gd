@@ -36,7 +36,11 @@ func _run() -> void:
 	_expect(save.save(mission.save_path) == OK, "Write isolated save fixture")
 	_player.equipment.restore_from(save)
 	_expect(_player.equipment.active_slot == 1 and _player.inventory.ammo_for(_player.inventory.catalog[0]) == Vector2i(7, 0), "Migrate a version-one loadout")
+	var belt := _player.character_visual.get_node("HeroSkeleton/WeaponBelt") as BoneAttachment3D
+	_expect(belt.visible and (belt.get_parent() as Skeleton3D).get_bone_name(belt.bone_idx) == &"Hips"
+			and not belt.has_node("KnifeSheath"), "A loaded revolver creates a holster on the pelvis")
 	_player.equipment.restore_from(ConfigFile.new())
+	_expect(not belt.visible, "Without sidearms there is no visible weapon belt")
 
 	await _frames(3)
 	_key(KEY_SPACE)
@@ -56,12 +60,25 @@ func _run() -> void:
 	_expect(_player.inventory.owned_ids().size() == 3, "All three weapons collected")
 	_expect(_player.inventory.ammo_for(pistol) == Vector2i(7, 14), "Revolver ammunition collected")
 	_expect(_player.inventory.ammo_for(rifle) == Vector2i(5, 10), "Rifle ammunition collected")
+	_key(KEY_0)
+	await _frames(18)
+	var holster := belt.get_node("RevolverHolster") as Node3D
+	var sheath := belt.get_node("KnifeSheath") as Node3D
+	var stowed_revolver := _player.equipment._stowed[1] as Node3D
+	var stowed_knife := _player.equipment._stowed[3] as Node3D
+	_expect(belt.visible and holster.visible and sheath.visible and stowed_revolver.is_visible_in_tree()
+			and stowed_knife.is_visible_in_tree() and stowed_revolver.get_parent() == holster.get_node("WeaponSocket")
+			and stowed_knife.get_parent() == sheath.get_node("WeaponSocket")
+			and stowed_knife.transform.is_equal_approx(Transform3D.IDENTITY),
+			"Both stowed weapons sit inside their belt cases")
 	_key(KEY_1)
 	_expect(_player.equipment.active_slot == 1, "Slot key 1")
+	_expect(holster.visible and not stowed_revolver.visible and stowed_knife.visible, "Drawing the pistol leaves an empty holster")
 	_mouse(MOUSE_BUTTON_WHEEL_DOWN)
 	_expect(_player.equipment.active_slot == 2, "Wheel advances to rifle")
 	_key(KEY_3)
 	_expect(_player.equipment.active_slot == 3, "Slot key 3")
+	_expect(sheath.visible and not stowed_knife.visible and stowed_revolver.visible, "Drawing the knife leaves an empty sheath")
 
 	var target = armory._targets[0]
 	var origin: Vector3 = target.global_position

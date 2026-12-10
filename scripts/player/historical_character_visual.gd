@@ -7,10 +7,12 @@ enum Pose { IDLE, WALK, RUN, JUMP, FALL, LAND }
 const Detail = preload("res://scripts/player/character_detail.gd")
 const HeroAnimation = preload("res://scripts/player/hero_animation.gd")
 const HeroRig = preload("res://scripts/player/hero_rig.gd")
+const HeroCostume = preload("res://scripts/player/hero_costume.gd")
 const FootPlacement = preload("res://scripts/player/human_foot_placement.gd")
 const Materials = preload("res://scripts/player/character_materials.gd")
 
 const HIP_HEIGHT := 0.934
+const HERO_STANDING_HIP := 0.949
 const THIGH := 0.425
 const SHIN := 0.420
 const ANKLE_HEIGHT := 0.108
@@ -42,6 +44,8 @@ const HEAD_RADIUS := 0.114
 @export_range(8.0, 12.0, 0.5) var run_lean_degrees := 10.0
 @export_range(0.06, 0.15, 0.005) var run_foot_lift := 0.115
 @export var use_hero_rig := false
+@export var redesigned_hero := false
+@export var hero_wears_hat := false
 @export var enable_melee_animation := false
 
 var pose := Pose.IDLE
@@ -95,6 +99,8 @@ func _ready() -> void:
 	for arm in arms:
 		_sleeve_rigs.append(arm.get_node("SleeveRig"))
 	_portrait = head.get_node("PortraitDetails")
+	if redesigned_hero:
+		_portrait = HeroCostume.fit(self, hero_wears_hat)
 	_portrait_root = head
 	if get_parent() is CharacterBody3D:
 		add_to_group(&"humanoid_hit_visual")
@@ -115,6 +121,8 @@ func enable_skeletal_visual() -> void:
 	_hero_motion.name = "HeroMotion" if use_hero_rig else "HumanoidMotion"
 	_hero_motion.enable_melee = enable_melee_animation
 	add_child(_hero_motion)
+	if redesigned_hero:
+		body.position.y = HERO_STANDING_HIP
 	_pose_standing_feet()
 	_sync_hero_rig()
 
@@ -221,7 +229,7 @@ func remove_head() -> void:
 	cut.material = blood
 	_neck_cap = MeshInstance3D.new()
 	_neck_cap.mesh = cut
-	_neck_cap.position = Vector3(0, 0.097, 0)
+	_neck_cap.position = Vector3(0, 0.076 if redesigned_hero else 0.097, 0)
 	_portrait_root.add_child(_neck_cap)
 
 
@@ -325,6 +333,11 @@ func right_hand_equipment_socket() -> BoneAttachment3D:
 
 func stowed_equipment_socket(slot: int) -> Node3D:
 	return _hero_rig.stowed_equipment_socket(slot) if _hero_rig else null
+
+
+func set_sidearm_carriers(has_revolver: bool, has_knife: bool) -> void:
+	if redesigned_hero and _hero_rig:
+		_hero_rig.set_sidearm_carriers(has_revolver, has_knife)
 
 
 func weapon_grip_transform() -> Transform3D:
@@ -453,6 +466,17 @@ func _apply_firearm_flinch() -> void:
 func _sync_hero_rig() -> void:
 	if _hero_rig:
 		_hero_rig.sync_pose()
+		if redesigned_hero:
+			var left := lerpf(0.26, 1.0, _melee_weight)
+			var right := left
+			if not weapon_pose.is_empty() and weapon_pose[0] != 0:
+				var weight: float = weapon_pose[1]
+				right = lerpf(right, 0.90, weight)
+				if weapon_pose[0] == 2:
+					left = lerpf(left, 0.75, weight)
+				elif weapon_pose[0] == 1:
+					left = lerpf(left, 0.64, weight * weapon_pose[2])
+			_hero_rig.set_grip(left, right)
 
 
 func _foot_track(index: int, swing: float, movement: float) -> Vector2:
@@ -472,6 +496,10 @@ func _pose_standing_feet() -> void:
 		var track := _foot_track(index, 0.0, 0.0)
 		_pose_leg(index, Vector2(0.0, ANKLE_HEIGHT), Basis(Vector3.UP, track.y),
 				track.x - body.position.x - legs[index].position.x)
+
+
+func _standing_hip_height() -> float:
+	return HERO_STANDING_HIP if redesigned_hero else HIP_HEIGHT
 
 
 func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
@@ -543,6 +571,10 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 			lateral_targets[index] = ankle.origin.x
 			ankle_bases.append(ankle.basis)
 	var hip := HIP_HEIGHT + sin(breath) * 0.003 - _hero_motion.hip_drop - _braking * 0.047
+	if redesigned_hero:
+		var upright := (1.0 - run_blend) * (1.0 - airborne_blend) * (1.0 - impact_weight)
+		upright *= 1.0 - _melee_weight
+		hip += upright * (HERO_STANDING_HIP - HIP_HEIGHT + _hero_motion.hip_drop * 0.65)
 	hip += suspension * HeroAnimation.FLIGHT_PELVIS_RISE
 	var transfer := cos((phase - 0.17) * TAU) * lerpf(0.028, 0.015, run_blend) * grounded_motion
 	hip -= _damage_weight * 0.078
@@ -626,7 +658,7 @@ func _ankle_on_grade(offset: Vector3, lift: float, yaw: float, pitch: float, nor
 
 func _place_hips(delta: float, hip: float, lateral_shift: float,
 		lateral_targets: Vector2) -> void:
-	var reach := THIGH + SHIN - 0.008
+	var reach := THIGH + SHIN - (0.003 if redesigned_hero else 0.008)
 	body.position.x = lateral_shift
 	for index in legs.size():
 		var side := -HIP_HALF_WIDTH if index == 0 else HIP_HALF_WIDTH
@@ -655,6 +687,9 @@ func _set_blink(time: float) -> void:
 	if _blink_frame == frame:
 		return
 	_blink_frame = frame
+	if redesigned_hero:
+		_portrait.set_blend_shape_value(0, float(frame) / 4.0)
+		return
 	var frames: Array = _portrait.get_meta(&"eye_frames")
 	_portrait.mesh = frames[frame]
 
@@ -709,7 +744,7 @@ func pose_car_transfer(progress: float, side: float) -> void:
 	var seated := smoothstep(0.20, 1.0, progress)
 	var step := sin(progress * PI)
 	_reset_idle_offsets()
-	body.position.y = lerpf(HIP_HEIGHT, 0.025, seated)
+	body.position.y = lerpf(_standing_hip_height(), 0.025, seated)
 	upper_body.rotation = Vector3(0.07 * seated + step * 0.20, -side * step * 0.18, side * step * 0.13)
 	head.rotation = Vector3(step * 0.19, 0, 0)
 	_pose_standing_feet()
@@ -754,7 +789,7 @@ func _apply_seated(steering: float) -> void:
 func leave_seat() -> void:
 	reset_locomotion()
 	body.rotation = Vector3.ZERO
-	body.position = Vector3.UP * HIP_HEIGHT
+	body.position = Vector3.UP * _standing_hip_height()
 	upper_body.rotation = Vector3.ZERO
 	head.rotation = Vector3.ZERO
 	for index in 2:
@@ -794,7 +829,7 @@ func pose_cycling(angle: float) -> void:
 
 func pose_opening(rise: float, look: float) -> void:
 	_reset_idle_offsets()
-	body.position.y = lerpf(0.17, HIP_HEIGHT, rise)
+	body.position.y = lerpf(0.17, _standing_hip_height(), rise)
 	upper_body.rotation = Vector3(lerpf(-0.22, 0.0, rise), look * 0.16, 0.0)
 	head.rotation = Vector3(lerpf(0.17, 0.0, rise), look, 0)
 	for index in 2:

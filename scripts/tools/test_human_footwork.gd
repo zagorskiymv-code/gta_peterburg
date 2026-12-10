@@ -58,6 +58,41 @@ func _check_standing_feet() -> void:
 		var outward := -right if index == 0 else right
 		var toe_out := rad_to_deg(atan2(boot_forward.dot(outward), boot_forward.dot(forward)))
 		_expect(toe_out > 4.0 and toe_out < 14.0, "Each standing boot points slightly outward")
+		_expect(absf(rad_to_deg(visual.knees[index].rotation.x)) < 14.0,
+				"The standing hero keeps a slight bend in each knee")
+
+
+func _check_hero_skin() -> void:
+	var visual := _player.get_node("CharacterVisual")
+	var rig := visual.get_node("HeroSkeleton") as Skeleton3D
+	var costume := rig.get_node("TailoredCostume") as MeshInstance3D
+	var face := rig.get_node("Portrait/AnatomicalFace") as MeshInstance3D
+	var socket: BoneAttachment3D = visual.right_hand_equipment_socket()
+	var fingers := rig.find_bone("RightFingers")
+	_expect(fingers >= 0 and rig.get_bone_parent(fingers) == socket.bone_idx
+			and rig.get_bone_name(socket.bone_idx) == &"RightHand", "Finger curl does not move the weapon socket")
+	_expect(costume.skin.get_bind_count() == rig.get_bone_count(), "The costume binds every gameplay and detail joint")
+	_expect(face.mesh.get_blend_shape_count() == 1 and face.mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED,
+			"Blinking interpolates the portrait rather than adding absolute head coordinates")
+	_expect(not rig.get_node("Portrait/BowlerCrown").visible and not visual.upper_body.get_node("CoatHem").visible,
+			"The default hero uses the shirt and uncovered head")
+	visual.remove_head()
+	_expect(not face.visible and costume.visible, "The portrait follows the existing damage response")
+	visual.clear_blood_and_restore_head()
+	_expect(face.visible and not rig.get_node("Portrait/BowlerCrown").visible, "Restoring the portrait retains the selected costume")
+	for surface in costume.mesh.get_surface_count():
+		var arrays := costume.mesh.surface_get_arrays(surface)
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		for i in range(0, weights.size(), 4):
+			var total := weights[i] + weights[i + 1] + weights[i + 2] + weights[i + 3]
+			if absf(total - 1.0) > 0.001:
+				_expect(false, "All costume surfaces use valid normalized skin weights")
+				return
+			for j in range(i, i + 4):
+				if weights[j] > 0.0 and (bones[j] < 0 or bones[j] >= rig.get_bone_count()):
+					_expect(false, "Each active skin influence references a valid bone")
+					return
 
 
 func _check_straight_support() -> void:
@@ -73,6 +108,7 @@ func _check_straight_support() -> void:
 	var max_passing_width := 0.0
 	var highest_support := 0.0
 	var phase_traveled := 0.0
+	var greatest_support_flexion := 0.0
 	var previous_phase: float = visual.phase
 	var start := _player.position
 	for frame in 120:
@@ -92,6 +128,8 @@ func _check_straight_support() -> void:
 		phase_traveled += fposmod(visual.phase - previous_phase, 1.0)
 		previous_phase = visual.phase
 		var flat: bool = visual.phase > Gait.WALK_STANCE * 0.26 and visual.phase < Gait.WALK_STANCE * 0.51
+		if flat:
+			greatest_support_flexion = maxf(greatest_support_flexion, absf(rad_to_deg(visual.knees[0].rotation.x)))
 		if flat and previous_flat:
 			max_slip = maxf(max_slip, point.distance_to(previous))
 			accumulated += 1
@@ -99,6 +137,7 @@ func _check_straight_support() -> void:
 		previous = point
 	var step_length := start.distance_to(_player.position) / (phase_traveled * 2.0)
 	_expect(accumulated >= 5 and max_slip < 0.003, "Walking support foot stays fixed on level ground")
+	_expect(greatest_support_flexion < 21.0, "The support knee extends naturally during midstance")
 	_expect(step_length >= 0.58 and step_length <= 0.67, "Walking uses compact steps")
 	_expect(minf(lift.x, lift.y) > 0.085, "Each walking boot clears the ground during swing")
 	_expect(highest_support < 0.012 and double_support >= 12, "Walking retains its double support periods")
@@ -238,6 +277,7 @@ func _run() -> void:
 	_player = Player.instantiate() as CharacterBody3D
 	root.add_child(_player)
 	await _frames(12)
+	_check_hero_skin()
 	_check_standing_feet()
 	Input.action_press("move_forward")
 	await _frames(48)

@@ -225,6 +225,8 @@ func _refresh_stowed() -> void:
 				prop.set_meta(&"weapon_id", definition.id)
 				socket.add_child(prop)
 				_stowed[slot] = prop
+	_visual.set_sidearm_carriers(_inventory.weapon_in(Definition.Slot.PISTOL) != null,
+			_inventory.weapon_in(Definition.Slot.KNIFE) != null)
 	_update_stowed_visibility()
 
 
