@@ -39,6 +39,7 @@ func _run() -> void:
 	_expect(draper != null and draper.has_main_entrance, "Draper is registered with a usable entrance")
 	if draper:
 		await _visit_shop(draper)
+	_check_loading_props()
 	change_scene_to_packed(DISTRICT)
 	await scene_changed
 	registry = current_scene.get_node("CityBuildingRegistry") as Registry
@@ -77,6 +78,22 @@ func _visit_shop(draper: Record) -> void:
 		await physics_frame
 	_expect(player.interior_location.is_empty() and player.global_position.distance_to(draper.main_entrance) < 0.35,
 			"Exit returns the player to the registered storefront")
+
+
+func _check_loading_props() -> void:
+	var world := current_scene as Node3D
+	var space := world.get_world_3d().direct_space_state
+	for label in ["TimberStackCollision", "WorkbenchCollision"]:
+		var loads := world.find_children(label + "*", "StaticBody3D", true, false)
+		_expect(loads.size() == 2, "Two authored loading props of type " + label)
+		for load_body: StaticBody3D in loads:
+			var shape := load_body.get_child(0) as CollisionShape3D
+			var box := shape.shape as BoxShape3D
+			for corner in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, -1), Vector2(1, 1)]:
+				var at := shape.to_global(box.size * Vector3(corner.x * 0.44, -0.5, corner.y * 0.44))
+				var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.04, at - Vector3.UP * 0.08,
+						1, [load_body.get_rid()])
+				_expect(not space.intersect_ray(ray).is_empty(), "%s sits on its loading court" % load_body.get_path())
 
 
 func _press_use() -> void:
