@@ -63,6 +63,8 @@ var _camera_anchor := Vector3.ZERO
 var _notice := ""
 var _notice_left := 0.0
 var _service_pending := false
+var _repair_bay: Marker3D
+var _fuel_bay: Marker3D
 
 
 func set_driving_preferences(mode: int, shake: float) -> void:
@@ -75,11 +77,13 @@ func set_driving_preferences(mode: int, shake: float) -> void:
 			vehicle.engine.automatic = true
 
 
-func configure(player: Player, car: Victoria) -> void:
+func configure(player: Player, car: Victoria, repair_bay: Marker3D, fuel_bay: Marker3D) -> void:
 	add_to_group(&"district_driving")
 	_player = player
 	_car = car
 	_original_car = car
+	_repair_bay = repair_bay
+	_fuel_bay = fuel_bay
 	_visual = player.character_visual
 	_original_pose = car.global_transform
 	_parked_pose = _original_pose
@@ -457,10 +461,9 @@ func _update_prompt() -> void:
 			hud_hint = "Рядом нет безопасного места для выхода"
 		elif _notice_left > 0.0:
 			hud_hint = _notice
-		elif _service_location() != 0:
-			hud_hint = "U — обслуживание"
 		else:
-			hud_hint = ""
+			var spot := _service_location()
+			hud_hint = ["", "U — ремонт", "U — заправка"][spot]
 	else:
 		if _mount_after_pull:
 			hud_hint = "Водитель покидает машину"
@@ -567,9 +570,11 @@ func _try_push() -> void:
 func _service_location() -> int:
 	if _car.dynamics.planar_velocity.length() > 0.22:
 		return 0
-	if _car.global_position.distance_squared_to(GARAGE) <= 7.0:
+	if _car.global_position.distance_squared_to(GARAGE) <= 7.0 \
+			or _car.global_position.distance_squared_to(_repair_bay.global_position) <= 4.41:
 		return 1
-	if _car.global_position.distance_squared_to(FUEL_STAND) <= 7.0:
+	if _car.global_position.distance_squared_to(FUEL_STAND) <= 7.0 \
+			or _car.global_position.distance_squared_to(_fuel_bay.global_position) <= 4.0:
 		return 2
 	return 0
 
@@ -582,7 +587,7 @@ func _service() -> void:
 		_show_notice("Выключите двигатель клавишей I")
 	else:
 		_car.service_vehicle(spot == 2, spot == 1)
-		_show_notice("Заправлено из канистры" if spot == 2 else "Двигатель и колёса отремонтированы")
+		_show_notice("Бензобак заправлен" if spot == 2 else "Двигатель и колёса отремонтированы")
 
 
 func _show_notice(message: String) -> void:

@@ -121,7 +121,9 @@ func _ready() -> void:
 		var driving := Driving.new()
 		driving.name = "DistrictDriving"
 		add_child(driving)
-		driving.configure($PlayerSpawn/Player, $VehicleTrial/BenzVictoria)
+		var service_yard := $Infill/UrbanBlocks/HollandMotorYard
+		driving.configure($PlayerSpawn/Player, $VehicleTrial/BenzVictoria,
+				service_yard.get_node("RepairBay"), service_yard.get_node("FuelBay"))
 		var riding := Riding.new()
 		riding.name = "DistrictRiding"
 		add_child(riding)

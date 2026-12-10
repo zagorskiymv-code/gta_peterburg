@@ -145,6 +145,7 @@ func copy_geometry_from(source: Node2D, world: Node3D) -> void:
 		"EastBankQuarter/EastMarket": "Восточные ряды",
 		"EastBankQuarter/GardenCourt": "Оранжерея",
 		"EastBankQuarter/CraftCourtyard": "Мастерские",
+		"Infill/UrbanBlocks/HollandMotorYard": "Гараж и мастерская",
 	}
 	for path in extra:
 		var site := world.get_node_or_null(path) as Node3D

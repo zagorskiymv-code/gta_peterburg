@@ -72,8 +72,7 @@ position = Vector3(17, 0, -222)
 position = Vector3(-2.38, 0.035, 48)
 
 [node name="Racer1899" parent="VehicleTrial" instance=ExtResource("14_racer")]
-position = Vector3(-2.38, 0.035, 54)
-rotation_degrees = Vector3(0, 180, 0)
+position = Vector3(12.75, 0.07, 79.3)
 
 [node name="PalaceStables" parent="." instance=ExtResource("13_stables")]
 position = Vector3(-62.85, 0.09, -273.4)
