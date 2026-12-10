@@ -47,9 +47,9 @@ func _perimeter_blocks(blocks: Node3D, paving: Material, stone: Material) -> voi
 	# West/north/east/south bounds describe the street walls. Houses within each
 	# block share edges, while the alleys and garden entrances stay outside the lots.
 	var isaac := Geometry.group(blocks, "IsaacSouthCourtyard")
-	_lot(facades, isaac, "WestCourtRange", Vector4(-62, -70.8, -56.5, -43.1), 90, 4, "#c8b699")
+	_lot(facades, isaac, "WestCourtRange", Vector4(-53.7, -70.8, -48.2, -43.1), 90, 4, "#c8b699")
 	_lot(facades, isaac, "EastCourtRange", Vector4(-31.5, -70.8, -24, -45), 90, 4, "#bcb493")
-	_lot(facades, isaac, "NorthCourtReturn", Vector4(-54.8, -79.5, -31.5, -70.8), 180, 4, "#bba78d")
+	_lot(facades, isaac, "NorthCourtReturn", Vector4(-53.7, -79.5, -31.5, -70.8), 180, 4, "#bba78d")
 	_lot(facades, isaac, "NorthEastCorner", Vector4(-31.5, -79.5, -24, -70.8), 90, 4, "#c4af94")
 	_slab(isaac, "CourtGateFootway", Vector2(-40.65, -46.6), Vector2(2.55, 11.6), 0.043, stone)
 	courts.add_passage(isaac, "IsaacCourtSouthArch", Vector2(-40.65, -38.55), 0, 3, 8.9)

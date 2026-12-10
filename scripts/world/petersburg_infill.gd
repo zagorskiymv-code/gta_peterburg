@@ -36,7 +36,7 @@ func build(parent: Node3D, paving: Material, stone: Material) -> void:
 
 	_build_houses(Geometry.group(parent, "AdditionalFrontages"))
 	var parks := Geometry.group(parent, "NeighbourhoodGardens")
-	_garden(parks, Vector2(-42.25, -59), Vector2(22, 19), stone)
+	_garden(parks, Vector2(-39.9, -59), Vector2(16, 19), stone)
 	_garden(parks, Vector2(35, 38), Vector2(11, 23), stone, true)
 	_garden(parks, Vector2(26.55, -145.7), Vector2(7.4, 17.4), stone)
 	_garden(parks, Vector2(-41.8, -245), Vector2(7.8, 20), stone)
