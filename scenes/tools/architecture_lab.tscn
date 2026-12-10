@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/world/petersburg_district.tscn" id="1"]
+[ext_resource type="Script" path="res://scripts/tools/architecture_lab.gd" id="2"]
+
+[node name="ArchitectureLab" instance=ExtResource("1")]
+metadata/city_lab = true
+
+[node name="ArchitectureControls" type="CanvasLayer" parent="."]
+script = ExtResource("2")

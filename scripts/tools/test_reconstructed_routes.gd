@@ -1,6 +1,8 @@
 extends SceneTree
 ## godot --headless --path . --fixed-fps 60 --script res://scripts/tools/test_reconstructed_routes.gd
 
+const PlayerController = preload("res://scripts/player/player_controller.gd")
+
 var player: CharacterBody3D
 var failures := 0
 
@@ -80,7 +82,12 @@ func _route(start: Vector3, points: Array, label: String) -> void:
 	Input.action_press(&"move_forward")
 	for target: Vector3 in points:
 		var reached := false
-		for i in 900:
+		# The longest leg exceeds what 900 walking frames can cover at 1.28 m/s.
+		# Keep the arrival radius and allow normal acceleration and turns.
+		var leg := Vector2(target.x - player.global_position.x, target.z - player.global_position.z)
+		var walk_frames := ceili(leg.length() / PlayerController.WALK_SPEED * Engine.physics_ticks_per_second)
+		var deadline := maxi(900, walk_frames + 2 * Engine.physics_ticks_per_second)
+		for i in deadline:
 			var direction := target-player.global_position
 			direction.y = 0
 			if direction.length() < 0.18:
