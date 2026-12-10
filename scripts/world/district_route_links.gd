@@ -84,11 +84,12 @@ func _courtyard_walk(parent: Node3D, stone: Material) -> void:
 	_slab(paths, "WestCrossingApproach", Rect2(-7.3, 22.92, 3.3, 2.73), 0.071, stone)
 	_slab(paths, "EastCrossingApproach", Rect2(4, 22.65, 22.1, 2.45), 0.071, stone)
 	_slab(paths, "CanalGardenWalk", Rect2(23.55, 23.8, 2.55, 17.45), 0.065, stone)
-	_slab(paths, "WestFootbridgeApproach", Rect2(24, 38.8, 17.4, 2.5), 0.112, stone)
-	_slab(paths, "WestFootbridgeQuay", Rect2(41.4, 38.8, 5.0, 2.5), 0.026, stone)
-	_footpath_ramp(paths, "GardenApproachRamp", Vector2(41.34, 43.1), Vector2(0.112, 0.021), stone)
-	_footpath_ramp(paths, "FootbridgeApproachRamp", Vector2(46.32, 47.32), Vector2(0.026, 0.127), stone)
-	_slab(paths, "EastFootbridgeApproach", Rect2(61.65, 38.8, 11.6, 2.5), 0.10, stone)
+	_slab(paths, "WestFootbridgeApproach", Rect2(24, 38.8, 17.34, 2.5), 0.112, stone)
+	_footpath_ramp(paths, "GardenApproachRamp", Vector2(41.34, 43.1), Vector2(0.112, 0.026), stone)
+	_slab(paths, "WestFootbridgeQuay", Rect2(43.1, 38.8, 3.22, 2.5), 0.026, stone)
+	_footpath_ramp(paths, "FootbridgeApproachRamp", Vector2(46.32, 47.2), Vector2(0.026, 0.127), stone)
+	_footpath_ramp(paths, "EastFootbridgeRamp", Vector2(62.8, 64.3), Vector2(0.127, 0.044), stone)
+	_slab(paths, "EastFootbridgeApproach", Rect2(64.3, 38.8, 8.95, 2.5), 0.044, stone)
 	# Granite setts mark the crossing without raising or redirecting the carriageway.
 	for i in 7:
 		var x := -3.4 + i * 1.13
@@ -97,12 +98,10 @@ func _courtyard_walk(parent: Node3D, stone: Material) -> void:
 
 
 func _footpath_ramp(parent: Node3D, label: String, run: Vector2, height: Vector2, material: Material) -> void:
-	var start := Vector3(run.x, height.x, FOOTBRIDGE_Z + 0.05)
-	var end := Vector3(run.y, height.y, FOOTBRIDGE_Z + 0.05)
-	var ramp := Geometry.group(parent, label, (start + end) * 0.5)
-	ramp.rotation.z = atan2(end.y - start.y, end.x - start.x)
-	Geometry.box(ramp, "StoneRamp", Vector3.DOWN * 0.055,
-			Vector3(start.distance_to(end), 0.11, 2.5), material, true)
+	Geometry.graded_surface(parent, label, Rect2(run.x, 38.8, run.y - run.x, 2.5),
+			Vector2i.ONE, func(point: Vector2) -> float:
+				return lerpf(height.x, height.y, inverse_lerp(run.x, run.y, point.x)),
+			material)
 
 
 func _bridges(parent: Node3D, paving: Material) -> void:
@@ -128,22 +127,33 @@ func _bridges(parent: Node3D, paving: Material) -> void:
 	var road_width := SOUTH_BRIDGE_HALF_WIDTH * 2.0
 	_slab(road, "GraniteAbutments", Rect2(47.8, SOUTH_BRIDGE_Z - road_width * 0.5, 14.4, road_width),
 			0.021, granite, 1.01)
-	_slab(road, "Carriageway", Rect2(47.42, SOUTH_BRIDGE_Z - road_width * 0.5, 15.16, road_width),
-			0.041, paving)
+	Geometry.graded_surface(road, "Carriageway",
+			Rect2(43, SOUTH_BRIDGE_Z - road_width * 0.5, 25, road_width), Vector2i(50, 1),
+			func(point: Vector2) -> float: return _south_bridge_height(point.x), paving, granite, 0.02)
 	for side in [-1.0, 1.0]:
 		var z: float = SOUTH_BRIDGE_Z + side * (SOUTH_BRIDGE_HALF_WIDTH - 0.17)
-		_guard(road, Vector3(47.58, 0.055, z), Vector3(62.42, 0.055, z))
+		for i in 6:
+			var start := lerpf(47.5, 62.5, float(i) / 6.0)
+			var end := start + 2.5
+			_guard(road, Vector3(start, _south_bridge_height(start), z),
+					Vector3(end, _south_bridge_height(end), z), i == 5)
+
+
+func _south_bridge_height(x: float) -> float:
+	var rise := 1.30 * pow(sin(PI * inverse_lerp(43.0, 68.0, x)), 2.0)
+	return 0.043 + rise
 
 
 func _southern_loop(parent: Node3D, paving: Material) -> void:
 	var road := Geometry.group(parent, "SouthernDriveLoop")
-	_slab(road, "SouthCrossStreet", Rect2(-3.9, 64.9, 78.1, 6.2), 0.043, paving)
+	_slab(road, "SouthCrossStreetWest", Rect2(-3.9, 64.9, 46.9, 6.2), 0.043, paving)
+	_slab(road, "SouthCrossStreetEast", Rect2(68, 64.9, 6.2, 6.2), 0.043, paving)
 	_slab(road, "EastBankCarriageway", Rect2(68.05, 2.2, 6.1, 68.9), 0.037, paving)
 	_slab(road, "UpperBridgeLink", Rect2(63.25, -30.4, 6.0, 35.1), 0.036, paving)
 	_slab(road, "EastBankBend", Rect2(63.25, -1.2, 10.9, 7.2), 0.039, paving)
 
 
-func _guard(parent: Node3D, a: Vector3, b: Vector3) -> void:
+func _guard(parent: Node3D, a: Vector3, b: Vector3, include_end := true) -> void:
 	var span := b - a
 	var guard := Geometry.group(parent, "IronGuard", (a + b) * 0.5)
 	guard.rotation.y = atan2(-span.z, span.x)
@@ -152,7 +162,7 @@ func _guard(parent: Node3D, a: Vector3, b: Vector3) -> void:
 		Geometry.box(guard, "Rail", Vector3.UP * y, Vector3(span.length(), 0.067, 0.074), iron)
 	var posts: Array[Transform3D] = []
 	var intervals := ceili(span.length() / 1.15)
-	for i in intervals + 1:
+	for i in intervals + int(include_end):
 		var x := (float(i) / intervals - 0.5) * span.length()
 		posts.append(Geometry.box_transform(Vector3(x, 0.51, 0), Vector3(0.09, 1.06, 0.09)))
 	Geometry.batch(guard, "Uprights", unit_box, iron, posts)

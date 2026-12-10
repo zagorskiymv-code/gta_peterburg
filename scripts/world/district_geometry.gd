@@ -38,6 +38,54 @@ static func mesh_part(parent: Node3D, label: String, center: Vector3,
 	return part
 
 
+static func graded_surface(parent: Node3D, label: String, bounds: Rect2,
+		segments: Vector2i, elevation: Callable, material: Material,
+		fascia: Material = null, fascia_base := 0.0) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stride := segments.x + 1
+	for z in range(segments.y + 1):
+		for x in range(stride):
+			var point := bounds.position + bounds.size * Vector2(
+					float(x) / segments.x, float(z) / segments.y)
+			surface.add_vertex(Vector3(point.x, elevation.call(point), point.y))
+	for z in range(segments.y):
+		for x in range(segments.x):
+			var corner := z * stride + x
+			for index: int in [corner, corner + 1, corner + stride + 1,
+					corner, corner + stride + 1, corner + stride]:
+				surface.add_index(index)
+	surface.generate_normals()
+	var mesh := surface.commit()
+	mesh_part(parent, label, Vector3.ZERO, mesh, material)
+	var body := StaticBody3D.new()
+	body.name = label + "Collision"
+	body.collision_mask = 0
+	var collision := CollisionShape3D.new()
+	collision.shape = mesh.create_trimesh_shape()
+	body.add_child(collision)
+	parent.add_child(body, true)
+	if fascia == null:
+		return
+	var sides := SurfaceTool.new()
+	sides.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z: float in [bounds.position.y, bounds.end.y]:
+		for x in range(segments.x):
+			var left := bounds.position.x + bounds.size.x * x / segments.x
+			var right := bounds.position.x + bounds.size.x * (x + 1) / segments.x
+			var a := Vector3(left, elevation.call(Vector2(left, z)), z)
+			var b := Vector3(right, elevation.call(Vector2(right, z)), z)
+			var c := Vector3(right, fascia_base, z)
+			var d := Vector3(left, fascia_base, z)
+			var face := PackedVector3Array([a, b, c, a, c, d])
+			if z == bounds.position.y:
+				face.reverse()
+			for point in face:
+				sides.add_vertex(point)
+	sides.generate_normals()
+	mesh_part(parent, label + "Fascia", Vector3.ZERO, sides.commit(), fascia)
+
+
 static func collider(parent: Node3D, label: String, center: Vector3, size: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = label

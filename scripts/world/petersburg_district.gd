@@ -54,10 +54,12 @@ const WEST_BANK := 48.0
 const EAST_BANK := 62.0
 const CROSS_STREET := -27.0
 const BRIDGE_HALF_WIDTH := 5.0
+const SQUARE_BOUNDS := Rect2(7, -56, 32, 23)
+const SQUARE_RISE := 0.56
 
 var paving := ShaderMaterial.new()
-var turf := Geometry.solid_material(Color("#747b59"))
-var ground := Geometry.solid_material(Color("#8b867b"))
+var turf := Surfaces.make(Color("#747b59"), Surfaces.Finish.LAWN)
+var ground := Surfaces.make(Color("#8b867b"), Surfaces.Finish.GRAVEL)
 var flagstone := Surfaces.make(Color("#a69d8d"), Surfaces.Finish.PAVEMENT)
 var masonry := Geometry.solid_material(Color("#8b857a"))
 var coping := Surfaces.make(Color("#b5a899"), Surfaces.Finish.CUT_STONE)
@@ -238,7 +240,20 @@ func _build_streets() -> void:
 	_slab(streets, "Lane", -32, -26, -22, 25, 0, 0.09, paving)
 	_slab(streets, "LaneToMain", -32, -4, 25, 31, 0, 0.09, paving)
 	_slab(streets, "SouthWalkWest", -7, -4, 31, 76, 0.065, 0.16, flagstone)
-	_slab(streets, "SouthWalkEast", 4, 7, 20, 76, 0.065, 0.16, flagstone)
+	_slab(streets, "SouthWalkEast", 4, 7, 21, 76, 0.065, 0.16, flagstone)
+	for x in [-7.0, 4.0]:
+		Geometry.graded_surface(streets, "NorthSidewalkRamp", Rect2(x, -22, 3, 2),
+				Vector2i.ONE, func(point: Vector2) -> float:
+					return lerpf(0.0, 0.121, (point.y + 22.0) * 0.5),
+				flagstone)
+	var west_crossing_lip := 0.071
+	for x in [-7.0, 4.0]:
+		var length := 2.92 if x < 0 else 1.0
+		var end_height := west_crossing_lip if x < 0 else 0.065
+		Geometry.graded_surface(streets, "SouthSidewalkRamp", Rect2(x, 20, 3, length),
+				Vector2i.ONE, func(point: Vector2) -> float:
+					return lerpf(0.121, end_height, (point.y - 20.0) / length),
+				flagstone)
 	_slab(streets, "SquareApproach", 7, 39, -33, -32, 0.02, 0.10, flagstone)
 
 	# Leave open junction mouths for the main axis, the western alley and the bridge.
@@ -291,22 +306,29 @@ func _place_workshop_signs() -> void:
 
 func _build_square() -> void:
 	var square: Node3D = $Square
-	_slab(square, "PavedSquare", 7, 39, -56, -33, 0.02, 0.12, paving)
-	for center: Vector3 in [Vector3(12, 0, -51), Vector3(34, 0, -51), Vector3(12, 0, -38), Vector3(34, 0, -38)]:
+	var rise := SQUARE_RISE
+	Geometry.graded_surface(square, "PavedSquare", SQUARE_BOUNDS, Vector2i(64, 46), _square_height, paving)
+	for center: Vector3 in [Vector3(13, rise, -50.5), Vector3(33, rise, -50.5),
+			Vector3(13, rise, -38.5), Vector3(33, rise, -38.5)]:
 		Geometry.box(square, "TreeBed", center + Vector3.UP * 0.11, Vector3(4, 0.18, 3.5), coping)
 		Geometry.box(square, "Planting", center + Vector3.UP * 0.19, Vector3(3.75, 0.10, 3.25), turf)
 		Vegetation.tree(square, center + Vector3.UP * 0.24, 5.3, Vector3(0.43, 2.9, 0.43))
 		for x in [-1.12, 1.12]:
 			Vegetation.shrub(square, center + Vector3(x, 0.24, 0.80), 0.62)
-	Geometry.box(square, "MonumentBase", Vector3(23, 0.19, -44.5), Vector3(3.3, 0.36, 3.3), coping, true)
-	Geometry.box(square, "MonumentPlinth", Vector3(23, 0.96, -44.5), Vector3(1.84, 1.32, 1.84), masonry, true)
-	Geometry.box(square, "MonumentCrown", Vector3(23, 1.68, -44.5), Vector3(2.02, 0.21, 2.02), coping)
+	Geometry.box(square, "MonumentBase", Vector3(23, 0.19 + rise, -44.5), Vector3(3.3, 0.36, 3.3), coping, true)
+	Geometry.box(square, "MonumentPlinth", Vector3(23, 0.96 + rise, -44.5), Vector3(1.84, 1.32, 1.84), masonry, true)
+	Geometry.box(square, "MonumentCrown", Vector3(23, 1.68 + rise, -44.5), Vector3(2.02, 0.21, 2.02), coping)
 	var obelisk := CylinderMesh.new()
 	obelisk.top_radius = 0.13
 	obelisk.bottom_radius = 0.63
 	obelisk.height = 2.25
 	obelisk.radial_segments = 4
-	Geometry.mesh_part(square, "StoneObelisk", Vector3(23, 2.9, -44.5), obelisk, masonry).rotation_degrees.y = 45
+	Geometry.mesh_part(square, "StoneObelisk", Vector3(23, 2.9 + rise, -44.5), obelisk, masonry).rotation_degrees.y = 45
+
+
+func _square_height(point: Vector2) -> float:
+	var edge := SQUARE_BOUNDS.size * 0.5 - (point - SQUARE_BOUNDS.get_center()).abs()
+	return 0.02 + SQUARE_RISE * smoothstep(0.0, 3.5, minf(edge.x, edge.y))
 
 
 func _build_canal() -> void:
@@ -375,17 +397,18 @@ func _quay_railing(parent: Node3D, x: float, start: float, end: float) -> void:
 
 func _place_district_props() -> void:
 	var props: Node3D = $Props
+	for point: Vector2 in [Vector2(9, -54), Vector2(37, -54), Vector2(9, -35), Vector2(37, -35)]:
+		_place_prop(props, LAMP, Vector3(point.x, _square_height(point), point.y), 0)
 	for point: Vector3 in [
-		Vector3(9, 0.02, -54), Vector3(37, 0.02, -54), Vector3(9, 0.02, -35), Vector3(37, 0.02, -35),
 		Vector3(46, 0.02, -34), Vector3(46, 0.02, -20), Vector3(64, 0.02, -34), Vector3(64, 0.02, -20),
 		Vector3(6, 0.065, 38), Vector3(-6, 0.065, 62),
 		Vector3(-33.1, 0.052, -20.85), Vector3(-33, 0.044, 15)
 	]:
 		_place_prop(props, LAMP, point, 0)
-	for point: Vector3 in [
-		Vector3(16, 0.02, -53), Vector3(30, 0.02, -53), Vector3(17, 0.02, -36), Vector3(29, 0.02, -36)
+	for point: Vector2 in [
+		Vector2(16, -52), Vector2(30, -52), Vector2(17, -37), Vector2(29, -37)
 	]:
-		_place_prop(props, BENCH, point, 0 if point.z < -45 else 180)
+		_place_prop(props, BENCH, Vector3(point.x, _square_height(point), point.y), 0 if point.y < -45 else 180)
 
 
 func _place_prop(parent: Node3D, scene: PackedScene, center: Vector3, yaw: float) -> void:

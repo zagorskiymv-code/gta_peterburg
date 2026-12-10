@@ -3,6 +3,7 @@ extends RefCounted
 
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const WATER := preload("res://materials/canal_water.gdshader")
 const DEATH = preload("res://scripts/world/water_death_zone.gd")
 
@@ -10,16 +11,16 @@ enum Detail { NEAR, MIDDLE, FAR }
 
 var unit := BoxMesh.new()
 var gabled := PrismMesh.new()
-var pavement := G.solid_material(Color("#8b8c81"))
+var pavement := Surfaces.make(Color("#8b8c81"), Surfaces.Finish.GRAVEL)
 var road := G.solid_material(Color("#646a68"))
 var walk := G.solid_material(Color("#a39b89"))
-var courtyard_grass := G.solid_material(Color("#728053"))
+var courtyard_grass := Surfaces.make(Color("#728053"), Surfaces.Finish.LAWN)
 var granite := G.solid_material(Color("#8a8d85"))
-var trim := G.solid_material(Color("#baaf97"))
+var trim := Surfaces.make(Color("#baaf97"), Surfaces.Finish.CUT_STONE)
 var windows := G.solid_material(Color("#454f51"))
-var flue_brick := G.solid_material(Color("#825a4d"))
-var roofs: Array[StandardMaterial3D] = []
-var walls: Array[StandardMaterial3D] = []
+var flue_brick := Surfaces.brick(Color("#825a4d"))
+var roofs: Array[Material] = []
+var walls: Array[Material] = []
 var row_batches: Dictionary = {}
 
 
@@ -29,9 +30,9 @@ func build(district: Node3D) -> void:
 	var middle := G.group(city, "Middle")
 	var far := G.group(city, "Far")
 	for tint in ["#b8a58a", "#8f9d83", "#af8377", "#bfa371", "#8b9d9f", "#aa947d"]:
-		walls.append(G.solid_material(Color(tint)))
+		walls.append(Surfaces.make(Color(tint), Surfaces.Finish.PLASTER))
 	for tint in ["#435653", "#4e535c", "#674d46"]:
-		roofs.append(G.solid_material(Color(tint)))
+		roofs.append(Surfaces.make(Color(tint), Surfaces.Finish.SHEET_METAL))
 	_base(city)
 	_east(near, middle, far)
 	_north(near, middle, far)

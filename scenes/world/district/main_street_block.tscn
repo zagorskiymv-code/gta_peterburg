@@ -1,33 +1,40 @@
 [gd_scene format=3]
 
 [ext_resource type="Shader" path="res://materials/cobblestone.gdshader" id="2_paving"]
+[ext_resource type="Shader" path="res://materials/district_masonry.gdshader" id="6_masonry"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/facade_window.tscn" id="3_window"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/gas_lamp.tscn" id="4_lamp"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/wooden_bench.tscn" id="5_bench"]
 
-[sub_resource type="StandardMaterial3D" id="Ground"]
-albedo_color = Color(0.44, 0.44, 0.4, 1)
-roughness = 0.9
+[sub_resource type="ShaderMaterial" id="Ground"]
+shader = ExtResource("6_masonry")
+shader_parameter/tint = Color(0.44, 0.44, 0.4, 1)
+shader_parameter/finish = 4
 
-[sub_resource type="StandardMaterial3D" id="Stone"]
-albedo_color = Color(0.50, 0.45, 0.40, 1)
-roughness = 0.9
+[sub_resource type="ShaderMaterial" id="Stone"]
+shader = ExtResource("6_masonry")
+shader_parameter/tint = Color(0.50, 0.45, 0.40, 1)
+shader_parameter/finish = 1
 
-[sub_resource type="StandardMaterial3D" id="Trim"]
-albedo_color = Color(0.77, 0.71, 0.60, 1)
-roughness = 0.9
+[sub_resource type="ShaderMaterial" id="Trim"]
+shader = ExtResource("6_masonry")
+shader_parameter/tint = Color(0.77, 0.71, 0.60, 1)
+shader_parameter/finish = 1
 
-[sub_resource type="StandardMaterial3D" id="Ochre"]
-albedo_color = Color(0.76, 0.54, 0.28, 1)
-roughness = 0.9
+[sub_resource type="ShaderMaterial" id="Ochre"]
+shader = ExtResource("6_masonry")
+shader_parameter/tint = Color(0.76, 0.54, 0.28, 1)
+shader_parameter/finish = 0
 
-[sub_resource type="StandardMaterial3D" id="Cream"]
-albedo_color = Color(0.76, 0.65, 0.50, 1)
-roughness = 0.9
+[sub_resource type="ShaderMaterial" id="Cream"]
+shader = ExtResource("6_masonry")
+shader_parameter/tint = Color(0.76, 0.65, 0.50, 1)
+shader_parameter/finish = 0
 
-[sub_resource type="StandardMaterial3D" id="Slate"]
-albedo_color = Color(0.3, 0.34, 0.37, 1)
-roughness = 0.9
+[sub_resource type="ShaderMaterial" id="Slate"]
+shader = ExtResource("6_masonry")
+shader_parameter/tint = Color(0.3, 0.34, 0.37, 1)
+shader_parameter/finish = 7
 
 [sub_resource type="StandardMaterial3D" id="Iron"]
 albedo_color = Color(0.19, 0.23, 0.22, 1)
@@ -47,25 +54,30 @@ size = Vector3(8, 7.2, 12)
 [sub_resource type="BoxShape3D" id="Facade_EastCenter"]
 size = Vector3(8, 6.6, 12)
 
-[sub_resource type="StandardMaterial3D" id="Sage"]
-albedo_color = Color(0.43, 0.55, 0.37, 1)
-roughness = 0.85
+[sub_resource type="ShaderMaterial" id="Sage"]
+shader = ExtResource("6_masonry")
+shader_parameter/tint = Color(0.43, 0.55, 0.37, 1)
+shader_parameter/finish = 0
 
-[sub_resource type="StandardMaterial3D" id="Rose"]
-albedo_color = Color(0.65, 0.40, 0.34, 1)
-roughness = 0.85
+[sub_resource type="ShaderMaterial" id="Rose"]
+shader = ExtResource("6_masonry")
+shader_parameter/tint = Color(0.65, 0.40, 0.34, 1)
+shader_parameter/finish = 0
 
-[sub_resource type="StandardMaterial3D" id="BlueGrey"]
-albedo_color = Color(0.42, 0.53, 0.57, 1)
-roughness = 0.88
+[sub_resource type="ShaderMaterial" id="BlueGrey"]
+shader = ExtResource("6_masonry")
+shader_parameter/tint = Color(0.42, 0.53, 0.57, 1)
+shader_parameter/finish = 0
 
-[sub_resource type="StandardMaterial3D" id="RoofGreen"]
-albedo_color = Color(0.24, 0.35, 0.3, 1)
-roughness = 0.85
+[sub_resource type="ShaderMaterial" id="RoofGreen"]
+shader = ExtResource("6_masonry")
+shader_parameter/tint = Color(0.24, 0.35, 0.3, 1)
+shader_parameter/finish = 7
 
-[sub_resource type="StandardMaterial3D" id="RoofRed"]
-albedo_color = Color(0.4, 0.25, 0.22, 1)
-roughness = 0.85
+[sub_resource type="ShaderMaterial" id="RoofRed"]
+shader = ExtResource("6_masonry")
+shader_parameter/tint = Color(0.4, 0.25, 0.22, 1)
+shader_parameter/finish = 7
 
 [sub_resource type="StandardMaterial3D" id="Wood"]
 albedo_color = Color(0.31, 0.17, 0.095, 1)

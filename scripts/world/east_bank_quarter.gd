@@ -40,6 +40,15 @@ func build(world: Node3D, paving: Material) -> void:
 	_slab(quarter, "SouthQuarterStreet", Vector2(147, 51), Vector2(113, 8), 0.005, paving)
 	for z in [-33.5, -20.5]:
 		_slab(quarter, "Sidewalk", Vector2(149, z), Vector2(111, 3), 0.045, _sidewalk)
+	for x in [125.0, 172.0]:
+		_slab(quarter, "NorthVerge", Vector2(x, -11.5), Vector2(34, 6), 0.008, _grass)
+		_slab(quarter, "SouthStreetWalk", Vector2(x, 56.5), Vector2(34, 3), 0.031, _sidewalk)
+		var verge := Rect2(x - 17.0, 58, 34, 11)
+		G.graded_surface(quarter, "SouthVerge", verge, Vector2i(68, 22),
+				func(point: Vector2) -> float:
+					var offset := (point - verge.get_center()) / (verge.size * 0.5)
+					return 0.008 + 0.45 * (1.0 - smoothstep(0.0, 1.0, offset.length())),
+				_grass)
 	_wall(quarter, Vector3(200, 1.15, -5), Vector3(0.52, 2.4, 152))
 	for z in [-80.8, 70.7]:
 		_wall(quarter, Vector3(144.85, 1.15, z), Vector3(110.3, 2.4, 0.52))
