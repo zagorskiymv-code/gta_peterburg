@@ -129,6 +129,7 @@ func _ready() -> void:
 		var hud := HUD.instantiate()
 		add_child(hud)
 		hud.configure($PlayerSpawn/Player, driving, riding, $Lighting)
+		add_to_group(&"fps_diagnostics")
 		var pause_menu := PAUSE_MENU.instantiate()
 		add_child(pause_menu)
 		pause_menu.configure(self, $PlayerSpawn/Player, hud.get_node("Layout/Minimap")._plan)
@@ -175,7 +176,6 @@ func _ready() -> void:
 			add_child(city)
 			city.add_to_group(&"city_simulation")
 			city.configure(self, $PlayerSpawn/Player, hud, driving, riding)
-		$Diagnostics/Fps.hide()
 
 
 func _populate_animals() -> void:
@@ -199,9 +199,15 @@ func _populate_animals() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
-		$Diagnostics/Fps.visible = not $Diagnostics/Fps.visible
+	if not Engine.is_editor_hint() and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
+		$PauseMenu.set_fps_visible(not $Diagnostics/Fps.visible)
 		get_viewport().set_input_as_handled()
+
+
+func set_show_fps(enabled: bool) -> void:
+	$Diagnostics/Fps.visible = enabled
+	if enabled:
+		$Diagnostics/Fps.text = "FPS  %d" % Engine.get_frames_per_second()
 
 
 func _process(_delta: float) -> void:

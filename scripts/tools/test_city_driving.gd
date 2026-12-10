@@ -38,6 +38,7 @@ func _run() -> void:
 			"E mounts and switches to the vehicle camera")
 	_expect(visual.visible and visual.legs[0].rotation.x > 1.4 and player.collision_layer == 0,
 			"Actual player character sits behind the tiller")
+	_check_headlights(car)
 	var foot_yaw := player.camera_yaw
 	if DisplayServer.get_name() != "headless":
 		_check_mouse_orbit(car, player)
@@ -45,11 +46,15 @@ func _run() -> void:
 	await _frames(100)
 	_expect(car.drive_speed > 1.8 and car.is_on_floor(), "Player drives on the road")
 	Input.action_press("jump")
+	await _frames(2)
+	_expect(car.model.brake_lights_on, "Brake lamps light when the player starts braking")
 	await _frames(70)
 	_expect(car.drive_speed < 0.08 and absf(player.global_position.z - car.global_position.z) < 0.1,
 			"Space holds the vehicle")
 	Input.action_release("jump")
 	Input.action_release("move_forward")
+	await _frames(2)
+	_expect(not car.model.brake_lights_on, "Brake lamps go dark when the pedal is released")
 
 	# Block the primary exit and force the controller to select the opposite side.
 	var block_at := car.to_global(Vector3(-1.55, 0.65, 0.22))
@@ -84,6 +89,7 @@ func _run() -> void:
 	await _frames(44)
 	_expect(racer.has_driver and visual.get_parent() == racer and visual.position.distance_to(racer.driver_seat() + Vector3.UP * racer.suspension.attitude.y) < 0.06,
 			"The city racer is accessible and uses its own seat position")
+	_check_headlights(racer)
 	var chase_camera := root.get_camera_3d()
 	_key(KEY_V)
 	_expect(root.get_camera_3d() != chase_camera and not visual.visible, "Cockpit camera hides the seated avatar")
@@ -134,6 +140,18 @@ func _run() -> void:
 		_expect(traveled > 40.0, "%s moves through the network (%.1f m)" % [agent.name, traveled])
 	print("CITY DRIVING: %d failures" % failures)
 	quit(int(failures > 0))
+
+
+func _check_headlights(car: Victoria) -> void:
+	var beams := car.model.find_children("HeadlightBeam", "SpotLight3D", true, false)
+	_expect(beams.size() == 2, "The car has two headlights")
+	_key(KEY_L)
+	for beam: SpotLight3D in beams:
+		_expect(beam.is_visible_in_tree() and beam.spot_range >= 25.0 and beam.rotation.x < 0.0,
+				"L enables the beam aimed at the road")
+	_key(KEY_L)
+	for beam: SpotLight3D in beams:
+		_expect(not beam.visible, "L switches the beam off again")
 
 
 func _check_occupied_car(traffic: Traffic, player: CharacterBody3D) -> void:

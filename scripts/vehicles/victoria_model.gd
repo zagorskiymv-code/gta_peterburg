@@ -17,6 +17,9 @@ const RACE_FRONT_AXLE := -1.18
 const RACE_REAR_AXLE := 1.06
 
 @export var racing := false
+var has_headlight_beams := true
+var headlights_on := false
+var brake_lights_on := false
 
 var _lacquer := G.solid_material(COLORS[Paint.BURGUNDY])
 var _trim := G.solid_material(Color("#c29658"))
@@ -28,6 +31,8 @@ var _ash := G.solid_material(Color("#82542f"))
 var _rubber := G.solid_material(Color("#232221"))
 var _brass := G.solid_material(Color("#b68c4e"))
 var _glass := G.solid_material(Color("#eed39a"))
+var _brake_glass := G.solid_material(Color("#501315"))
+var _headlight_beams: Array[SpotLight3D] = []
 var _front: Array[Node3D] = []
 var _axles: Array[Node3D] = []
 var _radii: Array[float] = []
@@ -44,14 +49,22 @@ func _ready() -> void:
 	_leather.roughness = 0.62
 	_guards.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_glass.emission_enabled = true
-	_glass.emission = Color("#a1692a")
-	_glass.emission_energy_multiplier = 0.30
+	_glass.emission = Color("#ffc279")
+	_glass.emission_energy_multiplier = 0.0
+	_brake_glass.emission_enabled = true
+	_brake_glass.emission = Color("#ff291d")
+	_brake_glass.emission_energy_multiplier = 0.0
 	_steel.metallic = 0.72
 	_rubber.roughness = 0.91
 	if racing:
 		_build_racer()
 	else:
 		_build_body()
+	for side: float in [-1.0, 1.0]:
+		if racing:
+			_lantern(Vector3(side * 0.49, 0.94, -1.32))
+		var rear_mount := Vector3(side * 0.48, 0.73, 1.40) if racing else Vector3(side * 0.56, 0.88, 1.36)
+		_brake_lantern(rear_mount)
 	for node in get_children():
 		var part := node as Node3D
 		_body_parts.append(part)
@@ -69,6 +82,20 @@ func _ready() -> void:
 
 func set_paint(paint: Paint) -> void:
 	_lacquer.albedo_color = COLORS[paint]
+
+
+func set_headlights(enabled: bool) -> void:
+	headlights_on = enabled
+	_glass.emission_energy_multiplier = 2.8 if enabled else 0.0
+	for light in _headlight_beams:
+		light.visible = enabled
+
+
+func set_brake_lights(enabled: bool) -> void:
+	if brake_lights_on == enabled:
+		return
+	brake_lights_on = enabled
+	_brake_glass.emission_energy_multiplier = 3.2 if enabled else 0.0
 
 
 func driver_seat() -> Vector3:
@@ -272,6 +299,25 @@ func _lantern(at: Vector3) -> void:
 	G.box(lamp, "LampBrow", Vector3(0, 0.092, -0.015), Vector3(0.18, 0.034, 0.158), _brass)
 	_cylinder(lamp, "ChimneyVent", Vector3(0, 0.141, 0), 0.042, 0.080, _brass)
 	_cylinder(lamp, "VentCap", Vector3(0, 0.187, 0), 0.058, 0.022, _brass)
+	if has_headlight_beams:
+		var beam := SpotLight3D.new()
+		beam.name = "HeadlightBeam"
+		beam.position = Vector3(0, 0.008, -0.10)
+		beam.rotation_degrees.x = -6.0
+		beam.light_color = Color("#ffe4b9")
+		beam.light_energy = 5.2
+		beam.spot_range = 36.0
+		beam.spot_attenuation = 0.8
+		beam.spot_angle = 28.0
+		beam.visible = false
+		lamp.add_child(beam)
+		_headlight_beams.append(beam)
+
+
+func _brake_lantern(at: Vector3) -> void:
+	var lamp := G.group(self, "RearBrakeLantern", at)
+	G.box(lamp, "BrassCase", Vector3.ZERO, Vector3(0.13, 0.14, 0.11), _brass)
+	G.box(lamp, "RedLens", Vector3(0, 0.005, 0.06), Vector3(0.094, 0.098, 0.02), _brake_glass)
 
 
 func _cylinder(parent: Node3D, title: String, center: Vector3, radius: float, height: float,

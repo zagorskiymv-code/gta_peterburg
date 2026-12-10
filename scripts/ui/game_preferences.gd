@@ -12,6 +12,7 @@ var custom_compression := 0.35
 var spatial_quality := 1
 var render_scale := 1.0
 var vsync := true
+var show_fps := false
 var contact_effects := 2
 var city_detail := 1
 var shadow_distance := 1.0
@@ -35,6 +36,7 @@ func load_values(path: String = PATH) -> void:
 		volume = clampf(float(config.get_value("audio", "master", 1.0)), 0.0, 1.0)
 		render_scale = clampf(float(config.get_value("graphics", "render_scale", 1.0)), 0.6, 1.0)
 		vsync = bool(config.get_value("graphics", "vsync", true))
+		show_fps = bool(config.get_value("graphics", "show_fps", false))
 		contact_effects = clampi(int(config.get_value("graphics", "contact_effects", 2)), 0, 2)
 		city_detail = clampi(int(config.get_value("graphics", "city_detail", 1)), 0, 3)
 		shadow_distance = clampf(float(config.get_value("graphics", "shadow_distance", 1.0)), 0.5, 1.0)
@@ -52,6 +54,7 @@ func apply(window: Window) -> void:
 	apply_audio()
 	GameAudio.instance.set_quality(spatial_quality)
 	window.scaling_3d_scale = render_scale
+	window.get_tree().call_group(&"fps_diagnostics", &"set_show_fps", show_fps)
 	window.get_tree().call_group(&"contact_effects", &"set_quality", contact_effects)
 	window.get_tree().call_group(&"city_render_chunks", &"set_profile", city_detail)
 	window.get_tree().call_group(&"district_atmosphere", &"set_render_profile", city_detail)
@@ -94,6 +97,7 @@ func save_values(path: String = PATH) -> Error:
 	config.set_value("audio", "custom_compression", custom_compression)
 	config.set_value("graphics", "render_scale", render_scale)
 	config.set_value("graphics", "vsync", vsync)
+	config.set_value("graphics", "show_fps", show_fps)
 	config.set_value("graphics", "contact_effects", contact_effects)
 	config.set_value("graphics", "city_detail", city_detail)
 	config.set_value("graphics", "shadow_distance", shadow_distance)

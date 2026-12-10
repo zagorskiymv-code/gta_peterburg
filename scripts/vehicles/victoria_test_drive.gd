@@ -43,6 +43,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if event.physical_keycode == KEY_R:
 		car.reset_drive(_start)
 		_update_camera(1.0)
+	elif event.physical_keycode == KEY_L:
+		car.toggle_headlights()
 	elif event.physical_keycode in [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]:
 		car.set_paint(event.physical_keycode - KEY_1)
 

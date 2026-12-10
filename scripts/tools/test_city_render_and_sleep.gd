@@ -36,7 +36,11 @@ func _test_render_profiles(district: Node) -> void:
 	_expect(proxy != null and proxy.get_parent() == chunks, "Detailed facade has a native visibility dependency")
 	var settings := Preferences.new()
 	_expect(settings.city_detail == 1, "Medium is the default")
+	var fps := district.get_node("Diagnostics/Fps") as Label
+	_expect(not settings.show_fps and fps.anchor_left == 1.0 and fps.anchor_right == 1.0,
+			"FPS is off by default and anchored at the right edge")
 	settings.apply(root)
+	_expect(not fps.visible, "Default preferences hide the FPS counter")
 	var medium_start: float = proxy.visibility_range_begin
 	var medium_end: float = proxy.visibility_range_end
 	settings.city_detail = 0
@@ -44,7 +48,9 @@ func _test_render_profiles(district: Node) -> void:
 	_expect(proxy.visibility_range_begin < medium_start and proxy.visibility_range_end < medium_end,
 			"Low loads the simpler representation nearer and cuts the horizon")
 	settings.city_detail = 2
+	settings.show_fps = true
 	settings.apply(root)
+	_expect(fps.visible and fps.text.begins_with("FPS "), "Graphics preferences enable the live FPS counter")
 	_expect(proxy.visibility_range_begin > medium_start and proxy.visibility_range_end > medium_end,
 			"High extends both ranges")
 
@@ -52,15 +58,18 @@ func _test_render_profiles(district: Node) -> void:
 	_expect(settings.save_values(path) == OK, "Save a graphics profile to an isolated file")
 	var restored := Preferences.new()
 	restored.load_values(path)
-	_expect(restored.city_detail == 2, "Graphics profile persists")
+	_expect(restored.city_detail == 2 and restored.show_fps, "Graphics profile and FPS preference persist")
 	DirAccess.remove_absolute(path)
 	settings.city_detail = 1
+	settings.show_fps = false
 	settings.apply(root)
+	_expect(not fps.visible, "Disabling FPS hides the counter")
 	_expect(model.get_parent().get_children().any(func(node: Node) -> bool: return node is StaticBody3D),
 			"Changing the render profile leaves original facade collisions in place")
 	var pause_menu = district.get_node("PauseMenu")
 	pause_menu._page("Настройки")
 	_expect(pause_menu.find_child("CityDetail", true, false) != null, "Graphics selector exists in Settings")
+	_expect(pause_menu.find_child("ShowFps", true, false) is CheckButton, "FPS checkbox exists in Settings")
 
 
 func _test_weather(lighting: Atmosphere) -> void:

@@ -22,6 +22,7 @@ var progress := 0.0
 var speed := 0.0
 var at_terminal := false
 var blocked := false
+var braking := false
 var distance_driven := 0.0
 var passing := false
 var city_incident_speed := 1.0
@@ -236,21 +237,23 @@ func _pick_other_route(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(lane) or at_terminal:
+		braking = false
 		return
 	if (_stop_requested or _driver_lost) and stationary():
 		speed = 0.0
+		braking = _stop_requested and not _driver_lost
 		return
 	var roaming := not _alternatives.is_empty()
 	if roaming:
 		_refresh_lateral(delta)
 	var length := lane.curve.get_baked_length()
 	var remaining := length if looping else length - progress
-	var braking: float = _profile[4]
-	var horizon := minf(remaining, maxf(1.2, speed * speed / (2.0 * braking) + 1.8))
+	var deceleration: float = _profile[4]
+	var horizon := minf(remaining, maxf(1.2, speed * speed / (2.0 * deceleration) + 1.8))
 	var available := _clear_distance(horizon)
 	blocked = available + 0.01 < horizon
 	var clearance := minf(remaining, maxf(0.0, available - STOP_MARGIN)) if blocked else remaining
-	var target := minf(_profile[2] * _driver_factor * city_incident_speed, sqrt(2.0 * braking * clearance))
+	var target := minf(_profile[2] * _driver_factor * city_incident_speed, sqrt(2.0 * deceleration * clearance))
 	if roaming:
 		_traffic_wait = _traffic_wait + delta if blocked else 0.0
 		_consider_pass(delta)
@@ -259,7 +262,8 @@ func _physics_process(delta: float) -> void:
 	var bend_start := _pose_at(progress).basis.z
 	var bend_end := _pose_at(progress + minf(3.0, remaining)).basis.z
 	target *= lerpf(0.45, 1.0, clampf(bend_start.dot(bend_end), 0.0, 1.0))
-	var rate: float = braking if speed > target else _profile[3]
+	braking = speed > target + 0.04 or (blocked and clearance <= 0.01)
+	var rate: float = deceleration if speed > target else _profile[3]
 	if _stop_requested:
 		rate = maxf(rate, 3.8)
 	speed = move_toward(speed, target, rate * delta)

@@ -489,6 +489,8 @@ func _vehicle_control(key: int) -> bool:
 			_show_notice("Двигатель работает" if _car.engine.running else "Двигатель выключен")
 		KEY_H:
 			_car.horn()
+		KEY_L:
+			_show_notice("Фары включены" if _car.toggle_headlights() else "Фары выключены")
 		KEY_P:
 			if _car.dynamics.planar_velocity.length() < 0.45:
 				_car.parking_brake = not _car.parking_brake

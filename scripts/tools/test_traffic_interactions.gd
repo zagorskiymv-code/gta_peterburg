@@ -101,6 +101,15 @@ func _test_takeover() -> void:
 	var road := _traffic._build_path("TakeoverFixture", PackedVector3Array([Vector3(-2.2, 0, -60), Vector3(-2.2, 0, -80)]))
 	var traffic_car := _occupied_agent(road, 7.0)
 	var model := traffic_car.get_node("TrafficVictoria") as TrafficCar
+	var lamps := model.get_node("VictoriaModel").find_children("RedLens", "MeshInstance3D", true, false)
+	traffic_car.request_service_stop(true)
+	await _frames(3)
+	_expect(lamps.size() == 2 and lamps.all(func(lamp: MeshInstance3D) -> bool:
+		return lamp.material_override.emission_energy_multiplier > 0.0), "NPC brake lamps light during a stop")
+	traffic_car.request_service_stop(false)
+	await _frames(3)
+	_expect(lamps.all(func(lamp: MeshInstance3D) -> bool:
+		return is_zero_approx(lamp.material_override.emission_energy_multiplier)), "NPC brake lamps clear after the stop")
 	var driver := model.driver()
 	driver.health.apply_damage(2, &"test")
 	_player.respawn_at(traffic_car.to_global(Vector3(1.62, 0.032, 0)))

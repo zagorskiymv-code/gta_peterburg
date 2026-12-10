@@ -6,6 +6,7 @@ const Model = preload("res://scripts/vehicles/victoria_model.gd")
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
 const DRIVER := preload("res://scenes/npc/citizen_npc.tscn")
+const TrafficAgent = preload("res://scripts/systems/traffic_agent.gd")
 
 var paint_index := 0
 var costume_index := 0
@@ -15,10 +16,12 @@ var _driver: Citizen
 var _previous: Vector3
 var _heading := 0.0
 var _steer := 0.0
+@onready var _agent := get_parent() as TrafficAgent
 
 
 func _ready() -> void:
 	_model = Model.new()
+	_model.has_headlight_beams = false
 	_model.name = "VictoriaModel"
 	add_child(_model)
 	_model.set_paint(paint_index)
@@ -54,6 +57,7 @@ func _physics_process(delta: float) -> void:
 	var target := atan((Model.REAR_AXLE - Model.FRONT_AXLE) * yaw / distance) if distance > 0.002 else 0.0
 	_steer = lerpf(_steer, clampf(target, -0.57, 0.57), 1.0 - exp(-delta * 8.0))
 	_model.animate_running_gear(distance, _steer)
+	_model.set_brake_lights(is_instance_valid(_agent) and _agent.braking)
 
 	var speed := minf(distance / maxf(delta, 0.001), 12.0)
 	if GameAudio.instance.audible(global_position, 55.0):

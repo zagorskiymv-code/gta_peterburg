@@ -27,6 +27,12 @@ func _run() -> void:
 	car = Racer.instantiate() as Victoria
 	track.add_child(car)
 
+	await _frames(12)
+	_expect(not _hits_car(Vector3(1.12, 0.72, -1.50), Vector3(0.69, 0.72, -1.50)),
+			"The empty corner beside the racer nose is passable")
+	_expect(_hits_car(Vector3(0, 0.88, -2.0), Vector3(0, 0.88, -1.49)), "The radiator remains solid")
+	_expect(_hits_car(Vector3(1.12, 0.42, -1.23), Vector3(0.75, 0.42, -1.23)), "The front wheel remains solid")
+
 	await _reach_speed(0.0)
 	var service_distance := await _stop(false)
 	await _reach_speed(0.0)
@@ -56,6 +62,11 @@ func _run() -> void:
 			[rad_to_deg(dry_slip), rad_to_deg(wet_slip), rad_to_deg(dry_countersteer), rad_to_deg(wet_countersteer)])
 	print("RACER 1899: %d failures" % failures)
 	quit(int(failures > 0))
+
+
+func _hits_car(from: Vector3, to: Vector3) -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(car.to_global(from), car.to_global(to), 8)
+	return car.get_world_3d().direct_space_state.intersect_ray(ray).get("collider") == car
 
 
 func _reach_speed(wetness: float) -> void:

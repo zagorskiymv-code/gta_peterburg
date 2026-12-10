@@ -116,7 +116,7 @@ func _process(delta: float) -> void:
 	_label.text = "%s · %s · %.1f км/ч · %.1f с\n%s\n%s" % [
 		TITLES[_trial], car.display_name, car.road_speed_kmh, _clock,
 		_result if not _result.is_empty() else progress,
-		"1 Гонка · 2 Слалом · 3 Торможение · 4 Занос · Tab Машина · R Повтор · Esc Меню\nWASD Управление · Ctrl Тормоз · Пробел Ручник · I Мотор · H Гудок"]
+		"1 Гонка · 2 Слалом · 3 Торможение · 4 Занос · Tab Машина · R Повтор · Esc Меню\nWASD Управление · Ctrl Тормоз · Пробел Ручник · I Мотор · H Гудок · L Фары"]
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -135,6 +135,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			car.engine.toggle(car.damage.engine)
 		KEY_H:
 			car.horn()
+		KEY_L:
+			car.toggle_headlights()
 		KEY_ESCAPE:
 			get_tree().change_scene_to_file.call_deferred("res://scenes/ui/main_menu.tscn")
 		_:

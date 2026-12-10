@@ -32,6 +32,7 @@ var _is_open := false
 var _leaving := false
 var _prior_mouse := Input.MOUSE_MODE_CAPTURED
 var _feedback: Label
+var _fps_option: CheckButton
 
 
 func _ready() -> void:
@@ -215,7 +216,7 @@ func _build_controls(page: Control) -> void:
 		["Пешком", "WASD — движение · Shift — бег · Пробел — прыжок · F — вход и выход"],
 		["Экипировка", "ЛКМ — атака · ПКМ — прицел · R — перезарядка · 1–3 / колесо — оружие · 0 — кулаки"],
 		["Автомобиль", "W/S — газ и торможение / задний ход · A/D — поворот · Ctrl — тормоз · Пробел — ручник"],
-		["Управление машиной", "I — двигатель · H — гудок · P — стояночный тормоз · V — камера"],
+		["Управление машиной", "I — двигатель · H — гудок · L — фары · P — стояночный тормоз · V — камера"],
 		["Передачи и обслуживание", "M — ручной режим · Z/Q — передачи · U — обслуживание · G — толкать · F8 — телеметрия"],
 		["Лошадь", "WASD — движение · Shift — галоп · Пробел — прыжок"],
 		["Велосипед", "WASD — движение · Пробел — тормоз · H — звонок"],
@@ -296,6 +297,16 @@ func _build_settings(page: Control) -> void:
 		_settings.vsync = value
 		_save_settings())
 	page.add_child(sync)
+	_fps_option = CheckButton.new()
+	_fps_option.name = "ShowFps"
+	_fps_option.text = "Показывать счётчик FPS"
+	_fps_option.button_pressed = _settings.show_fps
+	_fps_option.add_theme_font_override("font", _font)
+	_fps_option.add_theme_font_size_override("font_size", 17)
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		_fps_option.add_theme_color_override(key, INK)
+	_fps_option.toggled.connect(set_fps_visible)
+	page.add_child(_fps_option)
 	var effects := OptionButton.new()
 	effects.add_theme_font_override("font", _font)
 	effects.add_theme_font_size_override("font_size", 17)
@@ -345,9 +356,18 @@ func _slider(page: Control, caption: String, minimum: float, maximum: float, ini
 	page.add_child(slider)
 
 
+func set_fps_visible(enabled: bool) -> void:
+	_settings.show_fps = enabled
+	if is_instance_valid(_fps_option):
+		_fps_option.set_pressed_no_signal(enabled)
+	_save_settings()
+
+
 func _save_settings() -> void:
 	_settings.apply(get_tree().root)
-	_feedback.text = "" if _settings.save_values() == OK else "Не удалось сохранить настройки"
+	var saved := _settings.save_values()
+	if is_instance_valid(_feedback):
+		_feedback.text = "" if saved == OK else "Не удалось сохранить настройки"
 
 
 func _label(text: String, pixels: int, tint: Color) -> Label:

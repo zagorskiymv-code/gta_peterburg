@@ -52,6 +52,7 @@ var _atmosphere: Atmosphere
 var _turn_probe := PhysicsShapeQueryParameters3D.new()
 var _step_contact := KinematicCollision3D.new()
 var _bumper_probe := PhysicsRayQueryParameters3D.new()
+var _bumper_outline := PackedVector2Array()
 var _obstacle_normal := Vector3.ZERO
 
 
@@ -69,6 +70,12 @@ func _ready() -> void:
 	_turn_probe.exclude = [get_rid()]
 	_bumper_probe.collision_mask = 1
 	_bumper_probe.exclude = _turn_probe.exclude
+	var hull := footprint.shape as ConvexPolygonShape3D
+	if hull:
+		var projected := PackedVector2Array()
+		for point in hull.points:
+			projected.append(Vector2(point.x, point.z))
+		_bumper_outline = Geometry2D.convex_hull(projected)
 
 
 func set_driver_occupied(occupied: bool) -> void:
@@ -119,6 +126,7 @@ func reset_drive(pose: Transform3D) -> void:
 	parking_brake = false
 	velocity = Vector3.ZERO
 	set_drive_input(0.0, 0.0, false)
+	model.set_brake_lights(false)
 	model.animate_running_gear(0.0, 0.0)
 
 
@@ -129,6 +137,11 @@ func push(direction: Vector3) -> void:
 func horn() -> void:
 	if _sound:
 		_sound.horn()
+
+
+func toggle_headlights() -> bool:
+	model.set_headlights(not model.headlights_on)
+	return model.headlights_on
 
 
 func service_vehicle(refuel: bool, repair: bool) -> void:
@@ -154,6 +167,7 @@ func _physics_process(delta: float) -> void:
 	wetness = maxf(wetness, suspension.local_wetness)
 	var handbrake := handbrake_engaged()
 	var service_brake := _service_brake or (_throttle * drive_speed < -0.16 and absf(drive_speed) > 0.28)
+	model.set_brake_lights(service_brake or (_handbrake and absf(drive_speed) > 0.10))
 	var pedal := 0.0 if handbrake or service_brake else _throttle
 	var uphill := suspension.normal.dot(global_basis.z) * signf(pedal)
 	var drive_force := engine.force(drive_speed, pedal, damage.engine, dynamics.mode == Dynamics.Mode.ARCADE, delta, uphill)
@@ -281,11 +295,21 @@ func _try_step(motion: Vector3) -> bool:
 
 func _bumper_blocked(direction: Vector3) -> bool:
 	var hull := footprint.shape as BoxShape3D
-	if not hull:
-		return false
 	var local_direction := global_basis.transposed() * direction
-	var half := hull.size * 0.5
-	var edge := minf(half.x / maxf(absf(local_direction.x), 0.001), half.z / maxf(absf(local_direction.z), 0.001))
+	var edge := 0.0
+	if hull:
+		var half := hull.size * 0.5
+		edge = minf(half.x / maxf(absf(local_direction.x), 0.001), half.z / maxf(absf(local_direction.z), 0.001))
+	else:
+		var end := Vector2(local_direction.x, local_direction.z) * 5.0
+		for index in range(_bumper_outline.size() - 1):
+			var hit: Variant = Geometry2D.segment_intersects_segment(Vector2.ZERO, end,
+					_bumper_outline[index], _bumper_outline[index + 1])
+			if hit != null:
+				edge = (hit as Vector2).length()
+				break
+		if edge <= 0.0:
+			return false
 	var offset := footprint.position
 	offset.y = 0.38
 	_bumper_probe.from = to_global(offset)
