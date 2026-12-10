@@ -1,6 +1,9 @@
 @tool
 extends RefCounted
 
+const SHARED_BOX_LIMIT := 1024
+static var _box_meshes: Dictionary[Vector3, BoxMesh] = {}
+static var _box_shapes: Dictionary[Vector3, BoxShape3D] = {}
 
 static func solid_material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -19,8 +22,12 @@ static func group(parent: Node3D, label: String, center := Vector3.ZERO) -> Node
 
 static func box(parent: Node3D, label: String, center: Vector3, size: Vector3,
 		material: Material, solid := false) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
+	var mesh := _box_meshes.get(size) as BoxMesh
+	if mesh == null:
+		mesh = BoxMesh.new()
+		mesh.size = size
+		if _box_meshes.size() < SHARED_BOX_LIMIT:
+			_box_meshes[size] = mesh
 	var part := mesh_part(parent, label, center, mesh, material)
 	if solid:
 		collider(parent, label + "Collision", center, size)
@@ -91,8 +98,12 @@ static func collider(parent: Node3D, label: String, center: Vector3, size: Vecto
 	body.name = label
 	body.position = center
 	body.collision_mask = 0
-	var shape := BoxShape3D.new()
-	shape.size = size
+	var shape := _box_shapes.get(size) as BoxShape3D
+	if shape == null:
+		shape = BoxShape3D.new()
+		shape.size = size
+		if _box_shapes.size() < SHARED_BOX_LIMIT:
+			_box_shapes[size] = shape
 	var collision := CollisionShape3D.new()
 	collision.shape = shape
 	body.add_child(collision)

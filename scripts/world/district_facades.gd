@@ -13,18 +13,17 @@ const CATALOG = preload("res://resources/architecture/frontages.tres")
 const PURPOSES := [&"tenement", &"merchant_house", &"shop", &"civic", &"warehouse"]
 const WINDOW := preload("res://scenes/world/props/facade_window.tscn")
 
-var unit_box := BoxMesh.new()
-var trim := Surfaces.make(Color("#c4b49a"), Finish.CUT_STONE)
-var stone := Surfaces.make(Color("#82786d"), Finish.CUT_STONE)
-var brick_stack := Geometry.solid_material(Color("#87594b"))
-var soot := Geometry.solid_material(Color("#544941"))
-var doors_panel := Surfaces.make(Color("#614638"), Finish.WOOD)
-var iron := Geometry.solid_material(Color("#343b38"))
+static var unit_box := BoxMesh.new()
+static var trim := Surfaces.make(Color("#c4b49a"), Finish.CUT_STONE)
+static var stone := Surfaces.make(Color("#82786d"), Finish.CUT_STONE)
+static var brick_stack := Geometry.solid_material(Color("#87594b"))
+static var soot := Geometry.solid_material(Color("#544941"))
+static var doors_panel := Surfaces.make(Color("#614638"), Finish.WOOD)
+static var iron := Geometry.solid_material(Color("#343b38"))
 var drain := CylinderMesh.new()
 var glass := Surfaces.glazing()
 var wood := Surfaces.make(Color("#4d3528"), Finish.WOOD)
-var window_batches: Dictionary = {}
-var window_template: Node3D
+static var window_batches: Dictionary = {}
 
 
 func _init() -> void:
@@ -32,18 +31,16 @@ func _init() -> void:
 	drain.bottom_radius = 0.053
 	drain.height = 1.0
 	drain.radial_segments = 7
-	window_template = WINDOW.instantiate()
+	if not window_batches.is_empty():
+		return
+	var window_template := WINDOW.instantiate()
 	for part: MeshInstance3D in window_template.find_children("*", "MeshInstance3D", false, false):
 		var key := [part.mesh, part.material_override]
 		if not window_batches.has(key):
 			var pieces: Array[Transform3D] = []
 			window_batches[key] = {"name": "Windows" + str(part.name), "pieces": pieces}
 		window_batches[key].pieces.append(part.transform)
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and is_instance_valid(window_template):
-		window_template.free()
+	window_template.free()
 
 
 func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,

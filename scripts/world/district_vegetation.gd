@@ -96,7 +96,7 @@ static func _make_linden(variant: int) -> ArrayMesh:
 	wood.index()
 	leaves.index()
 	var mesh := wood.commit()
-	leaves.commit(mesh)
+	_append_leaf_lods(mesh, leaves)
 	return mesh
 
 
@@ -113,7 +113,25 @@ static func _make_shrub(variant: int) -> ArrayMesh:
 		var center := Vector3(cos(theta) * 0.42, random.randf_range(0.29, 0.49), sin(theta) * 0.38)
 		_leaf_cluster(leaves, random, center, Vector3(0.36, 0.32, 0.34), 83, 0.13, SHRUB_DARK, SHRUB_LIGHT)
 	leaves.index()
-	return leaves.commit()
+	var mesh := ArrayMesh.new()
+	_append_leaf_lods(mesh, leaves)
+	return mesh
+
+
+static func _append_leaf_lods(mesh: ArrayMesh, surface: SurfaceTool) -> void:
+	var arrays := surface.commit_to_arrays()
+	var detail: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var medium := PackedInt32Array()
+	var distant := PackedInt32Array()
+	# Each leaf contributes four adjacent triangles. Keep intact leaves across all clusters.
+	for leaf in detail.size() / 12:
+		if leaf % 3 == 0:
+			medium.append_array(detail.slice(leaf * 12, leaf * 12 + 12))
+		if leaf % 11 == 0:
+			distant.append_array(detail.slice(leaf * 12, leaf * 12 + 12))
+	var index := mesh.get_surface_count()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {0.35: medium, 1.4: distant})
+	mesh.surface_set_material(index, _foliage)
 
 
 static func _branch(surface: SurfaceTool, start: Vector3, end: Vector3, base: float, tip: float) -> void:

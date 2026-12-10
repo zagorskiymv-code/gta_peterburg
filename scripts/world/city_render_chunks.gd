@@ -1,6 +1,9 @@
 extends Node3D
 
 const DISTANT_SHADER = preload("res://materials/city_distant_facade.gdshader")
+const CACHE_VERSION := 2
+const CACHE_FOLDER := "user://city_hlod"
+const STREAM_BUDGET := 2
 const TILE_SIZE := 48.0
 const CLOSE_RANGE := [48.0, 72.0, 107.0, 132.0]
 const DETAIL_RANGE := [55.0, 86.0, 135.0, 172.0]
@@ -8,6 +11,7 @@ const SKYLINE_RANGE := [410.0, 590.0, 820.0, 980.0]
 const STATIC_ROOTS := [
 	"Buildings", "Landmarks", "Infill", "NevskyProspekt", "BackgroundCity",
 	"EastBankQuarter", "StreetDetails", "DistrictEdges", "Canal", "Square", "Props", "PalaceStables",
+	"Streets", "QuayAndCourtyardRoutes",
 ]
 const SMALL_NAMES := ["streetlamp", "gaslamp", "bench", "bollard", "grassblade",
 	"flower", "glazing", "windowreveal", "brickflue", "fluecap", "drainpipe", "ornament", "shutters"]
@@ -18,17 +22,25 @@ var _vegetation_scale := 1.0
 var _applied_profile := -1
 var _proxies: Array[MeshInstance3D] = []
 var _facade_details: Array[GeometryInstance3D] = []
+var _facade_shells: Array[GeometryInstance3D] = []
 var _street_details: Array[GeometryInstance3D] = []
 var _vegetation: Array[GeometryInstance3D] = []
 var _skyline: Array[GeometryInstance3D] = []
 var _occluders: Array[OccluderInstance3D] = []
 var _material := ShaderMaterial.new()
+var _stream_records: Array[Dictionary] = []
+var _cache_root := ""
+var _cache_entries := 0
+var _last_camera := Vector3.ZERO
+var _prefetch_camera := Vector3.ZERO
+var _camera_sampled := false
 
 
 func configure(district: Node3D) -> void:
 	add_to_group(&"city_render_chunks")
 	_material.shader = DISTANT_SHADER
 	_material.set_shader_parameter(&"facade_pattern", _window_pattern())
+	_cache_root = _prepare_cache()
 	var tiles := {}
 	for name_root in STATIC_ROOTS:
 		var root := district.get_node_or_null(name_root)
@@ -37,10 +49,18 @@ func configure(district: Node3D) -> void:
 	for tile in tiles:
 		_build_tile(tiles[tile])
 	set_profile(profile)
+	set_process(not _stream_records.is_empty() and DisplayServer.get_name() != "headless")
 
 
 func chunk_count() -> int:
 	return _proxies.size()
+
+
+func resident_chunk_count() -> int:
+	var resident := 0
+	for proxy in _proxies:
+		resident += int(proxy.mesh != null)
+	return resident
 
 
 func set_profile(value: int) -> void:
@@ -52,20 +72,28 @@ func set_profile(value: int) -> void:
 	var detail: float = DETAIL_RANGE[profile]
 	var distant: float = SKYLINE_RANGE[profile] * _distance_scale
 	for proxy in _proxies:
-		var bounds := proxy.get_aabb().size
+		var bounds: Vector3 = proxy.get_meta(&"extent")
 		var variation: float = proxy.get_meta(&"variation")
 		proxy.visibility_range_begin = close + Vector2(bounds.x, bounds.z).length() * 0.21 + variation
 		proxy.visibility_range_begin_margin = 7.0
 		proxy.visibility_range_end = distant
 		proxy.visibility_range_end_margin = 25.0
 	for model in _facade_details:
-		model.visibility_range_end = close + 115.0
+		model.visibility_range_end = (close + 12.0) if profile < 3 else 0.0
 		model.visibility_range_end_margin = 8.0
+	for model in _facade_shells:
+		model.visibility_range_end = 0.0
 	for instance in _street_details:
 		instance.visibility_range_end = detail
 		instance.visibility_range_end_margin = 9.0
 	for instance in _vegetation:
-		var base := 105.0 if String(instance.name).begins_with("Shrub") else detail
+		var name_lower := String(instance.name).to_lower()
+		var base := detail
+		if name_lower.begins_with("treemesh"):
+			base = [185.0, 245.0, 350.0, 500.0][profile]
+			instance.lod_bias = [0.85, 1.0, 1.35, 2.0][profile]
+		elif name_lower.begins_with("shrub"):
+			base = minf(105.0, detail + 12.0)
 		instance.visibility_range_end = base * _vegetation_scale
 		instance.visibility_range_end_margin = 9.0
 	for instance in _skyline:
@@ -93,7 +121,7 @@ func _collect(node: Node, tiles: Dictionary, background: bool, small_prop := fal
 	var small := small_prop or SMALL_NAMES.any(func(hint: String) -> bool: return label.contains(hint))
 	var geometry := node as GeometryInstance3D
 	if geometry:
-		if label.begins_with("grassblade") or label.begins_with("flower") or label.begins_with("shrub"):
+		if label.begins_with("grassblade") or label.begins_with("flower") or label.begins_with("shrub") or label.begins_with("treemesh"):
 			_vegetation.append(geometry)
 		elif small or (background and label.begins_with("stonebands")):
 			_street_details.append(geometry)
@@ -136,41 +164,118 @@ func _build_tile(buildings: Array) -> void:
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var occluder_boxes: Array[Transform3D] = []
+	var cached := _cache_path(buildings)
+	var use_cache := not cached.is_empty() and FileAccess.file_exists(cached)
+	var extent := AABB()
 	for parts: Array in buildings:
 		var wall: MeshInstance3D = parts[1]
 		var roof: MeshInstance3D = parts[2]
-		_append_shell(mesh, proxy, wall, true)
-		_append_shell(mesh, proxy, roof, false)
+		var local_to_proxy := proxy.global_transform.affine_inverse()
+		extent = extent.merge(local_to_proxy * wall.global_transform * wall.get_aabb())
+		extent = extent.merge(local_to_proxy * roof.global_transform * roof.get_aabb())
+		if not use_cache:
+			_append_shell(mesh, proxy, wall, true)
+			_append_shell(mesh, proxy, roof, false)
 		if wall.mesh is BoxMesh:
 			var box := wall.mesh as BoxMesh
 			var relative := proxy.global_transform.affine_inverse() * wall.global_transform
 			# Stay fully inside masonry, leaving the facade and any adjacent openings unobstructed.
 			occluder_boxes.append(relative.scaled_local(box.size * Vector3(0.87, 0.94, 0.87)))
-	proxy.mesh = mesh.commit()
+	proxy.set_meta(&"extent", extent.size)
+	var saved := use_cache
+	if use_cache and DisplayServer.get_name() == "headless":
+		proxy.mesh = ResourceLoader.load(cached, "ArrayMesh", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
+	if not use_cache or (DisplayServer.get_name() == "headless" and proxy.mesh == null):
+		if use_cache:
+			for parts: Array in buildings:
+				_append_shell(mesh, proxy, parts[1], true)
+				_append_shell(mesh, proxy, parts[2], false)
+		mesh.index()
+		proxy.mesh = mesh.commit()
+		saved = not cached.is_empty() and ResourceSaver.save(proxy.mesh, cached, ResourceSaver.FLAG_COMPRESS) == OK
+		if saved and not use_cache:
+			_cache_entries += 1
 	_proxies.append(proxy)
+	var batches := {}
+	var first_shell := _facade_shells.size()
+	var first_detail := _facade_details.size()
 	for parts: Array in buildings:
 		var building: Node3D = parts[0]
 		for detail in building.find_children("*", "GeometryInstance3D", true, false):
 			var instance := detail as GeometryInstance3D
 			instance.visibility_parent = instance.get_path_to(proxy)
+			if instance == parts[1] or instance == parts[2]:
+				_facade_shells.append(instance)
+				continue
 			_facade_details.append(instance)
+			if instance.get_parent() == building and instance.visible and instance.get_script() == null:
+				_collect_batch(instance, batches)
+	for key: Array in batches:
+		_batch_facade_details(proxy, key, batches[key])
+	if saved:
+		var sources: Array[GeometryInstance3D] = []
+		sources.append_array(_facade_shells.slice(first_shell))
+		sources.append_array(_facade_details.slice(first_detail))
+		var record := {"proxy": proxy, "sources": sources, "path": cached, "pending": false, "usable": true}
+		_set_dependencies(record, proxy.mesh != null)
+		_stream_records.append(record)
 	if not occluder_boxes.is_empty():
 		_build_occluder(local_center, occluder_boxes)
+
+
+func _collect_batch(instance: GeometryInstance3D, batches: Dictionary) -> void:
+	var mesh: Mesh
+	if instance is MeshInstance3D and instance.mesh is BoxMesh and instance.material_override != null:
+		mesh = instance.mesh
+	elif instance is MultiMeshInstance3D and instance.multimesh != null:
+		var source := instance.multimesh as MultiMesh
+		if source.use_colors or source.use_custom_data or source.visible_instance_count != -1:
+			return
+		mesh = source.mesh
+	if mesh == null or instance.material_overlay != null:
+		return
+	var key := [mesh, instance.material_override, instance.cast_shadow, instance.layers]
+	if not batches.has(key):
+		batches[key] = []
+	batches[key].append(instance)
+
+
+func _batch_facade_details(proxy: MeshInstance3D, key: Array, sources: Array) -> void:
+	if sources.size() < 2:
+		return
+	var local := proxy.global_transform.affine_inverse()
+	var transforms: Array[Transform3D] = []
+	for source: GeometryInstance3D in sources:
+		var pose := local * source.global_transform
+		if source is MultiMeshInstance3D:
+			var source_mesh := source.multimesh as MultiMesh
+			for index in source_mesh.instance_count:
+				transforms.append(pose * source_mesh.get_instance_transform(index))
+		else:
+			transforms.append(pose)
+		source.hide()
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = key[0]
+	multi.instance_count = transforms.size()
+	for index in transforms.size():
+		multi.set_instance_transform(index, transforms[index])
+	var batch := MultiMeshInstance3D.new()
+	batch.name = "StaticFacadeDetails"
+	batch.multimesh = multi
+	batch.material_override = key[1]
+	batch.cast_shadow = key[2]
+	batch.layers = key[3]
+	batch.position = proxy.position
+	add_child(batch, true)
+	batch.visibility_parent = batch.get_path_to(proxy)
+	_facade_details.append(batch)
 
 
 func _append_shell(surface: SurfaceTool, proxy: Node3D, model: MeshInstance3D, is_wall: bool) -> void:
 	var transform := proxy.global_transform.affine_inverse() * model.global_transform
 	var normal_basis := transform.basis.inverse().transposed()
-	var tint := Color("#a49b88") if is_wall else Color("#4c5353")
-	if model.material_override is ShaderMaterial:
-		var baked: Variant = model.material_override.get_shader_parameter(&"tint")
-		if not baked is Color:
-			baked = model.material_override.get_shader_parameter(&"brick_color")
-		if baked is Color:
-			tint = baked
-	elif model.material_override is BaseMaterial3D:
-		tint = model.material_override.albedo_color
-	tint = tint.srgb_to_linear()
+	var tint := _shell_tint(model, is_wall).srgb_to_linear()
 	tint.a = 1.0 if is_wall else 0.0
 	for index in model.mesh.get_surface_count():
 		var arrays := model.mesh.surface_get_arrays(index)
@@ -187,6 +292,101 @@ func _append_shell(surface: SurfaceTool, proxy: Node3D, model: MeshInstance3D, i
 			surface.set_color(tint)
 			surface.set_uv(Vector2(points[vertex].dot(tangent) / 2.45, points[vertex].y / 2.65))
 			surface.add_vertex(transform * points[vertex])
+
+
+func _shell_tint(model: MeshInstance3D, is_wall: bool) -> Color:
+	var tint := Color("#a49b88") if is_wall else Color("#4c5353")
+	if model.material_override is ShaderMaterial:
+		var baked: Variant = model.material_override.get_shader_parameter(&"tint")
+		if not baked is Color:
+			baked = model.material_override.get_shader_parameter(&"brick_color")
+		if baked is Color:
+			tint = baked
+	elif model.material_override is BaseMaterial3D:
+		tint = model.material_override.albedo_color
+	return tint
+
+
+func _prepare_cache() -> String:
+	var root := CACHE_FOLDER
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--proxy-cache="):
+			root = argument.get_slice("=", 1)
+	var directory := DirAccess.open(root)
+	if directory == null and DirAccess.make_dir_recursive_absolute(root) != OK:
+		return ""
+	for file in DirAccess.get_files_at(root):
+		if file.begins_with("hlod-") and file.ends_with(".res"):
+			_cache_entries += 1
+	return root
+
+
+func _cache_path(buildings: Array) -> String:
+	if _cache_root.is_empty():
+		return ""
+	var fingerprint := PackedStringArray([str(CACHE_VERSION), Engine.get_version_info().string])
+	for parts: Array in buildings:
+		for index in [1, 2]:
+			var model := parts[index] as MeshInstance3D
+			fingerprint.append(var_to_str(model.global_transform))
+			fingerprint.append(var_to_str(_shell_tint(model, index == 1)))
+			for surface in model.mesh.get_surface_count():
+				fingerprint.append(str(hash(model.mesh.surface_get_arrays(surface))))
+	var path := _cache_root.path_join("hlod-" + "|".join(fingerprint).sha256_text() + ".res")
+	if _cache_entries >= 512 and not FileAccess.file_exists(path):
+		return ""
+	return path
+
+
+func _process(delta: float) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or delta <= 0.0:
+		return
+	var camera_at := camera.global_position
+	var step := camera_at - _last_camera if _camera_sampled else Vector3.ZERO
+	_last_camera = camera_at
+	_camera_sampled = true
+	var forecast := (step / delta).limit_length(30.0) if step.length_squared() < 400.0 else Vector3.ZERO
+	_prefetch_camera = camera_at + forecast
+	var candidates: Array[Dictionary] = []
+	var completed := 0
+	for record in _stream_records:
+		var proxy := record.proxy as MeshInstance3D
+		var distance := proxy.global_position.distance_to(camera_at)
+		var limit := proxy.visibility_range_end + 120.0
+		if record.pending and completed < STREAM_BUDGET:
+			var status := ResourceLoader.load_threaded_get_status(record.path)
+			if status == ResourceLoader.THREAD_LOAD_LOADED:
+				proxy.mesh = ResourceLoader.load_threaded_get(record.path) as ArrayMesh
+				record.pending = false
+				record.usable = proxy.mesh != null
+				_set_dependencies(record, record.usable)
+				completed += 1
+			elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+				record.pending = false
+				record.usable = false
+		if proxy.mesh != null and distance > limit + 60.0:
+			_set_dependencies(record, false)
+			proxy.mesh = null
+		var priority := minf(distance, proxy.global_position.distance_to(_prefetch_camera))
+		if record.usable and not record.pending and proxy.mesh == null and priority < limit:
+			record.priority = priority
+			candidates.append(record)
+	if candidates.size() > 1:
+		candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.priority < b.priority)
+	var pending := 0
+	for record in _stream_records:
+		pending += int(record.pending)
+	for index in mini(candidates.size(), maxi(0, STREAM_BUDGET - pending)):
+		var record := candidates[index]
+		record.pending = ResourceLoader.load_threaded_request(record.path, "ArrayMesh", false,
+				ResourceLoader.CACHE_MODE_IGNORE) == OK
+		record.usable = record.pending
+
+
+func _set_dependencies(record: Dictionary, enabled: bool) -> void:
+	for instance: GeometryInstance3D in record.sources:
+		instance.visibility_parent = instance.get_path_to(record.proxy) if enabled else NodePath()
 
 
 func _build_occluder(center: Vector3, boxes: Array[Transform3D]) -> void:
