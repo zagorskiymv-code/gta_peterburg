@@ -43,6 +43,7 @@ func capture() -> void:
 	camera.current = true
 	var climate := world.get_node("Lighting")
 	var particles := climate.get_node("Rain") as GPUParticles3D
+	var interior := world.get_node("DistrictInteriors")
 	for shot in VIEWS:
 		camera.position = shot[1]
 		camera.look_at(shot[2])
@@ -54,8 +55,9 @@ func capture() -> void:
 		climate._fog_strength = float(shot[4] == 3)
 		camera.environment = null
 		camera.remove_from_group(&"interior_camera")
-		if shot[0] == "11-shop":
-			var interior := world.get_node("DistrictInteriors")
+		var inside: bool = shot[0] == "11-shop"
+		interior._set_room_active(interior._singer_room, inside)
+		if inside:
 			camera.environment = interior._environments[interior._singer_room]
 			camera.add_to_group(&"interior_camera")
 		climate._update_lighting()

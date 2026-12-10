@@ -14,6 +14,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	# Check the authored circuits here. Schedule changes have their own integration test.
+	OS.set_environment("PETERSBURG_BASELINE", "1")
+	seed(1660)
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
 	var population := current_scene.get_node("DistrictCitizenPopulation") as Node3D

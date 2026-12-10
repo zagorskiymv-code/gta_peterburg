@@ -103,7 +103,7 @@ func _run() -> void:
 	_check(audio.library.get_event(&"city").variants[0].get_length() > 30.0, "long street recording is loaded")
 	ambience.reset_clock(420)
 
-	var path := "user://audio-test-preferences.cfg"
+	var path := OS.get_temp_dir().path_join("petersburg-audio-test-%d.cfg" % OS.get_process_id())
 	var old := ConfigFile.new()
 	old.set_value("audio", "master", 0.48)
 	_check(old.save(path) == OK, "legacy file creation")

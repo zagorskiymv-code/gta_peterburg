@@ -3,6 +3,15 @@ extends CanvasLayer
 const Frames = preload("res://scripts/ui/frame_metrics.gd")
 const HISTORY := 600
 const MIB := 1048576.0
+const BOTTLENECK_LABELS := {
+	"within_budget": "В пределах бюджета",
+	"shader_compilation": "Компиляция шейдеров",
+	"streaming": "Стриминг",
+	"physics": "Физика",
+	"gpu": "GPU",
+	"cpu_or_frame_wait": "CPU или ожидание кадра",
+	"unknown": "Причина не определена",
+}
 
 class FrameGraph extends Control:
 	var samples := PackedFloat32Array()
@@ -136,7 +145,7 @@ func _process(delta: float) -> void:
 		active, sleeping, _snapshot.active_traffic, _snapshot.active_rigid_bodies,
 		stream.get("resident", 0), stream.get("total", 0), stream.get("queued", 0), stream.get("loading", 0),
 		_snapshot.active_lamps, stream.get("last_ms", 0.0), _render_time(_snapshot.city_schedule_ms),
-		_snapshot.bottleneck_hint]
+		BOTTLENECK_LABELS[_snapshot.bottleneck_hint]]
 	_graph.samples = _samples
 	_graph.queue_redraw()
 
