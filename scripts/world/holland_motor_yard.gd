@@ -4,7 +4,6 @@ extends RefCounted
 const G = preload("res://scripts/world/district_geometry.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Lighting = preload("res://scripts/world/interior_lighting.gd")
-const STREET_LAMP = preload("res://scenes/world/props/gas_lamp.tscn")
 const OIL = preload("res://materials/motor_yard_oil.gdshader")
 
 const SITE := Vector3(16.5, 0, 79.3)
@@ -39,9 +38,6 @@ func build(parent: Node3D, paving: Material) -> void:
 	_marker(yard, "RepairBay", REPAIR_BAY)
 	_marker(yard, "FuelBay", PETROL_BAY)
 	_petrol_stand(yard, Vector3(6.78, ROAD_LEVEL, -5.95))
-	var lamp := STREET_LAMP.instantiate() as Node3D
-	lamp.position = Vector3(-7.20, ROAD_LEVEL, -4.35)
-	yard.add_child(lamp)
 
 
 func _bay(yard: Node3D, title: String, x: float, sign_text: String, workshop: bool) -> void:

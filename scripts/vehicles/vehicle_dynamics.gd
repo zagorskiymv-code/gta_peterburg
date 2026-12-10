@@ -169,11 +169,14 @@ func _integrate(spec: Profile, road: Suspension, damage: Damage, basis: Basis, w
 		# makes release continuous without assigning a heading or injecting a yaw moment.
 		var lateral := -lateral_ratio * spec.corner_stiffness * grip
 		var tire_force := Vector2(longitudinal, lateral).limit_length(grip)
+		var low_grip := 1.0 - clampf(surface.x, 0.0, 1.0)
+		# Give slippery surfaces more lateral grip without raising their braking limit.
+		tire_force.y *= 1.0 + low_grip * 0.55
 		if not front and rear_lock > 0.0:
 			var locked_velocity := Vector2(rolling_speed, sideways_speed)
 			var sliding_grip := grip * lerpf(0.64, 0.44, 1.0 - clampf(surface.x, 0.0, 1.0))
 			var sliding := -locked_velocity / maxf(locked_velocity.length(), 0.6) * sliding_grip
-			sliding.y *= lerpf(0.12, 0.93, clampf(surface.x, 0.0, 1.0))
+			sliding.y *= lerpf(0.93, 0.48, low_grip)
 			tire_force = tire_force.lerp(sliding, rear_lock)
 		tire_slip[index] = maxf(absf(lateral_ratio), rear_lock if not front else 0.0)
 		var force := Vector2(tire_force.x * wheel_heading.x + tire_force.y * wheel_heading.y,

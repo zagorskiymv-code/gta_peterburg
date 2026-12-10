@@ -214,6 +214,8 @@ func squares(root: Node3D, paving: Material) -> void:
 	for x in [-31.8,63.7]:
 		_slab(square,"PalaceStoneBorder",Vector2(x,-223),Vector2(3.15,55),contrast,0.030)
 		for z in [-248.5,-205.4]:
+			if x > 0.0 and z < -240.0:
+				continue
 			_prop(square,LAMP,Vector3(x,0.029,z))
 
 

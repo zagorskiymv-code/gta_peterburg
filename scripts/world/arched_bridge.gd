@@ -11,7 +11,8 @@ static func build(parent: Node3D, west: float, east: float, north: float, south:
 	var bridge := Geometry.group(parent, "StoneBridge")
 	var deck := _surface(west, east, north, south, 0.0, 0.0, false, false)
 	Geometry.mesh_part(bridge, "ArchedPaving", Vector3.ZERO, deck, paving)
-	_collision(bridge, "DeckCollision", deck)
+	var deck_body := _collision(bridge, "DeckCollision", deck)
+	deck_body.set_meta(&"bridge_crest_x", (west + east) * 0.5)
 	Geometry.mesh_part(bridge, "GraniteVault", Vector3.ZERO,
 			_surface(west, east, north, south, -0.025, 0.0, true, true), stone)
 	for z in [north + 0.24, south - 0.24]:
@@ -66,7 +67,7 @@ static func _quad(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: V
 		surface.add_vertex(vertex)
 
 
-static func _collision(parent: Node3D, label: String, mesh: Mesh) -> void:
+static func _collision(parent: Node3D, label: String, mesh: Mesh) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = label
 	body.collision_mask = 0
@@ -76,3 +77,4 @@ static func _collision(parent: Node3D, label: String, mesh: Mesh) -> void:
 	collision.shape = shape
 	body.add_child(collision)
 	parent.add_child(body)
+	return body

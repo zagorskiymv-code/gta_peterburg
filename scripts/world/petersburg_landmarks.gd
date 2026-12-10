@@ -103,9 +103,8 @@ func _palace_square(square: Node3D, paving: Material, stone: Material) -> void:
 	_cylinder(monument, "FigurePlinth", Vector3(0, 20.49, 0), 0.83, 1.30, 0.39, bronze, 24)
 	Geometry.mesh_part(monument, "WingedAngelAndSerpent", Vector3(0, 20.68, 0), sculpture.angel(), bronze)
 	_cross(monument, Vector3(0.61, 22.04, 0.10), 2.69, bronze)
-	for x in [-48.0, 48.0]:
-		for z in [-29.0, 29.0]:
-			_prop(square, LAMP, Vector3(x, 0.015, z))
+	for at: Vector3 in [Vector3(-48, 0.015, -29), Vector3(48, 0.015, 29)]:
+		_prop(square, LAMP, at)
 	for x in [-48.4, 48.4]:
 		for z in [-17.2, 17.2]:
 			Vegetation.tree(square, Vector3(x, 0.015, z), 4.65, Vector3(0.38, 2.5, 0.38))

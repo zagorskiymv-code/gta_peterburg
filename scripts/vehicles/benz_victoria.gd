@@ -16,6 +16,8 @@ const STOCK_PROFILE = preload("res://resources/vehicles/benz_victoria.tres")
 
 const MAX_STEP_HEIGHT := 0.34
 const STEP_CLEARANCE := 0.008
+const BRIDGE_JUMP_MIN_SPEED := 5.0
+const BRIDGE_JUMP_BEFORE_CREST := 0.85
 
 signal driver_died(reason: StringName)
 
@@ -177,11 +179,12 @@ func _physics_process(delta: float) -> void:
 		dynamics.yaw_rate *= 0.32
 
 	var motion := (previous_motion + dynamics.planar_velocity) * 0.5
+	var launch_speed := _bridge_launch_speed(motion, delta) if on_floor else 0.0
 	if on_floor:
-		_vertical_speed = -0.7
+		_vertical_speed = launch_speed if launch_speed > 0.0 else -0.7
 	else:
 		_vertical_speed += gravity.y * delta
-	var stepped := on_floor and _try_step(motion * delta)
+	var stepped := on_floor and launch_speed == 0.0 and _try_step(motion * delta)
 	if on_floor and not stepped and motion.length_squared() < 0.75 and not _obstacle_normal.is_zero_approx():
 		# Hold a slow contact at the collision margin while preserving tangential movement.
 		var inward := minf(0.0, dynamics.planar_velocity.dot(_obstacle_normal))
@@ -240,6 +243,22 @@ func _physics_process(delta: float) -> void:
 	if has_driver and dynamics.mode != Dynamics.Mode.ARCADE:
 		for index in 4:
 			damage.wear(index, dynamics.tire_slip[index], absf(drive_speed), delta)
+
+
+func _bridge_launch_speed(motion: Vector3, delta: float) -> float:
+	var deck := suspension.bridge_deck
+	if not is_instance_valid(deck) or motion.dot(-global_basis.z) < BRIDGE_JUMP_MIN_SPEED:
+		return 0.0
+	var local_motion := deck.global_basis.inverse() * motion
+	var crossing_speed := absf(local_motion.x)
+	if crossing_speed < BRIDGE_JUMP_MIN_SPEED:
+		return 0.0
+	var direction := signf(local_motion.x)
+	var crest := float(deck.get_meta(&"bridge_crest_x"))
+	var distance_to_launch := (crest - deck.to_local(global_position).x) * direction - BRIDGE_JUMP_BEFORE_CREST
+	if distance_to_launch < 0.0 or distance_to_launch > crossing_speed * delta:
+		return 0.0
+	return clampf(crossing_speed * 0.25, 1.65, 3.2)
 
 
 func _resolve_impacts(motion: Vector3, delta: float) -> void:

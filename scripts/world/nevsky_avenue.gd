@@ -105,6 +105,8 @@ func _build_avenue(parent: Node3D, points: PackedVector3Array, widths: PackedFlo
 		var lamp_spacing := 12.0 if middle < -143.0 and middle > -202.0 else 17.0
 		if traveled - last_lamp > lamp_spacing and not crossing and i > 1 and i < points.size() - 6:
 			for side in [-1.0, 1.0]:
+				if side < 0.0 and a.z < BYPASS_ROAD_MOUTH.y and a.z > BYPASS_ROAD_MOUTH.x:
+					continue
 				_lamp(parent, a + right_a * side * (widths[i] + 0.77) + Vector3.UP * 0.087)
 			last_lamp = traveled
 	_add_surface(parent, "NevskyRoad", road, paving)

@@ -9,6 +9,7 @@ var surfaces: Array[Vector4] = [Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.O
 var kinds := PackedInt32Array([0, 0, 0, 0])
 var points: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 var normal := Vector3.UP
+var bridge_deck: Node3D
 var vibration := 0.0
 var local_wetness := 0.0
 var attitude := Vector3.ZERO
@@ -25,6 +26,7 @@ func configure(exclusion: RID) -> void:
 func sample(body: CharacterBody3D, spec: Profile, front: float, rear: float, wetness: float, delta: float) -> void:
 	var space := body.get_world_3d().direct_space_state
 	var combined := Vector3.ZERO
+	bridge_deck = null
 	var roughness := 0.0
 	var wet_sum := 0.0
 	var blend := 1.0 - exp(-delta * 12.0)
@@ -48,6 +50,8 @@ func sample(body: CharacterBody3D, spec: Profile, front: float, rear: float, wet
 			height = clampf(hit.position.y - base.y, -0.18, 0.22)
 			combined += hit.normal
 			var collider := hit.collider as Node3D
+			if collider.has_meta(&"bridge_crest_x"):
+				bridge_deck = collider
 			kinds[index] = Surface.identify(collider)
 			var wheel_wetness := maxf(wetness, float(collider.get_meta(&"surface_wetness")) if collider.has_meta(&"surface_wetness") else 0.0)
 			wet_sum += wheel_wetness
@@ -80,6 +84,7 @@ func reset() -> void:
 	attitude = Vector3.ZERO
 	_rate = Vector3.ZERO
 	normal = Vector3.UP
+	bridge_deck = null
 	vibration = 0.0
 	local_wetness = 0.0
 	for index in 4:
