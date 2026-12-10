@@ -11,6 +11,7 @@ uniform vec2 wind;
 uniform float coverage = 0.0;
 uniform float sun_strength = 0.8;
 uniform float moon_strength = 0.0;
+uniform int cloud_octaves = 4;
 
 float hash(vec2 p) {
 	return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
@@ -29,8 +30,14 @@ float cloud_field(vec2 p) {
 	float shape = 0.53 * noise_at(p);
 	p = turn * p + 17.1;
 	shape += 0.26 * noise_at(p);
+	if (cloud_octaves == 2) {
+		return shape + 0.105;
+	}
 	p = turn * p + 17.1;
 	shape += 0.14 * noise_at(p);
+	if (cloud_octaves == 3) {
+		return shape + 0.035;
+	}
 	p = turn * p + 17.1;
 	return shape + 0.07 * noise_at(p);
 }

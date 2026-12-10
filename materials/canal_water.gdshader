@@ -45,12 +45,17 @@ void fragment() {
 
 	vec2 swell = wave_slope(current, vec2(0.80, 0.60), 1.25, -0.75, 0.12);
 	swell += wave_slope(current, vec2(-0.45, 0.89), 2.45, 1.05, 0.085);
-	vec2 ripples = wave_slope(current, vec2(0.34, 0.94), 5.2, -1.7, 0.092);
-	ripples += wave_slope(current, vec2(0.96, -0.28), 8.6, 2.2, 0.062);
-	vec2 fine = wave_slope(current, vec2(-0.71, 0.71), 14.5, 3.2, 0.065);
-	vec2 slope = swell * mix(0.48, 1.17, river_exposure)
-		+ ripples * medium_detail + fine * fine_detail * district_water_detail;
-	if (district_rain > 0.01 && fine_detail > 0.0 && district_water_detail > 0.0) {
+	vec2 slope = swell * mix(0.48, 1.17, river_exposure);
+	if (medium_detail > 0.0) {
+		slope += wave_slope(current, vec2(0.34, 0.94), 5.2, -1.7, 0.092) * medium_detail;
+		if (district_water_detail > 0.25) {
+			slope += wave_slope(current, vec2(0.96, -0.28), 8.6, 2.2, 0.062) * medium_detail;
+		}
+	}
+	if (fine_detail > 0.0 && district_water_detail > 0.25) {
+		slope += wave_slope(current, vec2(-0.71, 0.71), 14.5, 3.2, 0.065) * fine_detail * district_water_detail;
+	}
+	if (district_rain > 0.01 && fine_detail > 0.0 && district_water_detail > 0.25) {
 		slope += rain_slope(current) * 0.25 * district_rain * fine_detail * district_water_detail;
 	}
 	if (basin_center.z > 0.0) {
@@ -70,7 +75,10 @@ void fragment() {
 
 	// Preserve the red light on the Neva and break it up across the wave faces.
 	vec2 ship_offset = (world_position - festival_glimmer.xy) / vec2(22.0, 30.0);
-	float glimmer = exp(-dot(ship_offset, ship_offset) * 2.4) * festival_glimmer.z;
+	float glimmer = 0.0;
+	if (festival_glimmer.z > 0.0) {
+		glimmer = exp(-dot(ship_offset, ship_offset) * 2.4) * festival_glimmer.z;
+	}
 	float broken_light = smoothstep(-0.07, 0.20, slope.x + slope.y * 0.55);
 	EMISSION = vec3(0.22, 0.025, 0.012) * glimmer * mix(0.16, 1.0, broken_light);
 }

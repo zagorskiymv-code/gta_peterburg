@@ -7,7 +7,9 @@ enum Weather { CLEAR, OVERCAST, RAIN, FOG }
 const WEATHER_INTERVALS := [125.0, 95.0, 80.0, 92.0]
 const WEATHER_CLOUD_COVER := [0.0, 0.72, 1.0, 0.83]
 const MORNING_HOUR := 7.0
-const SUN_SHADOW_DISTANCES := [53.0, 78.0, 132.0, 170.0]
+const SUN_SHADOW_DISTANCES := [30.0, 55.0, 100.0, 170.0]
+const RAIN_BUDGETS := [250, 500, 1000, 1550]
+const LAMP_BUDGETS := [4, 6, 10, 12]
 const LAMP_COUNT := 12
 const LAMP_DISTANCE := 42.0
 
@@ -26,6 +28,8 @@ var _surface_wetness := 0.0
 var _lighting_elapsed := 0.0
 var _lamp_elapsed := 0.0
 var _render_profile := -1
+var _shadow_quality := 1
+var _weather_quality := -1
 var _shadow_scale := 1.0
 var _water_scale := 1.0
 var _fog_scale := 1.0
@@ -133,10 +137,30 @@ func set_render_profile(value: int) -> void:
 	_render_profile = profile
 	var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
 	_environment.ssr_enabled = forward_plus and profile >= 2 and _reflections
-	_environment.ssao_enabled = forward_plus and profile >= 1
-	RenderingServer.global_shader_parameter_set(&"district_water_detail", [0.35, 0.7, 0.9, 1.0][profile] * _water_scale)
+	_environment.ssao_enabled = forward_plus and profile >= 2
+	RenderingServer.global_shader_parameter_set(&"district_water_detail", _water_scale)
+	_apply_weather_quality()
 	_sun.directional_shadow_max_distance = SUN_SHADOW_DISTANCES[profile] * _shadow_scale
 	_moon.directional_shadow_max_distance = minf(70.0, _sun.directional_shadow_max_distance)
+
+
+func set_shadow_quality(quality: int) -> void:
+	_shadow_quality = clampi(quality, 0, 3)
+	_sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL,
+			DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS,
+			DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][_shadow_quality]
+
+
+func set_weather_quality(quality: int) -> void:
+	_weather_quality = clampi(quality, 0, 3)
+	_apply_weather_quality()
+
+
+func _apply_weather_quality() -> void:
+	var quality := _render_profile if _weather_quality < 0 else _weather_quality
+	_sky.set_shader_parameter(&"cloud_octaves", [2, 3, 4, 4][quality])
+	if _rain.amount != RAIN_BUDGETS[quality]:
+		_rain.amount = RAIN_BUDGETS[quality]
 
 
 func set_graphics_overrides(shadow: float, water: float, fog: float, reflections: bool) -> void:
@@ -239,6 +263,13 @@ func _lamp_level() -> float:
 	return 1.0 - smoothstep(-0.08, 0.24, effective_sun_height)
 
 
+func active_lamp_count() -> int:
+	var count := 0
+	for light in _lamps:
+		count += int(light.visible)
+	return count
+
+
 func _update_lamps(camera: Camera3D) -> void:
 	var energy := 2.45 * _lamp_level()
 	var nearby: Array[Node3D] = []
@@ -254,7 +285,7 @@ func _update_lamps(camera: Camera3D) -> void:
 		)
 	for index in _lamps.size():
 		var light := _lamps[index]
-		light.visible = index < nearby.size()
+		light.visible = index < mini(nearby.size(), LAMP_BUDGETS[_render_profile])
 		if light.visible:
 			light.global_position = nearby[index].global_position
 			light.light_energy = energy

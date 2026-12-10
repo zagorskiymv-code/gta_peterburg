@@ -248,6 +248,57 @@ func _build_settings(page: Control) -> void:
 			_settings.spatial_quality, func(index: int) -> void:
 				_settings.spatial_quality = index
 				_save_settings())
+	_audio_option(page, ["Графический пресет", "Low", "Medium", "High", "Ultra", "GTX 1660 Ti / Balanced"], 0,
+			func(index: int) -> void:
+				if index > 0:
+					_settings.use_preset(index - 1)
+					_save_settings()
+					_rebuild_graphics_settings.call_deferred())
+	_audio_option(page, ["Нативное разрешение", "Билинейное масштабирование", "AMD FSR 1.0", "AMD FSR 2.2"],
+			_settings.scaling_method, func(index: int) -> void:
+				_settings.scaling_method = index
+				_save_settings())
+	_audio_option(page, ["Освещение — низкое", "Освещение — среднее", "Освещение — высокое", "Освещение — ультра"],
+			_settings.lighting_quality, func(index: int) -> void:
+				_settings.lighting_quality = index
+				_save_settings())
+	_audio_option(page, ["Тени — низкое", "Тени — среднее", "Тени — высокое", "Тени — ультра"],
+			_settings.shadow_quality, func(index: int) -> void:
+				_settings.shadow_quality = index
+				_save_settings())
+	_audio_option(page, ["Погода — низкое", "Погода — среднее", "Погода — высокое", "Погода — ультра"],
+			_settings.weather_quality, func(index: int) -> void:
+				_settings.weather_quality = index
+				_save_settings())
+	_audio_option(page, ["Текстуры — низкое", "Текстуры — среднее", "Текстуры — высокое", "Текстуры — ультра"],
+			_settings.texture_quality, func(index: int) -> void:
+				_settings.texture_quality = index
+				_save_settings())
+	_audio_option(page, ["Сглаживание выключено", "MSAA 2×", "MSAA 4×", "TAA (Forward+)"],
+			_settings.antialiasing, func(index: int) -> void:
+				_settings.antialiasing = index
+				_save_settings())
+	_audio_option(page, ["FPS без ограничения", "Лимит 30 FPS", "Лимит 45 FPS", "Лимит 60 FPS", "Лимит 90 FPS", "Лимит 120 FPS"],
+			_settings.fps_limit, func(index: int) -> void:
+				_settings.fps_limit = index
+				_save_settings())
+	_audio_option(page, ["Цель — 30 FPS", "Цель — 45 FPS", "Цель — 60 FPS", "Цель — 90 FPS", "Цель — 120 FPS"],
+			_settings.resolution_target, func(index: int) -> void:
+				_settings.resolution_target = index
+				_save_settings())
+	var adaptive := CheckButton.new()
+	adaptive.text = "Динамическое разрешение"
+	adaptive.button_pressed = _settings.dynamic_resolution
+	adaptive.toggled.connect(func(enabled: bool) -> void:
+		_settings.dynamic_resolution = enabled
+		_save_settings())
+	page.add_child(adaptive)
+	_slider(page, "Минимум динамического разрешения", 0.5, 1.0, _settings.resolution_min, func(value: float) -> void:
+		_settings.resolution_min = value
+		_save_settings())
+	_slider(page, "Резкость FSR", 0.0, 1.0, 1.0 - _settings.fsr_sharpness, func(value: float) -> void:
+		_settings.fsr_sharpness = 1.0 - value
+		_save_settings())
 	_slider(page, "Масштаб 3D-рендера", 0.6, 1.0, _settings.render_scale, func(value: float) -> void:
 		_settings.render_scale = value
 		_save_settings())
@@ -330,6 +381,15 @@ func _build_settings(page: Control) -> void:
 		_settings.camera_shake = value
 		_save_settings())
 	page.add_child(_feedback)
+
+
+func _rebuild_graphics_settings() -> void:
+	var previous: Control = _pages.get("Настройки")
+	if previous:
+		_content.remove_child(previous)
+		previous.queue_free()
+		_pages.erase("Настройки")
+	_page("Настройки")
 
 
 func _audio_option(page: Control, options: Array[String], initial: int, change: Callable) -> void:

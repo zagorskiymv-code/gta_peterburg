@@ -24,6 +24,7 @@ const Opening = preload("res://scripts/world/new_holland_opening.gd")
 const WeaponEffects = preload("res://scripts/combat/weapon_effects.gd")
 const BuildingRegistry = preload("res://scripts/world/city_building_registry.gd")
 const CityRenderChunks = preload("res://scripts/world/city_render_chunks.gd")
+const PerformanceOverlay = preload("res://scripts/ui/performance_overlay.gd")
 const ContactEffects = preload("res://scripts/combat/contact_effects.gd")
 @export var play_opening := false
 @export var resume_campaign := false
@@ -103,6 +104,9 @@ func _ready() -> void:
 		chunks.name = "CityRenderChunks"
 		add_child(chunks)
 		chunks.configure(self)
+		var performance_overlay := PerformanceOverlay.new()
+		performance_overlay.name = "PerformanceOverlay"
+		add_child(performance_overlay)
 		var impacts := ContactEffects.new()
 		impacts.name = "ContactEffects"
 		var weapon_effects := WeaponEffects.new()
