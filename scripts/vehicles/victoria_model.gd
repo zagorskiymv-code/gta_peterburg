@@ -4,6 +4,7 @@ extends Node3D
 enum Paint { BLACK, BURGUNDY, GREEN, BLUE, CREAM }
 
 const G = preload("res://scripts/world/district_geometry.gd")
+const Coachwork = preload("res://scripts/vehicles/racer_coachwork.gd")
 const COLORS := [Color("#222328"), Color("#652a36"), Color("#304f42"), Color("#314965"), Color("#d6c49c")]
 const DRIVER_SEAT := Vector3(-0.245, 1.245, 0.42)
 const TRACK := 0.78
@@ -21,6 +22,8 @@ var has_headlight_beams := true
 var headlights_on := false
 var brake_lights_on := false
 
+var _racing_lacquer: ShaderMaterial
+var _racing_ash: ShaderMaterial
 var _lacquer := G.solid_material(COLORS[Paint.BURGUNDY])
 var _trim := G.solid_material(Color("#c29658"))
 var _steel := G.solid_material(Color("#3f3633"))
@@ -57,7 +60,10 @@ func _ready() -> void:
 	_steel.metallic = 0.72
 	_rubber.roughness = 0.91
 	if racing:
-		_build_racer()
+		_racing_lacquer = Coachwork.material(COLORS[Paint.GREEN], 0, 0.32, 0.22)
+		_racing_ash = Coachwork.material(Color("#795331"), 2, 0.54)
+		Coachwork.build(self, _racing_lacquer, _racing_ash)
+		_build_tiller(Vector3(-0.30, 0.86, -0.72))
 	else:
 		_build_body()
 	for side: float in [-1.0, 1.0]:
@@ -82,6 +88,8 @@ func _ready() -> void:
 
 func set_paint(paint: Paint) -> void:
 	_lacquer.albedo_color = COLORS[paint]
+	if _racing_lacquer:
+		_racing_lacquer.set_shader_parameter(&"tint", COLORS[paint])
 
 
 func set_headlights(enabled: bool) -> void:
@@ -156,45 +164,19 @@ func _build_chassis() -> void:
 			0.017, 1.38, _steel).rotation.z = PI * 0.5
 
 
-func _build_racer() -> void:
-	_beveled_panel(self, "LowWoodenTub", Vector3(0, 0.64, 0.20), Vector3(1.09, 0.23, 2.48), 0.045, _lacquer)
-	_beveled_panel(self, "LongEngineBonnet", Vector3(0, 0.88, -0.83), Vector3(0.77, 0.53, 1.26), 0.11, _lacquer)
-	_beveled_panel(self, "RadiatorSurround", Vector3(0, 0.88, -1.47), Vector3(0.65, 0.42, 0.10), 0.035, _brass)
-	G.box(self, "RadiatorCore", Vector3(0, 0.88, -1.526), Vector3(0.54, 0.32, 0.04), _steel)
-	for index in 12:
-		G.box(self, "RadiatorTube", Vector3((index - 5.5) * 0.044, 0.88, -1.554),
-				Vector3(0.013, 0.31, 0.018), _brass)
-	for side: float in [-1.0, 1.0]:
-		for index in 8:
-			var vent := G.box(self, "BonnetLouvre", Vector3(side * 0.389, 0.91, -0.43 - index * 0.083),
-					Vector3(0.017, 0.13, 0.023), _steel)
-			vent.rotation.x = -0.23
-		G.box(self, "BonnetBelt", Vector3(side * 0.385, 0.87, -0.40), Vector3(0.025, 0.41, 0.055), _leather)
-		G.box(self, "RunningBoard", Vector3(side * 0.64, 0.48, 0.20), Vector3(0.24, 0.055, 0.61), _ash)
-		var cushion := Vector3(side * 0.245, 0.91, 0.46)
-		_beveled_panel(self, "SeatCushion", cushion, Vector3(0.43, 0.16, 0.53), 0.035, _leather)
-		var back := _beveled_panel(self, "BucketBack", cushion + Vector3(0, 0.21, 0.25),
-				Vector3(0.47, 0.41, 0.14), 0.045, _leather)
-		back.rotation.x = 0.18
-	_cylinder(self, "RearFuelTank", Vector3(0, 0.92, 1.17), 0.16, 0.86, _brass).rotation.z = PI * 0.5
-	_cylinder(self, "FuelFiller", Vector3(0.26, 1.11, 1.17), 0.049, 0.062, _steel)
-	_cylinder(self, "SideExhaust", Vector3(0.52, 0.51, 0.06), 0.038, 1.67, _steel).rotation.x = PI * 0.5
-	_build_tiller(Vector3(-0.30, 0.86, -0.72))
-
-
 func _build_body() -> void:
 	G.box(self, "TimberFrame", Vector3(0, 0.61, 0.01), Vector3(1.34, 0.14, 2.60), _steel)
-	_beveled_panel(self, "PaintedBodyTub", Vector3(0, 0.82, 0.20), Vector3(1.30, 0.43, 1.95), 0.065, _lacquer)
+	G.beveled_panel(self, "PaintedBodyTub", Vector3(0, 0.82, 0.20), Vector3(1.30, 0.43, 1.95), 0.065, _lacquer)
 	G.box(self, "Footboard", Vector3(0, 0.74, -1.06), Vector3(1.17, 0.13, 0.84), _ash)
 	G.box(self, "FrontApron", Vector3(0, 0.87, -1.47), Vector3(1.20, 0.23, 0.085), _lacquer)
 	G.box(self, "DashBoard", Vector3(0, 1.025, -0.94), Vector3(1.25, 0.44, 0.078), _lacquer)
 	G.box(self, "DashBrassEdge", Vector3(0, 1.249, -0.94), Vector3(1.25, 0.027, 0.087), _trim)
 	G.box(self, "RearLocker", Vector3(0, 0.97, 1.11), Vector3(1.18, 0.40, 0.49), _lacquer)
 	G.box(self, "LockerLid", Vector3(0, 1.173, 1.11), Vector3(1.21, 0.06, 0.51), _steel)
-	_beveled_panel(self, "BenchCushion", Vector3(0, 1.10, 0.35), Vector3(1.22, 0.20, 0.62), 0.045, _leather)
+	G.beveled_panel(self, "BenchCushion", Vector3(0, 1.10, 0.35), Vector3(1.22, 0.20, 0.62), 0.045, _leather)
 	var seat := G.group(self, "BenchBack", Vector3(0, 1.35, 0.67))
 	seat.rotation.x = 0.18
-	_beveled_panel(seat, "UpholsteredBack", Vector3.ZERO, Vector3(1.24, 0.47, 0.15), 0.035, _leather)
+	G.beveled_panel(seat, "UpholsteredBack", Vector3.ZERO, Vector3(1.24, 0.47, 0.15), 0.035, _leather)
 	G.box(seat, "TopPiping", Vector3(0, 0.234, -0.015), Vector3(1.23, 0.033, 0.13), _piping)
 	var buttons: Array[Transform3D] = []
 	for index in 7:
@@ -238,16 +220,19 @@ func _wheel(at: Vector3, radius: float, front: bool) -> void:
 		_front.append(pivot)
 	_axles.append(wheel)
 	_radii.append(radius)
-	var tire := TorusMesh.new()
-	tire.inner_radius = radius - 0.072
-	tire.outer_radius = radius
-	tire.rings = 40
-	tire.ring_segments = 10
-	G.mesh_part(wheel, "SolidRubberTyre", Vector3.ZERO, tire, _rubber).rotation.z = PI / 2.0
+	if racing:
+		Coachwork.attach_tyre(wheel, radius, front)
+	else:
+		var tire := TorusMesh.new()
+		tire.inner_radius = radius - 0.072
+		tire.outer_radius = radius
+		tire.rings = 40
+		tire.ring_segments = 10
+		G.mesh_part(wheel, "SolidRubberTyre", Vector3.ZERO, tire, _rubber).rotation.z = PI / 2.0
 	var felloe := TorusMesh.new()
 	felloe.inner_radius = radius - 0.102
 	felloe.outer_radius = radius - 0.040
-	felloe.rings = 40
+	felloe.rings = 90 if racing else 40
 	felloe.ring_segments = 8
 	G.mesh_part(wheel, "PaintedFelloe", Vector3.ZERO, felloe, _lacquer).rotation.z = PI / 2.0
 	var spokes: Array[Transform3D] = []
@@ -256,7 +241,16 @@ func _wheel(at: Vector3, radius: float, front: bool) -> void:
 		var turn := Basis(Vector3.RIGHT, TAU * float(index) / 12.0)
 		spokes.append(Transform3D(turn.scaled_local(Vector3(0.036, length, 0.033)),
 				turn * Vector3(0, length * 0.5 + 0.059, 0)))
-	G.batch(wheel, "AshSpokes", BoxMesh.new(), _ash, spokes)
+	if racing:
+		var spoke := CylinderMesh.new()
+		spoke.top_radius = 0.41
+		spoke.bottom_radius = 0.59
+		spoke.height = 1.0
+		spoke.radial_segments = 8
+		G.batch(wheel, "TaperedAshSpokes", spoke, _racing_ash, spokes)
+		(wheel.get_node("TaperedAshSpokes") as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		G.batch(wheel, "AshSpokes", BoxMesh.new(), _ash, spokes)
 	_cylinder(wheel, "IronHub", Vector3.ZERO, 0.087, 0.15, _steel).rotation.z = PI / 2.0
 	var outside := signf(at.x)
 	_cylinder(wheel, "BrassHubCap", Vector3(outside * 0.084, 0, 0), 0.051, 0.034, _brass).rotation.z = PI / 2.0
@@ -328,35 +322,3 @@ func _cylinder(parent: Node3D, title: String, center: Vector3, radius: float, he
 	mesh.height = height
 	mesh.radial_segments = 12
 	return G.mesh_part(parent, title, center, mesh, material)
-
-
-func _beveled_panel(parent: Node3D, title: String, center: Vector3, size: Vector3,
-		bevel: float, material: Material) -> MeshInstance3D:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_smooth_group(-1)
-	var rings: Array[PackedVector3Array] = []
-	for index in 4:
-		var edge := index == 0 or index == 3
-		var half_x := size.x * 0.5 - (bevel * 0.65 if edge else 0.0)
-		var half_z := size.z * 0.5 - (bevel * 0.65 if edge else 0.0)
-		var y := [-size.y * 0.5, -size.y * 0.5 + bevel, size.y * 0.5 - bevel, size.y * 0.5][index] as float
-		rings.append(PackedVector3Array([
-			Vector3(-half_x + bevel, y, -half_z), Vector3(half_x - bevel, y, -half_z),
-			Vector3(half_x, y, -half_z + bevel), Vector3(half_x, y, half_z - bevel),
-			Vector3(half_x - bevel, y, half_z), Vector3(-half_x + bevel, y, half_z),
-			Vector3(-half_x, y, half_z - bevel), Vector3(-half_x, y, -half_z + bevel),
-		]))
-	for level in 3:
-		var lower := rings[level]
-		var upper := rings[level + 1]
-		for index in 8:
-			var next := (index + 1) % 8
-			for point in [lower[index], lower[next], upper[next], lower[index], upper[next], upper[index]]:
-				surface.add_vertex(point)
-	for index in range(1, 7):
-		for point in [rings[3][0], rings[3][index], rings[3][index + 1],
-				rings[0][0], rings[0][index + 1], rings[0][index]]:
-			surface.add_vertex(point)
-	surface.generate_normals()
-	return G.mesh_part(parent, title, center, surface.commit(), material)

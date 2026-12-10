@@ -114,7 +114,10 @@ func _can_hold_grade(spec: Profile, road: Suspension, damage: Damage, basis: Bas
 
 func _contact_grip(spec: Profile, damage: Damage, index: int, load: float, surface_grip: float) -> float:
 	var axle_grip := spec.front_grip if index < 2 else spec.rear_grip
-	return load * axle_grip * surface_grip * lerpf(0.56, 1.0, damage.wheels[index]) * (1.13 if mode == Mode.ARCADE else 1.0)
+	var tyre_condition := damage.wheels[index]
+	if spec.full_performance_condition > 0.0:
+		tyre_condition = lerpf(tyre_condition, 1.0, spec.performance_condition(damage.engine))
+	return load * axle_grip * surface_grip * lerpf(0.56, 1.0, tyre_condition) * (1.13 if mode == Mode.ARCADE else 1.0)
 
 
 func _brake_request(spec: Profile, front: bool, service_brake: bool, handbrake: bool) -> float:

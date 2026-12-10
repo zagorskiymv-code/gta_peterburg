@@ -91,11 +91,12 @@ func force(speed: float, pedal: float, health: float, arcade: bool, delta: float
 	# A broad single-/twin-cylinder torque curve falls off toward the governor.
 	var rev_fraction := rpm / profile.redline_rpm
 	var torque_curve := maxf(0.28, 1.0 - 1.7 * pow(rev_fraction - 0.65, 2.0))
-	var health_factor := 1.0 if arcade else lerpf(0.37, 1.0, health)
+	var condition := 1.0 if arcade and profile.full_performance_condition <= 0.0 else profile.performance_condition(health)
+	var health_factor := lerpf(0.37, 1.0, condition)
 	var shaft_power := minf(profile.power_watts, profile.torque_nm * torque_curve * rpm * TAU / 60.0)
 	var force_limit := shaft_power / maxf(absf(speed), 0.8)
 	var drive := minf(profile.torque_nm * torque_curve * ratio * 0.86 / profile.drive_radius, force_limit)
-	var speed_limit := 1.8 if gear < 0 else profile.top_speed_kmh / 3.6 * (1.0 if arcade else lerpf(0.48, 1.0, health))
+	var speed_limit := 1.8 if gear < 0 else profile.top_speed_kmh / 3.6 * lerpf(0.48, 1.0, condition)
 	# Near the rated speed the governor leaves enough power to overcome level-road drag.
 	var cruise_drag := profile.mass * 9.81 * profile.rolling_resistance + 0.60 * profile.drag_area * speed * speed
 	var governor := maxf(0.0, cruise_drag + profile.mass * (speed_limit - absf(speed)) * 1.75)

@@ -20,6 +20,9 @@ extends Resource
 @export var reverse_ratio := 11.0
 @export var drive_radius := 0.56
 @export var top_speed_kmh := 25.0
+## Zero uses the original continuous degradation. Otherwise full output is retained to this condition.
+@export_range(0.0, 1.0, 0.01) var full_performance_condition := 0.0
+
 @export var throttle_response := 5.2
 @export var tank_litres := 8.0
 
@@ -34,3 +37,7 @@ extends Resource
 @export var steer_rate := 2.05
 @export var spring_frequency := 12.0
 @export var suspension_damping := 0.84
+
+
+func performance_condition(condition: float) -> float:
+	return clampf(condition / full_performance_condition, 0.0, 1.0) if full_performance_condition > 0.0 else condition

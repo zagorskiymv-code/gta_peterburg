@@ -71,3 +71,35 @@ static func batch(parent: Node3D, label: String, mesh: Mesh, material: Material,
 
 static func box_transform(center: Vector3, size: Vector3) -> Transform3D:
 	return Transform3D(Basis.from_scale(size), center)
+
+
+static func beveled_panel(parent: Node3D, title: String, center: Vector3, size: Vector3,
+		bevel: float, material: Material) -> MeshInstance3D:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	surface.set_smooth_group(-1)
+	var rings: Array[PackedVector3Array] = []
+	for index in 4:
+		var edge := index == 0 or index == 3
+		var half_x := size.x * 0.5 - (bevel * 0.65 if edge else 0.0)
+		var half_z := size.z * 0.5 - (bevel * 0.65 if edge else 0.0)
+		var y := [-size.y * 0.5, -size.y * 0.5 + bevel, size.y * 0.5 - bevel, size.y * 0.5][index] as float
+		rings.append(PackedVector3Array([
+			Vector3(-half_x + bevel, y, -half_z), Vector3(half_x - bevel, y, -half_z),
+			Vector3(half_x, y, -half_z + bevel), Vector3(half_x, y, half_z - bevel),
+			Vector3(half_x - bevel, y, half_z), Vector3(-half_x + bevel, y, half_z),
+			Vector3(-half_x, y, half_z - bevel), Vector3(-half_x, y, -half_z + bevel),
+		]))
+	for level in 3:
+		var lower := rings[level]
+		var upper := rings[level + 1]
+		for index in 8:
+			var next := (index + 1) % 8
+			for point in [lower[index], lower[next], upper[next], lower[index], upper[next], upper[index]]:
+				surface.add_vertex(point)
+	for index in range(1, 7):
+		for point in [rings[3][0], rings[3][index], rings[3][index + 1],
+				rings[0][0], rings[0][index + 1], rings[0][index]]:
+			surface.add_vertex(point)
+	surface.generate_normals()
+	return mesh_part(parent, title, center, surface.commit(), material)

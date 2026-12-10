@@ -32,6 +32,9 @@ func _run() -> void:
 			"The empty corner beside the racer nose is passable")
 	_expect(_hits_car(Vector3(0, 0.88, -2.0), Vector3(0, 0.88, -1.49)), "The radiator remains solid")
 	_expect(_hits_car(Vector3(1.12, 0.42, -1.23), Vector3(0.75, 0.42, -1.23)), "The front wheel remains solid")
+	var tyre := car.model.get_node("SteeringPivot/WheelSpin/PneumaticRacingTyre") as MeshInstance3D
+	_expect(tyre.mesh.get_aabb().size.x > 0.11, "The front wheel uses a wide pneumatic tyre")
+	await _check_performance()
 
 	await _reach_speed(0.0)
 	var service_distance := await _stop(false)
@@ -75,12 +78,40 @@ func _reach_speed(wetness: float) -> void:
 	await _frames(12)
 	car.set_drive_input(1.0, 0.0, false)
 	var ticks := 0
-	while ticks < Engine.physics_ticks_per_second * 22 and car.road_speed_kmh < 39.9:
+	while ticks < Engine.physics_ticks_per_second * 24 and car.road_speed_kmh < 49.9:
 		await physics_frame
 		ticks += 1
-	_expect(absf(car.road_speed_kmh - 40.0) < 0.15 and car.is_on_floor(), "The racer reaches 40 km/h")
+	_expect(absf(car.road_speed_kmh - 50.0) < 0.15 and car.is_on_floor(), "The racer reaches 50 km/h")
 	await _frames(30)
-	_expect(car.road_speed_kmh < 40.1, "The governor holds the rated speed on level ground")
+	_expect(car.road_speed_kmh < 50.1, "The governor holds the rated speed on level ground")
+
+
+func _check_performance() -> void:
+	var fresh := await _timed_run(1.0)
+	var threshold := await _timed_run(0.40)
+	var damaged := await _timed_run(0.30)
+	# Pre-upgrade time on this dry level fixture was approximately 7.08 s.
+	_expect(absf(7.08 / fresh.x - 1.25) < 0.04, "Mean acceleration to 30 km/h rises by about 25 percent")
+	_expect(threshold.is_equal_approx(fresh), "Exactly forty percent condition retains acceleration and top speed")
+	_expect(damaged.x > fresh.x + 0.5 and damaged.y < fresh.y - 3.0,
+			"Condition below forty percent reduces acceleration and governed speed")
+	car.service_vehicle(true, true)
+	_expect(car.damage.engine == 1.0 and car.damage.wheels[0] == 1.0, "Service restores race performance")
+	print("Racer 0–30 km/h and top speed at 100 / 40 / 30 percent: ", fresh, ", ", threshold, ", ", damaged)
+
+
+func _timed_run(condition: float) -> Vector2:
+	car.damage.engine = condition
+	car.damage.wheels.fill(condition)
+	car.reset_drive(Transform3D(Basis.IDENTITY, Vector3.UP * 0.035))
+	await _frames(12)
+	car.set_drive_input(1.0, 0.0, false)
+	var time_to_thirty := INF
+	for tick in Engine.physics_ticks_per_second * 25:
+		await physics_frame
+		if is_inf(time_to_thirty) and car.road_speed_kmh >= 30.0:
+			time_to_thirty = float(tick) / Engine.physics_ticks_per_second
+	return Vector2(time_to_thirty, car.road_speed_kmh)
 
 
 func _stop(handbrake: bool) -> float:
