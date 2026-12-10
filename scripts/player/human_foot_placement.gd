@@ -17,6 +17,7 @@ var _soles: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _release_offsets: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _last_position := Vector3.ZERO
 var _initialized := false
+var _ground_ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 1)
 var _step_index := -1
 var _step_progress := 0.0
 var _step_lift := 0.0
@@ -46,16 +47,16 @@ func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector
 	var targets: Array[Transform3D] = []
 	var grounded: Array[bool] = []
 	var hits: Array[Dictionary] = []
+	var up := (world.basis.inverse().transposed() * normal).normalized()
 	for index in 2:
 		var offset := offsets[index]
 		if not moving:
 			offset.z = 0.0
 		offset.y = -(normal.x * offset.x + normal.z * offset.z) / maxf(normal.y, 0.55)
 		var point := world * offset
-		var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.28,
-				point - Vector3.UP * 0.30, 1)
-		var hit := space.intersect_ray(query)
-		var up := (world.basis.inverse().transposed() * normal).normalized()
+		_ground_ray.from = point + Vector3.UP * 0.28
+		_ground_ray.to = point - Vector3.UP * 0.30
+		var hit := space.intersect_ray(_ground_ray)
 		var valid: bool = not hit.is_empty() and hit.normal.y >= 0.67
 		var forward := orientation * Vector3.FORWARD.rotated(Vector3.UP, yaws[index])
 		if valid:
@@ -151,9 +152,9 @@ func _edge_clearance(visual: Node3D, ankle: Transform3D) -> float:
 	var clearance := 0.0
 	for sole_end in [HEEL, TOE]:
 		var point := visual.to_global(ankle * sole_end)
-		var query := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.20,
-				point - Vector3.UP * 0.008, 1)
-		var hit := space.intersect_ray(query)
+		_ground_ray.from = point + Vector3.UP * 0.20
+		_ground_ray.to = point - Vector3.UP * 0.008
+		var hit := space.intersect_ray(_ground_ray)
 		if not hit.is_empty() and hit.normal.y >= 0.67:
 			clearance = maxf(clearance, hit.position.y - point.y + 0.003)
 	return clearance

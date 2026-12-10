@@ -4,6 +4,7 @@ const Frames = preload("res://scripts/ui/frame_metrics.gd")
 const Preferences = preload("res://scripts/ui/game_preferences.gd")
 const Victoria = preload("res://scripts/vehicles/benz_victoria.gd")
 const TrafficAgent = preload("res://scripts/systems/traffic_agent.gd")
+const Citizen = preload("res://scripts/npc/citizen_npc.gd")
 const DISTRICT := "res://scenes/world/petersburg_district.tscn"
 const SCENARIOS := [
 	["nevsky", Vector3(6, 2.4, -57), Vector3(0, 3.0, -117), 13, 0],
@@ -49,7 +50,7 @@ func _run() -> void:
 	var preset := clampi(int(_option("--preset", "1")), 0, 4)
 	var selected := _option("--scenario", "all").split(",")
 	var ablation := _option("--ablation", "none")
-	if ablation not in ["none", "shadows", "occlusion", "half_scale", "physics", "pedestrians", "traffic"]:
+	if ablation not in ["none", "shadows", "occlusion", "half_scale", "physics", "pedestrians", "traffic", "pedestrian_animation"]:
 		push_error("Unknown benchmark ablation: " + ablation)
 		quit(2)
 		return
@@ -71,6 +72,9 @@ func _run() -> void:
 			preferences.render_scale = 0.5
 	preferences.dynamic_resolution = false
 	preferences.vsync = false
+	var npc_range := _option("--npc-range", "")
+	if not npc_range.is_empty():
+		preferences.npc_simulation_distance = clampf(float(npc_range), 12.0, 40.0)
 	var load_start := Time.get_ticks_usec()
 	var packed := load(DISTRICT) as PackedScene
 	if packed == null:
@@ -87,6 +91,9 @@ func _run() -> void:
 	_player.set_physics_process(false)
 	_clock = current_scene.get_node("Lighting")
 	_interior_setup()
+	if _option("--npc-profile", "0") == "1":
+		for citizen in get_nodes_in_group(&"street_citizens"):
+			citizen.benchmark_profile = true
 	preferences.apply_graphics(root)
 	if mode == "comparison":
 		current_scene.get_node("CityRenderChunks").set_profile(3)
@@ -117,6 +124,9 @@ func _run() -> void:
 		"pedestrians":
 			for citizen in get_nodes_in_group(&"street_citizens"):
 				citizen.set_physics_process(false)
+		"pedestrian_animation":
+			for citizen in get_nodes_in_group(&"street_citizens"):
+				citizen.benchmark_skip_animation = true
 		"traffic":
 			for node in scene.get_node("DistrictTraffic").find_children("*", "", true, false):
 				if node is TrafficAgent or node.get_parent() is TrafficAgent:
@@ -136,6 +146,7 @@ func _run() -> void:
 		"frames": frames, "warmup": warmup, "mode": mode, "preset": preset,
 		"repeats": repeat_count, "seed": random_seed, "ablation": ablation, "requested_tile_size_m": tile_size,
 		"startup": _option("--startup", "unspecified"), "pipelines_at_load": Frames.pipeline_counts(), "scenarios": [],
+		"npc_simulation_distance": preferences.npc_simulation_distance,
 		"inventory": _inventory(),
 	}
 	for repetition in repeat_count:
@@ -242,6 +253,7 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 	var has_stream_stats := chunks.has_method("streaming_stats")
 	var rid := root.get_viewport_rid()
 	var last := Time.get_ticks_usec()
+	Citizen.benchmark_usec = Vector4i.ZERO
 	for frame in count:
 		_place_camera(site, float(frame) / maxi(1, count - 1))
 		await process_frame
@@ -278,6 +290,10 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 		"physics_p95_ms": Frames.summarize(physics_ms).p95_ms,
 		"stream_peak_ms": stream_peak_ms if has_stream_stats else null,
 		"drive_distance_m": drive_distance,
+		"npc_decision_ms_per_frame": Citizen.benchmark_usec.x / (1000.0 * count),
+		"npc_move_ms_per_frame": Citizen.benchmark_usec.y / (1000.0 * count),
+		"npc_pose_ms_per_frame": Citizen.benchmark_usec.z / (1000.0 * count),
+		"npc_move_calls_per_frame": float(Citizen.benchmark_usec.w) / count,
 		"pipeline_compilations": Frames.counter_delta(pipeline_before, Frames.pipeline_counts()),
 		"objects": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		"active_physics_bodies": Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS),

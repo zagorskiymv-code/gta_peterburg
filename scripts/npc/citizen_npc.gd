@@ -72,6 +72,9 @@ var _city_gesture_speaking := false
 var _city_pursuit := Vector3.INF
 var crowd_lod := false
 var _full_simulation_distance := 24.0
+var benchmark_skip_animation := false
+var benchmark_profile := false
+static var benchmark_usec := Vector4i.ZERO
 var variation_seed := 0
 var _lod_sleeping := false
 var _shadow_meshes: Array[MeshInstance3D] = []
@@ -300,6 +303,7 @@ func _physics_process(delta: float) -> void:
 		_advance_impact_flight(delta)
 		return
 	var distance := global_position.distance_to(_observer.global_position) if is_instance_valid(_observer) else 0.0
+	var phase_start := Time.get_ticks_usec() if benchmark_profile else 0
 	var active := _is_active_at(distance)
 	if crowd_lod:
 		var use_shadows := distance < (36.0 if _shadow_enabled else 29.0)
@@ -353,9 +357,16 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	var stepped := combat_step and combat.try_step(horizontal * delta)
+	if benchmark_profile:
+		var now := Time.get_ticks_usec()
+		benchmark_usec.x += now - phase_start
+		phase_start = now
 	move_and_slide()
 	if stepped:
 		apply_floor_snap()
+	if benchmark_profile:
+		benchmark_usec.y += Time.get_ticks_usec() - phase_start
+		benchmark_usec.w += 1
 	if active and not avoiding_danger and not combat_step and state == State.WALK:
 		var traveled := get_position_delta().dot(motion.normalized())
 		_stalled = 0.0 if traveled >= delta * 0.16 else _stalled + delta
@@ -368,25 +379,32 @@ func _physics_process(delta: float) -> void:
 			_face(_partner.global_position - global_position, delta)
 		elif not motion.is_zero_approx():
 			_face(motion, delta)
+		if benchmark_skip_animation:
+			return
 		_animation_time += delta
 		_animation_travel += get_position_delta()
 		var stride := 1
 		var full_animation := combat_step or avoiding_danger or visual.is_damage_reacting() or not crowd_lod
 		if not full_animation and activity_radius > 0.0:
-			if distance > _full_simulation_distance + 19.0:
+			if distance > _full_simulation_distance + 5.0:
 				stride = 4
-			elif distance > _full_simulation_distance + 2.0:
+			elif distance > _full_simulation_distance * 0.6:
 				stride = 2
 		if stride == 1 or posmod(Engine.get_physics_frames() + get_instance_id(), stride) == 0:
+			if benchmark_profile:
+				phase_start = Time.get_ticks_usec()
 			if combat_step:
 				combat.animate(visual, _animation_time)
 			visual.animate(_animation_time, _animation_travel, Vector3.ZERO, is_on_floor(),
 					get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, fleeing, stride_scale,
-					full_animation or distance <= _full_simulation_distance)
+					full_animation or distance <= _full_simulation_distance, false,
+					combat_step or visual.is_damage_reacting())
 			if combat_step:
 				combat.after_motion(visual)
 			elif not visual.is_damage_reacting():
 				_animate_attention(_animation_time)
+			if benchmark_profile:
+				benchmark_usec.z += Time.get_ticks_usec() - phase_start
 			_animation_time = 0.0
 			_animation_travel = Vector3.ZERO
 

@@ -347,7 +347,7 @@ func weapon_grip_transform() -> Transform3D:
 
 func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: bool,
 		floor_normal: Vector3, vertical_speed: float, sprinting: bool, stride_scale := 1.0,
-		place_feet := false, attack_facing := false) -> void:
+		place_feet := false, attack_facing := false, sync_pose := true) -> void:
 	_advance_blink(delta)
 	_sample_damage_reaction(delta)
 	var distance := Vector2(displacement.x, displacement.z).length()
@@ -444,7 +444,8 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 				weapon_pose[3], weapon_pose[4], weapon_pose[5], weapon_pose[6])
 	if _firearm_hit and _damage_weight > 0.0:
 		_apply_firearm_flinch()
-	_sync_hero_rig()
+	if sync_pose:
+		_sync_hero_rig()
 
 
 func _sample_damage_reaction(delta: float) -> void:
