@@ -25,6 +25,7 @@ const WeaponEffects = preload("res://scripts/combat/weapon_effects.gd")
 const BuildingRegistry = preload("res://scripts/world/city_building_registry.gd")
 const CityRenderChunks = preload("res://scripts/world/city_render_chunks.gd")
 const PerformanceOverlay = preload("res://scripts/ui/performance_overlay.gd")
+const Preferences = preload("res://scripts/ui/game_preferences.gd")
 const ContactEffects = preload("res://scripts/combat/contact_effects.gd")
 @export var play_opening := false
 @export var resume_campaign := false
@@ -71,6 +72,15 @@ var unit_box := BoxMesh.new()
 
 
 func _ready() -> void:
+	var preferences: Preferences
+	if not Engine.is_editor_hint():
+		if has_meta(&"performance_preferences"):
+			preferences = get_meta(&"performance_preferences") as Preferences
+		if preferences == null:
+			preferences = Preferences.new()
+			preferences.load_values()
+		# Let the renderer discover the enabled features before attaching procedural meshes.
+		preferences.prepare_render_features(get_tree().root)
 	paving.shader = COBBLE
 	var reconstruction := Reconstruction.new()
 	_build_streets()
@@ -96,6 +106,7 @@ func _ready() -> void:
 	StreetDetails.new().build(self)
 	RouteLinks.new().build(self, paving, flagstone)
 	if not Engine.is_editor_hint():
+		$Lighting.index_street_lamps(self)
 		var registry := BuildingRegistry.new()
 		registry.name = "CityBuildingRegistry"
 		add_child(registry)
@@ -139,8 +150,8 @@ func _ready() -> void:
 		hud.configure($PlayerSpawn/Player, driving, riding, $Lighting)
 		add_to_group(&"fps_diagnostics")
 		var pause_menu := PAUSE_MENU.instantiate()
+		pause_menu.configure(self, $PlayerSpawn/Player, hud.get_node("Layout/Minimap")._plan, preferences)
 		add_child(pause_menu)
-		pause_menu.configure(self, $PlayerSpawn/Player, hud.get_node("Layout/Minimap")._plan)
 		var missions := MissionManager.new()
 		missions.name = "MissionManager"
 		add_child(missions)

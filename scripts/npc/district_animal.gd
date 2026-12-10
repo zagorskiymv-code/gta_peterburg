@@ -45,6 +45,9 @@ var _lie := 0.0
 var _grounded := false
 var _floor_normal := Vector3.UP
 var _rig: PetRig
+var _animation_time := 0.0
+var _animation_travel := 0.0
+var _animation_turn := 0.0
 
 
 func configure(at: Vector3, cat: bool, coat: Color, markings: Color, radius: float, seed_value: int) -> void:
@@ -84,7 +87,10 @@ func _physics_process(delta: float) -> void:
 		_grounded = true
 
 	var camera := get_viewport().get_camera_3d()
-	if camera == null or camera.global_position.distance_squared_to(global_position) > 95.0 * 95.0:
+	if camera == null:
+		return
+	var camera_distance := camera.global_position.distance_squared_to(global_position)
+	if camera_distance > 95.0 * 95.0:
 		return
 
 	_remaining -= delta
@@ -94,8 +100,15 @@ func _physics_process(delta: float) -> void:
 	var yaw := rotation.y
 	if _activity == Activity.WALK:
 		_walk(delta)
-	var travel := Vector2(global_position.x - before.x, global_position.z - before.z).length()
-	_animate(delta, travel, angle_difference(yaw, rotation.y))
+	_animation_time += delta
+	_animation_travel += Vector2(global_position.x - before.x, global_position.z - before.z).length()
+	_animation_turn += angle_difference(yaw, rotation.y)
+	var stride := 4 if camera_distance > 70.0 * 70.0 else (2 if camera_distance > 36.0 * 36.0 else 1)
+	if stride == 1 or posmod(Engine.get_physics_frames() + get_instance_id(), stride) == 0:
+		_animate(_animation_time, _animation_travel, _animation_turn)
+		_animation_time = 0.0
+		_animation_travel = 0.0
+		_animation_turn = 0.0
 	_voice_rest -= delta
 	if _voice_rest <= 0.0:
 		var audio := GameAudio.instance

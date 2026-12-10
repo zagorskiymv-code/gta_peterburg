@@ -92,6 +92,8 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 			nave, Vector3(25.2, 0.08, 0), -90.0, "F — выйти из собора")
 	var draper: Node3D = world.get_node("Infill/UrbanBlocks/MainStreetWesternBlock/NevskyDraper")
 	_add_draper(draper)
+	for room in _environments:
+		_set_room_active(room, false)
 	_player.died.connect(_on_player_died)
 
 
@@ -233,22 +235,32 @@ func _on_player_died(_reason: StringName) -> void:
 
 
 func _set_inside(room: Node3D) -> void:
+	if room == _current_room:
+		return
 	var was_inside := _inside
+	if room:
+		_set_room_active(room, true)
+	if _current_room:
+		_set_room_active(_current_room, false)
 	_current_room = room
 	_armory.set_active(room == _basement)
 	_inside = room != null
 	if room != _basement:
 		_apply_stair_camera(INF)
 	_camera.environment = _environments[room] if _inside else _original_environment
-	if _inside == was_inside:
-		return
 	if _inside:
-		_camera.add_to_group(&"interior_camera")
+		if not was_inside:
+			_camera.add_to_group(&"interior_camera")
 		_camera.set_meta(&"audio_room", room.get_meta(&"audio_room", &"Room"))
 		GameAudio.instance.set_room(room.get_meta(&"audio_room", &"Room"))
 	else:
 		_camera.remove_from_group(&"interior_camera")
 		GameAudio.instance.set_room(&"Street")
+
+
+func _set_room_active(room: Node3D, active: bool) -> void:
+	room.visible = active
+	room.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 
 
 func _audio_zone(room: Node3D, dimensions: Vector3, wet: float, profile: StringName) -> void:

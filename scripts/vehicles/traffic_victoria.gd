@@ -16,6 +16,8 @@ var _driver: Citizen
 var _previous: Vector3
 var _heading := 0.0
 var _steer := 0.0
+var _visual_time := 0.0
+var _visual_travel := 0.0
 @onready var _agent := get_parent() as TrafficAgent
 
 
@@ -56,14 +58,20 @@ func _physics_process(delta: float) -> void:
 	var yaw := angle_difference(_heading, heading)
 	var target := atan((Model.REAR_AXLE - Model.FRONT_AXLE) * yaw / distance) if distance > 0.002 else 0.0
 	_steer = lerpf(_steer, clampf(target, -0.57, 0.57), 1.0 - exp(-delta * 8.0))
-	_model.animate_running_gear(distance, _steer)
+	_visual_time += delta
+	_visual_travel += distance
+	if not is_instance_valid(_agent) or _agent.visual_update_due() \
+			or (is_instance_valid(_driver) and _driver.visual.is_damage_reacting()):
+		_model.animate_running_gear(_visual_travel, _steer)
+		if is_instance_valid(_driver) and not _driver.health.is_dead():
+			_driver.visual.pose_seated(_steer, _visual_time)
+		_visual_time = 0.0
+		_visual_travel = 0.0
 	_model.set_brake_lights(is_instance_valid(_agent) and _agent.braking)
 
 	var speed := minf(distance / maxf(delta, 0.001), 12.0)
 	if GameAudio.instance.audible(global_position, 55.0):
 		GameAudio.instance.set_loop(&"wheel", self, minf(speed * 0.027, 0.22), 0.75 + speed * 0.064)
 		GameAudio.instance.set_loop(&"victoria_low", self, minf(speed * 0.035, 0.18), 0.75 + speed * 0.04)
-	if is_instance_valid(_driver) and not _driver.health.is_dead():
-		_driver.visual.pose_seated(_steer, delta)
 	_previous = global_position
 	_heading = heading

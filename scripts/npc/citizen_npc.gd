@@ -71,6 +71,7 @@ var _city_gesture_duration := 0.0
 var _city_gesture_speaking := false
 var _city_pursuit := Vector3.INF
 var crowd_lod := false
+var _full_simulation_distance := 24.0
 var variation_seed := 0
 var _lod_sleeping := false
 var _shadow_meshes: Array[MeshInstance3D] = []
@@ -299,7 +300,7 @@ func _physics_process(delta: float) -> void:
 		_advance_impact_flight(delta)
 		return
 	var distance := global_position.distance_to(_observer.global_position) if is_instance_valid(_observer) else 0.0
-	var active := _is_active()
+	var active := _is_active_at(distance)
 	if crowd_lod:
 		var use_shadows := distance < (36.0 if _shadow_enabled else 29.0)
 		if use_shadows != _shadow_enabled:
@@ -332,7 +333,7 @@ func _physics_process(delta: float) -> void:
 			combat.needs_route_recovery = false
 			_recover_route()
 	elif active:
-		motion = _choose_motion(delta)
+		motion = _choose_motion(delta, distance)
 	else:
 		_end_talk()
 		state = State.IDLE
@@ -369,15 +370,19 @@ func _physics_process(delta: float) -> void:
 			_face(motion, delta)
 		_animation_time += delta
 		_animation_travel += get_position_delta()
-		var interval := 0.0
-		if not combat_step and not visual.is_damage_reacting() and crowd_lod and activity_radius > 0.0:
-			interval = 1.0 / 15.0 if distance > 43.0 else (1.0 / 30.0 if distance > 26.0 else 0.0)
-		if _animation_time >= interval:
+		var stride := 1
+		var full_animation := combat_step or avoiding_danger or visual.is_damage_reacting() or not crowd_lod
+		if not full_animation and activity_radius > 0.0:
+			if distance > _full_simulation_distance + 19.0:
+				stride = 4
+			elif distance > _full_simulation_distance + 2.0:
+				stride = 2
+		if stride == 1 or posmod(Engine.get_physics_frames() + get_instance_id(), stride) == 0:
 			if combat_step:
 				combat.animate(visual, _animation_time)
 			visual.animate(_animation_time, _animation_travel, Vector3.ZERO, is_on_floor(),
 					get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, fleeing, stride_scale,
-					combat_step or not crowd_lod or distance <= 24.0)
+					full_animation or distance <= _full_simulation_distance)
 			if combat_step:
 				combat.after_motion(visual)
 			elif not visual.is_damage_reacting():
@@ -478,7 +483,11 @@ func pause_for_city(seconds: float) -> void:
 	_wait_remaining = maxf(_wait_remaining, seconds)
 
 
-func _choose_motion(delta: float) -> Vector3:
+func set_full_simulation_distance(value: float) -> void:
+	_full_simulation_distance = value
+
+
+func _choose_motion(delta: float, observer_distance: float) -> Vector3:
 	if _city_pursuit.is_finite() and is_on_floor():
 		var offset := (_city_pursuit - global_position).slide(Vector3.UP)
 		if offset.length_squared() < 1.0:
@@ -520,9 +529,8 @@ func _choose_motion(delta: float) -> Vector3:
 	var look_ahead := minf(AVOIDANCE_DISTANCE, distance)
 	var frame := Engine.get_physics_frames()
 	var interval := 1
-	if crowd_lod and is_instance_valid(_observer):
-		var distance_squared := global_position.distance_squared_to(_observer.global_position)
-		interval = 1 if distance_squared < 625.0 else (3 if distance_squared < 2500.0 else 8)
+	if crowd_lod:
+		interval = 1 if observer_distance < _full_simulation_distance + 1.0 else (3 if observer_distance < 50.0 else 8)
 	if _walk_probe_frame < 0 or frame - _walk_probe_frame >= interval * 2 \
 			or posmod(frame + get_instance_id(), interval) == 0 or heading.dot(_walk_probe_heading) < 0.97:
 		_walk_probe_frame = frame
@@ -721,6 +729,10 @@ func _is_active() -> bool:
 		return false
 	return activity_radius <= 0.0 or not is_instance_valid(_observer) \
 			or global_position.distance_squared_to(_observer.global_position) <= activity_radius * activity_radius
+
+
+func _is_active_at(observer_distance: float) -> bool:
+	return not struck_down and (activity_radius <= 0.0 or observer_distance <= activity_radius)
 
 
 func _has_route() -> bool:

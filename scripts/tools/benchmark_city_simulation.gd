@@ -2,6 +2,8 @@ extends SceneTree
 
 const Frames = preload("res://scripts/ui/frame_metrics.gd")
 const Preferences = preload("res://scripts/ui/game_preferences.gd")
+const Victoria = preload("res://scripts/vehicles/benz_victoria.gd")
+const TrafficAgent = preload("res://scripts/systems/traffic_agent.gd")
 const DISTRICT := "res://scenes/world/petersburg_district.tscn"
 const SCENARIOS := [
 	["nevsky", Vector3(6, 2.4, -57), Vector3(0, 3.0, -117), 13, 0],
@@ -13,6 +15,8 @@ const SCENARIOS := [
 	["heavy_rain", Vector3(-86.2, 2.5, -25), Vector3(-95, 1.4, 8), 20, 2],
 	["fast_road_camera", Vector3(0, 1.9, -35), Vector3(0, 2.0, -141), 13, 0],
 	["crowd", Vector3(25, 2.2, -212), Vector3(23, 2.1, -245), 16, 0],
+	["traffic", Vector3(-3.9, 2.6, -53), Vector3(2.2, 1.7, -99), 16, 0],
+	["drive", Vector3(-2.2, 0.14, -35), Vector3(0, 0.0, -135), 13, 0],
 	["interior_round_trip", Vector3(0, 2.2, -32), Vector3(0, 2.1, -75), 13, 0],
 	["district_sweep", Vector3(2, 7.3, -45), Vector3(-82, 8.0, -181), 17, 0],
 ]
@@ -24,6 +28,7 @@ var _interior: Node
 var _room: Node3D
 var _entry: Vector3
 var _using_room := false
+var _vehicle: Victoria
 
 
 func _initialize() -> void:
@@ -43,7 +48,29 @@ func _run() -> void:
 	var mode := _option("--mode", "render")
 	var preset := clampi(int(_option("--preset", "1")), 0, 4)
 	var selected := _option("--scenario", "all").split(",")
+	var ablation := _option("--ablation", "none")
+	if ablation not in ["none", "shadows", "occlusion", "half_scale", "physics", "pedestrians", "traffic"]:
+		push_error("Unknown benchmark ablation: " + ablation)
+		quit(2)
+		return
+	var repeat_count := maxi(1, int(_option("--repeats", "1")))
+	var random_seed := int(_option("--seed", "1660"))
+	var tile_size := clampf(float(_option("--tile-size", "48")), 24.0, 96.0)
+	seed(random_seed)
 	var headless := DisplayServer.get_name() == "headless"
+	var preferences := Preferences.new()
+	if mode == "comparison":
+		preferences.use_preset(3)
+		preferences.antialiasing = 0
+		if preferences.get(&"npc_simulation_distance") != null:
+			preferences.set(&"npc_simulation_distance", 24.0)
+	else:
+		preferences.use_preset(preset)
+		if mode == "cpu" and not headless:
+			preferences.scaling_method = 1
+			preferences.render_scale = 0.5
+	preferences.dynamic_resolution = false
+	preferences.vsync = false
 	var load_start := Time.get_ticks_usec()
 	var packed := load(DISTRICT) as PackedScene
 	if packed == null:
@@ -51,6 +78,8 @@ func _run() -> void:
 		return
 	var scene := packed.instantiate()
 	scene.set_meta(&"performance_benchmark", true)
+	scene.set_meta(&"performance_preferences", preferences)
+	scene.set_meta(&"performance_tile_size", tile_size)
 	root.add_child(scene)
 	current_scene = scene
 	var load_ms := float(Time.get_ticks_usec() - load_start) / 1000.0
@@ -58,14 +87,8 @@ func _run() -> void:
 	_player.set_physics_process(false)
 	_clock = current_scene.get_node("Lighting")
 	_interior_setup()
-	var preferences: RefCounted = Preferences.new()
+	preferences.apply_graphics(root)
 	if mode == "comparison":
-		# This path also runs against older revisions which predate graphics presets.
-		if preferences.has_method("use_preset"):
-			preferences.call(&"use_preset", 3)
-			preferences.set(&"antialiasing", 0)
-			preferences.set(&"vsync", false)
-			preferences.call(&"apply_graphics", root)
 		current_scene.get_node("CityRenderChunks").set_profile(3)
 		current_scene.get_node("CityRenderChunks").set_distance_scales(1.0, 1.0)
 		_clock.set_render_profile(3)
@@ -80,29 +103,49 @@ func _run() -> void:
 		root.msaa_3d = Viewport.MSAA_DISABLED
 		Engine.max_fps = 0
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	else:
-		preferences.call(&"use_preset", preset)
-		preferences.set(&"dynamic_resolution", false)
-		preferences.set(&"vsync", false)
-		if mode == "cpu" and not headless:
-			preferences.set(&"scaling_method", 1)
-			preferences.set(&"render_scale", 0.5)
-		preferences.call(&"apply_graphics", root)
+	match ablation:
+		"shadows":
+			_clock.get_node("DirectionalLight3D").shadow_enabled = false
+			_clock.get_node("Moon").shadow_enabled = false
+		"occlusion":
+			root.use_occlusion_culling = false
+		"half_scale":
+			root.scaling_3d_scale = 0.5
+		"physics":
+			for node in scene.find_children("*", "", true, false):
+				node.set_physics_process(false)
+		"pedestrians":
+			for citizen in get_nodes_in_group(&"street_citizens"):
+				citizen.set_physics_process(false)
+		"traffic":
+			for node in scene.get_node("DistrictTraffic").find_children("*", "", true, false):
+				if node is TrafficAgent or node.get_parent() is TrafficAgent:
+					node.set_physics_process(false)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), not headless)
+	if headless:
+		await process_frame
+	else:
+		await RenderingServer.frame_post_draw
+	var first_frame_ms := float(Time.get_ticks_usec() - load_start) / 1000.0
 	var summary := {
 		"engine": Engine.get_version_info().string, "renderer": RenderingServer.get_current_rendering_method(),
 		"driver": RenderingServer.get_current_rendering_driver_name(), "gpu": RenderingServer.get_video_adapter_name(),
 		"cpu": OS.get_processor_name(), "logical_processors": OS.get_processor_count(),
 		"headless": headless, "screen_size": str(root.size), "scale_3d": root.scaling_3d_scale,
-		"load_ms": load_ms, "frames": frames, "warmup": warmup, "mode": mode, "preset": preset, "scenarios": [],
+		"load_ms": load_ms, "first_frame_ms": first_frame_ms,
+		"frames": frames, "warmup": warmup, "mode": mode, "preset": preset,
+		"repeats": repeat_count, "seed": random_seed, "ablation": ablation, "requested_tile_size_m": tile_size,
+		"startup": _option("--startup", "unspecified"), "pipelines_at_load": Frames.pipeline_counts(), "scenarios": [],
 		"inventory": _inventory(),
 	}
-	for site: Array in SCENARIOS:
-		if not "all" in selected and not site[0] in selected:
-			continue
-		var result := await _run_scenario(site, frames, warmup, headless)
-		summary.scenarios.append(result)
-		print(JSON.stringify(result))
+	for repetition in repeat_count:
+		for site: Array in SCENARIOS:
+			if not "all" in selected and not site[0] in selected:
+				continue
+			var result := await _run_scenario(site, frames, warmup, headless)
+			result["repeat"] = repetition + 1
+			summary.scenarios.append(result)
+			print(JSON.stringify(result))
 	if summary.scenarios.is_empty():
 		push_error("Unknown benchmark scenario: " + ",".join(selected))
 		quit(2)
@@ -170,9 +213,20 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 	_clock._surface_wetness = _clock._rain_strength
 	_clock._cloud_cover = float(site[4] == 2)
 	_camera.rotation = Vector3.ZERO
+	var parked := Transform3D.IDENTITY
+	var player_layer := _player.collision_layer
+	if site[0] == "drive":
+		_vehicle = current_scene.get_node("VehicleTrial/Racer1899") as Victoria
+		parked = _vehicle.global_transform
+		_vehicle.reset_drive(Transform3D(Basis.IDENTITY, site[1]))
+		_vehicle.set_driver_occupied(true)
+		_vehicle.set_drive_input(0.0, 0.0, true)
+		_player.collision_layer = 0
 	_place_camera(site, 0.0)
 	for frame in warmup:
 		await process_frame
+	if _vehicle:
+		_vehicle.set_drive_input(1.0, 0.0, false)
 	var samples := PackedFloat32Array()
 	var cpu := 0.0
 	var gpu := 0.0
@@ -180,6 +234,12 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 	var primitives := 0.0
 	var peak_vram := 0.0
 	var peak_memory := 0.0
+	var process_ms := PackedFloat32Array()
+	var physics_ms := PackedFloat32Array()
+	var stream_peak_ms := 0.0
+	var pipeline_before := Frames.pipeline_counts()
+	var chunks := current_scene.get_node("CityRenderChunks")
+	var has_stream_stats := chunks.has_method("streaming_stats")
 	var rid := root.get_viewport_rid()
 	var last := Time.get_ticks_usec()
 	for frame in count:
@@ -188,6 +248,10 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 		var now := Time.get_ticks_usec()
 		samples.append(float(now - last) / 1000.0)
 		last = now
+		process_ms.append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+		physics_ms.append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
+		if has_stream_stats:
+			stream_peak_ms = maxf(stream_peak_ms, chunks.streaming_stats().last_ms)
 		if not headless:
 			cpu += RenderingServer.viewport_get_measured_render_time_cpu(rid)
 			gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)
@@ -196,6 +260,13 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 			peak_vram = maxf(peak_vram, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
 		peak_memory = maxf(peak_memory, Performance.get_monitor(Performance.MEMORY_STATIC))
 	_use_room(false)
+	var drive_distance: Variant
+	if _vehicle:
+		drive_distance = _vehicle.global_position.distance_to(site[1])
+		_vehicle.set_driver_occupied(false)
+		_vehicle.reset_drive(parked)
+		_player.collision_layer = player_layer
+		_vehicle = null
 	var result := Frames.summarize(samples)
 	result.merge({
 		"name": site[0], "render_cpu_ms": cpu / count if cpu > 0 else null,
@@ -203,6 +274,11 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 		"mean_draw_calls": draws / count if not headless else null,
 		"mean_primitives": primitives / count if not headless else null,
 		"peak_vram_bytes": peak_vram if not headless else null, "peak_godot_memory_bytes": peak_memory,
+		"engine_process_p95_ms": Frames.summarize(process_ms).p95_ms,
+		"physics_p95_ms": Frames.summarize(physics_ms).p95_ms,
+		"stream_peak_ms": stream_peak_ms if has_stream_stats else null,
+		"drive_distance_m": drive_distance,
+		"pipeline_compilations": Frames.counter_delta(pipeline_before, Frames.pipeline_counts()),
 		"objects": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		"active_physics_bodies": Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS),
 	})
@@ -215,6 +291,12 @@ func _place_camera(site: Array, phase: float) -> void:
 	var spot := from
 	if site[0] in ["fast_road_camera", "district_sweep"]:
 		spot = from.lerp(toward, phase * 0.94)
+	if _vehicle:
+		var car_site := _vehicle.global_position
+		_player.global_position = car_site
+		_camera.global_position = car_site + _vehicle.global_basis.z * 4.5 + Vector3.UP * 2.3
+		_camera.look_at(car_site - _vehicle.global_basis.z * 12.0 + Vector3.UP * 1.25)
+		return
 	if site[0] == "interior_round_trip" and _room != null:
 		_use_room(phase > 0.22 and phase < 0.78)
 		if _using_room:

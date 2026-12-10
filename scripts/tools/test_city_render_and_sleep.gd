@@ -3,6 +3,7 @@ extends SceneTree
 const Preferences = preload("res://scripts/ui/game_preferences.gd")
 const Atmosphere = preload("res://scripts/world/district_atmosphere.gd")
 const Bed = preload("res://scripts/world/singer_sleep.gd")
+const Adaptive = preload("res://scripts/ui/dynamic_resolution.gd")
 
 var _failures := 0
 
@@ -63,12 +64,20 @@ func _test_render_profiles(district: Node) -> void:
 	settings.scaling_method = 3
 	settings.resolution_target = 3
 	settings.resolution_min = 0.64
+	settings.npc_simulation_distance = 18.0
 	settings.fps_limit = 3
 	_expect(settings.save_values(path) == OK, "Save Balanced with FSR 2 and a dynamic resolution range")
 	restored.load_values(path)
 	_expect(restored.dynamic_resolution and restored.scaling_method == 3 and restored.fps_limit == 3
-			and restored.resolution_target == 3 and is_equal_approx(restored.resolution_min, 0.64),
-			"Upscaler, frame cap and dynamic resolution options round-trip")
+			and restored.resolution_target == 3 and is_equal_approx(restored.resolution_min, 0.64)
+			and is_equal_approx(restored.npc_simulation_distance, 18.0),
+			"Upscaler, frame cap, dynamic resolution and NPC range round-trip")
+	_expect(Adaptive.scale_direction(0.0, 28.0, 16.67) == 0
+			and Adaptive.scale_direction(17.0, 22.0, 16.67) == 0,
+			"Missing GPU data and CPU pressure do not lower resolution")
+	_expect(Adaptive.scale_direction(22.0, 9.0, 16.67) == -1
+			and Adaptive.scale_direction(11.0, 21.0, 16.67) == 1,
+			"Sustained GPU pressure lowers resolution, then spare GPU capacity can restore it")
 	restored.apply_graphics(root)
 	var lighting: Atmosphere = district.get_node("Lighting")
 	_expect(lighting._rain.amount == 500 and is_equal_approx(lighting._sun.directional_shadow_max_distance, 55.0),
@@ -91,6 +100,9 @@ func _test_render_profiles(district: Node) -> void:
 	toggle.pressed = true
 	overlay._unhandled_key_input(toggle)
 	_expect(overlay.visible and overlay.is_processing(), "F10 enables performance sampling and display")
+	overlay._process(0.25)
+	_expect(overlay._snapshot.has("bottleneck_hint") and overlay._snapshot.has("streaming"),
+			"The overlay produces a diagnostic snapshot")
 	overlay._unhandled_key_input(toggle)
 	_expect(not overlay.visible and not overlay.is_processing(), "Hidden performance overlay stops sampling")
 
@@ -123,11 +135,14 @@ func _test_weather(lighting: Atmosphere) -> void:
 
 func _test_sleep(interiors: Node3D, player: CharacterBody3D, lighting: Atmosphere) -> void:
 	var bed: Bed = interiors._singer_sleep
+	_expect(interiors._singer_room.process_mode == Node.PROCESS_MODE_DISABLED, "Inactive room is suspended")
 	player.respawn_at(interiors._portals[0].marker.global_position)
 	await _frames(8)
 	_key(KEY_F)
 	await _frames(13)
 	_expect(interiors._current_room == interiors._singer_room, "F opens the existing Singer House entrance")
+	_expect(interiors._singer_room.visible and interiors._singer_room.process_mode == Node.PROCESS_MODE_INHERIT,
+			"Entering wakes the room before the player arrives")
 	_expect(not bed._prompt.visible and not bed.sleeping, "The bed only offers interaction at close range")
 	player.respawn_at(bed.to_global(Bed.INTERACTION_POINT) + Vector3.UP * 0.025)
 	player.health.apply_damage(2)

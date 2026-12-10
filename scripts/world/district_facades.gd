@@ -20,19 +20,19 @@ static var brick_stack := Geometry.solid_material(Color("#87594b"))
 static var soot := Geometry.solid_material(Color("#544941"))
 static var doors_panel := Surfaces.make(Color("#614638"), Finish.WOOD)
 static var iron := Geometry.solid_material(Color("#343b38"))
-var drain := CylinderMesh.new()
-var glass := Surfaces.glazing()
-var wood := Surfaces.make(Color("#4d3528"), Finish.WOOD)
+static var drain := CylinderMesh.new()
+static var glass := Surfaces.glazing()
+static var wood := Surfaces.make(Color("#4d3528"), Finish.WOOD)
 static var window_batches: Dictionary = {}
 
 
 func _init() -> void:
+	if not window_batches.is_empty():
+		return
 	drain.top_radius = 0.053
 	drain.bottom_radius = 0.053
 	drain.height = 1.0
 	drain.radial_segments = 7
-	if not window_batches.is_empty():
-		return
 	var window_template := WINDOW.instantiate()
 	for part: MeshInstance3D in window_template.find_children("*", "MeshInstance3D", false, false):
 		var key := [part.mesh, part.material_override]

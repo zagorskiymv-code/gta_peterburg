@@ -97,6 +97,15 @@ func stationary() -> bool:
 	return speed < 0.13
 
 
+func visual_update_due() -> bool:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		return true
+	var distance_sq := global_position.distance_squared_to(camera.global_position)
+	var stride := 4 if distance_sq > 70.0 * 70.0 else (2 if distance_sq > 38.0 * 38.0 else 1)
+	return stride == 1 or posmod(Engine.get_physics_frames() + get_instance_id(), stride) == 0
+
+
 func _refresh_lateral(delta: float) -> void:
 	var step := move_toward(_lateral, _lateral_goal, delta * 1.45)
 	if is_equal_approx(step, _lateral):
@@ -254,7 +263,8 @@ func _physics_process(delta: float) -> void:
 	var remaining := length if looping else length - progress
 	var deceleration: float = _profile[4]
 	var horizon := minf(remaining, maxf(1.2, speed * speed / (2.0 * deceleration) + 1.8))
-	var available := _clear_distance(horizon)
+	var start := _pose_at(progress)
+	var available := _clear_distance(horizon, start)
 	blocked = available + 0.01 < horizon
 	var clearance := minf(remaining, maxf(0.0, available - STOP_MARGIN)) if blocked else remaining
 	var target := minf(_profile[2] * _driver_factor * city_incident_speed, sqrt(2.0 * deceleration * clearance))
@@ -263,7 +273,8 @@ func _physics_process(delta: float) -> void:
 		_consider_pass(delta)
 	if _stop_requested or _driver_lost:
 		target = 0.0
-	var bend_start := _pose_at(progress).basis.z
+	# A pass may apply a lateral change while probing, but cannot change the path heading.
+	var bend_start := start.basis.z
 	var bend_end := _pose_at(progress + minf(3.0, remaining)).basis.z
 	target *= lerpf(0.45, 1.0, clampf(bend_start.dot(bend_end), 0.0, 1.0))
 	braking = speed > target + 0.04 or (blocked and clearance <= 0.01)
@@ -287,11 +298,10 @@ func _physics_process(delta: float) -> void:
 		speed = 0.0
 
 
-func _clear_distance(horizon: float) -> float:
+func _clear_distance(horizon: float, start: Transform3D) -> float:
 	if horizon <= 0.0:
 		return 0.0
 	var checked := 0.0
-	var start := _pose_at(progress)
 	while checked < horizon:
 		var next := minf(checked + 0.9, horizon)
 		var finish := _pose_at(progress + next)

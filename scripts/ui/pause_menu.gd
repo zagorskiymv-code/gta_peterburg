@@ -26,7 +26,7 @@ var _overlay: Control
 var _content: VBoxContainer
 var _heading: Label
 var _font := Period.typeface()
-var _settings := Preferences.new()
+var _settings: Preferences
 var _pages: Dictionary[String, Control] = {}
 var _is_open := false
 var _leaving := false
@@ -36,7 +36,9 @@ var _fps_option: CheckButton
 
 
 func _ready() -> void:
-	_settings.load_values()
+	if _settings == null:
+		_settings = Preferences.new()
+		_settings.load_values()
 	_settings.apply(get_tree().root)
 	_build_shell()
 	if main_menu:
@@ -47,11 +49,12 @@ func _ready() -> void:
 		_overlay.hide()
 
 
-func configure(world: Node3D, player: CharacterBody3D, plan: Node2D) -> void:
+func configure(world: Node3D, player: CharacterBody3D, plan: Node2D, preferences: Preferences) -> void:
 	_world = world
 	_player = player
 	_visual = player.get_node("CharacterVisual")
 	_source = plan
+	_settings = preferences
 
 
 func _input(event: InputEvent) -> void:
@@ -248,7 +251,7 @@ func _build_settings(page: Control) -> void:
 			_settings.spatial_quality, func(index: int) -> void:
 				_settings.spatial_quality = index
 				_save_settings())
-	_audio_option(page, ["Графический пресет", "Low", "Medium", "High", "Ultra", "GTX 1660 Ti / Balanced"], 0,
+	_audio_option(page, ["Custom · вручную", "Low", "Medium", "High", "Ultra", "GTX 1660 Ti — Optimized"], 0,
 			func(index: int) -> void:
 				if index > 0:
 					_settings.use_preset(index - 1)
@@ -322,6 +325,9 @@ func _build_settings(page: Control) -> void:
 		_save_settings())
 	_slider(page, "Дальность мелкой растительности", 0.5, 1.0, _settings.vegetation_distance, func(value: float) -> void:
 		_settings.vegetation_distance = value
+		_save_settings())
+	_slider(page, "Дальность полной анимации NPC, м", 12.0, 40.0, _settings.npc_simulation_distance, func(value: float) -> void:
+		_settings.npc_simulation_distance = value
 		_save_settings())
 	_slider(page, "Детализация воды", 0.0, 1.0, _settings.water_detail, func(value: float) -> void:
 		_settings.water_detail = value

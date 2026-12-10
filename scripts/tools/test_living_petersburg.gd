@@ -19,7 +19,7 @@ func _run() -> void:
 		quit(1)
 		return
 	city.panel.close()
-	city.record.path = "user://living_petersburg_test_%d.cfg" % OS.get_process_id()
+	city.record.path = OS.get_temp_dir().path_join("living_petersburg_test_%d.cfg" % OS.get_process_id())
 	city.record.data.clear()
 	city.events.recent = city.record.data.get_or_add("event_cooldowns", {})
 	for step in 48:

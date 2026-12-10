@@ -35,6 +35,7 @@ var _water_scale := 1.0
 var _fog_scale := 1.0
 var _reflections := true
 var _lamps: Array[OmniLight3D] = []
+var _street_lamp_cells: Dictionary = {}
 var _environment: Environment
 var _sky: ShaderMaterial
 var _audio := preload("res://scripts/audio/district_audio.gd").new()
@@ -270,22 +271,40 @@ func active_lamp_count() -> int:
 	return count
 
 
+func index_street_lamps(district: Node3D) -> void:
+	_street_lamp_cells.clear()
+	for lamp: Node3D in get_tree().get_nodes_in_group(&"district_lamp"):
+		if district.is_ancestor_of(lamp):
+			var site := lamp.global_position
+			var cell := _lamp_cell(site)
+			if not _street_lamp_cells.has(cell):
+				_street_lamp_cells[cell] = PackedVector3Array()
+			var positions: PackedVector3Array = _street_lamp_cells[cell]
+			positions.append(site)
+			_street_lamp_cells[cell] = positions
+
+
+func _lamp_cell(site: Vector3) -> Vector2i:
+	return Vector2i(floori(site.x / LAMP_DISTANCE), floori(site.z / LAMP_DISTANCE))
+
+
 func _update_lamps(camera: Camera3D) -> void:
 	var energy := 2.45 * _lamp_level()
-	var nearby: Array[Node3D] = []
+	var nearby: Array[Vector3] = []
 	if camera != null and not camera.is_in_group(&"interior_camera") and energy > 0.02:
 		var camera_position := camera.global_position
-		for lamp: Node3D in get_tree().get_nodes_in_group(&"district_lamp"):
-			if lamp.global_position.distance_squared_to(camera_position) < LAMP_DISTANCE * LAMP_DISTANCE:
-				nearby.append(lamp)
-		nearby.sort_custom(func(a: Node3D, b: Node3D) -> bool:
-			var distance_a := a.global_position.distance_squared_to(camera_position)
-			var distance_b := b.global_position.distance_squared_to(camera_position)
-			return distance_a < distance_b
+		var center := _lamp_cell(camera_position)
+		for x in range(-1, 2):
+			for z in range(-1, 2):
+				for site: Vector3 in _street_lamp_cells.get(center + Vector2i(x, z), []):
+					if site.distance_squared_to(camera_position) < LAMP_DISTANCE * LAMP_DISTANCE:
+						nearby.append(site)
+		nearby.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+			return a.distance_squared_to(camera_position) < b.distance_squared_to(camera_position)
 		)
 	for index in _lamps.size():
 		var light := _lamps[index]
 		light.visible = index < mini(nearby.size(), LAMP_BUDGETS[_render_profile])
 		if light.visible:
-			light.global_position = nearby[index].global_position
+			light.global_position = nearby[index]
 			light.light_energy = energy

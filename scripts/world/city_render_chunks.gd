@@ -1,6 +1,8 @@
 extends Node3D
 
 const DISTANT_SHADER = preload("res://materials/city_distant_facade.gdshader")
+const MASONRY_SHADER = preload("res://materials/district_masonry.gdshader")
+const Facades = preload("res://scripts/world/district_facades.gd")
 const CACHE_VERSION := 2
 const CACHE_FOLDER := "user://city_hlod"
 const STREAM_BUDGET := 2
@@ -17,6 +19,7 @@ const SMALL_NAMES := ["streetlamp", "gaslamp", "bench", "bollard", "grassblade",
 	"flower", "glazing", "windowreveal", "brickflue", "fluecap", "drainpipe", "ornament", "shutters"]
 
 var profile := 1
+var _tile_size := TILE_SIZE
 var _distance_scale := 1.0
 var _vegetation_scale := 1.0
 var _applied_profile := -1
@@ -31,13 +34,23 @@ var _material := ShaderMaterial.new()
 var _stream_records: Array[Dictionary] = []
 var _cache_root := ""
 var _cache_entries := 0
+var _mesh_fingerprints: Dictionary[Mesh, String] = {}
 var _last_camera := Vector3.ZERO
 var _prefetch_camera := Vector3.ZERO
 var _camera_sampled := false
+var _last_stream_scan := Vector3.INF
+var _last_forecast := Vector3.INF
+var _load_queue: Array[Dictionary] = []
+var _pending_loads: Array[Dictionary] = []
+var _release_queue: Array[Dictionary] = []
+var _resident := 0
+var _stream_ms := 0.0
+var _publications := 0
 
 
 func configure(district: Node3D) -> void:
 	add_to_group(&"city_render_chunks")
+	_tile_size = float(district.get_meta(&"performance_tile_size", TILE_SIZE))
 	_material.shader = DISTANT_SHADER
 	_material.set_shader_parameter(&"facade_pattern", _window_pattern())
 	_cache_root = _prepare_cache()
@@ -48,6 +61,7 @@ func configure(district: Node3D) -> void:
 			_collect(root, tiles, name_root == "BackgroundCity")
 	for tile in tiles:
 		_build_tile(tiles[tile])
+	_mesh_fingerprints.clear()
 	set_profile(profile)
 	set_process(not _stream_records.is_empty() and DisplayServer.get_name() != "headless")
 
@@ -57,10 +71,13 @@ func chunk_count() -> int:
 
 
 func resident_chunk_count() -> int:
-	var resident := 0
-	for proxy in _proxies:
-		resident += int(proxy.mesh != null)
-	return resident
+	return _resident
+
+
+func streaming_stats() -> Dictionary:
+	return {"resident": _resident, "total": _proxies.size(), "loading": _pending_loads.size(),
+		"queued": _load_queue.size() + _release_queue.size(), "publications": _publications,
+		"last_ms": _stream_ms}
 
 
 func set_profile(value: int) -> void:
@@ -68,6 +85,7 @@ func set_profile(value: int) -> void:
 	if profile == _applied_profile:
 		return
 	_applied_profile = profile
+	_last_stream_scan = Vector3.INF
 	var close: float = CLOSE_RANGE[profile] * _distance_scale
 	var detail: float = DETAIL_RANGE[profile]
 	var distant: float = SKYLINE_RANGE[profile] * _distance_scale
@@ -140,7 +158,7 @@ func _collect_facade(building: Node3D, tiles: Dictionary) -> bool:
 	if not wall or not roof:
 		return false
 	var center := to_local(wall.to_global(wall.get_aabb().get_center()))
-	var tile := Vector2i(floori(center.x / TILE_SIZE), floori(center.z / TILE_SIZE))
+	var tile := Vector2i(floori(center.x / _tile_size), floori(center.z / _tile_size))
 	if not tiles.has(tile):
 		tiles[tile] = []
 	tiles[tile].append([building, wall, roof])
@@ -196,6 +214,7 @@ func _build_tile(buildings: Array) -> void:
 		if saved and not use_cache:
 			_cache_entries += 1
 	_proxies.append(proxy)
+	_resident += int(proxy.mesh != null)
 	var batches := {}
 	var first_shell := _facade_shells.size()
 	var first_detail := _facade_details.size()
@@ -225,8 +244,16 @@ func _build_tile(buildings: Array) -> void:
 
 func _collect_batch(instance: GeometryInstance3D, batches: Dictionary) -> void:
 	var mesh: Mesh
+	var scale := Vector3.ONE
 	if instance is MeshInstance3D and instance.mesh is BoxMesh and instance.material_override != null:
 		mesh = instance.mesh
+		var box := mesh as BoxMesh
+		var material := instance.material_override
+		# The masonry shader samples in world space. Keep the original mesh for local-space shaders.
+		if material is ShaderMaterial and material.shader == MASONRY_SHADER and box.subdivide_width == 0 \
+				and box.subdivide_height == 0 and box.subdivide_depth == 0:
+			mesh = Facades.unit_box
+			scale = box.size
 	elif instance is MultiMeshInstance3D and instance.multimesh != null:
 		var source := instance.multimesh as MultiMesh
 		if source.use_colors or source.use_custom_data or source.visible_instance_count != -1:
@@ -237,7 +264,7 @@ func _collect_batch(instance: GeometryInstance3D, batches: Dictionary) -> void:
 	var key := [mesh, instance.material_override, instance.cast_shadow, instance.layers]
 	if not batches.has(key):
 		batches[key] = []
-	batches[key].append(instance)
+	batches[key].append([instance, scale])
 
 
 func _batch_facade_details(proxy: MeshInstance3D, key: Array, sources: Array) -> void:
@@ -245,8 +272,9 @@ func _batch_facade_details(proxy: MeshInstance3D, key: Array, sources: Array) ->
 		return
 	var local := proxy.global_transform.affine_inverse()
 	var transforms: Array[Transform3D] = []
-	for source: GeometryInstance3D in sources:
-		var pose := local * source.global_transform
+	for entry: Array in sources:
+		var source := entry[0] as GeometryInstance3D
+		var pose := (local * source.global_transform).scaled_local(entry[1])
 		if source is MultiMeshInstance3D:
 			var source_mesh := source.multimesh as MultiMesh
 			for index in source_mesh.instance_count:
@@ -257,9 +285,19 @@ func _batch_facade_details(proxy: MeshInstance3D, key: Array, sources: Array) ->
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = key[0]
-	multi.instance_count = transforms.size()
+	var buffer := PackedFloat32Array()
+	buffer.resize(transforms.size() * 12)
 	for index in transforms.size():
-		multi.set_instance_transform(index, transforms[index])
+		var pose := transforms[index]
+		var offset := index * 12
+		for row in 3:
+			buffer[offset] = pose.basis.x[row]
+			buffer[offset + 1] = pose.basis.y[row]
+			buffer[offset + 2] = pose.basis.z[row]
+			buffer[offset + 3] = pose.origin[row]
+			offset += 4
+	multi.instance_count = transforms.size()
+	multi.buffer = buffer
 	var batch := MultiMeshInstance3D.new()
 	batch.name = "StaticFacadeDetails"
 	batch.multimesh = multi
@@ -330,8 +368,13 @@ func _cache_path(buildings: Array) -> String:
 			var model := parts[index] as MeshInstance3D
 			fingerprint.append(var_to_str(model.global_transform))
 			fingerprint.append(var_to_str(_shell_tint(model, index == 1)))
-			for surface in model.mesh.get_surface_count():
-				fingerprint.append(str(hash(model.mesh.surface_get_arrays(surface))))
+			if not _mesh_fingerprints.has(model.mesh):
+				var surfaces := PackedStringArray()
+				for surface in model.mesh.get_surface_count():
+					surfaces.append(str(hash(model.mesh.surface_get_arrays(surface))))
+				_mesh_fingerprints[model.mesh] = "|".join(surfaces)
+			if not _mesh_fingerprints[model.mesh].is_empty():
+				fingerprint.append(_mesh_fingerprints[model.mesh])
 	var path := _cache_root.path_join("hlod-" + "|".join(fingerprint).sha256_text() + ".res")
 	if _cache_entries >= 512 and not FileAccess.file_exists(path):
 		return ""
@@ -342,46 +385,79 @@ func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null or delta <= 0.0:
 		return
+	if camera.is_in_group(&"interior_camera"):
+		# Interiors are offset vertically. Keep the street resident for the return trip.
+		_camera_sampled = false
+		_stream_ms = 0.0
+		return
 	var camera_at := camera.global_position
 	var step := camera_at - _last_camera if _camera_sampled else Vector3.ZERO
 	_last_camera = camera_at
 	_camera_sampled = true
 	var forecast := (step / delta).limit_length(30.0) if step.length_squared() < 400.0 else Vector3.ZERO
 	_prefetch_camera = camera_at + forecast
-	var candidates: Array[Dictionary] = []
-	var completed := 0
-	for record in _stream_records:
+	var started := Time.get_ticks_usec()
+	var changed := camera_at.distance_squared_to(_last_stream_scan) >= 16.0 \
+			or _prefetch_camera.distance_squared_to(_last_forecast) >= 64.0
+	if not changed and _pending_loads.is_empty() and _load_queue.is_empty() and _release_queue.is_empty():
+		_stream_ms = 0.0
+		return
+	if changed:
+		_last_stream_scan = camera_at
+		_last_forecast = _prefetch_camera
+		_queue_streaming(camera_at)
+	for index in range(_pending_loads.size() - 1, -1, -1):
+		var record := _pending_loads[index]
+		var status := ResourceLoader.load_threaded_get_status(record.path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			continue
 		var proxy := record.proxy as MeshInstance3D
-		var distance := proxy.global_position.distance_to(camera_at)
-		var limit := proxy.visibility_range_end + 120.0
-		if record.pending and completed < STREAM_BUDGET:
-			var status := ResourceLoader.load_threaded_get_status(record.path)
-			if status == ResourceLoader.THREAD_LOAD_LOADED:
-				proxy.mesh = ResourceLoader.load_threaded_get(record.path) as ArrayMesh
-				record.pending = false
-				record.usable = proxy.mesh != null
-				_set_dependencies(record, record.usable)
-				completed += 1
-			elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-				record.pending = false
-				record.usable = false
-		if proxy.mesh != null and distance > limit + 60.0:
-			_set_dependencies(record, false)
-			proxy.mesh = null
-		var priority := minf(distance, proxy.global_position.distance_to(_prefetch_camera))
-		if record.usable and not record.pending and proxy.mesh == null and priority < limit:
-			record.priority = priority
-			candidates.append(record)
-	if candidates.size() > 1:
-		candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.priority < b.priority)
-	var pending := 0
-	for record in _stream_records:
-		pending += int(record.pending)
-	for index in mini(candidates.size(), maxi(0, STREAM_BUDGET - pending)):
-		var record := candidates[index]
+		var mesh: ArrayMesh
+		if status != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			mesh = ResourceLoader.load_threaded_get(record.path) as ArrayMesh
+		record.pending = false
+		record.usable = mesh != null
+		_pending_loads.remove_at(index)
+		if record.usable and _stream_distance(proxy) < proxy.visibility_range_end + 124.0:
+			proxy.mesh = mesh
+			_resident += 1
+			_publications += 1
+			_set_dependencies(record, true)
+	for index in mini(STREAM_BUDGET, _release_queue.size()):
+		var record := _release_queue.pop_back() as Dictionary
+		_set_dependencies(record, false)
+		record.proxy.mesh = null
+		_resident -= 1
+	while not _load_queue.is_empty() and _pending_loads.size() < STREAM_BUDGET:
+		var record := _load_queue.pop_back() as Dictionary
 		record.pending = ResourceLoader.load_threaded_request(record.path, "ArrayMesh", false,
 				ResourceLoader.CACHE_MODE_IGNORE) == OK
 		record.usable = record.pending
+		if record.pending:
+			_pending_loads.append(record)
+	_stream_ms = float(Time.get_ticks_usec() - started) / 1000.0
+
+
+func _stream_distance(proxy: MeshInstance3D) -> float:
+	var center := proxy.global_position
+	return minf(center.distance_to(_last_camera), center.distance_to(_prefetch_camera))
+
+
+func _queue_streaming(camera_at: Vector3) -> void:
+	_load_queue.clear()
+	_release_queue.clear()
+	for record in _stream_records:
+		var proxy := record.proxy as MeshInstance3D
+		var limit := proxy.visibility_range_end + 120.0
+		if proxy.mesh != null:
+			if proxy.global_position.distance_to(camera_at) > limit + 60.0:
+				_release_queue.append(record)
+		elif record.usable and not record.pending:
+			var priority := _stream_distance(proxy)
+			if priority < limit:
+				record.priority = priority
+				_load_queue.append(record)
+	_load_queue.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.priority > b.priority)
 
 
 func _set_dependencies(record: Dictionary, enabled: bool) -> void:
@@ -391,10 +467,8 @@ func _set_dependencies(record: Dictionary, enabled: bool) -> void:
 
 func _exit_tree() -> void:
 	# Consume the outstanding ResourceLoader requests before tearing down the renderer.
-	for record in _stream_records:
-		if record.pending:
-			ResourceLoader.load_threaded_get(record.path)
-			record.pending = false
+	for record in _pending_loads:
+		ResourceLoader.load_threaded_get(record.path)
 
 
 func _build_occluder(center: Vector3, boxes: Array[Transform3D]) -> void:

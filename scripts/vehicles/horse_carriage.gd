@@ -7,6 +7,7 @@ const SectionMesh = preload("res://scripts/world/section_mesh.gd")
 const Horse = preload("res://scripts/vehicles/horse_visual.gd")
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
+const TrafficAgent = preload("res://scripts/systems/traffic_agent.gd")
 const DRIVER := preload("res://scenes/npc/citizen_npc.tscn")
 
 static var _coach_body: ArrayMesh
@@ -27,9 +28,10 @@ var _shafts: Array[MeshInstance3D] = []
 var _previous := Vector3.ZERO
 var _heading := 0.0
 var _bend := 0.0
-
-
 var _audio_creak := 0.0
+var _visual_time := 0.0
+var _visual_travel := 0.0
+@onready var _agent := get_parent() as TrafficAgent
 
 
 func _ready() -> void:
@@ -103,8 +105,18 @@ func _physics_process(delta: float) -> void:
 	var yaw := angle_difference(_heading, global_rotation.y)
 	var turn := clampf(yaw / maxf(distance, 0.05) * 0.42, -0.14, 0.14)
 	_bend = lerpf(_bend, turn, 1.0 - exp(-delta * 6.0))
-	_horse.rotation.y = _bend
-	_horse.animate_gait(delta, distance)
+	_visual_time += delta
+	_visual_travel += distance
+	if not is_instance_valid(_agent) or _agent.visual_update_due() or _coachman.visual.is_damage_reacting():
+		_horse.rotation.y = _bend
+		_horse.animate_gait(_visual_time, _visual_travel)
+		if not _coachman.health.is_dead():
+			_coachman.visual.pose_seated(_bend, _visual_time)
+		for index in _wheels.size():
+			_wheels[index].rotate_x(-_visual_travel / _wheel_radius[index])
+		_links()
+		_visual_time = 0.0
+		_visual_travel = 0.0
 
 	var speed := minf(distance / maxf(delta, 0.001), 12.0)
 	if GameAudio.instance.audible(global_position, 55.0):
@@ -113,11 +125,6 @@ func _physics_process(delta: float) -> void:
 			GameAudio.instance.play_event(&"creak", self, global_position, -13.0 + speed, &"Vehicles")
 			_audio_creak = GameAudio.instance.rng.randf_range(0.9, 2.3)
 	_audio_creak -= delta
-	if not _coachman.health.is_dead():
-		_coachman.visual.pose_seated(_bend, delta)
-	for index in _wheels.size():
-		_wheels[index].rotate_x(-distance / _wheel_radius[index])
-	_links()
 	_previous = global_position
 	_heading = global_rotation.y
 

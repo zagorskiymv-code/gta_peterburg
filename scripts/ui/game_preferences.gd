@@ -32,6 +32,7 @@ var resolution_min := 0.6
 var shadow_distance := 1.0
 var view_distance := 1.0
 var vegetation_distance := 1.0
+var npc_simulation_distance := 24.0
 var water_detail := 1.0
 var fog_density := 1.0
 var reflections := true
@@ -67,6 +68,7 @@ func load_values(path: String = PATH) -> void:
 		shadow_distance = clampf(float(config.get_value("graphics", "shadow_distance", 1.0)), 0.5, 1.0)
 		view_distance = clampf(float(config.get_value("graphics", "view_distance", 1.0)), 0.65, 1.0)
 		vegetation_distance = clampf(float(config.get_value("graphics", "vegetation_distance", 1.0)), 0.5, 1.0)
+		npc_simulation_distance = clampf(float(config.get_value("graphics", "npc_simulation_distance", 24.0)), 12.0, 40.0)
 		water_detail = clampf(float(config.get_value("graphics", "water_detail", 1.0)), 0.0, 1.0)
 		fog_density = clampf(float(config.get_value("graphics", "fog_density", 1.0)), 0.5, 1.0)
 		reflections = bool(config.get_value("graphics", "reflections", true))
@@ -88,6 +90,7 @@ func use_preset(index: int) -> void:
 	shadow_distance = 1.0
 	view_distance = [0.75, 0.9, 1.0, 1.0][tier]
 	vegetation_distance = [0.7, 0.9, 1.0, 1.0][tier]
+	npc_simulation_distance = 15.0 if index == 4 else [12.0, 24.0, 28.0, 32.0][tier]
 	water_detail = [0.25, 0.5, 0.75, 1.0][tier]
 	reflections = tier == 3
 	dynamic_resolution = index == 4
@@ -103,7 +106,7 @@ func apply(window: Window) -> void:
 	window.get_tree().call_group(&"district_driving", &"set_driving_preferences", driving_mode, camera_shake)
 
 
-func apply_graphics(window: Window) -> void:
+func prepare_render_features(window: Window) -> void:
 	var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
 	var mode := Viewport.SCALING_3D_MODE_BILINEAR
 	if forward_plus and scaling_method >= 2:
@@ -117,7 +120,15 @@ func apply_graphics(window: Window) -> void:
 	if DisplayServer.get_name() != "headless" and window.get_meta(&"shadow_atlas_quality", -1) != shadow_quality:
 		RenderingServer.directional_shadow_atlas_set_size(SHADOW_ATLASES[shadow_quality], true)
 		window.set_meta(&"shadow_atlas_quality", shadow_quality)
+	window.scaling_3d_scale = 1.0 if scaling_method == 0 else render_scale
 	window.get_tree().call_group(&"district_atmosphere", &"set_shadow_quality", shadow_quality)
+	window.get_tree().call_group(&"district_atmosphere", &"set_render_profile", lighting_quality)
+	window.get_tree().call_group(&"district_atmosphere", &"set_graphics_overrides",
+			shadow_distance, water_detail, fog_density, reflections)
+
+
+func apply_graphics(window: Window) -> void:
+	prepare_render_features(window)
 	Engine.max_fps = FPS_LIMITS[fps_limit]
 	var adaptive := window.get_node_or_null("DynamicResolution")
 	if adaptive == null:
@@ -132,11 +143,9 @@ func apply_graphics(window: Window) -> void:
 	window.get_tree().call_group(&"fps_diagnostics", &"set_show_fps", show_fps)
 	window.get_tree().call_group(&"contact_effects", &"set_quality", contact_effects)
 	window.get_tree().call_group(&"city_render_chunks", &"set_profile", city_detail)
-	window.get_tree().call_group(&"district_atmosphere", &"set_render_profile", lighting_quality)
 	window.get_tree().call_group(&"district_atmosphere", &"set_weather_quality", weather_quality)
 	window.get_tree().call_group(&"city_render_chunks", &"set_distance_scales", view_distance, vegetation_distance)
-	window.get_tree().call_group(&"district_atmosphere", &"set_graphics_overrides",
-			shadow_distance, water_detail, fog_density, reflections)
+	window.get_tree().call_group(&"street_citizens", &"set_full_simulation_distance", npc_simulation_distance)
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 
@@ -189,6 +198,7 @@ func save_values(path: String = PATH) -> Error:
 	config.set_value("graphics", "shadow_distance", shadow_distance)
 	config.set_value("graphics", "view_distance", view_distance)
 	config.set_value("graphics", "vegetation_distance", vegetation_distance)
+	config.set_value("graphics", "npc_simulation_distance", npc_simulation_distance)
 	config.set_value("graphics", "water_detail", water_detail)
 	config.set_value("graphics", "fog_density", fog_density)
 	config.set_value("graphics", "reflections", reflections)
