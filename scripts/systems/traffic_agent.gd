@@ -40,6 +40,11 @@ var _clear_time := 0.0
 var _yield_left := 0.0
 var _floor_ray := PhysicsRayQueryParameters3D.new()
 var _lead_ray := PhysicsRayQueryParameters3D.new()
+var _forecast_lane: Path3D
+var _forecast_frame := -1
+var _forecast_distance := 0.0
+var _forecast_odometer := 0.0
+var _forecast_progress := 0.0
 
 var _profile: Array
 var _height := SENSOR_HEIGHT
@@ -264,7 +269,7 @@ func _physics_process(delta: float) -> void:
 	var deceleration: float = _profile[4]
 	var horizon := minf(remaining, maxf(1.2, speed * speed / (2.0 * deceleration) + 1.8))
 	var start := _pose_at(progress)
-	var available := _clear_distance(horizon, start)
+	var available := _braking_distance(horizon, remaining, start)
 	blocked = available + 0.01 < horizon
 	var clearance := minf(remaining, maxf(0.0, available - STOP_MARGIN)) if blocked else remaining
 	var target := minf(_profile[2] * _driver_factor * city_incident_speed, sqrt(2.0 * deceleration * clearance))
@@ -296,6 +301,38 @@ func _physics_process(delta: float) -> void:
 	if not looping and remaining - travel <= 0.005:
 		at_terminal = true
 		speed = 0.0
+
+
+func _braking_distance(horizon: float, route_remaining: float, start: Transform3D) -> float:
+	var camera := get_viewport().get_camera_3d()
+	var frame := Engine.get_physics_frames()
+	var can_reuse := _roaming_forecast_allowed(camera) and horizon > 0.9
+	if can_reuse and _forecast_lane == lane and _forecast_frame >= 0 \
+			and frame - _forecast_frame < 3 and posmod(frame + get_instance_id(), 3) != 0:
+		var travel := distance_driven - _forecast_odometer
+		var expected := _forecast_progress + travel
+		if looping:
+			expected = fposmod(expected, route_remaining)
+		if is_equal_approx(expected, progress) and _forecast_distance - travel >= horizon:
+			# Check the immediate sweep every tick, including obstacles that just moved into the lane.
+			var immediate := _clear_distance(0.9, start)
+			if immediate >= 0.9:
+				return horizon
+	var extended := minf(horizon + 0.35, route_remaining) if can_reuse else horizon
+	var distance := _clear_distance(extended, start)
+	# Reuse a forecast only after a fully clear sweep. Obstructions get a fresh full sweep.
+	_forecast_frame = frame if can_reuse and distance >= extended else -1
+	_forecast_lane = lane
+	_forecast_distance = distance
+	_forecast_odometer = distance_driven
+	_forecast_progress = progress
+	return minf(horizon, distance)
+
+
+func _roaming_forecast_allowed(camera: Camera3D) -> bool:
+	return camera != null and not _alternatives.is_empty() and not passing \
+			and is_zero_approx(_lateral) and is_zero_approx(_lateral_goal) \
+			and global_position.distance_squared_to(camera.global_position) > 38.0 * 38.0
 
 
 func _clear_distance(horizon: float, start: Transform3D) -> float:

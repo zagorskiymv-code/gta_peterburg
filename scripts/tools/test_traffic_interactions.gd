@@ -32,6 +32,7 @@ func _run() -> void:
 	_traffic._fleet.queue_free()
 	_traffic._carriages.queue_free()
 	await _frames(3)
+	await _test_cached_clearance()
 	await _test_avoidance()
 	await _test_takeover()
 	await _test_gunfire()
@@ -39,6 +40,30 @@ func _run() -> void:
 	DirAccess.remove_absolute(mission.save_path)
 	print("TRAFFIC INTERACTIONS: %d failures" % _failures)
 	quit(int(_failures > 0))
+
+
+func _test_cached_clearance() -> void:
+	var road := _traffic._build_path("ForecastFixture", PackedVector3Array([
+		Vector3(600, 5, 0), Vector3(600, 5, -30)]))
+	var follower := _agent(road, 8.0)
+	follower.enable_roaming([road], 1.0)
+	follower.set_physics_process(false)
+	await physics_frame
+	var start := follower._pose_at(follower.progress)
+	_expect(is_equal_approx(follower._braking_distance(2.5, 22.0, start), 2.5)
+			and follower._forecast_distance > 2.5, "Clear distant lane stores an extended forecast")
+	var leader := _agent(road, 11.6)
+	leader.set_physics_process(false)
+	await physics_frame
+	while posmod(Engine.get_physics_frames() + follower.get_instance_id(), 3) == 0:
+		await physics_frame
+	follower._forecast_frame = Engine.get_physics_frames() - 1
+	_expect(follower._braking_distance(2.5, 22.0, start) < 0.9,
+			"A newly occupied lane overrides the cached forecast immediately")
+	follower.queue_free()
+	leader.queue_free()
+	road.queue_free()
+	await physics_frame
 
 
 func _test_avoidance() -> void:

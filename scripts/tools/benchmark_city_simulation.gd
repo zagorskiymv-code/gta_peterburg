@@ -75,6 +75,13 @@ func _run() -> void:
 	var npc_range := _option("--npc-range", "")
 	if not npc_range.is_empty():
 		preferences.npc_simulation_distance = clampf(float(npc_range), 12.0, 40.0)
+	preferences.shadow_distance = clampf(float(_option("--shadow-distance", str(preferences.shadow_distance))), 0.5, 1.0)
+	preferences.shadow_quality = clampi(int(_option("--shadow-quality", str(preferences.shadow_quality))), 0, 3)
+	var render_scale := _option("--render-scale", "")
+	if not render_scale.is_empty() and mode != "comparison":
+		preferences.render_scale = clampf(float(render_scale), 0.5, 1.0)
+		if preferences.render_scale == 1.0:
+			preferences.scaling_method = 0
 	var load_start := Time.get_ticks_usec()
 	var packed := load(DISTRICT) as PackedScene
 	if packed == null:
@@ -147,6 +154,7 @@ func _run() -> void:
 		"repeats": repeat_count, "seed": random_seed, "ablation": ablation, "requested_tile_size_m": tile_size,
 		"startup": _option("--startup", "unspecified"), "pipelines_at_load": Frames.pipeline_counts(), "scenarios": [],
 		"npc_simulation_distance": preferences.npc_simulation_distance,
+		"shadow_distance_scale": preferences.shadow_distance, "shadow_quality": preferences.shadow_quality,
 		"inventory": _inventory(),
 	}
 	for repetition in repeat_count:
