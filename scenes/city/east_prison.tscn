@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/east_prison.gd" id="1"]
+
+[node name="EastPrison" type="Node3D" groups=["east_prison_landmark"]]
+script = ExtResource("1")

@@ -9,6 +9,7 @@ const WEATHER_CLOUD_COVER := [0.0, 0.72, 1.0, 0.83]
 const MORNING_HOUR := 7.0
 const SUN_SHADOW_DISTANCES := [30.0, 55.0, 100.0, 170.0]
 const RainField = preload("res://scripts/world/rain_contact_field.gd")
+const LAMP_MANTLES := preload("res://materials/distant_gas_mantle.gdshader")
 const LAMP_BUDGETS := [4, 6, 10, 12]
 const LAMP_COUNT := 12
 const LAMP_DISTANCE := 42.0
@@ -36,6 +37,7 @@ var _fog_scale := 1.0
 var _reflections := true
 var _lamps: Array[OmniLight3D] = []
 var _street_lamp_cells: Dictionary = {}
+var _distant_mantles: MultiMeshInstance3D
 var _lamp_sites: Array[Vector3] = []
 var _lamp_sample_position := Vector3.INF
 var _environment: Environment
@@ -254,7 +256,10 @@ func _update_lighting() -> void:
 	_environment.fog_sky_affect = lerpf(0.20, 0.80, _fog_strength)
 	RenderingServer.global_shader_parameter_set(&"district_rain", _rain_strength)
 	RenderingServer.global_shader_parameter_set(&"district_wetness", _surface_wetness)
-	RenderingServer.global_shader_parameter_set(&"district_lamplight", _lamp_level())
+	var lamp_level := _lamp_level()
+	RenderingServer.global_shader_parameter_set(&"district_lamplight", lamp_level)
+	if _distant_mantles:
+		_distant_mantles.visible = outdoors and lamp_level > 0.001
 
 
 func _lamp_level() -> float:
@@ -272,15 +277,50 @@ func active_lamp_count() -> int:
 func index_street_lamps(district: Node3D) -> void:
 	_street_lamp_cells.clear()
 	_lamp_sample_position = Vector3.INF
+	var centers := PackedVector3Array()
 	for lamp: Node3D in get_tree().get_nodes_in_group(&"district_lamp"):
 		if district.is_ancestor_of(lamp):
 			var site := lamp.global_position
+			centers.append(to_local(site))
 			var cell := _lamp_cell(site)
 			if not _street_lamp_cells.has(cell):
 				_street_lamp_cells[cell] = PackedVector3Array()
 			var positions: PackedVector3Array = _street_lamp_cells[cell]
 			positions.append(site)
 			_street_lamp_cells[cell] = positions
+
+	_build_distant_mantles(centers)
+
+
+## Street-detail HLOD can retire the real panes at 55 m, and only the nearest
+## lamps need light pools. Keep the actual flame positions as one static draw;
+## nothing here moves or reselects instances when the player/camera moves.
+func _build_distant_mantles(centers: PackedVector3Array) -> void:
+	if not _distant_mantles:
+		_distant_mantles = MultiMeshInstance3D.new()
+		_distant_mantles.name = "DistantGasMantles"
+		_distant_mantles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_distant_mantles.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		var material := ShaderMaterial.new()
+		material.shader = LAMP_MANTLES
+		_distant_mantles.material_override = material
+		add_child(_distant_mantles)
+	if centers.is_empty():
+		_distant_mantles.multimesh = null
+		return
+	var quads := MultiMesh.new()
+	quads.transform_format = MultiMesh.TRANSFORM_3D
+	quads.mesh = QuadMesh.new()
+	quads.instance_count = centers.size()
+	var bounds := AABB(centers[0], Vector3.ZERO)
+	for i in centers.size():
+		quads.set_instance_transform(i, Transform3D(Basis.IDENTITY, centers[i]))
+		bounds = bounds.expand(centers[i])
+	# The shader expands screen-facing quads to at most 2.4 m across.
+	quads.custom_aabb = bounds.grow(1.7)
+	_distant_mantles.multimesh = quads
+	var camera := get_viewport().get_camera_3d()
+	_distant_mantles.visible = (camera == null or not camera.is_in_group(&"interior_camera")) and _lamp_level() > 0.001
 
 
 func _lamp_cell(site: Vector3) -> Vector2i:

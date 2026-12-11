@@ -70,7 +70,7 @@ func _ink(mesh: MeshInstance3D) -> int:
 		return Ink.SQUARE
 	if label.ends_with("Ground") or label == "IslandQuay":
 		return Ink.LAND
-	if (material and material.shader == COBBLE) or label in ["MainSouth", "Sidewalk", "WestSidewalk",
+	if (material and material.shader == COBBLE) or label in ["QuarterFootway", "MainSouth", "Sidewalk", "WestSidewalk",
 			"EastSidewalk", "NevskySidewalks", "BypassSidewalks", "BridgeFootways", "PalaceApproach",
 			"MillionnayaStreet", "WestBlockFootway", "LaneWestFootway", "LinkStreetFootway",
 			"LaneEastFootway", "NevskyWestFootway", "SouthBlockFootway", "MerchantFootway", "GardenApproach", "NorthQuay", "SouthQuay", "CrossStreetContinuation",
@@ -79,6 +79,9 @@ func _ink(mesh: MeshInstance3D) -> int:
 			"QuayArchApproach", "QuayArchCrossing", "MerchantArchFloor", "CourtyardExitWalk", "WestCrossingApproach", "EastCrossingApproach",
 			"CanalGardenWalk", "WestFootbridgeApproach", "WestFootbridgeQuay", "StoneRamp", "EastFootbridgeApproach"]:
 		return Ink.STREET
+	# Project only public roof outlines of the two batched brick pavilions.
+	if label == "HippedRoof" and mesh.get_parent().name in [&"EastCrossRoofs", &"WestCrossRoofs"]:
+		return Ink.BUILDING
 	if label in STRUCTURES or label.ends_with("Masonry") or label == "MasonryPier":
 		return Ink.BUILDING
 	return -1
@@ -156,6 +159,8 @@ func copy_geometry_from(source: Node2D, world: Node3D) -> void:
 		"Landmarks/AlexanderGarden": "Александровский сад",
 		"Landmarks/NewHolland": "Новая Голландия",
 		"Landmarks/SingerHouse": "Магазин швейных машин",
+		"PalaceEastQuarter/EastPrison": "Тюремный двор",
+		"PalaceEastQuarter/JoinersCourt": "Кирпичная слобода",
 		"EastBankQuarter/LindenCourt": "Липовый двор",
 		"EastBankQuarter/EastMarket": "Восточные ряды",
 		"EastBankQuarter/GardenCourt": "Оранжерея",
