@@ -16,6 +16,8 @@ var _driver: Citizen
 var _previous: Vector3
 var _heading := 0.0
 var _steer := 0.0
+var _deck_visual := false
+var _corrections := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _visual_time := 0.0
 var _visual_travel := 0.0
 @onready var _agent := get_parent() as TrafficAgent
@@ -63,6 +65,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_agent) or _agent.visual_update_due(true) \
 			or (is_instance_valid(_driver) and _driver.visual.is_damage_reacting()):
 		_model.animate_running_gear(_visual_travel, _steer)
+		_align_bridge_tyres()
 		if is_instance_valid(_driver) and not _driver.health.is_dead():
 			_driver.visual.pose_seated(_steer, _visual_time)
 		_visual_time = 0.0
@@ -75,3 +78,34 @@ func _physics_process(delta: float) -> void:
 		GameAudio.instance.set_loop(&"victoria_low", self, minf(speed * 0.035, 0.18), 0.75 + speed * 0.04)
 	_previous = global_position
 	_heading = heading
+
+
+func _align_bridge_tyres() -> void:
+	if not is_instance_valid(_agent): return
+	var section := _agent.bridge_section(_agent.global_transform)
+	if section == TrafficAgent.Deck.STREET and not _deck_visual: return
+	var inverse_up := global_basis.transposed() * Vector3.UP
+	var shift := 0.0
+	for i in 4:
+		if section != TrafficAgent.Deck.STREET:
+			var axle := _model.front_axle() if i < 2 else _model.rear_axle()
+			var rest := Vector3(Model.TRACK * (-1 if i % 2 == 0 else 1), _model._radii[i], axle)
+			var hub := to_global(rest)
+			var deck := _agent.tyre_surface(section, hub.x)
+			var n := Vector3(-deck.y, 1, 0).normalized()
+			var axle_projection := n.dot(_model._pivots[i].global_basis.x.normalized())
+			var tangent_radius := _model._radii[i] * sqrt(maxf(0, 1 - axle_projection * axle_projection))
+			_corrections[i] = deck.x + tangent_radius / n.y - hub.y
+		else:
+			_corrections[i] = 0.0
+		shift += _corrections[i] * 0.25
+	# The roaming hull keeps its conservative lane clearance; only draw parts
+	# and the seated occupant settle. The CPU budget/cadence is unchanged off bridges.
+	_model.position = inverse_up * shift
+	if is_instance_valid(_driver):
+		_driver.position = Model.DRIVER_SEAT + _model.position
+	for i in 4:
+		var axle := _model.front_axle() if i < 2 else _model.rear_axle()
+		_model._pivots[i].position = Vector3(Model.TRACK * (-1 if i % 2 == 0 else 1), _model._radii[i], axle) \
+				+ inverse_up * (_corrections[i] - shift)
+	_deck_visual = section != TrafficAgent.Deck.STREET

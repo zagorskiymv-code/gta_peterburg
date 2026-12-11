@@ -205,7 +205,7 @@ func _create_driver(vehicle: Victoria) -> Visual:
 func _pose_driver(vehicle: Victoria, driver: Visual) -> void:
 	driver.position = vehicle.driver_seat() + Vector3.UP * vehicle.suspension.attitude.y
 	driver.pose_seated(vehicle.steering)
-	driver.rotation.z = vehicle.suspension.attitude.z * 0.65
+	driver.basis = vehicle.model.basis * Basis(Vector3.BACK, vehicle.suspension.attitude.z * 0.65)
 
 
 func _update_race() -> void:
