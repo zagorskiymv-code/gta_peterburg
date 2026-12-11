@@ -1,6 +1,8 @@
 @tool
 extends RefCounted
 
+const Junctions := preload("res://scripts/world/street_junction_plan.gd")
+
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
@@ -16,19 +18,30 @@ func build(parent: Node3D, paving: Material, stone: Material) -> void:
 	var roads := Geometry.group(parent, "SideStreets")
 	# Bounds are x minimum, x maximum, z minimum, z maximum.
 	var network := {
-		"WestStreet": Vector4(-60.5, -54, -92.7, 89),
 		"WestLaneLink": Vector4(-54, -32, 25, 31),
-		"SouthernCrossStreet": Vector4(-60, -4, 65, 71),
-		"SouthernCrossStreetEast": Vector4(4, 43, 65, 71),
-		"InnerQuayLane": Vector4(23, 29, -22, 65),
+		"SouthernCrossStreet": Vector4(-54, -4, 65, 71),
+		# Later-built court ranges, their gate and the footbridge walk break
+		# the old 87 m line. Pave only the actual forecourts and service spurs;
+		# the southern approach is the existing parallel MerchantServiceLane.
+		"InnerQuayLane": Vector4(23, 29, -22, -19.85),
+		"CanalServiceCourt": Vector4(25.8, 29, -14.65, 7.65),
+		"CanalGardenApproach": Vector4(23, 29, 14.75, 22.65),
+		"CanalServiceSpur": Vector4(22.9, 29, 41.3, 57.5),
 		"CanalGardenLane": Vector4(29, 42, 14, 19),
-		"OuterBankLane": Vector4(68, 74, 4, 70),
-		"OuterBankLink": Vector4(68, 74, 0, 4),
 		"NorthernQuayStreet": Vector4(38, 44, -183.25, -94),
-		"AdmiraltyCrossStreet": Vector4(4, 38, -124.5, -117.5),
-		"WestPalaceLane": Vector4(-63, -8.5, -188.5, -183.5),
-		"WestGardenLane": Vector4(-63, -57, -183.5, -165),
 	}
+	# West Street meets the bypass, not a second avenue through the park.
+	# Its last two metres meet the bypass crown without a step at the gutter.
+	var mouth := Junctions.WEST_STREET_MOUTH
+	var street := Rect2(mouth.position.x, mouth.end.y, mouth.size.x, 89.0 - mouth.end.y)
+	_surface(roads, "WestStreet", street.get_center(), street.size, 0.0, paving)
+	Geometry.graded_surface(roads, "WestStreetMouth", mouth, Vector2i.ONE,
+			func(at: Vector2) -> float: return 0.037 * inverse_lerp(mouth.end.y, mouth.position.y, at.y), paving)
+	# There is no carriageway south from Palace Lane through the cathedral
+	# stairs and west garden. The existing forecourt serves pedestrians.
+	for entry in [["AdmiraltyCrossStreet", Junctions.ADMIRALTY_CROSS], ["WestPalaceLane", Junctions.PALACE_WEST]]:
+		var rect: Rect2 = entry[1]
+		_surface(roads, entry[0], rect.get_center(), rect.size, 0.0, paving)
 	for label in network:
 		var b: Vector4 = network[label]
 		_surface(roads, label, Vector2((b.x + b.y) * 0.5, (b.z + b.w) * 0.5),

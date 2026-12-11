@@ -28,13 +28,17 @@ func _run() -> void:
 	_sweep(edges.get_node("South"), -89.8, 23.80, -1.0, 1.0)
 	_sweep(edges.get_node("South"), 29.2, 47.9, -1.0, 1.0)
 	_sweep(edges.get_node("South"), 62.1, 89.8, -1.0, 2.0)
+	# In this +90°-rotated frame local +Z points east, onto the quay.
 	var access := -RouteLinks.WATER_STEPS_Z
 	var half_width := RouteLinks.WATER_STEPS_HALF_WIDTH
-	_sweep(edges.get_node("WestQuay"), -89.8, access - half_width - 0.04, -1.0, 1.0)
-	_sweep(edges.get_node("WestQuay"), access + half_width + 0.04, 93.8, -1.0, 1.0)
+	_sweep(edges.get_node("WestQuay"), -89.8, access - half_width - 0.04, 1.0, 1.0)
+	_sweep(edges.get_node("WestQuay"), access + half_width + 0.04, 93.8, 1.0, 1.0)
 	_expect(not _ray(Vector3(-96.9, -1.12, RouteLinks.WATER_STEPS_Z),
 			Vector3(-98.2, -1.12, RouteLinks.WATER_STEPS_Z)).is_empty(), "Neva stair landing retains its water guard")
-	_sweep(edges.get_node("WestQuay"), 226.85, 289.8, -1.0, 1.0)
+	_sweep(edges.get_node("WestQuay"), 226.85, 289.8, 1.0, 1.0)
+
+	_expect(_floor_at(Vector3(-90.20, 0, -71)).is_empty(),
+			"Water side of the west quay remains open, not paved to satisfy the edge sweep")
 
 	# Sample the full usable width of the island bridge at both approaches.
 	for x in [24.25, 25.5, 26.5, 28.75]:

@@ -9,6 +9,10 @@ const FOOTBRIDGE_Z := 40.0
 const FOOTBRIDGE_HALF_WIDTH := 1.55
 const SOUTH_BRIDGE_Z := 68.0
 const SOUTH_BRIDGE_HALF_WIDTH := 3.25
+const SOUTH_BRIDGE_WEST_X := 43.0
+const SOUTH_BRIDGE_LENGTH := 25.0
+const SOUTH_BRIDGE_RISE := 1.30
+const SOUTH_BRIDGE_BASE := 0.043
 const WATER_STEPS_Z := -27.0
 const WATER_STEPS_HALF_WIDTH := 1.8
 const STAIR_BOLLARD_OFFSET := 0.66
@@ -40,7 +44,7 @@ func _promenade(parent: Node3D, paving: Material, stone: Material) -> void:
 	for span: Vector2 in [Vector2(-87.5, -68), Vector2(-62, -32), Vector2(-22, -0.5),
 			Vector2(2.57, 18), Vector2(24, 55), Vector2(62, 70.2), Vector2(73.8, 86)]:
 		_slab(quay, "InlandFootway", Rect2(-78.5, span.x, 1.1, span.y - span.x), 0.056, stone)
-	_slab(quay, "PalaceGardenExit", Rect2(-89.37, -234.56, 53.0, 2.3), 0.057, stone)
+	_slab(quay, "PalaceGardenExit", Rect2(-89.37, -234.56, 49.37, 2.3), 0.057, stone)
 	_slab(quay, "PalaceQuayFootway", Rect2(-89.34, -252.0, 1.95, 25.3), 0.054, stone)
 	for z in [-82.0, -55.0, -14.0, 21.0, 49.0]:
 		_prop(quay, LAMP, Vector3(-89.05, 0.056, z), 0.0)
@@ -81,12 +85,15 @@ func _water_steps(parent: Node3D) -> void:
 
 func _courtyard_walk(parent: Node3D, stone: Material) -> void:
 	var paths := Geometry.group(parent, "CourtyardWalkToCanal")
-	_slab(paths, "QuayArchCrossing", Rect2(-86.5, 0.02, 8, 2.55), 0.027, inlay)
-	_slab(paths, "QuayArchApproach", Rect2(-78.5, 0.02, 24.1, 2.55), 0.06, stone)
-	_slab(paths, "MerchantArchApproach", Rect2(-56.8, 1.25, 2.4, 8.5), 0.055, stone)
-	_slab(paths, "MerchantArchFloor", Rect2(-56.8, 7.22, 14.2, 2.55), 0.061, stone)
-	_slab(paths, "CourtyardExitWalk", Rect2(-43.8, 24.0, 36.8, 1.65), 0.07, stone)
-	_slab(paths, "WestCrossingApproach", Rect2(-7.3, 22.92, 3.3, 2.73), 0.071, stone)
+	# The arch route crosses the quay, West Street and the lane. An inlay on
+	# a road is paint/stone detail, not another raised collision surface.
+	Geometry.box(paths, "QuayArchCrossing", Vector3(-82.5, 0.0255, 1.295),
+			Vector3(8, 0.001, 2.55), inlay)
+	_slab(paths, "QuayArchApproach", Rect2(-78.5, 0.02, 18, 2.55), 0.06, stone)
+	_slab(paths, "MerchantArchFloor", Rect2(-54, 7.22, 11.4, 2.55), 0.061, stone)
+	_slab(paths, "CourtyardExitWalk", Rect2(-43.8, 24.0, 11.8, 1.0), 0.07, stone)
+	_slab(paths, "CourtyardExitWalk", Rect2(-26, 24.0, 19, 1.0), 0.07, stone)
+	_slab(paths, "WestCrossingApproach", Rect2(-7.3, 22.92, 3.3, 2.08), 0.071, stone)
 	_slab(paths, "EastCrossingApproach", Rect2(4, 22.65, 22.1, 2.45), 0.071, stone)
 	_slab(paths, "CanalGardenWalk", Rect2(23.55, 23.8, 2.55, 17.45), 0.065, stone)
 	_slab(paths, "WestFootbridgeApproach", Rect2(24, 38.8, 17.34, 2.5), 0.112, stone)
@@ -94,7 +101,7 @@ func _courtyard_walk(parent: Node3D, stone: Material) -> void:
 	_slab(paths, "WestFootbridgeQuay", Rect2(43.1, 38.8, 3.22, 2.5), 0.026, stone)
 	_footpath_ramp(paths, "FootbridgeApproachRamp", Vector2(46.32, 47.2), Vector2(0.026, 0.127), stone)
 	_footpath_ramp(paths, "EastFootbridgeRamp", Vector2(62.8, 64.3), Vector2(0.127, 0.044), stone)
-	_slab(paths, "EastFootbridgeApproach", Rect2(64.3, 38.8, 8.95, 2.5), 0.044, stone)
+	_slab(paths, "EastFootbridgeApproach", Rect2(64.3, 38.8, 3.75, 2.5), 0.044, stone)
 	# Granite setts mark the crossing without raising or redirecting the carriageway.
 	for i in 7:
 		var x := -3.4 + i * 1.13
@@ -133,29 +140,40 @@ func _bridges(parent: Node3D, paving: Material) -> void:
 	_slab(road, "GraniteAbutments", Rect2(47.8, SOUTH_BRIDGE_Z - road_width * 0.5, 14.4, road_width),
 			0.021, granite, 1.01)
 	Geometry.graded_surface(road, "Carriageway",
-			Rect2(43, SOUTH_BRIDGE_Z - road_width * 0.5, 25, road_width), Vector2i(50, 1),
-			func(point: Vector2) -> float: return _south_bridge_height(point.x), paving, granite, 0.02)
+			Rect2(SOUTH_BRIDGE_WEST_X, SOUTH_BRIDGE_Z - road_width * 0.5, SOUTH_BRIDGE_LENGTH, road_width), Vector2i(50, 1),
+			func(point: Vector2) -> float: return south_bridge_height(point.x), paving, granite, 0.02)
 	for side in [-1.0, 1.0]:
 		var z: float = SOUTH_BRIDGE_Z + side * (SOUTH_BRIDGE_HALF_WIDTH - 0.17)
 		for i in 6:
 			var start := lerpf(47.5, 62.5, float(i) / 6.0)
 			var end := start + 2.5
-			_guard(road, Vector3(start, _south_bridge_height(start), z),
-					Vector3(end, _south_bridge_height(end), z), i == 5)
+			_guard(road, Vector3(start, south_bridge_height(start), z),
+					Vector3(end, south_bridge_height(end), z), i == 5)
 
 
-func _south_bridge_height(x: float) -> float:
-	var rise := 1.30 * pow(sin(PI * inverse_lerp(43.0, 68.0, x)), 2.0)
-	return 0.043 + rise
+static func south_bridge_height(x: float) -> float:
+	var t := clampf((x - SOUTH_BRIDGE_WEST_X) / SOUTH_BRIDGE_LENGTH, 0.0, 1.0)
+	return SOUTH_BRIDGE_BASE + SOUTH_BRIDGE_RISE * pow(sin(PI * t), 2.0)
+
+
+static func south_bridge_grade(x: float) -> float:
+	var t := clampf((x - SOUTH_BRIDGE_WEST_X) / SOUTH_BRIDGE_LENGTH, 0.0, 1.0)
+	return SOUTH_BRIDGE_RISE * PI / SOUTH_BRIDGE_LENGTH * sin(TAU * t)
 
 
 func _southern_loop(parent: Node3D, paving: Material) -> void:
 	var road := Geometry.group(parent, "SouthernDriveLoop")
-	_slab(road, "SouthCrossStreetWest", Rect2(-3.9, 64.9, 46.9, 6.2), 0.043, paving)
+	# From the district axis to the bridge, the pavement rises by just 4.3 cm.
+	# Make that change over a real run, not the vertical end of a slab.
+	Geometry.graded_surface(road, "SouthCrossStreetWest", Rect2(4, 64.9, 1.5, 6.2), Vector2i.ONE,
+			func(p: Vector2) -> float: return 0.043 * clampf((p.x - 4.0) / 1.5, 0.0, 1.0), paving)
+	_slab(road, "SouthCrossStreetWest", Rect2(5.5, 64.9, 37.5, 6.2), 0.043, paving)
 	_slab(road, "SouthCrossStreetEast", Rect2(68, 64.9, 6.2, 6.2), 0.043, paving)
-	_slab(road, "EastBankCarriageway", Rect2(68.05, 2.2, 6.1, 68.9), 0.037, paving)
-	_slab(road, "UpperBridgeLink", Rect2(63.25, -30.4, 6.0, 35.1), 0.036, paving)
-	_slab(road, "EastBankBend", Rect2(63.25, -1.2, 10.9, 7.2), 0.039, paving)
+	_slab(road, "EastBankCarriageway", Rect2(68.05, 6.0, 6.1, 58.9), 0.043, paving)
+	Geometry.graded_surface(road, "UpperBridgeLink", Rect2(63.25, -22, 6, 1.5), Vector2i.ONE,
+			func(p: Vector2) -> float: return 0.043 * clampf((p.y + 22.0) / 1.5, 0.0, 1.0), paving)
+	_slab(road, "UpperBridgeLink", Rect2(63.25, -20.5, 6.0, 19.3), 0.043, paving)
+	_slab(road, "EastBankBend", Rect2(63.25, -1.2, 10.9, 7.2), 0.043, paving)
 
 
 func _guard(parent: Node3D, a: Vector3, b: Vector3, include_end := true) -> void:

@@ -1,6 +1,8 @@
 @tool
 extends RefCounted
 
+const Junctions := preload("res://scripts/world/street_junction_plan.gd")
+
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Facades = preload("res://scripts/world/district_facades.gd")
@@ -153,9 +155,7 @@ func _streets(parent: Node3D, paving: Material, stone: Material) -> void:
 	var roads := {
 		"IsaacGardenLane": Vector4(-86.5, -76.5, -98.5, -93.5),
 		"IsaacGardenCross": Vector4(-78.5, -60.5, -92.7, -87.5),
-		"MarketStreet": Vector4(-58, -53, -202, -188.5),
 		"MarketToPalace": Vector4(-53, -36, -202, -197),
-		"PalaceWestStreet": Vector4(-40, -36, -265, -202),
 		"RentalCourtApproach": Vector4(-69, -63, -232.5, -229),
 		"WestPalaceLateral": Vector4(-69, -40, -229, -224),
 		"RentalServiceLane": Vector4(-69, -49, -268, -263.5),
@@ -167,14 +167,19 @@ func _streets(parent: Node3D, paving: Material, stone: Material) -> void:
 		"MerchantCourtCrossStreet": Vector4(-78.5, -60.5, 18, 24),
 		"WorkshopCourtCrossStreet": Vector4(-78.5, -60.5, 55, 62),
 		"WorkshopServiceLink": Vector4(-78.5, -56.5, 86, 89),
-		"OuterQuayGardenAccess": Vector4(68, 74, 70, 78),
+		"OuterQuayGardenAccess": Vector4(68, 74, 71.1, 78),
 	}
+	for entry in [["MarketStreet", Junctions.MARKET_STREET], ["PalaceWestStreet", Junctions.PALACE_WEST_STREET]]:
+		var rect: Rect2 = entry[1]
+		_slab(parent, entry[0], rect.get_center(), rect.size, 0.025, paving)
 	for label in roads:
 		var rect: Vector4 = roads[label]
 		_slab(parent, label, Vector2((rect.x + rect.y) * 0.5, (rect.z + rect.w) * 0.5),
 				Vector2(rect.y - rect.x, rect.w - rect.z), 0.025, paving)
 	_slab(parent, "MarketForecourt", Vector2(-47, -234), Vector2(21, 3), 0.035, stone)
-	_slab(parent, "WestPalaceFootway", Vector2(-42, -232.5), Vector2(4, 50), 0.05, stone)
+	for span: Vector2 in [Vector2(-257.5,-229), Vector2(-224,-207.5)]:
+		_slab(parent, "WestPalaceFootway", Vector2(-42,(span.x + span.y) * 0.5),
+				Vector2(4, span.y - span.x), 0.05, stone)
 	_slab(parent, "StationForecourt", Vector2(35, 73), Vector2(17, 4), 0.04, stone)
 
 

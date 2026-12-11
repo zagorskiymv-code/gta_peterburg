@@ -1,6 +1,7 @@
 extends SceneTree
 ## Run with godot --headless --path . --script res://scripts/tools/validate_city_layout.gd
 
+const Junctions = preload("res://scripts/world/street_junction_plan.gd")
 const DISTRICT := "res://scenes/world/petersburg_district.tscn"
 const CONTACT_TOLERANCE := 0.12
 const BUILDING_BODIES := [
@@ -226,6 +227,18 @@ func _check_nevsky(buildings: Array[Envelope]) -> int:
 			var surfaces := ["NevskyRoadCollision", "NevskySidewalksCollision"]
 			if distance < 0.0 and mid.z > bypass_mouth.x and mid.z < bypass_mouth.y:
 				surfaces = ["BypassRoadCollision"]
+			# At an actual junction the surface is the side street, not a
+			# sidewalk across its mouth. Keep checks local to its footprint.
+			for entry in [[Junctions.MAIN_CROSS, "CrossStreetCollision"],
+					[Junctions.ISAAC_CROSS, "IsaacCrossStreetCollision"],
+					[Junctions.ADMIRALTY_CROSS, "AdmiraltyCrossStreetCollision"],
+					[Junctions.PALACE_WEST, "WestPalaceLaneCollision"],
+					[Junctions.PALACE_EAST, "PalaceApproachCollision"],
+					[Junctions.MARKET_STREET, "MarketStreetCollision"],
+					[Junctions.PALACE_WEST_STREET, "PalaceWestStreetCollision"]]:
+				var footprint: Rect2 = entry[0]
+				if footprint.has_point(Vector2(sample.x, sample.z)):
+					surfaces.append(entry[1])
 			if not _road_support(world, sample, surfaces):
 				printerr("UNSUPPORTED AVENUE SAMPLE: ", sample)
 				errors += 1
