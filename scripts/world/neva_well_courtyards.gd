@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const Cadastre := preload("res://scripts/world/cadastral_blocks.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Facades = preload("res://scripts/world/district_facades.gd")
 const Courtyards = preload("res://scripts/world/petersburg_courtyards.gd")
@@ -49,6 +50,8 @@ func _court(parent: Node3D, facades: RefCounted, arches: RefCounted, title: Stri
 		outer: PackedVector2Array, inner: PackedVector2Array, gates: Dictionary,
 		floors: int, tint: Color, paving: Material) -> void:
 	var court := Geometry.group(parent, title, Vector3(-77.2, 0, north))
+	Cadastre.admit(court,outer)
+	var actual_gates: Array[Dictionary]=[]
 	var height := 0.48 + floors * 2.65
 	var roof := Color("#555d5d")
 	var min_z := outer[0].y
@@ -72,6 +75,7 @@ func _court(parent: Node3D, facades: RefCounted, arches: RefCounted, title: Stri
 			continue
 		# Arch-bearing walls run north-south, with parallel inner and outer faces.
 		var z: float = gates[edge]
+		actual_gates.append(Cadastre.gate("StreetGate%d"%edge,Vector2(a.x,z),Vector2(d.x,z),3.6))
 		var offset := signf(b.y - a.y) * ARCH_HALF_SPAN
 		var first := z - offset
 		var last := z + offset
@@ -88,3 +92,4 @@ func _court(parent: Node3D, facades: RefCounted, arches: RefCounted, title: Stri
 	var lamp := LAMP.instantiate() as Node3D
 	lamp.position = Vector3(8.7, 0.025, inner[0].y + 0.85)
 	court.add_child(lamp)
+	Cadastre.make(court,inner,actual_gates,0.025,false)

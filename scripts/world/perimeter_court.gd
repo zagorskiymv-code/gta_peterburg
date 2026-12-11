@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const Cadastre := preload("res://scripts/world/cadastral_blocks.gd")
 const Geometry := preload("res://scripts/world/district_geometry.gd")
 const Facades := preload("res://scripts/world/district_facades.gd")
 const Passages := preload("res://scripts/world/petersburg_courtyards.gd")
@@ -55,6 +56,7 @@ func build(parent: Node3D, label: String, center: Vector2, size: Vector2, shape:
 			outer[i] += outward_offsets[i]
 	var block := Geometry.group(parent, label, Vector3(center.x, grade, center.y))
 	block.rotation_degrees.y = yaw_degrees
+	Cadastre.admit(block,outer)
 	block.add_to_group(GROUP)
 	block.set_meta(&"court_shape", shape)
 	block.set_meta(&"court_outer", outer)
@@ -85,6 +87,7 @@ func build(parent: Node3D, label: String, center: Vector2, size: Vector2, shape:
 	if paving != null:
 		_paving(block, paving, inner, PackedVector2Array([outside - ends,
 				outside + ends, inside + ends, inside - ends]))
+	Cadastre.make(block,inner,[Cadastre.gate("StreetGate",outside,inside,block.get_meta(&"court_gate_width"))],PAVING_Y,true)
 	return block
 
 
