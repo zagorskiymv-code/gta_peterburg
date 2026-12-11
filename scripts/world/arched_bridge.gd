@@ -12,6 +12,7 @@ static func build(parent: Node3D, west: float, east: float, north: float, south:
 	var deck := _surface(west, east, north, south, 0.0, 0.0, false, false)
 	Geometry.mesh_part(bridge, "ArchedPaving", Vector3.ZERO, deck, paving)
 	var deck_body := _collision(bridge, "DeckCollision", deck)
+	deck_body.add_to_group(&"wheel_supported_bridge")
 	deck_body.set_meta(&"bridge_crest_x", (west + east) * 0.5)
 	Geometry.mesh_part(bridge, "GraniteVault", Vector3.ZERO,
 			_surface(west, east, north, south, -0.025, 0.0, true, true), stone)

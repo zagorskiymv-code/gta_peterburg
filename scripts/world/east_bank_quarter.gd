@@ -50,12 +50,17 @@ func build(world: Node3D, paving: Material) -> void:
 	for x in [125.0, 172.0]:
 		_slab(quarter, "NorthVerge", Vector2(x, -11.5), Vector2(34, 6), 0.008, _grass)
 		_slab(quarter, "SouthStreetWalk", Vector2(x, 56.5), Vector2(34, 3), 0.031, _sidewalk)
-		var verge := Rect2(x - 17.0, 58, 34, 11)
-		G.graded_surface(quarter, "SouthVerge", verge, Vector2i(68, 22),
-				func(point: Vector2) -> float:
-					var offset := (point - verge.get_center()) / (verge.size * 0.5)
-					return 0.008 + 0.45 * (1.0 - smoothstep(0.0, 1.0, offset.length())),
-				_grass)
+		# The rear strip now has an infill frontage. Keep its two planted ends
+		# and the entire flagstone approach; do not generate a mound inside a court.
+		var half_frontage := 11.5 if x == 125.0 else 12.5
+		for side: float in [-1.0, 1.0]:
+			var width := 17.0 - half_frontage
+			var verge := Rect2(x + side * (half_frontage + width * 0.5) - width * 0.5, 58, width, 11)
+			G.graded_surface(quarter, "SouthVerge", verge, Vector2i(10, 22),
+					func(point: Vector2) -> float:
+						var offset := (point - verge.get_center()) / (verge.size * 0.5)
+						return 0.008 + 0.18 * (1.0 - smoothstep(0.0, 1.0, offset.length())),
+					_grass)
 	_wall(quarter, Vector3(200, 1.15, -5), Vector3(0.52, 2.4, 152))
 	for z in [-80.8, 70.7]:
 		_wall(quarter, Vector3(144.85, 1.15, z), Vector3(110.3, 2.4, 0.52))
@@ -66,10 +71,7 @@ func build(world: Node3D, paving: Material) -> void:
 	var workshops := G.group(quarter, "CraftCourtyard", Vector3(172, 0, 14))
 	var facades := Facades.new()
 	for site in [
-		[court, "LindenHouse", Vector2(0, -17), 0, Vector2(37, 8), 4, Facades.Kind.TENEMENT, "#b9a489"],
-		[court, "LindenWing", Vector2(-17, 0), 90, Vector2(24, 6), 3, Facades.Kind.TENEMENT, "#a6aa95"],
 		[market, "CoveredMarket", Vector2(0, -21), 0, Vector2(35, 10), 2, Facades.Kind.SHOP, "#d0b894"],
-		[garden, "GardenerLodging", Vector2(0, 25), 180, Vector2(33, 7), 3, Facades.Kind.MERCHANT, "#c5ac90"],
 		[workshops, "Printworks", Vector2(0, 23), 180, Vector2(34, 9), 3, Facades.Kind.WAREHOUSE, "#a47965"],
 		[quarter, "EastPrintingSupply", Vector2(197.4, -48), -90, Vector2(25.0, 4.65), 4, Facades.Kind.TENEMENT, "#bdb098"],
 		[quarter, "EastWatchLodge", Vector2(197.4, 22), -90, Vector2(22, 4.65), 3, Facades.Kind.CIVIC, "#a9b5a2"],
@@ -93,8 +95,8 @@ func build(world: Node3D, paving: Material) -> void:
 	_joinery_bench(workshops, Vector3(10.43, 0.022, 1.8), true)
 	for x in [-10.0, -6.5, 6.0]:
 		_crates(workshops, Vector3(x, 0.023, 15))
-	_sign(court, "ЛИПОВЫЙ ДВОРЪ", Vector3(0, 3.04, -12.62))
-	_sign(garden, "САДЪ И ОРАНЖЕРЕЯ", Vector3(0, 3.04, 21.10), PI)
+	_sign(court, "ЛИПОВЫЙ ДВОРЪ", Vector3(0, 3.04, -17.48))
+	_sign(garden, "САДЪ И ОРАНЖЕРЕЯ", Vector3(0, 3.04, 27.68), PI)
 	var market_sign: Label3D = market.get_node("CoveredMarket/HandPaintedSign")
 	market_sign.text = "ВОСТОЧНЫЕ РЯДЫ"
 	market_sign.font = Period.typeface()

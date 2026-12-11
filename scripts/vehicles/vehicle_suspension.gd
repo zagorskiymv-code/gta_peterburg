@@ -8,6 +8,9 @@ var offsets := PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var surfaces: Array[Vector4] = [Vector4.ONE, Vector4.ONE, Vector4.ONE, Vector4.ONE]
 var kinds := PackedInt32Array([0, 0, 0, 0])
 var points: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+var floor_hits := 0
+var has_bridge_support := false
+var normals := PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 var normal := Vector3.UP
 var bridge_deck: Node3D
 var vibration := 0.0
@@ -23,10 +26,12 @@ func configure(exclusion: RID) -> void:
 	_ray.exclude = [exclusion]
 
 
-func sample(body: CharacterBody3D, spec: Profile, front: float, rear: float, wetness: float, delta: float) -> void:
+func sample(body: CharacterBody3D, spec: Profile, front: float, rear: float, wetness: float, delta: float, running_grade := Basis.IDENTITY) -> void:
 	var space := body.get_world_3d().direct_space_state
 	var combined := Vector3.ZERO
 	bridge_deck = null
+	has_bridge_support = false
+	floor_hits = 0
 	var roughness := 0.0
 	var wet_sum := 0.0
 	var blend := 1.0 - exp(-delta * 12.0)
@@ -38,18 +43,27 @@ func sample(body: CharacterBody3D, spec: Profile, front: float, rear: float, wet
 	for index in 4:
 		var x := spec.track_width * (0.5 if index % 2 else -0.5)
 		var base := body.to_global(Vector3(x, 0, front if index < 2 else rear))
-		_ray.from = base + Vector3.UP * 0.45
-		_ray.to = base - Vector3.UP * reach
+		var probe := base
+		# Once the chassis is wheel-supported, cast around its actual local deck plane.
+		# The yaw reference stays upright even at a hinge or on a banked road.
+		var axis := running_grade.y
+		probe.y -= (axis.x * x + axis.z * (front if index < 2 else rear)) / maxf(axis.y, 0.5)
+		_ray.from = probe + Vector3.UP * 0.45
+		_ray.to = probe - Vector3.UP * reach
 		var hit := space.intersect_ray(_ray)
 		var contact: bool = not hit.is_empty() and hit.normal.y > 0.65
-		if contact and base.y - float(hit.position.y) > 0.36:
+		if contact and probe.y - float(hit.position.y) > 0.36:
 			contact = floor_normal.dot(hit.normal) > 0.92
 		var height := -0.14
 		if contact:
+			floor_hits += 1
+			normals[index] = hit.normal
 			points[index] = hit.position
 			height = clampf(hit.position.y - base.y, -0.18, 0.22)
 			combined += hit.normal
 			var collider := hit.collider as Node3D
+			if collider.is_in_group(&"wheel_supported_bridge"):
+				has_bridge_support = true
 			if collider.has_meta(&"bridge_crest_x"):
 				bridge_deck = collider
 			kinds[index] = Surface.identify(collider)

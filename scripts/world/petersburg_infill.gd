@@ -65,12 +65,8 @@ func _build_houses(parent: Node3D) -> void:
 		["SouthernTailor", -15.1, 79.45, 180, 14.8, 10.9, 3, Facades.Kind.SHOP, "#c5b596"],
 		["QuayCustoms", 35.35, 7.05, -90, 13.9, 9.3, 3, Facades.Kind.CIVIC, "#d9c3a0"],
 		["QuayMerchant", 35.55, 57.8, -90, 12.0, 8.9, 4, Facades.Kind.MERCHANT, "#c5c8ac"],
-		["OuterBankRow", 80.45, 13.55, -90, 13.7, 8.3, 4, Facades.Kind.TENEMENT, "#cbaf9f"],
 		["OuterBankWarehouse", 80.45, 35.5, -90, 19.5, 8.3, 3, Facades.Kind.WAREHOUSE, "#aa8b78"],
-		["OuterBankSouthHouse", 80.45, 57.5, -90, 13.3, 8.3, 4, Facades.Kind.MERCHANT, "#c6c19d"],
 		["NorthernMarket", 49.4, -108.1, -90, 20.4, 7.2, 3, Facades.Kind.SHOP, "#c5b294"],
-		["NorthernCornerTenement", 49.4, -137.4, -90, 25.2, 7.2, 4, Facades.Kind.TENEMENT, "#d6c6a8"],
-		["MillionnayaCorner", 49.65, -171.4, -90, 21.8, 7.7, 4, Facades.Kind.MERCHANT, "#c6b6a4"],
 		["AdmiraltyWestRow", -74.0, -187.15, 90, 10.9, 8.4, 3, Facades.Kind.MERCHANT, "#d0bd99"],
 		["MuseumLaneHouse", 81.55, -235.9, 180, 14.3, 10.5, 4, Facades.Kind.MERCHANT, "#d1b6a1"],
 	]

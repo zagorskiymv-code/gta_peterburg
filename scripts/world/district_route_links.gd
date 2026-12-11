@@ -142,6 +142,7 @@ func _bridges(parent: Node3D, paving: Material) -> void:
 	Geometry.graded_surface(road, "Carriageway",
 			Rect2(SOUTH_BRIDGE_WEST_X, SOUTH_BRIDGE_Z - road_width * 0.5, SOUTH_BRIDGE_LENGTH, road_width), Vector2i(50, 1),
 			func(point: Vector2) -> float: return south_bridge_height(point.x), paving, granite, 0.02)
+	road.get_node("CarriagewayCollision").add_to_group(&"wheel_supported_bridge")
 	for side in [-1.0, 1.0]:
 		var z: float = SOUTH_BRIDGE_Z + side * (SOUTH_BRIDGE_HALF_WIDTH - 0.17)
 		for i in 6:

@@ -347,7 +347,7 @@ func _trapezoid_roof(width: float, depth: float, rise: float, mansard: bool) -> 
 
 func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2Array,
 		height: float, floors: int, color: Color, roof_color: Color, rise: float,
-		shop_edges: Array = [], base := -0.05) -> void:
+		shop_edges: Array = [], base := -0.05, party_edges: Array = []) -> void:
 	# The convex outline follows the street and party walls in parent coordinates.
 	var building := Geometry.group(parent, label, Vector3.UP * base)
 	building.set_meta(&"plan_polygon", outline)
@@ -389,6 +389,10 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 			wall.add_vertex(vertex)
 		for vertex in [top_a, top_b, apex]:
 			roof_surface.add_vertex(vertex)
+		# Flush party walls still close the building shell and collider, but
+		# buried ornament/window instances have no visible facade to decorate.
+		if i in party_edges:
+			continue
 		var delta := b - a
 		var side := Basis(Vector3.UP, atan2(-delta.z, delta.x) + PI)
 		var outward := side.z

@@ -85,11 +85,7 @@ func _perimeter_blocks(blocks: Node3D, paving: Material, stone: Material) -> voi
 	_slab(palace, "MuseumCourtWalk", Vector2(70.9, -219.5), Vector2(6.7, 5.2), 0.04, stone)
 
 	var east := Geometry.group(blocks, "OuterCanalCourts")
-	_lot(facades, east, "NorthernCourtEastWing", Vector4(85.3, 2.8, 88.9, 20.4), -90, 3, "#c4b197")
-	_lot(facades, east, "NorthernCourtNorthWing", Vector4(76.3, 2.8, 85.3, 6.7), 180, 3, "#c4b197")
 	_lot(facades, east, "MiddleCourtEastWing", Vector4(86.05, 25.5, 88.9, 45.35), -90, 4, "#c0b097")
-	_lot(facades, east, "SouthernCourtEastWing", Vector4(85, 50.85, 88.9, 64.15), -90, 3, "#b8a88c")
-	_lot(facades, east, "SouthernCourtSouthWing", Vector4(81, 64.15, 88.9, 67.65), 0, 3, "#b8a88c")
 	_slab(east, "PlantingBed", Vector2(85.35, 37.5), Vector2(1.05, 9.2), 0.058, grass)
 	for z in [34.0, 37.5, 41.0]:
 		Vegetation.shrub(east, Vector3(85.35, 0.058, z), 0.55)
@@ -187,7 +183,6 @@ func _frontages(parent: Node3D) -> void:
 	var facades := Facades.new()
 	var lots := [
 		["GardenFrontage", -85, -240.75, 90, 9.5, 6, 4, "#c4ab92"],
-		["WestBoundaryFrontage", -81, -272, 90, 18, 9, 5, "#b7ab92"],
 		["PalaceServiceHouse", -53, -285, 0, 14, 6, 3, "#bda78c"],
 		["IsaacWestFrontage", -17, -85, 90, 10, 8, 4, "#bdb196"],
 		["QuayLodging", 85, -201, 180, 7, 6, 3, "#beaa94"],
