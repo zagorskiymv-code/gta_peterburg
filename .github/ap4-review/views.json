@@ -1,0 +1,12 @@
+[
+ {"name":"01_east_roofs_day","eye":[161,32,-21],"look":[121,3,-54],"hero":[143,0.2,-26],"minute":780,"fov":57,"profile":true},
+ {"name":"02_linden_gate_day","eye":[122,2,-33],"look":[122,2.4,-61],"hero":[122,0.2,-34],"minute":780,"fov":65,"profile":true},
+ {"name":"03_linden_gate_night","eye":[122,2,-33],"look":[122,2.4,-61],"hero":[122,0.2,-34],"minute":1380,"fov":65},
+ {"name":"04_linden_gate_rain","eye":[122,2,-33],"look":[122,2.4,-61],"hero":[122,0.2,-34],"minute":990,"fov":65,"wet":true,"profile":true},
+ {"name":"05_orangery_walk","eye":[149,2,17.4],"look":[121,3,17.4],"hero":[145,0.2,17.4],"minute":780,"fov":65},
+ {"name":"06_neva_court","eye":[-66,1.8,-1],"look":[-75,6,-3],"hero":[-66,0.20,-1],"minute":780,"fov":74},
+ {"name":"07_isaac_control","eye":[-45,4.7,-77],"look":[-46.32,11.21,-95.87],"hero":[-45,0.2,-77],"fov":62,"minute":780},
+ {"name":"08_staff_control","eye":[24,3,-235],"look":[24,4.90,-215.09],"hero":[24,0.2,-235],"fov":62,"minute":780},
+ {"name":"09_palace_control","eye":[17,120,-222],"look":[17,0,-222],"hero":[18,0.15,-215],"ortho":84,"minute":780},
+ {"name":"10_kresty_control","eye":[179,32,-175],"look":[158,3,-216],"hero":[158,0.2,-190],"fov":56,"minute":780}
+]
