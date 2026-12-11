@@ -4,6 +4,7 @@ const Profile = preload("res://scripts/vehicles/vehicle_physics_profile.gd")
 
 var profile: Profile
 var running := true
+var stalled := false
 var automatic := true
 var gear := 1
 var rpm := 0.0
@@ -29,6 +30,7 @@ func reset_motion() -> void:
 
 func toggle(health: float) -> void:
 	running = not running and fuel > 0.0 and health > 0.17
+	stalled = false
 
 
 func shift(direction: int) -> void:
@@ -41,8 +43,9 @@ func shift(direction: int) -> void:
 func force(speed: float, pedal: float, health: float, arcade: bool, delta: float, uphill := 0.0) -> float:
 	shift_left = maxf(0.0, shift_left - delta)
 	throttle = lerpf(throttle, absf(pedal), 1.0 - exp(-profile.throttle_response * delta))
-	if not arcade and (fuel <= 0.0 or health <= 0.17):
+	if running and not arcade and (fuel <= 0.0 or health <= 0.17):
 		running = false
+		stalled = true
 	if not running:
 		rpm = move_toward(rpm, 0.0, delta * 650.0)
 		return 0.0
@@ -79,6 +82,7 @@ func force(speed: float, pedal: float, health: float, arcade: bool, delta: float
 		_lug_time = 0.0
 	if _lug_time > 1.3:
 		running = false
+		stalled = true
 		return 0.0
 
 	if not arcade:

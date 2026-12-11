@@ -58,6 +58,52 @@ static func stereo_bed(seed_value: int, frequency: float, texture: float, color:
 	return left
 
 
+## Shared, mono exhaust samples. Integer pulse counts make the running loops periodic.
+static func combustion(race: bool, pulse_count: int, transition: StringName = &"") -> AudioStreamWAV:
+	var looping := transition == &""
+	var duration := 1.0 if looping else (0.95 if transition == &"crank" else 0.62)
+	var count := roundi(RATE * duration)
+	var bytes := PackedByteArray()
+	bytes.resize(count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector2i(pulse_count, int(race))) + hash(transition)
+	var phase := 0.0
+	var muffled := 0.0
+	for index in count:
+		var t := float(index) / count
+		var rate := float(pulse_count)
+		var gain := 1.0
+		if transition == &"crank":
+			rate *= lerpf(0.35, 1.08, smoothstep(0.24, 0.76, t))
+			gain = 0.38 + 0.58 * smoothstep(0.32, 0.79, t)
+		elif not looping:
+			rate *= lerpf(1.0, 0.22, t)
+			gain = pow(1.0 - t, 1.9 if transition == &"stall" else 0.95)
+		phase += rate / RATE
+		var phase_in_pulse := fposmod(phase, 1.0)
+		var burst := smoothstep(0.0, 0.027, phase_in_pulse) * exp(-phase_in_pulse * (5.0 if race else 7.7))
+		var rattle := exp(-phase_in_pulse * 17.0) * sin(TAU * phase_in_pulse * (10.0 if race else 14.0))
+		var cadence := 0.87 + 0.13 * cos(TAU * t * 3.0) if looping else 1.0
+		var white := rng.randf_range(-1.0, 1.0)
+		muffled = lerpf(muffled, white, 0.14 if race else 0.08)
+		var resonance := sin(TAU * phase * 3.0) * 0.18 + sin(TAU * phase * 5.0) * 0.12
+		var gate := smoothstep(0.0, 0.023, minf(t, 1.0 - t))
+		var sample := burst * (0.68 + resonance + muffled * 0.56 + white * (0.17 if race else 0.085))
+		sample += rattle * (0.105 if race else 0.125) + resonance * 0.20
+		# Remove the pulse's DC offset and taper the noise at the loop boundary.
+		sample = (sample - 0.10) * (gate if looping else 1.0) + resonance * 0.20 * (1.0 - gate)
+		bytes.encode_s16(index * 2, roundi(clampf(sample * cadence * gain * (1.0 if looping else gate),
+				-0.98, 0.98) * 32767.0))
+	var wave := AudioStreamWAV.new()
+	wave.format = AudioStreamWAV.FORMAT_16_BITS
+	wave.mix_rate = RATE
+	wave.data = bytes
+	if looping:
+		wave.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wave.loop_end = count
+	return wave
+
+
 ## Original four-bar street phrase, synthesized from a bowed-string harmonic series.
 static func bowed_tune() -> AudioStreamWAV:
 	const NOTES := [67, 69, 71, 74, 72, 71, 69, 67, 66, 69, 67, 67]

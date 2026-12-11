@@ -153,7 +153,7 @@ func set_loop(key: StringName, source: Node3D, level: float, pitch := 1.0) -> vo
 	var event := library.get_event(key)
 	if event == null or not event.looping:
 		return
-	var voice := _start(event, identity, source.global_position, linear_to_db(level) - event.volume_db, &"", 6)
+	var voice := _start(event, identity, source.global_position, linear_to_db(level) - event.volume_db, &"", -1)
 	if voice:
 		_loops[identity] = voice
 		voice.owner = source

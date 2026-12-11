@@ -13,6 +13,7 @@ var _smoke_material: StandardMaterial3D
 var _flash_meshes: Dictionary[float, QuadMesh] = {}
 var _smoke_meshes: Dictionary[float, QuadMesh] = {}
 var _rifle_flame := QuadMesh.new()
+var _tracer_mesh := BoxMesh.new()
 
 
 func _ready() -> void:
@@ -22,6 +23,10 @@ func _ready() -> void:
 	_smoke_material = _billboard(Color.WHITE, Color(1, 1, 1, 0))
 	_smoke_material.vertex_color_use_as_albedo = true
 	_rifle_flame.size = Vector2(0.21, 0.54)
+	var tracer_material := StandardMaterial3D.new()
+	tracer_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tracer_material.albedo_color = Color(1.65, 0.83, 0.29)
+	_tracer_mesh.material = tracer_material
 
 
 static func play_at(source: Node3D, point: Vector3, sound: AudioStream, volume: float) -> void:
@@ -63,6 +68,36 @@ static func surface_hit(source: Node3D, point: Vector3, normal: Vector3, wood: b
 		else:
 			effects._sound(point, WOOD if wood else (METAL if metal else ROCK), -13.0)
 		effects._puff(point, normal, Color("#ad8d68") if wood else Color("#aea69a"), 4, 0.14)
+
+
+static func tracer(source: Node3D, start: Vector3, end: Vector3, rifle: bool) -> void:
+	var effects := source.get_tree().get_first_node_in_group(&"weapon_effects")
+	if effects and start.distance_squared_to(end) > 0.025:
+		effects._tracer(start, end, rifle)
+
+
+func _tracer(start: Vector3, end: Vector3, rifle: bool) -> void:
+	var streak := MeshInstance3D.new()
+	streak.name = "BulletTracer"
+	streak.mesh = _tracer_mesh
+	streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_place(streak, start)
+	var distance := start.distance_to(end)
+	var direction := (end - start) / distance
+	var orientation := Basis.looking_at(direction)
+	var length := minf(3.0 if rifle else 1.7, distance)
+	var width := 0.023 if rifle else 0.018
+	var slide := func(head: float) -> void:
+		var tip := minf(head, distance)
+		var tail := maxf(head - length, 0.0)
+		var span := maxf(tip - tail, 0.001)
+		streak.global_transform = Transform3D(orientation.scaled_local(Vector3(width, width, span)),
+				start + direction * (tip + tail) * 0.5)
+	var initial := minf(length * 0.35, distance)
+	slide.call(initial)
+	var timeline := streak.create_tween()
+	timeline.tween_method(slide, initial, distance + length, clampf(distance / 240.0, 0.055, 0.20))
+	timeline.tween_callback(streak.queue_free)
 
 
 func _sound(point: Vector3, sound: AudioStream, volume: float) -> void:

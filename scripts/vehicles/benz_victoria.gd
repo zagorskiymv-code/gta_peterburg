@@ -89,6 +89,7 @@ func set_driver_occupied(occupied: bool) -> void:
 	if occupied and not _sound:
 		_sound = Sound.new()
 		_sound.engine_family = "racer" if profile == preload("res://resources/vehicles/racer_1899.tres") else "victoria"
+		_sound.position = Vector3(0, 0.55, model.front_axle() * 0.70)
 		add_child(_sound)
 	if occupied and not _effects and DisplayServer.get_name() != "headless":
 		_effects = Effects.new()
@@ -244,8 +245,7 @@ func _physics_process(delta: float) -> void:
 			_last_audio_suspension[index] = suspension.offsets[index]
 		if dynamics.mode == Dynamics.Mode.ARCADE:
 			wheel_speed = speed * tire_support
-		var rpm_ratio := clampf(inverse_lerp(profile.idle_rpm, profile.redline_rpm, engine.rpm), 0.0, 1.0)
-		_sound.update_audio(engine.running, rpm_ratio, engine.throttle, engine.gear, wheel_speed / maxf(tire_support, 1.0),
+		_sound.update_audio(engine, wheel_speed / maxf(tire_support, 1.0),
 				suspension.vibration, tire_slip, handbrake or service_brake, damage.engine,
 				road_kind, suspension.local_wetness, delta)
 	if has_driver and dynamics.mode != Dynamics.Mode.ARCADE:

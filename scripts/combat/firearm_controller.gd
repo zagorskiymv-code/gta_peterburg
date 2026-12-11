@@ -168,7 +168,10 @@ func orient_and_fire(owner: CharacterBody3D, camera: Camera3D, view: Vector3, gr
 		owner.get_tree().call_group(&"street_citizens", &"hear_gunshot", muzzle)
 	# Checks the clearance between the character and the visible muzzle before the shot.
 	var blocked := _ray(owner, owner.global_position + Vector3.UP * 1.32, muzzle)
-	var hit := blocked if not blocked.is_empty() else _shot_ray(owner, muzzle, muzzle + travel * weapon.range_m)
+	var limit := muzzle + travel * weapon.range_m
+	var hit := blocked if not blocked.is_empty() else _shot_ray(owner, muzzle, limit)
+	if blocked.is_empty():
+		WorldEffects.tracer(owner, muzzle, hit.get("position", limit), rifle)
 	if hit.is_empty():
 		return
 	var actor := hit.collider as CharacterBody3D

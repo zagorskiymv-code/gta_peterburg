@@ -23,8 +23,7 @@ const FOLEY := {
 	&"action": [521, 31, 0.44, 0.65, 0.16], &"soil_hit": [128, 27, 0.91, 0.39, 0.21], &"puddle_hit": [339, 17, 0.94, 0.65, 0.28],
 	&"report_tail": [62, 6, 0.94, 0.27, 0.82],
 	&"room_tail": [89, 11, 0.78, 0.38, 0.53],
-	&"breath": [110, 6, 1.0, 0.07, 0.66], &"engine_stop": [77, 8, 0.60, 0.30, 0.49],
-	&"crank": [97, 6, 0.57, 0.33, 0.60], &"stall": [63, 13, 0.67, 0.30, 0.43],
+	&"breath": [110, 6, 1.0, 0.07, 0.66], &"gear_engage": [338, 19, 0.71, 0.41, 0.24],
 	&"paw": [135, 47, 0.86, 0.34, 0.13],
 	&"bicycle_bell": [1290, 7, 0.07, 0.61, 0.63],
 	&"drip": [780, 26, 0.35, 0.62, 0.19],
@@ -41,12 +40,15 @@ const LOOPS := {
 	&"rain_metal": [309, 0.83, 0.49, 12],
 	&"wheel_soft": [61, 0.96, 0.08, 3], &"wheel_wet": [142, 0.95, 0.32, 5],
 	&"wheel_wood": [105, 0.73, 0.15, 9], &"slide": [99, 0.96, 0.25, 0],
-	&"victoria_idle": [54, 0.43, 0.19, 4], &"victoria_low": [69, 0.48, 0.22, 7],
-	&"victoria_mid": [84, 0.45, 0.28, 10], &"victoria_high": [99, 0.49, 0.31, 14], &"racer_idle": [63, 0.48, 0.22, 5],
-	&"racer_low": [89, 0.52, 0.33, 9], &"racer_mid": [104, 0.49, 0.36, 12], &"racer_high": [125, 0.49, 0.38, 16],
 	&"valves": [280, 0.57, 0.48, 16], &"transmission": [198, 0.60, 0.41, 12],
 	&"overrun": [118, 0.51, 0.27, 8],
 	&"romanov_motor": [83, 0.28, 0.13, 0], &"romanov_drive": [134, 0.65, 0.29, 11],
+}
+const ENGINE_PULSES := {
+	&"victoria_idle": 7, &"victoria_low": 11, &"victoria_mid": 16, &"victoria_high": 23,
+	&"racer_idle": 11, &"racer_low": 17, &"racer_mid": 24, &"racer_high": 33,
+	&"victoria_crank": 8, &"victoria_stop": 8, &"victoria_stall": 8,
+	&"racer_crank": 12, &"racer_stop": 12, &"racer_stall": 12,
 }
 
 # Count, hearing distance, source gain in dB.
@@ -99,6 +101,20 @@ func get_event(key: StringName) -> Event:
 		event.max_distance = 185.0
 		event.unit_size = 8.0
 		event.cooldown = 30.0
+	elif key in ENGINE_PULSES:
+		var race := String(key).begins_with("racer")
+		var suffix := String(key).get_slice("_", 1)
+		var transition := StringName(suffix) if suffix in ["crank", "stop", "stall"] else &""
+		event.category = &"Vehicles"
+		event.looping = transition == &""
+		event.max_distance = 55.0
+		event.unit_size = 7.0 if race else 4.5
+		event.volume_db = -7.0 if race else -10.0
+		event.priority = 8 if event.looping else 15
+		event.max_voices = 6 if event.looping else 2
+		event.gain_variation_db = 0.0
+		event.pitch_variation = 0.0
+		event.variants.append(Samples.combustion(race, ENGINE_PULSES[key], transition))
 	elif key in BEDS or key in LOOPS:
 		event.looping = true
 		event.priority = 6

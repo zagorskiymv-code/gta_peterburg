@@ -75,7 +75,10 @@ func _physics_process(delta: float) -> void:
 	var speed := minf(distance / maxf(delta, 0.001), 12.0)
 	if GameAudio.instance.audible(global_position, 55.0):
 		GameAudio.instance.set_loop(&"wheel", self, minf(speed * 0.027, 0.22), 0.75 + speed * 0.064)
-		GameAudio.instance.set_loop(&"victoria_low", self, minf(speed * 0.035, 0.18), 0.75 + speed * 0.04)
+		var running := float(is_instance_valid(_driver) and not _driver.health.is_dead())
+		var blend := smoothstep(1.2, 6.0, speed)
+		GameAudio.instance.set_loop(&"victoria_idle", self, (1.0 - blend) * 0.12 * running, 1.0 + blend * 0.45)
+		GameAudio.instance.set_loop(&"victoria_low", self, blend * 0.25 * running, 0.81 + speed * 0.042)
 	_previous = global_position
 	_heading = heading
 

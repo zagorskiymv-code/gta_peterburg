@@ -63,6 +63,12 @@ func handle_selection(event: InputEvent) -> bool:
 	if event.is_action_pressed(&"equip_previous"):
 		cycle(-1)
 		return true
+	# macOS can deliver Shift + vertical scroll as horizontal wheel events.
+	if event is InputEventMouseButton and event.pressed and not event.canceled \
+			and (event.shift_pressed or Input.is_action_pressed(&"sprint")):
+		if event.button_index in [MOUSE_BUTTON_WHEEL_RIGHT, MOUSE_BUTTON_WHEEL_LEFT]:
+			cycle(1 if event.button_index == MOUSE_BUTTON_WHEEL_RIGHT else -1)
+			return true
 	return false
 
 

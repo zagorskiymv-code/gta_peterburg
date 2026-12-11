@@ -20,7 +20,7 @@ var interior_location := ""
 var interior_entrance := Vector3.ZERO
 
 const WALK_SPEED := 1.28
-const SPRINT_SPEED := 3.75
+const SPRINT_SPEED := 4.05
 const GROUND_ACCELERATION := 5.2
 const GROUND_BRAKING := 9.0
 const AIR_ACCELERATION := 2.0
@@ -92,13 +92,15 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+func _input(event: InputEvent) -> void:
+	if (event is InputEventKey or event is InputEventMouseButton) and _can_use_equipment() \
+			and equipment.handle_selection(event):
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if is_dead:
 		return
-	if (event is InputEventKey or event is InputEventMouseButton) and _can_use_equipment():
-		if equipment.handle_selection(event):
-			get_viewport().set_input_as_handled()
-			return
 	if event.is_action_pressed(&"ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		interrupt_melee()
@@ -145,7 +147,7 @@ func _physics_process(delta: float) -> void:
 	var aiming_with_knife := firearm.is_aiming and equipment.active_slot == Definition.Slot.KNIFE
 	if aiming_with_knife:
 		sprinting = false
-	var speed := lerpf(SPRINT_SPEED, 2.65, firearm.aim) if sprinting else WALK_SPEED * lerpf(1.0, 0.53, firearm.aim)
+	var speed := lerpf(SPRINT_SPEED, 2.85, firearm.aim) if sprinting else WALK_SPEED * lerpf(1.0, 0.53, firearm.aim)
 	var grounded := is_on_floor()
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	var target := direction * speed

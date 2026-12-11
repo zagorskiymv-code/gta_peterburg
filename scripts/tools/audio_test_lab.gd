@@ -6,6 +6,7 @@ const Library = preload("res://scripts/audio/audio_library.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const DistrictAudio = preload("res://scripts/audio/district_audio.gd")
 const VehicleAudio = preload("res://scripts/vehicles/vehicle_audio.gd")
+const Powertrain = preload("res://scripts/vehicles/vehicle_powertrain.gd")
 const Surface = preload("res://scripts/vehicles/vehicle_surface.gd")
 const TownVoices = preload("res://scripts/audio/town_voices.gd")
 const Weapon = preload("res://resources/weapons/audio/revolver.wav")
@@ -15,6 +16,7 @@ const Weapon = preload("res://resources/weapons/audio/revolver.wav")
 var camera := Camera3D.new()
 var emitter := Node3D.new()
 var engine := VehicleAudio.new()
+var _powertrain := Powertrain.new()
 var ambience := DistrictAudio.new()
 var _source_time := 0.0
 var _moving := false
@@ -35,6 +37,7 @@ func _ready() -> void:
 	add_child(emitter)
 	emitter.position = Vector3(0, 0.4, 0)
 	emitter.add_child(engine)
+	_powertrain.configure(preload("res://resources/vehicles/benz_victoria.tres"))
 	add_child(ambience)
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-55, -35, 0)
@@ -114,7 +117,10 @@ func _physics_process(delta: float) -> void:
 		_source_time += delta
 		emitter.position.x = sin(_source_time * 0.65) * 8.0
 		_rpm = 0.5 + 0.45 * sin(_source_time * 0.88)
-	engine.update_audio(_moving, _rpm, _rpm, 1, 4.0 if _moving else 0.0, 0.69, 0.0,
+	_powertrain.running = _moving
+	_powertrain.throttle = _rpm if _moving else 0.0
+	_powertrain.rpm = lerpf(_powertrain.profile.idle_rpm, _powertrain.profile.redline_rpm, _powertrain.throttle)
+	engine.update_audio(_powertrain, 4.0 if _moving else 0.0, 0.69, 0.0,
 			false, 1.0, Surface.Kind.COBBLE, _rain, delta)
 	ambience.update_mix(camera, 17.0, _rain, _rain, delta)
 

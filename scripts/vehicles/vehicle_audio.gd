@@ -5,42 +5,60 @@ const GameAudio = preload("res://scripts/audio/audio_manager.gd")
 
 const Samples = preload("res://scripts/audio/audio_samples.gd")
 const Surface = preload("res://scripts/vehicles/vehicle_surface.gd")
+const Powertrain = preload("res://scripts/vehicles/vehicle_powertrain.gd")
 const ROAD := [&"wheel", &"wheel_soft", &"wheel_wet", &"wheel_wood"]
+const VICTORIA := [&"victoria_idle", &"victoria_low", &"victoria_mid", &"victoria_high"]
+const RACER := [&"racer_idle", &"racer_low", &"racer_mid", &"racer_high"]
 static var _horn_stream: AudioStreamWAV
 
 var engine_family := "victoria"
+var racing: bool:
+	get:
+		return engine_family == "racer"
 var _running := false
 var _gear := 1
 var _braking := false
 var _phase := 0.0
+var _cranking := 0.0
+var _last_revs := 0.0
+var _shift_direction := 0.0
 
 
-func update_audio(running: bool, rpm_ratio: float, throttle: float, gear: int, speed: float,
-		roughness: float, slip: float, braking: bool, health: float, kind: int, wetness: float, delta: float) -> void:
-	var previous_gear := _gear
+func update_audio(engine: Powertrain, speed: float, roughness: float, slip: float,
+		braking: bool, health: float, kind: int, wetness: float, delta: float) -> void:
+	var rpm_ratio := clampf(inverse_lerp(engine.profile.idle_rpm, engine.profile.redline_rpm, engine.rpm), 0.0, 1.0)
 	var near := GameAudio.instance.audible(global_position, 55.0)
-	if near:
-		if engine_family != "romanov" and running != _running:
-			var transition := &"crank" if running else (&"stall" if health < 0.45 or throttle > 0.22 else &"engine_stop")
-			GameAudio.instance.play_event(transition, self, global_position, 1.0, &"Vehicles")
-		elif engine_family != "romanov" and running and gear != _gear:
-			GameAudio.instance.play_event(&"action", self, global_position, 0.0, &"Vehicles")
-		if braking and not _braking and speed > 1.5:
-			GameAudio.instance.play_event(&"scuff", self, global_position, -3.0, &"Vehicles")
-	_running = running
-	_gear = gear
+	var electric := engine_family == "romanov"
+	var gear_changed := engine.gear != _gear
+	if not electric and engine.running != _running:
+		_cranking = 0.71 if engine.running else 0.0
+		if near:
+			var suffix := "crank" if engine.running else ("stall" if engine.stalled else "stop")
+			var key := StringName(("racer_" if racing else "victoria_") + suffix)
+			var pitch := 1.0 if engine.running else lerpf(0.94, 1.35, _last_revs)
+			GameAudio.instance.play_event(key, self, global_position, 2.0, &"Vehicles", -1, pitch)
+	elif near and not electric and engine.running and gear_changed:
+		_shift_direction = signf(engine.gear - _gear)
+		GameAudio.instance.play_event(&"gear_engage", self, global_position, 5.0 if racing else 2.5, &"Vehicles", 12)
+	if near and braking and not _braking and speed > 1.5:
+		GameAudio.instance.play_event(&"scuff", self, global_position, -3.0, &"Vehicles")
+	_running = engine.running
+	_gear = engine.gear
 	_braking = braking
+	_last_revs = rpm_ratio
+	_cranking = maxf(0.0, _cranking - delta)
 	if not near:
 		return
-	if engine_family == "romanov":
-		_mix_electric(speed, throttle, gear != previous_gear)
+	if electric:
+		_mix_electric(speed, engine.throttle, gear_changed)
 	else:
-		_mix_combustion(running, rpm_ratio, throttle, health, delta)
+		var clutch := smoothstep(0.0, 0.22, engine.shift_left)
+		_mix_combustion(rpm_ratio, engine.throttle, health, clutch, delta)
 		GameAudio.instance.set_loop(&"transmission", self,
-				minf(speed * 0.012, 0.095) * float(gear != 0), 0.70 + speed * 0.054)
+				minf(speed * 0.017, 0.145) * float(engine.gear != 0) * (1.0 - clutch * 0.72), 0.70 + speed * 0.054)
 		GameAudio.instance.set_loop(&"overrun", self,
-				smoothstep(0.25, 0.82, rpm_ratio) * (1.0 - smoothstep(0.02, 0.24, throttle)) * float(running) * 0.12,
-				0.80 + 0.42 * rpm_ratio)
+				smoothstep(0.25, 0.82, rpm_ratio) * (1.0 - smoothstep(0.02, 0.24, engine.throttle))
+				* float(engine.running) * (0.25 if racing else 0.13), 0.80 + 0.42 * rpm_ratio)
 	var tire_kind := &"wheel"
 	if kind == Surface.Kind.WOOD:
 		tire_kind = &"wheel_wood"
@@ -55,19 +73,20 @@ func update_audio(running: bool, rpm_ratio: float, throttle: float, gear: int, s
 			lerpf(0.64, 1.05, clampf(slip, 0.0, 1.0)))
 
 
-func _mix_combustion(running: bool, rpm_ratio: float, throttle: float, health: float, delta: float) -> void:
+func _mix_combustion(rpm_ratio: float, throttle: float, health: float, clutch: float, delta: float) -> void:
 	_phase = fposmod(_phase + delta * (5.0 + rpm_ratio * 10.0), TAU)
 	var misfire := 1.0 - (1.0 - smoothstep(0.16, 0.64, health)) * pow(maxf(0.0, sin(_phase)), 5.0) * 0.76
-	var load_gain := (0.18 + throttle * 0.22) * misfire * float(running)
-	var low := smoothstep(0.02, 0.29, rpm_ratio)
-	var mid := smoothstep(0.24, 0.61, rpm_ratio)
-	var high := smoothstep(0.56, 0.96, rpm_ratio)
-	var pitch := lerpf(0.79, 1.23, rpm_ratio) * lerpf(0.87, 1.0, health)
-	GameAudio.instance.set_loop(StringName(engine_family + "_idle"), self, load_gain * (1.0 - low), pitch)
-	GameAudio.instance.set_loop(StringName(engine_family + "_low"), self, load_gain * low * (1.0 - mid), pitch)
-	GameAudio.instance.set_loop(StringName(engine_family + "_mid"), self, load_gain * mid * (1.0 - high), pitch)
-	GameAudio.instance.set_loop(StringName(engine_family + "_high"), self, load_gain * high, pitch)
-	GameAudio.instance.set_loop(&"valves", self, load_gain * (0.20 + rpm_ratio * 0.24), pitch)
+	var catch_up := 1.0 - smoothstep(0.05, 0.48, _cranking)
+	var engine_gain := lerpf(0.38, 0.76, throttle) if racing else lerpf(0.25, 0.56, throttle)
+	var load_gain := engine_gain * (1.0 - clutch * 0.68) * misfire * catch_up * float(_running)
+	var stage := rpm_ratio * 3.0
+	var tuning := (1.0 - clutch * _shift_direction * 0.13) * lerpf(0.86, 1.0, health)
+	var layers := RACER if racing else VICTORIA
+	for index in layers.size():
+		var blend := 1.0 - smoothstep(0.0, 1.0, absf(stage - index))
+		GameAudio.instance.set_loop(layers[index], self, load_gain * blend, pow(1.48, stage - index) * tuning)
+	GameAudio.instance.set_loop(&"valves", self, load_gain * (0.14 + rpm_ratio * 0.2),
+			lerpf(0.76, 1.37, rpm_ratio) * tuning)
 
 
 func _mix_electric(speed: float, throttle: float, controller_changed: bool) -> void:
