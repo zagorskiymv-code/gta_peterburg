@@ -1,0 +1,373 @@
+{
+  "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "display": "X11",
+  "frames_per_repeat": 36,
+  "godot": "4.7.2-stable (official)",
+  "method": "gl_compatibility",
+  "preset": 1,
+  "render_scale": 1.0,
+  "rendered": true,
+  "repeats": 2,
+  "screen": "(640, 360)",
+  "seed": 1899,
+  "ticks_hz": 60,
+  "views": [
+    {
+      "alley_names_in_frustum": [
+        "SouthCourtCaretaker",
+        "EastGardenPorter"
+      ],
+      "alley_residents_in_frustum": 2,
+      "alley_residents_total": 8,
+      "citizen_centers_in_frustum": 16,
+      "citizens": 93,
+      "citizens_moved_over_10cm": 6,
+      "eye": [
+        135.0,
+        2.2,
+        54.8
+      ],
+      "look": [
+        125.0,
+        1.9,
+        57.4
+      ],
+      "name": "01_east_frontage_dry",
+      "rain_stats": {
+        "active": false,
+        "amount": 500,
+        "last_probes": 0,
+        "pending_tiles": 0,
+        "probe_limit": 8,
+        "total_probes": 0,
+        "water_patches": 0
+      },
+      "runs": [
+        {
+          "mean_ms": 109.282305555556,
+          "p50_ms": 107.808,
+          "p95_ms": 117.9,
+          "rep": 1,
+          "shadow_draws": 0.0,
+          "visible_draws": 1652.58333333333,
+          "visible_primitives": 372761.0
+        },
+        {
+          "mean_ms": 112.637611111111,
+          "p50_ms": 108.806,
+          "p95_ms": 125.86,
+          "rep": 2,
+          "shadow_draws": 0.0,
+          "visible_draws": 1653.0,
+          "visible_primitives": 372497.0
+        }
+      ],
+      "wet": false
+    },
+    {
+      "alley_names_in_frustum": [
+        "SouthCourtCaretaker",
+        "EastGardenPorter"
+      ],
+      "alley_residents_in_frustum": 2,
+      "alley_residents_total": 8,
+      "citizen_centers_in_frustum": 15,
+      "citizens": 93,
+      "citizens_moved_over_10cm": 5,
+      "eye": [
+        135.0,
+        2.2,
+        54.8
+      ],
+      "look": [
+        125.0,
+        1.9,
+        57.4
+      ],
+      "name": "02_east_frontage_rain",
+      "rain_stats": {
+        "active": true,
+        "amount": 500,
+        "last_probes": 0,
+        "pending_tiles": 0,
+        "probe_limit": 8,
+        "total_probes": 500,
+        "water_patches": 8
+      },
+      "runs": [
+        {
+          "mean_ms": 116.055055555556,
+          "p50_ms": 117.251,
+          "p95_ms": 134.757,
+          "rep": 1,
+          "shadow_draws": 0.0,
+          "visible_draws": 1615.75,
+          "visible_primitives": 365001.0
+        },
+        {
+          "mean_ms": 114.07875,
+          "p50_ms": 114.024,
+          "p95_ms": 130.211,
+          "rep": 2,
+          "shadow_draws": 0.0,
+          "visible_draws": 1598.52777777778,
+          "visible_primitives": 358740.111111111
+        }
+      ],
+      "wet": true
+    },
+    {
+      "alley_names_in_frustum": [
+        "SouthCourtCaretaker"
+      ],
+      "alley_residents_in_frustum": 1,
+      "alley_residents_total": 8,
+      "citizen_centers_in_frustum": 9,
+      "citizens": 93,
+      "citizens_moved_over_10cm": 4,
+      "eye": [
+        -0.5,
+        0.86,
+        11.0
+      ],
+      "look": [
+        -0.8,
+        0.1,
+        14.4
+      ],
+      "name": "03_pavement_splashes",
+      "rain_stats": {
+        "active": true,
+        "amount": 500,
+        "last_probes": 0,
+        "pending_tiles": 0,
+        "probe_limit": 8,
+        "total_probes": 1001,
+        "water_patches": 8
+      },
+      "runs": [
+        {
+          "mean_ms": 149.522861111111,
+          "p50_ms": 150.405,
+          "p95_ms": 162.742,
+          "rep": 1,
+          "shadow_draws": 0.0,
+          "visible_draws": 1948.33333333333,
+          "visible_primitives": 521154.388888889
+        },
+        {
+          "mean_ms": 155.787666666667,
+          "p50_ms": 155.271,
+          "p95_ms": 177.298,
+          "rep": 2,
+          "shadow_draws": 0.0,
+          "visible_draws": 1957.0,
+          "visible_primitives": 521958.0
+        }
+      ],
+      "wet": true
+    },
+    {
+      "alley_names_in_frustum": [],
+      "alley_residents_in_frustum": 0,
+      "alley_residents_total": 8,
+      "citizen_centers_in_frustum": 2,
+      "citizens": 93,
+      "citizens_moved_over_10cm": 6,
+      "eye": [
+        28.7,
+        1.5,
+        89.0
+      ],
+      "look": [
+        26.5,
+        0.05,
+        93.0
+      ],
+      "name": "04_canal_bridge_rain",
+      "rain_stats": {
+        "active": true,
+        "amount": 500,
+        "last_probes": 0,
+        "pending_tiles": 0,
+        "probe_limit": 8,
+        "total_probes": 1502,
+        "water_patches": 8
+      },
+      "runs": [
+        {
+          "mean_ms": 57.0391666666667,
+          "p50_ms": 55.197,
+          "p95_ms": 66.602,
+          "rep": 1,
+          "shadow_draws": 0.0,
+          "visible_draws": 601.0,
+          "visible_primitives": 107406.0
+        },
+        {
+          "mean_ms": 54.6110833333333,
+          "p50_ms": 54.099,
+          "p95_ms": 58.987,
+          "rep": 2,
+          "shadow_draws": 0.0,
+          "visible_draws": 601.0,
+          "visible_primitives": 107342.0
+        }
+      ],
+      "wet": true
+    },
+    {
+      "alley_names_in_frustum": [
+        "NorthCourtNewsboy",
+        "WestCourtShopper"
+      ],
+      "alley_residents_in_frustum": 2,
+      "alley_residents_total": 8,
+      "citizen_centers_in_frustum": 43,
+      "citizens": 93,
+      "citizens_moved_over_10cm": 6,
+      "eye": [
+        -13.0,
+        2.1,
+        -58.1
+      ],
+      "look": [
+        -16.0,
+        1.3,
+        -65.8
+      ],
+      "name": "05_market_lane",
+      "rain_stats": {
+        "active": false,
+        "amount": 500,
+        "last_probes": 0,
+        "pending_tiles": 0,
+        "probe_limit": 8,
+        "total_probes": 1502,
+        "water_patches": 8
+      },
+      "runs": [
+        {
+          "mean_ms": 97.7456388888889,
+          "p50_ms": 95.152,
+          "p95_ms": 111.173,
+          "rep": 1,
+          "shadow_draws": 0.0,
+          "visible_draws": 637.277777777778,
+          "visible_primitives": 62957.0
+        },
+        {
+          "mean_ms": 96.7174444444445,
+          "p50_ms": 94.729,
+          "p95_ms": 107.695,
+          "rep": 2,
+          "shadow_draws": 0.0,
+          "visible_draws": 615.472222222222,
+          "visible_primitives": 62957.0
+        }
+      ],
+      "wet": false
+    },
+    {
+      "alley_names_in_frustum": [
+        "EastGardenPorter",
+        "CompositorsRunner"
+      ],
+      "alley_residents_in_frustum": 2,
+      "alley_residents_total": 8,
+      "citizen_centers_in_frustum": 4,
+      "citizens": 93,
+      "citizens_moved_over_10cm": 5,
+      "eye": [
+        146.0,
+        53.0,
+        65.5
+      ],
+      "look": [
+        146.0,
+        0.0,
+        65.1
+      ],
+      "name": "06_extended_frontages",
+      "rain_stats": {
+        "active": false,
+        "amount": 500,
+        "last_probes": 0,
+        "pending_tiles": 0,
+        "probe_limit": 8,
+        "total_probes": 1502,
+        "water_patches": 8
+      },
+      "runs": [
+        {
+          "mean_ms": 80.2925277777777,
+          "p50_ms": 80.135,
+          "p95_ms": 84.124,
+          "rep": 1,
+          "shadow_draws": 0.0,
+          "visible_draws": 1781.0,
+          "visible_primitives": 192277.0
+        },
+        {
+          "mean_ms": 79.6028611111111,
+          "p50_ms": 78.503,
+          "p95_ms": 87.322,
+          "rep": 2,
+          "shadow_draws": 0.0,
+          "visible_draws": 1780.94444444444,
+          "visible_primitives": 192263.666666667
+        }
+      ],
+      "wet": false
+    },
+    {
+      "alley_names_in_frustum": [],
+      "alley_residents_in_frustum": 0,
+      "alley_residents_total": 8,
+      "citizen_centers_in_frustum": 26,
+      "citizens": 93,
+      "citizens_moved_over_10cm": 2,
+      "eye": [
+        17.0,
+        120.0,
+        -222.0
+      ],
+      "look": [
+        17.0,
+        0.0,
+        -222.0
+      ],
+      "name": "07_palace_control",
+      "rain_stats": {
+        "active": false,
+        "amount": 500,
+        "last_probes": 0,
+        "pending_tiles": 0,
+        "probe_limit": 8,
+        "total_probes": 1502,
+        "water_patches": 8
+      },
+      "runs": [
+        {
+          "mean_ms": 189.760833333333,
+          "p50_ms": 185.805,
+          "p95_ms": 220.176,
+          "rep": 1,
+          "shadow_draws": 0.0,
+          "visible_draws": 13989.8333333333,
+          "visible_primitives": 475809.0
+        },
+        {
+          "mean_ms": 201.636611111111,
+          "p50_ms": 201.914,
+          "p95_ms": 224.152,
+          "rep": 2,
+          "shadow_draws": 0.0,
+          "visible_draws": 13984.0,
+          "visible_primitives": 475809.0
+        }
+      ],
+      "wet": false
+    }
+  ]
+}

@@ -10,6 +10,7 @@ enum State { IDLE, WALK, WAIT, LOOK_AROUND, TALK, FLEE, YIELD_TRAFFIC }
 enum CitizenType { RESIDENT, NOBLE, SOLDIER }
 enum Headwear { TYPE_DEFAULT, BOWLER, CAP, BARE }
 
+const CitySchedule = preload("res://scripts/city/citizen_schedule.gd")
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
 const CharacterVisual = preload("res://scripts/player/historical_character_visual.gd")
 const HealthComponent = preload("res://scripts/combat/health_component.gd")
@@ -18,6 +19,7 @@ const CombatProfile = preload("res://scripts/npc/citizen_combat_profile.gd")
 const Player = preload("res://scripts/player/player_controller.gd")
 const WALK_ACCELERATION := 3.5
 const WALK_BRAKING := 4.5
+const ALLEY_RENDER_DISTANCE := 130.0
 const WAYPOINT_TOLERANCE := 0.10
 const AVOIDANCE_DISTANCE := 0.55
 const STALL_SECONDS := 2.0
@@ -76,6 +78,10 @@ var _conversation_replied := false
 var _conversation_ray := PhysicsRayQueryParameters3D.new()
 var _city_pursuit := Vector3.INF
 var _city_pursuit_speed := 2.45
+# Open itineraries return along the pavement instead of cutting across the block.
+var open_itinerary := false
+var working_round := false
+var occupation_override: CitySchedule
 var crowd_lod := false
 var _full_simulation_distance := 24.0
 var benchmark_skip_animation := false
@@ -163,6 +169,9 @@ func _ready() -> void:
 	visual.enable_skeletal_visual()
 	if crowd_lod:
 		for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+			if open_itinerary:
+				mesh.visibility_range_end = ALLEY_RENDER_DISTANCE
+				mesh.visibility_range_end_margin = 8.0
 			if mesh.visible and mesh.name in SHADOW_SILHOUETTE:
 				_shadow_meshes.append(mesh)
 			else:
@@ -590,8 +599,8 @@ func _choose_motion(delta: float, observer_distance: float) -> Vector3:
 func _arrive() -> void:
 	_last_stop = _waypoint
 	_stalled = 0.0
-	# Vary the order at the first stop, after completing a circuit. Both directions use the same verified segments.
-	if _city_goal != -2:
+	# Open walks and scheduled routes reverse at their ends, using only verified legs.
+	if _city_goal != -2 or open_itinerary:
 		if _city_goal >= 0:
 			_direction = 1 if _waypoint < _city_goal else -1
 		elif _waypoint == 0 or _waypoint == route.curve.point_count - 1:
@@ -600,6 +609,7 @@ func _arrive() -> void:
 		_wait_remaining = wait_time if _city_goal < 0 else 0.12
 		state = State.WAIT
 		return
+	# Traditional loop routes occasionally reverse after a complete circuit.
 	if _waypoint == 0 and route.curve.point_count > 2 and citizen_type != CitizenType.SOLDIER:
 		_laps += 1
 		if _laps > 1 and (_laps % 3 == 0 or _rng.randf() < 0.24):

@@ -17,6 +17,7 @@ static func add_at_surface(parent: Node3D, at: Vector3, size: Vector2) -> void:
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
+		add_to_group(&"rain_water_surface")
 		body_entered.connect(_drown)
 
 func _drown(body: Node3D) -> void:

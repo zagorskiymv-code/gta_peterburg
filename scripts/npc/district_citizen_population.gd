@@ -1,6 +1,7 @@
 extends Node3D
 
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
+const Schedule = preload("res://scripts/city/citizen_schedule.gd")
 const Outfit = preload("res://scripts/npc/citizen_wardrobe.gd").Outfit
 const CITIZEN_SCENE := preload("res://scenes/npc/citizen_npc.tscn")
 
@@ -71,6 +72,42 @@ func _ready() -> void:
 	_extra(garden, "GardenMerchant", Outfit.MERCHANT, [Vector2(-62.6,-244.4), Vector2(-62.8,-242.4)])
 	_extra(garden, "GardenStroller", Outfit.TOWNSWOMAN, [Vector2(-59.5,-240.3), Vector2(-53.5,-240.3)])
 
+	_fill_courtyard_lanes(_zone("CourtyardLanes"))
+
+
+# Door to gate to public pavement: each resident retraces this spine, never a diagonal
+# across a building or a carriageway. All use the ordinary city roster and crowd LOD.
+func _fill_courtyard_lanes(zone: Node3D) -> void:
+	_round(zone, "SouthCourtCaretaker", Outfit.WORKER, 1.17, 1.8,
+			[Vector2(13.45,54.9), Vector2(6.2,54.9), Vector2(6.2,47.5)],
+			preload("res://resources/city/janitor.tres"), true)
+	_round(zone, "NorthCourtNewsboy", Outfit.VENDOR, 1.53, 1.25,
+			[Vector2(-16.8,-65.8), Vector2(-10.4,-65.8), Vector2(-10.55,-71.8)],
+			preload("res://resources/city/newsboy.tres"), true)
+	_round(zone, "NorthernQuayClerk", Outfit.CLERK, 1.34, 1.55,
+			[Vector2(49.95,-137.4), Vector2(43.55,-137.4), Vector2(43.55,-128.8)],
+			preload("res://resources/city/clerk.tres"))
+	_round(zone, "MillionnayaLamplighter", Outfit.OVERCOAT, 1.32, 1.6,
+			[Vector2(49.9,-171.4), Vector2(43.55,-171.4), Vector2(43.55,-162.6)],
+			preload("res://resources/city/lamplighter.tres"), true)
+	_round(zone, "LindenCourtWalker", Outfit.TOWNSWOMAN, 1.23, 2.45,
+			[Vector2(122,-48.5), Vector2(122,-33.5), Vector2(116.5,-33.5)],
+			preload("res://resources/city/resident.tres"))
+	_round(zone, "EastGardenPorter", Outfit.WORKER, 1.35, 1.7,
+			[Vector2(125,63.4), Vector2(125,56.8), Vector2(113.5,56.8)],
+			preload("res://resources/city/worker.tres"), true)
+	_round(zone, "CompositorsRunner", Outfit.CLERK, 1.48, 1.4,
+			[Vector2(168.9,63.95), Vector2(165.65,56.5), Vector2(177.5,56.5)],
+			preload("res://resources/city/clerk.tres"), true)
+	_round(zone, "WestCourtShopper", Outfit.MERCHANT, 1.23, 2.3,
+			[Vector2(-82.4,-269), Vector2(-82.4,-260.9), Vector2(-70,-260.9)],
+			preload("res://resources/city/merchant.tres"))
+
+
+func _round(zone: Node3D, label: String, clothes: Outfit, speed: float, dwell: float,
+		points: Array[Vector2], occupation: Schedule, working_round := false) -> void:
+	_place(zone, label, clothes, speed, dwell, points, absi(hash(label)), occupation, working_round)
+
 
 func _fill_sidewalks(avenue: Node3D) -> void:
 	var lanes: Array[Vector3] = [
@@ -110,7 +147,8 @@ func _zone(label: String) -> Node3D:
 	return zone
 
 
-func _place(zone: Node3D, label: String, outfit: Outfit, speed: float, dwell: float, points: Array[Vector2], variant := 0) -> void:
+func _place(zone: Node3D, label: String, outfit: Outfit, speed: float, dwell: float, points: Array[Vector2],
+		variant := 0, occupation: Schedule = null, working_round := false) -> void:
 	var path := Path3D.new()
 	path.name = label + "Walk"
 	path.curve = Curve3D.new()
@@ -134,4 +172,9 @@ func _place(zone: Node3D, label: String, outfit: Outfit, speed: float, dwell: fl
 	npc.activity_radius = 100.0
 	npc.crowd_lod = true
 	npc.variation_seed = variant
+	if occupation:
+		npc.open_itinerary = true
+		npc.working_round = working_round
+		npc.occupation_override = occupation
+		npc.add_to_group(&"alley_residents")
 	zone.add_child(npc)

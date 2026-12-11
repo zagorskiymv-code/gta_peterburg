@@ -42,7 +42,7 @@ func capture() -> void:
 	world.add_child(camera)
 	camera.current = true
 	var climate := world.get_node("Lighting")
-	var particles := climate.get_node("Rain") as GPUParticles3D
+	var rain := climate.get_node("Rain")
 	var interior := world.get_node("DistrictInteriors")
 	for shot in VIEWS:
 		camera.position = shot[1]
@@ -62,8 +62,13 @@ func capture() -> void:
 			camera.add_to_group(&"interior_camera")
 		climate._update_lighting()
 		climate._update_lamps(camera)
-		particles.global_position = camera.global_position + Vector3.UP * 8.0
-		particles.emitting = shot[4] == 2
+		rain.update_field(camera, climate._rain_strength, 0.12)
+		if shot[4] == 2:
+			for j in 128:
+				await physics_frame
+				rain._physics_process(1.0 / 60.0)
+				if rain.stats().pending_tiles == 0:
+					break
 		for i in (3 if shot[4] == 2 else 1):
 			await process_frame
 			await RenderingServer.frame_post_draw

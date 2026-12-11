@@ -78,14 +78,16 @@ func _gate(parent: Node3D, title: String, center: Vector3, yaw: float, height :=
 
 	Geometry.box(gate, "Cornice", Vector3(0, height - 0.09, 0),
 			Vector3(6.6, 0.27, FRONT * 2.0 + 0.25), trim)
+	var arch_cover: MeshInstance3D
 	if pitched_cover:
 		var cover := PrismMesh.new()
 		cover.size = Vector3(FRONT * 2.0 + 0.18, 1.3, 6.48)
-		var roof_node := Geometry.mesh_part(gate, "PitchedRoof", Vector3(0, height + 0.65, 0), cover, roof)
-		roof_node.rotation_degrees.y = 90
+		arch_cover = Geometry.mesh_part(gate, "PitchedRoof", Vector3(0, height + 0.65, 0), cover, roof)
+		arch_cover.rotation_degrees.y = 90
 	else:
-		Geometry.box(gate, "RoofCap", Vector3(0, height + 0.04, 0),
+		arch_cover = Geometry.box(gate, "RoofCap", Vector3(0, height + 0.04, 0),
 				Vector3(6.41, 0.18, FRONT * 2.0 + 0.18), roof)
+	arch_cover.add_to_group(&"rain_arch_cover")
 	var ring_parts: Array[Transform3D] = []
 	var window_poses: Array[Transform3D] = []
 	var residential := parent.is_in_group(&"perimeter_courtyards")

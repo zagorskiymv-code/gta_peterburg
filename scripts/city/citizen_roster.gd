@@ -41,6 +41,8 @@ static func enroll(npc: Citizen, population: Node3D) -> Profile:
 		var index := String(npc.name).right(2).to_int()
 		if index <= SIDEWALK_JOBS.size():
 			profile.occupation = SIDEWALK_JOBS[index - 1]
+	if npc.occupation_override:
+		profile.occupation = npc.occupation_override
 	profile.home = npc.city_route_point(0)
 	profile.workplace = npc.city_route_point(npc.city_route_size() - 1)
 	return profile
@@ -52,7 +54,7 @@ static func update(npc: Citizen, profile: Profile, minute: int, raining: bool, f
 	var target := 0
 	match profile.goal:
 		Schedule.Goal.WORK:
-			target = count - 1
+			target = -1 if npc.working_round else count - 1
 		Schedule.Goal.MEAL:
 			target = count / 2
 		Schedule.Goal.PATROL, Schedule.Goal.WALK:
