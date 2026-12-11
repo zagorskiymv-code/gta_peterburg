@@ -12,6 +12,7 @@ var _flash_material: StandardMaterial3D
 var _smoke_material: StandardMaterial3D
 var _flash_meshes: Dictionary[float, QuadMesh] = {}
 var _smoke_meshes: Dictionary[float, QuadMesh] = {}
+var _rifle_flame := QuadMesh.new()
 
 
 func _ready() -> void:
@@ -20,6 +21,7 @@ func _ready() -> void:
 	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_smoke_material = _billboard(Color.WHITE, Color(1, 1, 1, 0))
 	_smoke_material.vertex_color_use_as_albedo = true
+	_rifle_flame.size = Vector2(0.21, 0.54)
 
 
 static func play_at(source: Node3D, point: Vector3, sound: AudioStream, volume: float) -> void:
@@ -28,7 +30,8 @@ static func play_at(source: Node3D, point: Vector3, sound: AudioStream, volume: 
 		effects._sound(point, sound, volume)
 
 
-static func muzzle(source: Node3D, point: Vector3, sound: AudioStream, rifle: bool) -> void:
+static func muzzle(source: Node3D, point: Vector3, sound: AudioStream, rifle: bool,
+		direction := Vector3.FORWARD) -> void:
 	var effects := source.get_tree().get_first_node_in_group(&"weapon_effects")
 	if effects:
 		effects._sound(point, sound, -3.0 if rifle else -6.0)
@@ -43,8 +46,12 @@ static func muzzle(source: Node3D, point: Vector3, sound: AudioStream, rifle: bo
 			var inside := camera != null and camera.is_in_group(&"interior_camera")
 			GameAudio.instance.play_event(&"room_tail" if inside else &"report_tail", source, point,
 					-2.0 if rifle else -5.0, &"Combat", 16)
-		effects._puff(point, Vector3.UP, Color("#b5aaa0"), 5 if rifle else 3, 0.29)
-		effects._flash(point, 0.26 if rifle else 0.18)
+		effects._puff(point, (direction + Vector3.UP * 0.55).normalized() if rifle else Vector3.UP,
+				Color("#b5aaa0"), 5 if rifle else 3, 0.29)
+		if rifle:
+			effects._rifle_discharge(point, direction)
+		else:
+			effects._flash(point, 0.18)
 
 
 static func surface_hit(source: Node3D, point: Vector3, normal: Vector3, wood: bool, metal: bool, material := &"cobble") -> void:
@@ -67,6 +74,42 @@ func _flash(point: Vector3, size: float) -> void:
 	effect.mesh = _sprite(size, _flash_material, _flash_meshes)
 	_place(effect, point)
 	effect.create_tween().tween_callback(effect.queue_free).set_delay(0.055)
+
+
+func _rifle_discharge(point: Vector3, direction: Vector3) -> void:
+	var effect := Node3D.new()
+	effect.name = "RifleDischarge"
+	_place(effect, point)
+	effect.global_basis = Basis.looking_at(direction)
+	var flame_material := ShaderMaterial.new()
+	flame_material.shader = preload("res://materials/rifle_muzzle_flame.gdshader")
+	for angle in [0.23, 1.80]:
+		var flame := MeshInstance3D.new()
+		flame.mesh = _rifle_flame
+		flame.material_override = flame_material
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		flame.rotation.x = PI * 0.5
+		flame.rotate_z(angle)
+		flame.position.z = -_rifle_flame.size.y * 0.44
+		effect.add_child(flame)
+	var glow := MeshInstance3D.new()
+	glow.mesh = _sprite(0.30, _flash_material, _flash_meshes)
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glow.position.z = -0.07
+	effect.add_child(glow)
+	var light := OmniLight3D.new()
+	light.light_color = Color("#ffc18c")
+	light.light_energy = 1.1
+	light.omni_range = 2.3
+	light.position.z = -0.14
+	effect.add_child(light)
+	var fade := effect.create_tween().set_parallel()
+	fade.tween_method(func(value: float) -> void:
+		flame_material.set_shader_parameter(&"intensity", value), 1.0, 0.0, 0.073)
+	fade.tween_property(glow, "scale", Vector3.ONE * 0.08, 0.075).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	fade.tween_property(light, "light_energy", 0.0, 0.07)
+	fade.chain().tween_callback(effect.queue_free)
+
 
 func _puff(point: Vector3, direction: Vector3, tint: Color, count: int, size: float) -> void:
 	var particles := CPUParticles3D.new()

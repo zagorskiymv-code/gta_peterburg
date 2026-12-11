@@ -44,7 +44,7 @@ func _process(_delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	var arm: SpringArm3D = player.spring_arm
-	var camera: Camera3D = arm.get_node("Camera3D")
+	var camera: Camera3D = player.get_game_camera()
 	var relative := to_local(player.global_position)
 	var radius := Vector2(relative.x, relative.z).length()
 	var on_walkway := absf(relative.y - FLOOR_HEIGHT) < 1.6 and radius > INNER_RADIUS - 0.6 and radius < OUTER_RADIUS + 0.4

@@ -31,15 +31,22 @@ const MAX_CAMERA_PITCH := 30.0
 const AIM_DISTANCE := 2.65
 const AIM_SHOULDER_OFFSET := 0.58
 const AIM_FOV := 55.0
+const RIFLE_FOV := 58.0
+const RIFLE_EYE_NEAR := 0.024
+const HERO_PORTRAIT_LAYER := 20
 const PLAYER_REACH_BONUS := 0.12
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
-@onready var _camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
+# The arm positions the mount after collision. The camera can move relative to it.
+@onready var _camera_mount: Node3D = $CameraPivot/SpringArm3D/CameraMount
+@onready var _camera: Camera3D = _camera_mount.get_node("Camera3D")
 
 @onready var _pivot_origin := camera_pivot.position
 @onready var _camera_distance := spring_arm.spring_length
 @onready var _camera_fov := _camera.fov
+@onready var _camera_near := _camera.near
+@onready var _camera_layers := _camera.cull_mask
 
 @onready var character_visual := $CharacterVisual
 @onready var health: HealthComponent = $Health
@@ -58,6 +65,9 @@ var _shoulder_clearance := 1.0
 var _switch_recovery := 0.0
 var firearm := Firearm.new()
 var _fist_combo: Array[MeleeController.Attack]
+var _rifle_view := 0.0
+var _rifle_eye_offset := Vector3.ZERO
+var _rifle_eye_set := false
 
 
 func _ready() -> void:
@@ -75,6 +85,10 @@ func _ready() -> void:
 	_shoulder_query.shape = spring_arm.shape
 	_shoulder_query.collision_mask = spring_arm.collision_mask
 	_shoulder_query.exclude = [get_rid()]
+	var portrait := character_visual.get_node_or_null("HeroSkeleton/Portrait") as Node3D
+	if portrait:
+		for part in portrait.find_children("*", "VisualInstance3D", true, false):
+			part.layers = 1 << (HERO_PORTRAIT_LAYER - 1)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -89,6 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		interrupt_melee()
 		firearm.cancel()
+		_reset_rifle_view()
 		_update_camera_pivot()
 	elif event.is_action_pressed(&"reload_weapon") and _can_melee() and is_on_floor():
 		firearm.reload(self)
@@ -124,6 +139,9 @@ func _physics_process(delta: float) -> void:
 	var allowed := _can_melee() and is_on_floor()
 	var aiming := Input.is_action_pressed(&"aim_weapon")
 	firearm.tick(self, delta, aiming, allowed)
+	var rifle_requested := allowed and aiming and equipment.active_slot == Definition.Slot.RIFLE
+	_rifle_view = move_toward(_rifle_view, 1.0 if rifle_requested else 0.0,
+			delta * (4.8 if rifle_requested else 8.0))
 	var aiming_with_knife := firearm.is_aiming and equipment.active_slot == Definition.Slot.KNIFE
 	if aiming_with_knife:
 		sprinting = false
@@ -172,15 +190,17 @@ func _physics_process(delta: float) -> void:
 	if attack_facing:
 		facing = melee.facing
 	var definition := equipment.equipped
-	var point_weapon := allowed and (firearm.is_aiming or firearm.has_queued_shot())
+	var point_weapon := allowed and (firearm.is_aiming or firearm.has_queued_shot() or rifle_requested)
 	if not attack_facing and point_weapon:
 		facing = Vector3.FORWARD.rotated(Vector3.UP, camera_yaw)
 		attack_facing = true
 	var reload_pose := 0.0
 	if definition and firearm.reload_remaining > 0.0:
 		reload_pose = sin(PI * (1.0 - firearm.reload_remaining / definition.reload_time))
-	character_visual.weapon_pose = [equipment.active_slot, firearm.pose_weight, firearm.aim,
-			camera_pitch if point_weapon else 0.0, firearm.recoil, reload_pose, melee.is_attacking()]
+	var rifle_action := firearm.rifle_action_pose()
+	var arm_aim := _rifle_view if equipment.active_slot == Definition.Slot.RIFLE else firearm.aim
+	character_visual.weapon_pose = [equipment.active_slot, firearm.pose_weight, arm_aim,
+			camera_pitch if point_weapon else 0.0, firearm.recoil, reload_pose, melee.is_attacking(), rifle_action]
 	character_visual.animate(delta, travel, facing,
 			is_on_floor(), get_floor_normal() if is_on_floor() else Vector3.UP,
 			velocity.y, sprinting, 1.0, true, attack_facing)
@@ -204,13 +224,14 @@ func _physics_process(delta: float) -> void:
 				var ready: Vector3 = facing if point_weapon else -character_visual.global_basis.z
 				equipment.align_knife(ready.normalized(), firearm.aim)
 	melee.resolve(self, character_visual, null, tip, blade_base)
+	_update_shoulder_clearance()
+	_sample_rifle_eye(rifle_action, reload_pose)
+	_update_camera_pivot()
 	if definition and definition.is_firearm() and allowed:
 		var view: Vector3 = -character_visual.global_basis.z.normalized()
-		if point_weapon:
+		if point_weapon or _rifle_view > 0.0:
 			view = Vector3.FORWARD.rotated(Vector3.RIGHT, camera_pitch).rotated(Vector3.UP, camera_yaw)
 		firearm.orient_and_fire(self, _camera, view, character_visual.weapon_grip_transform().origin)
-	_update_shoulder_clearance()
-	_update_camera_pivot()
 
 
 func _can_melee() -> bool:
@@ -234,6 +255,8 @@ func _on_equipment_changed(definition: Definition, _slot: int) -> void:
 	_switch_recovery = maxf(_switch_recovery, melee.remaining_duration())
 	interrupt_melee()
 	firearm.weapon_changed()
+	_reset_rifle_view()
+	_update_camera_pivot()
 	var blade := definition != null and not definition.strikes.is_empty()
 	if blade and equipment.held_model() and equipment.held_model().has_node("BladeTip"):
 		_switch_recovery = maxf(_switch_recovery, Equipment.KNIFE_TRANSITION)
@@ -260,6 +283,7 @@ func leave_combat_context() -> void:
 	_switch_recovery = 0.0
 	interrupt_melee()
 	firearm.cancel()
+	_reset_rifle_view()
 	character_visual.weapon_pose.clear()
 	_update_camera_pivot()
 	combat_context_left.emit()
@@ -269,6 +293,7 @@ func _notification(what: int) -> void:
 	if (what == NOTIFICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT) and melee:
 		interrupt_melee()
 		firearm.cancel()
+		_reset_rifle_view()
 		_update_camera_pivot()
 
 
@@ -289,18 +314,52 @@ func set_interior_camera_clearance(distance: float) -> void:
 	_update_camera_pivot()
 
 
+func get_game_camera() -> Camera3D:
+	return _camera
+
+
+func uses_rifle_sights() -> bool:
+	return _rifle_view >= 0.72 and _rifle_eye_set
+
+
+func _reset_rifle_view() -> void:
+	_rifle_view = 0.0
+	_rifle_eye_set = false
+
+
+func _sample_rifle_eye(action_pose: float, reload_pose: float) -> void:
+	if _rifle_view <= 0.0:
+		_rifle_eye_set = false
+		return
+	# Keep the eye on the last sight line while the rifle recoils or leaves the shoulder.
+	if _rifle_eye_set and _rifle_view >= 1.0 and (firearm.recoil > 0.0 or action_pose > 0.0 or reload_pose > 0.0):
+		return
+	var rifle := equipment.held_model()
+	var eye := rifle.get_node_or_null("SightEye") as Marker3D if rifle else null
+	if eye:
+		var sight_basis := Basis(Vector3.UP, camera_yaw) * Basis(Vector3.RIGHT, camera_pitch)
+		var wrist: Transform3D = character_visual.weapon_grip_transform()
+		var offset := wrist.origin + sight_basis * eye.position - global_position
+		_rifle_eye_offset = offset.rotated(Vector3.UP, -camera_yaw)
+		_rifle_eye_set = true
+
+
+func _shoulder_aim() -> float:
+	return 0.0 if equipment.active_slot == Definition.Slot.RIFLE else firearm.aim
+
+
 func _camera_anchor() -> Vector3:
 	var upward_view := smoothstep(deg_to_rad(44.0), deg_to_rad(66.0), camera_pitch)
-	return _pivot_origin + Vector3.UP * (0.66 * upward_view + firearm.aim * 0.10)
+	return _pivot_origin + Vector3.UP * (0.66 * upward_view + _shoulder_aim() * 0.10)
 
 
 func _shoulder_offset() -> Vector3:
-	return Vector3.RIGHT.rotated(Vector3.UP, camera_yaw - rotation.y) * (firearm.aim * AIM_SHOULDER_OFFSET)
+	return Vector3.RIGHT.rotated(Vector3.UP, camera_yaw - rotation.y) * (_shoulder_aim() * AIM_SHOULDER_OFFSET)
 
 
 func _update_shoulder_clearance() -> void:
 	_shoulder_clearance = 1.0
-	if firearm.aim <= 0.0 or not _shoulder_query.shape:
+	if _shoulder_aim() <= 0.0 or not _shoulder_query.shape:
 		return
 	_shoulder_query.transform = Transform3D(Basis.IDENTITY, to_global(_camera_anchor()))
 	_shoulder_query.motion = global_basis * _shoulder_offset()
@@ -312,11 +371,24 @@ func _update_shoulder_clearance() -> void:
 func _update_camera_pivot() -> void:
 	var upward_view := smoothstep(deg_to_rad(44.0), deg_to_rad(66.0), camera_pitch)
 	camera_pivot.position = _camera_anchor() + _shoulder_offset() * _shoulder_clearance
-	var distance := lerpf(_camera_distance, AIM_DISTANCE, firearm.aim)
+	var distance := lerpf(_camera_distance, AIM_DISTANCE, _shoulder_aim())
 	spring_arm.spring_length = minf(lerpf(distance, 0.45, upward_view), _interior_camera_clearance)
-	_camera.fov = lerpf(_camera_fov, AIM_FOV, firearm.aim)
+	var fov := lerpf(_camera_fov, AIM_FOV, _shoulder_aim())
 	var kick: float = equipment.equipped.recoil * firearm.recoil * 0.32 if equipment.equipped else 0.0
 	camera_pivot.rotation = Vector3(camera_pitch + kick, camera_yaw - rotation.y, 0.0)
+	_camera.cull_mask = _camera_layers
+	if not _rifle_eye_set:
+		_camera.transform = Transform3D.IDENTITY
+		_camera.fov = fov
+		_camera.near = _camera_near
+		return
+	var blend := smoothstep(0.0, 1.0, _rifle_view)
+	var eye := global_position + _rifle_eye_offset.rotated(Vector3.UP, camera_yaw)
+	_camera.position = _camera_mount.to_local(eye) * blend
+	_camera.fov = lerpf(fov, RIFLE_FOV, blend)
+	_camera.near = lerpf(_camera_near, RIFLE_EYE_NEAR, blend)
+	if _rifle_view > 0.62:
+		_camera.set_cull_mask_value(HERO_PORTRAIT_LAYER, false)
 
 
 func die(reason: StringName) -> void:

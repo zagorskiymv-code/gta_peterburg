@@ -59,7 +59,7 @@ func start(world: Node3D, spawn: Marker3D, player: Player, hud: CanvasLayer, pau
 	player.camera_pitch = deg_to_rad(-17)
 	player._update_camera_pivot()
 	player.reset_physics_interpolation()
-	_game_camera = player.spring_arm.get_node("Camera3D")
+	_game_camera = player.get_game_camera()
 	var arm := player.spring_arm.global_transform
 	# Match the spring arm's normal follow pose at the end of the shot.
 	var pull := arm.basis.z * player.spring_arm.spring_length

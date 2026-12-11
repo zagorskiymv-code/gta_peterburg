@@ -178,6 +178,7 @@ func _run() -> void:
 			and _player.inventory.ammo_for(rifle) == Vector2i(5, 5), "Restore ownership, active slot, and both ammunition counts")
 	await _test_living_hit(armory, origin)
 	await _test_moving_fire(armory)
+	await _test_rifle_sights(target)
 	DirAccess.remove_absolute(mission.save_path)
 	print("ARMORY: %d failures" % _failures)
 	quit(int(_failures > 0))
@@ -327,6 +328,81 @@ func _test_moving_fire(armory: Node3D) -> void:
 	_expect(_player.velocity.slide(Vector3.UP).length() > 0.7 and _player.inventory.ammo_for(rifle).x == rifle_rounds - 1,
 			"The rifle fires while walking")
 	Input.action_release("move_forward")
+
+
+func _test_rifle_sights(target: Node3D) -> void:
+	await _frames(65)
+	_player.respawn_at(target.global_position + Vector3(-0.15, 0.02, 4))
+	_player.camera_yaw = 0.0
+	_player.camera_pitch = 0.0
+	_player._update_camera_pivot()
+	_key(KEY_2)
+	await _frames(18)
+	var camera := _player.get_game_camera()
+	var orbit_fov := camera.fov
+	var rifle_model := _player.equipment.held_model()
+	var eye := rifle_model.get_node("SightEye") as Marker3D
+	var notch := rifle_model.get_node("SightNotch") as Marker3D
+	var post := rifle_model.get_node("SightPost") as Marker3D
+	var low: float = _player.character_visual.weapon_grip_transform().origin.y
+	var health: Node = target.get_node("Health")
+	Input.action_press("aim_weapon")
+	await _frames(5)
+	_expect(camera.position.length() > 0.0 and camera.global_position.distance_to(eye.global_position) > 0.5,
+			"Rifle sight transition travels through intermediate poses")
+	await _frames(18)
+	var midpoint := root.get_visible_rect().size * 0.5
+	_expect(_player.uses_rifle_sights() and camera.global_position.distance_to(eye.global_position) < 0.045
+			and orbit_fov - camera.fov > 0.0 and orbit_fov - camera.fov < 8.0,
+			"The walking camera reaches the rifle eye point with a slight zoom")
+	_expect(camera.unproject_position(notch.global_position).distance_to(midpoint) < 8.0
+			and camera.unproject_position(post.global_position).distance_to(midpoint) < 8.0
+			and not _world.get_node("DistrictHUD")._reticle.visible,
+			"The actual iron sights align with the view ray and replace the HUD dot")
+	_expect(_player.character_visual.weapon_grip_transform().origin.y > low + 0.12,
+			"The hero raises the rifle to the eye")
+	Input.action_press("move_forward")
+	await _frames(12)
+	_expect(_player.velocity.slide(Vector3.UP).length() > 0.2
+			and camera.unproject_position(post.global_position).distance_to(midpoint) < 8.0,
+			"Walking keeps the first-person sight aligned")
+	Input.action_release("move_forward")
+	var rifle := _player.inventory.catalog[1]
+	var rounds := _player.inventory.ammo_for(rifle).x
+	var bolt := rifle_model.get_node("Bolt") as Node3D
+	var closed := bolt.position
+	_mouse(MOUSE_BUTTON_LEFT)
+	await _frames(3)
+	_expect(_player.firearm.recoil > 0.6
+			and _world.get_node("WeaponEffects").get_node_or_null("RifleDischarge") != null
+			and _player.inventory.ammo_for(rifle).x == rounds - 1,
+			"Firing through the sights spends one round and creates recoil and flash")
+	_expect(health.get_current_health() == 5, "The shot through the sights hits the visible target")
+	await _frames(27)
+	_expect(bolt.position.z > closed.z + 0.05 and _player.uses_rifle_sights(),
+			"The bolt cycles while the camera remains at the eye")
+	_mouse(MOUSE_BUTTON_LEFT)
+	await _frames(3)
+	_expect(_player.inventory.ammo_for(rifle).x == rounds - 1, "The rifle cannot fire while cycling")
+	await _frames(37)
+	_expect(bolt.position.distance_to(closed) < 0.001, "The bolt returns to battery")
+	_key(KEY_R)
+	await _frames(48)
+	_expect(_player.uses_rifle_sights() and rifle_model.get_node("ReloadClip").visible,
+			"Reload animates the clip while right mouse retains the eye view")
+	await _frames(52)
+	_expect(_player.inventory.ammo_for(rifle).x == rifle.ammo_capacity, "Reload finishes in sight view")
+	Input.action_release("aim_weapon")
+	await _frames(10)
+	_expect(camera.position.is_zero_approx() and is_equal_approx(camera.fov, orbit_fov)
+			and _player.character_visual.weapon_grip_transform().origin.y < low + 0.075,
+			"Releasing right mouse quickly restores third person and lowers the rifle")
+	Input.action_press("aim_weapon")
+	await _frames(17)
+	_key(KEY_1)
+	_expect(not _player.uses_rifle_sights() and camera.position.is_zero_approx(),
+			"Switching equipment leaves the rifle view immediately")
+	Input.action_release("aim_weapon")
 
 
 func _portal(portal: Variant) -> void:

@@ -3,6 +3,7 @@ extends Node3D
 const G = preload("res://scripts/world/district_geometry.gd")
 const Section = preload("res://scripts/world/section_mesh.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
+const RifleFinish = preload("res://materials/rifle_finish.gdshader")
 
 @export_enum("Revolver", "Rifle", "Knife") var kind := 0
 
@@ -11,11 +12,15 @@ static var _steel: StandardMaterial3D
 static var _blade: StandardMaterial3D
 static var _bronze: StandardMaterial3D
 static var _wood: ShaderMaterial
+static var _bluing: ShaderMaterial
+static var _walnut: ShaderMaterial
+static var _recess: StandardMaterial3D
 
 var action_part: Node3D
 var _action_rest: Vector3
 var _action_origin: Vector3
 var _drum: Node3D
+var _loading_clip: Node3D
 
 
 func _ready() -> void:
@@ -30,6 +35,15 @@ func _ready() -> void:
 		_bronze.metallic = 0.58
 		_bronze.roughness = 0.56
 		_wood = Surfaces.make(Color("#77523a"), Surfaces.Finish.WOOD)
+		_bluing = ShaderMaterial.new()
+		_bluing.shader = RifleFinish
+		_bluing.set_shader_parameter(&"tint", Color("#46515d"))
+		_walnut = ShaderMaterial.new()
+		_walnut.shader = RifleFinish
+		_walnut.set_shader_parameter(&"tint", Color("#805535"))
+		_walnut.set_shader_parameter(&"walnut", true)
+		_recess = G.solid_material(Color("#171a1d"))
+		_recess.roughness = 0.63
 	match kind:
 		0: _revolver()
 		1: _rifle()
@@ -42,10 +56,21 @@ func _ready() -> void:
 func show_action(open: float, travel: float, rounds: int) -> void:
 	if not action_part:
 		return
-	action_part.rotation = _action_rest + Vector3(0, 0, open * (0.77 if kind == 1 else -0.83))
-	action_part.position = _action_origin + Vector3(0, 0, travel * 0.064)
+	action_part.rotation = _action_rest + Vector3(0, 0, open * (1.04 if kind == 1 else -0.83))
+	action_part.position = _action_origin + Vector3(0, 0, travel * 0.103)
 	if _drum:
 		_drum.rotation.z = float(rounds) * TAU / 7.0
+
+
+func show_rifle_loading(stage: float) -> void:
+	if not _loading_clip:
+		return
+	_loading_clip.visible = stage > 0.34 and stage < 0.70
+	if _loading_clip.visible:
+		var insert := smoothstep(0.35, 0.47, stage)
+		var withdraw := smoothstep(0.60, 0.70, stage)
+		_loading_clip.position.y = lerpf(0.174, 0.096, insert - withdraw)
+		_loading_clip.rotation.z = (1.0 - insert + withdraw) * -0.24
 
 
 func _revolver() -> void:
@@ -78,18 +103,18 @@ func _revolver() -> void:
 
 
 func _rifle() -> void:
-	_loft("ShapedWalnutStock", self, _wood, [
+	_loft("ShapedWalnutStock", self, _walnut, [
 		Vector4(-0.805, 0.050, 0.004, 0.004), Vector4(-0.795, 0.045, 0.020, 0.022),
 		Vector4(-0.590, 0.047, 0.022, 0.023), Vector4(-0.370, 0.042, 0.026, 0.029),
 		Vector4(-0.150, 0.029, 0.027, 0.042), Vector4(-0.045, 0.018, 0.028, 0.064),
 		Vector4(0.058, 0, 0.033, 0.037), Vector4(0.145, -0.003, 0.036, 0.038),
 		Vector4(0.278, -0.011, 0.040, 0.055), Vector4(0.354, -0.023, 0.039, 0.064),
 		Vector4(0.367, -0.022, 0.002, 0.002)], 16)
-	_loft("LongBluedBarrel", self, _steel, [
+	_loft("LongBluedBarrel", self, _bluing, [
 		Vector4(-1.025, 0.072, 0.001, 0.001), Vector4(-1.022, 0.072, 0.010, 0.010),
 		Vector4(-0.721, 0.072, 0.009, 0.009), Vector4(-0.360, 0.072, 0.012, 0.012),
-		Vector4(-0.175, 0.072, 0.016, 0.016), Vector4(-0.025, 0.072, 0.019, 0.019),
-		Vector4(0.028, 0.072, 0.002, 0.002)], 12)
+		Vector4(-0.185, 0.072, 0.015, 0.015), Vector4(-0.172, 0.072, 0.019, 0.020),
+		Vector4(-0.148, 0.072, 0.019, 0.020), Vector4(-0.142, 0.072, 0.003, 0.003)], 20)
 	for z in [-0.79, -0.60, 0.348]:
 		var radius := 0.041 if z > 0 else 0.025
 		var height := 0.060 if z > 0 else 0.025
@@ -99,15 +124,61 @@ func _rifle() -> void:
 			Vector4(z - 0.006, center, radius, height),
 			Vector4(z + 0.006, center, radius, height),
 			Vector4(z + 0.008, center, radius * 0.88, height * 0.89)], 12)
-	action_part = G.group(self, "ReceiverDetail", Vector3(0, 0.075, -0.042))
-	_tube("ExteriorBoltHandle", action_part, _steel, [
-		Vector3.ZERO, Vector3(0.019, 0.003, 0.003), Vector3(0.037, -0.010, 0.015),
-		Vector3(0.049, -0.014, 0.024)], 0.006)
-	_plate("RearSight", self, _steel, 0.016, [Vector2(0.27, 0.076), Vector2(0.279, 0.100), Vector2(0.35, 0.096), Vector2(0.38, 0.076)])
-	_plate("FrontSight", self, _steel, 0.004, [Vector2(0.985, 0.077), Vector2(0.991, 0.103), Vector2(1.007, 0.096), Vector2(1.012, 0.077)])
+	_rifle_receiver()
+	_rifle_sights()
 	_tube("TriggerGuard", self, _steel, [Vector3(0, -0.015, -0.159), Vector3(0, -0.052, -0.139),
 		Vector3(0, -0.064, -0.095), Vector3(0, -0.063, -0.045), Vector3(0, -0.035, -0.018)], 0.0048)
 	_marker("Muzzle", Vector3(0, 0.072, -1.030))
+
+
+func _rifle_receiver() -> void:
+	G.box(self, "ReceiverChannel", Vector3(0, 0.056, -0.060), Vector3(0.040, 0.026, 0.192), _recess)
+	for side in [-1, 1]:
+		var rail := G.group(self, "ReceiverRail", Vector3(side * 0.018, 0, 0))
+		_plate("RailProfile", rail, _bluing, 0.009, [Vector2(-0.053, 0.055), Vector2(-0.042, 0.087),
+			Vector2(0.142, 0.087), Vector2(0.153, 0.053)])
+		G.box(rail, "WornRailLip", Vector3(0, 0.087, -0.044), Vector3(0.0025, 0.0015, 0.148), _steel)
+	_loft("RearReceiverBridge", self, _bluing, [
+		Vector4(0.032, 0.072, 0.019, 0.021), Vector4(0.054, 0.072, 0.023, 0.022),
+		Vector4(0.074, 0.070, 0.023, 0.021), Vector4(0.081, 0.066, 0.015, 0.013)], 18)
+	action_part = G.group(self, "Bolt", Vector3(0, 0.075, -0.042))
+	_loft("PolishedBoltBody", action_part, _steel, [
+		Vector4(-0.095, 0, 0.013, 0.013), Vector4(-0.086, 0, 0.014, 0.014),
+		Vector4(0.044, 0, 0.013, 0.013), Vector4(0.057, 0, 0.017, 0.017),
+		Vector4(0.070, 0, 0.015, 0.015), Vector4(0.073, 0, 0.004, 0.004)], 18)
+	_tube("CurvedBoltHandle", action_part, _bluing, [
+		Vector3.ZERO, Vector3(0.022, 0.002, 0.004), Vector3(0.041, -0.009, 0.018),
+		Vector3(0.052, -0.020, 0.025)], 0.006)
+	var knob := G.group(action_part, "BoltKnob", Vector3(0.054, -0.023, 0.025))
+	_loft("RoundedKnob", knob, _steel, [Vector4(-0.010, 0, 0.003, 0.003),
+		Vector4(-0.006, 0, 0.010, 0.009), Vector4(0.005, 0, 0.011, 0.010),
+		Vector4(0.011, 0, 0.003, 0.003)], 14)
+	_loading_clip = G.group(self, "ReloadClip", Vector3(0, 0.174, -0.113))
+	_loading_clip.hide()
+	G.box(_loading_clip, "ClipBody", Vector3(0, 0.020, 0.019), Vector3(0.013, 0.045, 0.008), _bluing)
+	for row in 4:
+		var round_detail := G.group(_loading_clip, "Round", Vector3(0, row * 0.010, 0))
+		_loft("CartridgeCase", round_detail, _bronze, [
+			Vector4(-0.022, 0, 0.003, 0.003), Vector4(-0.018, 0, 0.0045, 0.0045),
+			Vector4(0.012, 0, 0.0045, 0.0045), Vector4(0.015, 0, 0.005, 0.005)], 10)
+
+
+func _rifle_sights() -> void:
+	_loft("RearSightSaddle", self, _bluing, [
+		Vector4(-0.393, 0.079, 0.007, 0.005), Vector4(-0.376, 0.083, 0.015, 0.012),
+		Vector4(-0.294, 0.085, 0.015, 0.011), Vector4(-0.275, 0.084, 0.010, 0.007)], 14)
+	for side in [-1, 1]:
+		var ear := G.group(self, "RearSightEar", Vector3(side * 0.011, 0, 0))
+		_plate("NotchedLeaf", ear, _steel, 0.012, [Vector2(0.288, 0.091), Vector2(0.292, 0.119),
+			Vector2(0.304, 0.121), Vector2(0.352, 0.103), Vector2(0.360, 0.091)])
+	for mark in 5:
+		G.box(self, "SightGraduation", Vector3(-0.011, 0.096, -0.320 - mark * 0.008),
+				Vector3(0.006, 0.001, 0.001), _blade)
+	_plate("FrontSight", self, _steel, 0.005, [Vector2(0.975, 0.079), Vector2(0.988, 0.104),
+		Vector2(0.992, 0.110), Vector2(0.998, 0.110), Vector2(1.008, 0.080)])
+	_marker("SightEye", Vector3(0, 0.110, 0.44))
+	_marker("SightNotch", Vector3(0, 0.110, -0.299))
+	_marker("SightPost", Vector3(0, 0.110, -0.995))
 
 
 func _knife() -> void:

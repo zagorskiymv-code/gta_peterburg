@@ -30,7 +30,7 @@ var _far_view := Transform3D.IDENTITY
 func configure(player: Player, atmosphere: Atmosphere) -> void:
 	_player = player
 	_atmosphere = atmosphere
-	_game_view = player.get_node("CameraPivot/SpringArm3D/Camera3D")
+	_game_view = player.get_game_camera()
 	_build_bed()
 	_prompt = Label3D.new()
 	_prompt.text = "F — спать до утра"

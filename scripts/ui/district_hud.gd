@@ -179,7 +179,8 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 func _process(delta: float) -> void:
 	if not is_instance_valid(_player):
 		return
-	_reticle.visible = _player.firearm.is_aiming and _player.firearm.aim > 0.15 and _player.equipment.selection_enabled() and not _player.is_dead
+	_reticle.visible = _player.firearm.is_aiming and _player.firearm.aim > 0.15 \
+			and _player.equipment.selection_enabled() and not _player.is_dead and not _player.uses_rifle_sights()
 	var vehicle = _driving.current_vehicle()
 	if is_instance_valid(vehicle) and not _player.is_dead:
 		_instrument.show()

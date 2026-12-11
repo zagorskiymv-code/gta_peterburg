@@ -55,7 +55,7 @@ func _setup_arena() -> void:
 	_player.position.y = 0.04
 	_player.add_to_group(&"district_explorer")
 	_arena.add_child(_player)
-	_player.get_node("CameraPivot/SpringArm3D/Camera3D").make_current()
+	_player.get_game_camera().make_current()
 	_hits.clear()
 	_player.health.damage_taken.connect(func(amount: int, reason: StringName, source: Node, _direction: Vector3) -> void:
 		if reason == &"unarmed":

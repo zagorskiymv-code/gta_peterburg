@@ -130,7 +130,7 @@ func _test_transport_death(world: Node, player: CharacterBody3D, mission: Missio
 	await _frames(210)
 	_expect(not screen.visible and not player.is_dead and player.health.get_current_health() == 10,
 			"Actual respawn clears the overlay and restores full health")
-	_expect(root.get_camera_3d() == player.spring_arm.get_node("Camera3D"), "Driver respawn returns to the walking camera")
+	_expect(root.get_camera_3d() == player.get_game_camera(), "Driver respawn returns to the walking camera")
 
 
 func _test_story_and_save(world: Node, player: CharacterBody3D, mission: Mission, save_path: String) -> void:

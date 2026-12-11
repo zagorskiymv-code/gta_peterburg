@@ -19,6 +19,8 @@ var reload_remaining := 0.0
 var cooling := 0.0
 var _pending := false
 var _draw := 0.0
+var _rifle_cycling := false
+var _rifle_action_sound := false
 var _inventory: Inventory
 var _equipment: Equipment
 
@@ -31,6 +33,7 @@ func configure(inventory: Inventory, equipment: Equipment) -> void:
 func weapon_changed() -> void:
 	cancel()
 	_draw = 0.0
+	_rifle_cycling = false
 
 
 func cancel() -> void:
@@ -66,6 +69,7 @@ func reload(owner: CharacterBody3D) -> void:
 
 func tick(owner: CharacterBody3D, delta: float, aim_requested: bool, enabled: bool) -> void:
 	cooling = maxf(0.0, cooling - delta)
+	_rifle_cycling = _rifle_cycling and cooling > 0.0
 	recoil = move_toward(recoil, 0.0, delta * 4.6)
 	var weapon := _equipment.equipped
 	if not enabled or not weapon:
@@ -92,23 +96,52 @@ func tick(owner: CharacterBody3D, delta: float, aim_requested: bool, enabled: bo
 		status_changed.emit()
 
 
+func _rifle_cycle_progress(weapon: Definition) -> float:
+	return 1.0 - cooling / weapon.attack_interval if _rifle_cycling else 1.0
+
+
+func rifle_action_pose() -> float:
+	var weapon := _equipment.equipped
+	if not _rifle_cycling or not weapon or weapon.slot != Definition.Slot.RIFLE:
+		return 0.0
+	var stage := _rifle_cycle_progress(weapon)
+	return smoothstep(0.15, 0.38, stage) * (1.0 - smoothstep(0.65, 0.94, stage))
+
+
 func orient_and_fire(owner: CharacterBody3D, camera: Camera3D, view: Vector3, grip: Vector3) -> void:
 	var weapon := _equipment.equipped
 	if not weapon or not weapon.is_firearm():
 		return
-	var orientation := Basis.looking_at(view.rotated(view.cross(Vector3.UP).normalized(), recoil * weapon.recoil), Vector3.UP)
+	var rifle := weapon.slot == Definition.Slot.RIFLE
+	var direction_pitch := recoil * weapon.recoil
+	var roll := 0.0
+	if rifle:
+		var action := rifle_action_pose()
+		direction_pitch += action * 0.045
+		roll = action * -0.16
+		if reload_remaining > 0.0:
+			var loading := sin(PI * (1.0 - reload_remaining / weapon.reload_time))
+			direction_pitch -= loading * 0.13
+			roll -= loading * 0.22
+	var orientation := Basis.looking_at(view.rotated(view.cross(Vector3.UP).normalized(), direction_pitch))
+	orientation = orientation.rotated(-orientation.z, roll)
 	_equipment.align_firearm(orientation)
 	var model := _equipment.held_model()
 	if model and model.has_method(&"show_action"):
-		var rifle := weapon.slot == Definition.Slot.RIFLE
 		var stage := 1.0
 		if reload_remaining > 0.0:
 			stage = 1.0 - reload_remaining / weapon.reload_time
-		elif rifle and cooling > 0.0:
-			stage = smoothstep(0.13, 0.85, 1.0 - cooling / weapon.attack_interval)
+		elif rifle:
+			var cycle := _rifle_cycle_progress(weapon)
+			stage = smoothstep(0.14, 0.91, cycle)
+			if _rifle_cycling and cycle >= 0.22 and not _rifle_action_sound:
+				_rifle_action_sound = true
+				WorldEffects.play_at(owner, grip, weapon.reload_sound, -16.0)
 		var opened := smoothstep(0.0, 0.24, stage) * (1.0 - smoothstep(0.79, 1.0, stage))
 		var travel := smoothstep(0.18, 0.42, stage) * (1.0 - smoothstep(0.59, 0.86, stage)) if rifle else 0.0
 		model.show_action(opened, travel, _inventory.ammo_for(weapon).x)
+		if rifle and model.has_method(&"show_rifle_loading"):
+			model.show_rifle_loading(stage if reload_remaining > 0.0 else 0.0)
 	if not _pending:
 		return
 	_pending = false
@@ -118,6 +151,8 @@ func orient_and_fire(owner: CharacterBody3D, camera: Camera3D, view: Vector3, gr
 		return
 	cooling = weapon.attack_interval
 	recoil = 1.0
+	_rifle_cycling = rifle
+	_rifle_action_sound = false
 	var marker := model.get_node_or_null("Muzzle") as Marker3D if model else null
 	var muzzle := grip + orientation * marker.position if marker else grip
 	var screen_center := camera.get_viewport().get_visible_rect().size * 0.5
@@ -128,7 +163,7 @@ func orient_and_fire(owner: CharacterBody3D, camera: Camera3D, view: Vector3, gr
 	var travel := (aim_point - muzzle).normalized()
 	if travel.dot(direction) < 0.2:
 		travel = direction
-	WorldEffects.muzzle(owner, muzzle, weapon.shot_sound, weapon.slot == Definition.Slot.RIFLE)
+	WorldEffects.muzzle(owner, muzzle, weapon.shot_sound, rifle, -orientation.z)
 	if not camera.is_in_group(&"interior_camera"):
 		owner.get_tree().call_group(&"street_citizens", &"hear_gunshot", muzzle)
 	# Checks the clearance between the character and the visible muzzle before the shot.

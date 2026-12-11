@@ -142,8 +142,7 @@ func _run() -> void:
 			break
 	Input.action_release("move_forward")
 	_expect(player.is_on_floor() and player.global_position.y > 24, "A continuous floor around the dome")
-	var arm: SpringArm3D = player.get_node("CameraPivot/SpringArm3D")
-	_expect(root.get_camera_3d() == arm.get_node("Camera3D"), "Player camera at altitude")
+	_expect(root.get_camera_3d() == player.get_game_camera(), "Player camera at altitude")
 	event.echo = false
 	root.push_input(event)
 	await _frames(9)

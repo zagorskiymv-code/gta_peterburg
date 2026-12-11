@@ -24,7 +24,7 @@ func _run() -> void:
 	var fleet := traffic.get_node("TrafficFleet")
 	var cars := fleet.get_children()
 	var visual: Node3D = player.get_node("CharacterVisual")
-	var foot_camera: Camera3D = player.get_node("CameraPivot/SpringArm3D/Camera3D")
+	var foot_camera: Camera3D = player.get_game_camera()
 	await _frames(15)
 	_expect(cars.size() == 6, "Six NPC cars share the district")
 	player.global_position = car.global_position + Vector3.RIGHT * 1.72

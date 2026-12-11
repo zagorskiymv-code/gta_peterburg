@@ -53,7 +53,7 @@ var _fittings := G.solid_material(Color("#292c2a"))
 
 func configure(world: Node3D, player: CharacterBody3D) -> void:
 	_player = player
-	_camera = player.get_node("CameraPivot/SpringArm3D/Camera3D")
+	_camera = player.get_game_camera()
 	_original_environment = _camera.environment
 	_gold.metallic = 0.64
 	_gold.roughness = 0.39

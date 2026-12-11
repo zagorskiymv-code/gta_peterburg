@@ -444,7 +444,7 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	if not weapon_pose.is_empty():
 		var flinch := _damage_weight * 0.30 if _firearm_hit else 0.0
 		WeaponPose.apply(arms, elbows, weapon_pose[0], weapon_pose[1] * (1.0 - flinch), weapon_pose[2],
-				weapon_pose[3], weapon_pose[4], weapon_pose[5], weapon_pose[6])
+				weapon_pose[3], weapon_pose[4], weapon_pose[5], weapon_pose[6], weapon_pose[7])
 	if _firearm_hit and _damage_weight > 0.0:
 		_apply_firearm_flinch()
 	if sync_pose:

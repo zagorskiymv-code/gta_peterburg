@@ -314,7 +314,7 @@ func _dismount(at: Vector3) -> void:
 	player.set_physics_process(true)
 	player.equipment.set_suspended(&"transport", false)
 	if not player.is_dead:
-		player.spring_arm.get_node("Camera3D").make_current()
+		player.get_game_camera().make_current()
 
 
 func _exit_site() -> Vector3:
