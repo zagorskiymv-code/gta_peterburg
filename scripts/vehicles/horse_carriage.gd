@@ -12,12 +12,17 @@ const DRIVER := preload("res://scenes/npc/citizen_npc.tscn")
 
 static var _coach_body: ArrayMesh
 static var _mudguards: Dictionary = {}
+static var _shell: ArrayMesh
+static var _wheel_meshes: Dictionary[float, ArrayMesh] = {}
+const LIVERIES := ["#354541", "#694030", "#343f54", "#4b3035"]
+static var _paints: Dictionary[int, StandardMaterial3D] = {}
+static var _glass := G.solid_material(Color("#e2bb77"))
 
 var livery := 0
-var _wood := G.solid_material(Color("#644533"))
-var _iron := G.solid_material(Color("#2e2f31"))
-var _leather := G.solid_material(Color("#482b28"))
-var _brass := G.solid_material(Color("#bf975c"))
+static var _wood := G.solid_material(Color("#644533"))
+static var _iron := G.solid_material(Color("#2e2f31"))
+static var _leather := G.solid_material(Color("#482b28"))
+static var _brass := G.solid_material(Color("#bf975c"))
 var _paint: StandardMaterial3D
 var _horse: Horse
 var _coachman: Citizen
@@ -35,17 +40,25 @@ var _visual_travel := 0.0
 
 
 func _ready() -> void:
-	var colors := ["#354541", "#694030", "#343f54", "#4b3035"]
-	_paint = G.solid_material(Color(colors[livery % colors.size()]))
-	_paint.roughness = 0.43
-	_wood.roughness = 0.78
-	_iron.metallic = 0.64
-	_iron.roughness = 0.65
-	_leather.roughness = 0.75
-	_brass.metallic = 0.70
-	_brass.roughness = 0.48
+	var paint_index := posmod(livery, LIVERIES.size())
+	if not _paints.has(paint_index):
+		var finish := G.solid_material(Color(LIVERIES[paint_index]))
+		finish.roughness = 0.43
+		_paints[paint_index] = finish
+	_paint = _paints[paint_index]
 	var coach := G.group(self, "OpenCoach")
-	G.box(coach, "SprungUnderframe", Vector3(0, 0.53, 1.20), Vector3(1.36, 0.15, 2.33), _iron)
+	if _shell == null:
+		_wood.roughness = 0.78
+		_iron.metallic = 0.64
+		_iron.roughness = 0.65
+		_leather.roughness = 0.75
+		_brass.metallic = 0.70
+		_brass.roughness = 0.48
+		_shell = _build_shell()
+	var shell := G.mesh_part(coach, "Coachwork", Vector3.ZERO, _shell, null)
+	var finishes := [_iron, _wood, _leather, _paint, _brass, _glass]
+	for i in finishes.size():
+		shell.set_surface_override_material(i, finishes[i])
 	if _coach_body == null:
 		_coach_body = SectionMesh.build([
 			Vector4(0.963, 0.80, 0.001, 0.001), Vector4(0.985, 0.797, 0.60, 0.145),
@@ -53,8 +66,37 @@ func _ready() -> void:
 			Vector4(1.95, 0.778, 0.695, 0.236), Vector4(2.16, 0.788, 0.662, 0.216),
 			Vector4(2.24, 0.802, 0.579, 0.185), Vector4(2.28, 0.81, 0.001, 0.001)], 24)
 	G.mesh_part(coach, "PassengerBox", Vector3.ZERO, _coach_body, _paint)
-	G.box(coach, "PassengerFloor", Vector3(0, 0.75, 0.97), Vector3(1.31, 0.09, 1.24), _wood)
 	G.box(coach, "PassengerBench", Vector3(0, 1.03, 1.84), Vector3(1.27, 0.19, 0.61), _leather)
+	for side: float in [-1.0, 1.0]:
+		_wheel(Vector3(side * 0.79, 0.40, 0.47), 0.40)
+		_wheel(Vector3(side * 0.79, 0.55, 1.97), 0.55)
+		G.mesh_part(coach, "FrontSplashGuard", Vector3(side * 0.79, 0.40, 0.47), _mudguard(0.47), _iron)
+		G.mesh_part(coach, "RearSplashGuard", Vector3(side * 0.79, 0.55, 1.97), _mudguard(0.62), _iron)
+		_shafts.append(G.box(self, "WoodenShaft", Vector3.ZERO, Vector3.ONE, _wood))
+		_reins.append(G.box(self, "LeatherRein", Vector3.ZERO, Vector3.ONE, _iron))
+
+	_horse = Horse.new()
+	_horse.name = "HarnessHorse"
+	_horse.coat_index = livery
+	_horse.harnessed = true
+	_horse.position.z = -1.41
+	add_child(_horse)
+	_coachman = DRIVER.instantiate()
+	_coachman.name = "Coachman"
+	_coachman.outfit = Wardrobe.Outfit.COACHMAN
+	add_child(_coachman)
+	_coachman.seat_in(get_parent() as PhysicsBody3D, Vector3(-0.10, 1.34, 0.66))
+	_previous = global_position
+	_heading = global_rotation.y
+	_links()
+
+
+func _build_shell() -> ArrayMesh:
+	# Only rigid box trim lives in this temporary group. The real passenger
+	# bench, shaft/rein endpoints and wheel pivots retain their original nodes.
+	var coach := Node3D.new()
+	G.box(coach, "SprungUnderframe", Vector3(0, 0.53, 1.20), Vector3(1.36, 0.15, 2.33), _iron)
+	G.box(coach, "PassengerFloor", Vector3(0, 0.75, 0.97), Vector3(1.31, 0.09, 1.24), _wood)
 	var back := G.box(coach, "PaddedRearBackrest", Vector3(0, 1.26, 2.10), Vector3(1.36, 0.47, 0.16), _leather)
 	back.rotation.x = 0.15
 	G.box(coach, "FoldedLeatherHood", Vector3(0, 1.39, 2.20), Vector3(1.37, 0.21, 0.24), _iron)
@@ -73,31 +115,21 @@ func _ready() -> void:
 		G.box(coach, "BenchSide", Vector3(side * 0.655, 1.05, 1.76), Vector3(0.10, 0.25, 0.68), _paint)
 		G.box(coach, "LampCase", Vector3(side * 0.60, 1.25, -0.12), Vector3(0.16, 0.23, 0.13), _brass)
 		G.box(coach, "LampGlass", Vector3(side * 0.60, 1.26, -0.19), Vector3(0.115, 0.15, 0.024),
-				G.solid_material(Color("#e2bb77")))
-		_wheel(Vector3(side * 0.79, 0.40, 0.47), 0.40)
-		_wheel(Vector3(side * 0.79, 0.55, 1.97), 0.55)
-		G.mesh_part(coach, "FrontSplashGuard", Vector3(side * 0.79, 0.40, 0.47), _mudguard(0.47), _iron)
-		G.mesh_part(coach, "RearSplashGuard", Vector3(side * 0.79, 0.55, 1.97), _mudguard(0.62), _iron)
+				_glass)
 		var rail := G.box(coach, "StepHanger", Vector3(side * 0.665, 0.56, 1.14),
 				Vector3(0.044, 0.28, 0.054), _iron)
 		rail.rotation.z = side * 0.28
-		_shafts.append(G.box(self, "WoodenShaft", Vector3.ZERO, Vector3.ONE, _wood))
-		_reins.append(G.box(self, "LeatherRein", Vector3.ZERO, Vector3.ONE, _iron))
 
-	_horse = Horse.new()
-	_horse.name = "HarnessHorse"
-	_horse.coat_index = livery
-	_horse.harnessed = true
-	_horse.position.z = -1.41
-	add_child(_horse)
-	_coachman = DRIVER.instantiate()
-	_coachman.name = "Coachman"
-	_coachman.outfit = Wardrobe.Outfit.COACHMAN
-	add_child(_coachman)
-	_coachman.seat_in(get_parent() as PhysicsBody3D, Vector3(-0.10, 1.34, 0.66))
-	_previous = global_position
-	_heading = global_rotation.y
-	_links()
+	var shell := ArrayMesh.new()
+	for finish: Material in [_iron, _wood, _leather, _paint, _brass, _glass]:
+		var surface := SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for part: MeshInstance3D in coach.get_children():
+			if part.material_override == finish:
+				surface.append_from(part.mesh, 0, part.transform)
+		surface.commit(shell)
+	coach.free()
+	return shell
 
 
 func _physics_process(delta: float) -> void:
@@ -168,30 +200,50 @@ func _mudguard(radius: float) -> ArrayMesh:
 
 func _wheel(at: Vector3, radius: float) -> void:
 	var pivot := G.group(self, "Wheel", at)
+	if not _wheel_meshes.has(radius):
+		_wheel_meshes[radius] = _build_wheel(radius)
+	var wheel := G.mesh_part(pivot, "WheelAssembly", Vector3.ZERO, _wheel_meshes[radius], null)
+	wheel.set_surface_override_material(0, _iron)
+	wheel.set_surface_override_material(1, _wood)
+	wheel.set_surface_override_material(2, _brass)
+	_wheels.append(pivot)
+	_wheel_radius.append(radius)
+
+
+func _build_wheel(radius: float) -> ArrayMesh:
+	var result := ArrayMesh.new()
+	var axle := Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO)
 	var ring := TorusMesh.new()
 	ring.inner_radius = radius - 0.033
 	ring.outer_radius = radius
 	ring.rings = 22
 	ring.ring_segments = 5
-	G.mesh_part(pivot, "IronTyre", Vector3.ZERO, ring, _iron).rotation.z = PI * 0.5
+	var tyre := SurfaceTool.new()
+	tyre.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tyre.append_from(ring, 0, axle)
+	tyre.commit(result)
 	var felloe := TorusMesh.new()
 	felloe.inner_radius = radius - 0.077
 	felloe.outer_radius = radius - 0.014
 	felloe.rings = 22
 	felloe.ring_segments = 5
-	G.mesh_part(pivot, "WoodenFelloe", Vector3.ZERO, felloe, _wood).rotation.z = PI * 0.5
-	var spokes: Array[Transform3D] = []
+	var wood := SurfaceTool.new()
+	wood.begin(Mesh.PRIMITIVE_TRIANGLES)
+	wood.append_from(felloe, 0, axle)
 	var length := radius - 0.084
+	var spoke := BoxMesh.new()
+	spoke.size = Vector3(0.028, length, 0.028)
 	for index in 12:
 		var turn := Basis(Vector3.RIGHT, TAU * index / 12.0)
-		spokes.append(Transform3D(turn.scaled_local(Vector3(0.028, length, 0.028)),
-				turn * Vector3(0, length * 0.5 + 0.040, 0)))
-	G.batch(pivot, "WoodSpokes", BoxMesh.new(), _wood, spokes)
+		wood.append_from(spoke, 0, Transform3D(turn, turn * Vector3(0, length * 0.5 + 0.040, 0)))
+	wood.commit(result)
 	var hub := CylinderMesh.new()
 	hub.radial_segments = 10
 	hub.top_radius = 0.083
 	hub.bottom_radius = 0.083
 	hub.height = 0.145
-	G.mesh_part(pivot, "Hub", Vector3.ZERO, hub, _brass).rotation.z = PI * 0.5
-	_wheels.append(pivot)
-	_wheel_radius.append(radius)
+	var brass := SurfaceTool.new()
+	brass.begin(Mesh.PRIMITIVE_TRIANGLES)
+	brass.append_from(hub, 0, axle)
+	brass.commit(result)
+	return result

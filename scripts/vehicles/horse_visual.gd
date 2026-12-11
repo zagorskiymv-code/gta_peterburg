@@ -47,30 +47,41 @@ var _reverse := 0.0
 var _rig: HorseRig
 var _coat: StandardMaterial3D
 var _mane: StandardMaterial3D
-var _dark := G.solid_material(Color("#302821"))
-var _mark := G.solid_material(Color("#ded1bc"))
-var _brass := G.solid_material(Color("#b48855"))
-var _oval := SphereMesh.new()
-var _link := CylinderMesh.new()
+static var _dark := G.solid_material(Color("#302821"))
+static var _mark := G.solid_material(Color("#ded1bc"))
+static var _brass := G.solid_material(Color("#b48855"))
+static var _oval: SphereMesh
+static var _link: CylinderMesh
+static var _collar: TorusMesh
+static var _coat_palettes: Dictionary[int, Array] = {}
+static var _oval_layouts: Dictionary[StringName, MultiMesh] = {}
 
 
 func _ready() -> void:
 	_call_delay = GameAudio.instance.rng.randf_range(22.0, 78.0)
-	_coat = G.solid_material(Color(COATS[coat_index % COATS.size()]))
-	_mane = G.solid_material(Color(MANES[coat_index % MANES.size()]))
-	_coat.roughness = 0.83
-	_mane.roughness = 0.90
-	_dark.roughness = 0.64
-	_brass.metallic = 0.68
-	_brass.roughness = 0.51
-	_oval.radius = 0.5
-	_oval.height = 1.0
-	_oval.radial_segments = 12
-	_oval.rings = 6
-	_link.top_radius = 0.39
-	_link.bottom_radius = 0.5
-	_link.radial_segments = 7
-	_link.height = 1.0
+	if _oval == null:
+		_dark.roughness = 0.64
+		_brass.metallic = 0.68
+		_brass.roughness = 0.51
+		_oval = SphereMesh.new()
+		_oval.radius = 0.5
+		_oval.height = 1.0
+		_oval.radial_segments = 12
+		_oval.rings = 6
+		_link = CylinderMesh.new()
+		_link.top_radius = 0.39
+		_link.bottom_radius = 0.5
+		_link.radial_segments = 7
+		_link.height = 1.0
+		_collar = TorusMesh.new()
+		_collar.inner_radius = 0.37
+		_collar.outer_radius = 0.48
+		_collar.rings = 20
+		_collar.ring_segments = 6
+	var palette := _palette(coat_index)
+	_coat = palette[0]
+	_mane = palette[1]
+	var fur: ShaderMaterial = palette[2]
 	_trunk = G.group(self, "Trunk")
 	if _barrel_mesh == null:
 		_barrel_mesh = SectionMesh.build([
@@ -89,39 +100,33 @@ func _ready() -> void:
 			Vector4(-0.84, 1.986, 0.102, 0.083), Vector4(-0.71, 1.924, 0.114, 0.088),
 			Vector4(-0.58, 1.865, 0.114, 0.084), Vector4(-0.43, 1.793, 0.106, 0.076),
 			Vector4(-0.31, 1.697, 0.079, 0.059), Vector4(-0.22, 1.63, 0.002, 0.002)], 12)
-	var fur := ShaderMaterial.new()
-	fur.shader = CoatSurface
-	fur.set_shader_parameter(&"fur_albedo", FurAtlas)
-	fur.set_shader_parameter(&"coat_pattern", float(coat_index))
-	fur.set_shader_parameter(&"coat", _coat.albedo_color)
-	fur.set_shader_parameter(&"marking", _coat.albedo_color.lightened(0.15))
-	fur.set_shader_parameter(&"sheen", 0.27)
-	_ellipsoid(_trunk, "Neck", Vector3(0, 1.66, -0.72), Vector3(0.41, 0.87, 0.53), fur).rotation.x = -0.41
-	_ellipsoid(_trunk, "PollAndThroat", Vector3(0, 1.88, -0.91), Vector3(0.29, 0.43, 0.49), fur).rotation.x = -0.38
+	_batch_ovals(_trunk, &"NeckAndThroat", fur, [
+			_oval_pose(Vector3(0, 1.66, -0.72), Vector3(0.41, 0.87, 0.53), -0.41),
+			_oval_pose(Vector3(0, 1.88, -0.91), Vector3(0.29, 0.43, 0.49), -0.38)])
 	head = G.group(_trunk, "Head", Vector3(0, 1.96, -0.92))
-	_ellipsoid(head, "HeadBase", Vector3(0, -0.055, -0.060), Vector3(0.30, 0.34, 0.34), fur)
-	_ellipsoid(head, "Face", Vector3(0, -0.085, -0.19), Vector3(0.31, 0.49, 0.37), fur).rotation.x = 0.57
-	_ellipsoid(head, "Jaw", Vector3(0, -0.22, -0.24), Vector3(0.27, 0.29, 0.32), fur)
+	_batch_ovals(head, &"HeadAndJaw", fur, [
+			_oval_pose(Vector3(0, -0.055, -0.060), Vector3(0.30, 0.34, 0.34)),
+			_oval_pose(Vector3(0, -0.085, -0.19), Vector3(0.31, 0.49, 0.37), 0.57),
+			_oval_pose(Vector3(0, -0.22, -0.24), Vector3(0.27, 0.29, 0.32))])
 	_ellipsoid(head, "Muzzle", Vector3(0, -0.315, -0.35), Vector3(0.28, 0.18, 0.24), _mane)
 	if coat_index in [1, 3]:
 		_ellipsoid(head, "Blaze", Vector3(0, -0.11, -0.353), Vector3(0.074, 0.252, 0.036), _mark).rotation.x = 0.48
-	for side in [-1.0, 1.0]:
-		var ear := _ellipsoid(head, "Ear", Vector3(side * 0.095, 0.13, -0.025), Vector3(0.091, 0.215, 0.075), _coat)
-		ear.rotation.z = -side * 0.17
-		_ellipsoid(head, "Eye", Vector3(side * 0.143, 0.002, -0.19), Vector3(0.031, 0.038, 0.053), _dark)
-		_ellipsoid(head, "Nostril", Vector3(side * 0.105, -0.296, -0.426), Vector3(0.043, 0.033, 0.025), _dark)
+	var ears: Array[Transform3D] = []
+	var face_details: Array[Transform3D] = []
+	for side: float in [-1.0, 1.0]:
+		ears.append(Transform3D(Basis(Vector3.BACK, -side * 0.17).scaled_local(Vector3(0.091, 0.215, 0.075)),
+				Vector3(side * 0.095, 0.13, -0.025)))
+		face_details.append(_oval_pose(Vector3(side * 0.143, 0.002, -0.19), Vector3(0.031, 0.038, 0.053)))
+		face_details.append(_oval_pose(Vector3(side * 0.105, -0.296, -0.426), Vector3(0.043, 0.033, 0.025)))
+	_batch_ovals(head, &"Ears", _coat, ears)
+	_batch_ovals(head, &"EyesAndNostrils", _dark, face_details)
 	_tail = G.group(_trunk, "TailBase", Vector3(0, 1.52, 0.91))
 	for fore in [true, false]:
 		for side in [-1.0, 1.0]:
 			_leg(Vector3(side * 0.222, 1.27, -0.57 if fore else 0.60), fore)
 	if harnessed:
 		G.box(_trunk, "Backstrap", Vector3(0, 1.643, -0.23), Vector3(0.71, 0.045, 0.15), _dark)
-		var collar := TorusMesh.new()
-		collar.inner_radius = 0.37
-		collar.outer_radius = 0.48
-		collar.rings = 20
-		collar.ring_segments = 6
-		var breast_collar := G.mesh_part(_trunk, "PaddedHarnessCollar", Vector3(0, 1.52, -0.60), collar, _dark)
+		var breast_collar := G.mesh_part(_trunk, "PaddedHarnessCollar", Vector3(0, 1.52, -0.60), _collar, _dark)
 		breast_collar.rotation.x = 0.75
 		breast_collar.scale = Vector3(0.57, 0.78, 0.95)
 		for side in [-1.0, 1.0]:
@@ -145,8 +150,53 @@ func _ready() -> void:
 	_rig = HorseRig.new()
 	_rig.name = "HorseSkeleton"
 	add_child(_rig)
-	_rig.build(self, _barrel_mesh, _mane_mesh, _tail_mesh, fur)
+	_rig.build(self, _barrel_mesh, _mane_mesh, _tail_mesh, fur, palette[3], palette[4])
 	animate_gait(0.016, 0.0)
+
+
+# The four rigid layouts do not depend on coat or pose. The attachment and
+# material override belong to each horse, but the GPU instance buffer can be shared.
+static func _batch_ovals(parent: Node3D, label: StringName, finish: Material, poses: Array[Transform3D]) -> void:
+	if not _oval_layouts.has(label):
+		G.batch(parent, label, _oval, finish, poses)
+		_oval_layouts[label] = (parent.get_node(NodePath(label)) as MultiMeshInstance3D).multimesh
+		return
+	var part := MultiMeshInstance3D.new()
+	part.name = label
+	part.multimesh = _oval_layouts[label]
+	part.material_override = finish
+	parent.add_child(part)
+
+
+static func _oval_pose(center: Vector3, size: Vector3, pitch := 0.0) -> Transform3D:
+	return Transform3D(Basis(Vector3.RIGHT, pitch).scaled_local(size), center)
+
+
+static func _palette(index: int) -> Array:
+	if _coat_palettes.has(index):
+		return _coat_palettes[index]
+	var coat := G.solid_material(Color(COATS[index % COATS.size()]))
+	var mane := G.solid_material(Color(MANES[index % MANES.size()]))
+	coat.roughness = 0.83
+	mane.roughness = 0.90
+	var fur := ShaderMaterial.new()
+	fur.shader = CoatSurface
+	fur.set_shader_parameter(&"fur_albedo", FurAtlas)
+	fur.set_shader_parameter(&"coat_pattern", float(index))
+	fur.set_shader_parameter(&"coat", coat.albedo_color)
+	fur.set_shader_parameter(&"marking", coat.albedo_color.lightened(0.15))
+	fur.set_shader_parameter(&"sheen", 0.27)
+	var mane_fur := fur.duplicate() as ShaderMaterial
+	mane_fur.set_shader_parameter(&"fur_tile", 3)
+	mane_fur.set_shader_parameter(&"coat", mane.albedo_color)
+	mane_fur.set_shader_parameter(&"marking", mane.albedo_color)
+	var leg_fur := fur.duplicate() as ShaderMaterial
+	leg_fur.set_shader_parameter(&"dark_lower_leg", 0.38)
+	var palette := [coat, mane, fur, mane_fur, leg_fur]
+	# Nonstandard coat patterns still render, without growing a process-wide cache.
+	if index >= 0 and index < COATS.size():
+		_coat_palettes[index] = palette
+	return palette
 
 
 func bit_attachment(index: int) -> Marker3D:

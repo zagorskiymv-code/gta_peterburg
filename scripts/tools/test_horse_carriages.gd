@@ -66,6 +66,8 @@ func _run() -> void:
 		distance[agent] = agent.distance_driven
 		pose[agent] = carriage.get_node("HarnessHorse")._legs[0].rotation.x
 
+	_check_batched_visuals(carriages)
+
 	var walker := boxes[-1] as AnimatableBody3D
 	for frame in 60 * 90:
 		await physics_frame
@@ -95,6 +97,39 @@ func _run() -> void:
 		_expect(traveled > 45.0, "%s moves through the network (%.1f m)" % [agent.name, traveled])
 	print("HORSE CARRIAGES: %d failures" % failures)
 	quit(int(failures > 0))
+
+
+func _check_batched_visuals(carriages: Array[Node]) -> void:
+	var first_shell: Mesh
+	var first_wheel: Mesh
+	var paint_colors := {}
+	for vehicle in carriages:
+		var carriage := vehicle.get_node("HorseCarriage")
+		var coach := carriage.get_node("OpenCoach/Coachwork") as MeshInstance3D
+		var wheel := carriage._wheels[0].get_node("WheelAssembly") as MeshInstance3D
+		var horse: Horse = carriage.get_node("HarnessHorse")
+		var legs := horse._rig.get_node("WeightedLegs") as MeshInstance3D
+		var hair := horse._rig.get_node("WeightedManeAndTail") as MeshInstance3D
+		_expect(legs.skin == hair.skin and legs.mesh.get_surface_count() == 1, "Joined horse skin retains its skeleton")
+		var skin_arrays := legs.mesh.surface_get_arrays(0)
+		var unique := {}
+		var bone_ids: PackedInt32Array = skin_arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = skin_arrays[Mesh.ARRAY_WEIGHTS]
+		for i in weights.size():
+			if weights[i] > 0.0001:
+				unique[bone_ids[i]] = true
+		for leg in ["LeftFore", "RightFore", "LeftHind", "RightHind"]:
+			for joint in ["Upper", "Lower", "Hoof"]:
+				_expect(unique.has(horse._rig.find_bone(leg + joint)), "Independent skin weights: " + leg + joint)
+		_expect(horse._rig.has_node("HeadMesh/HeadAndJaw") and horse.head.get_child_count() >= 2,
+				"Rigid details follow the head socket; bit attachments remain on the articulated head")
+		paint_colors[(coach.get_active_material(3) as StandardMaterial3D).albedo_color] = true
+		if first_shell == null:
+			first_shell = coach.mesh
+			first_wheel = wheel.mesh
+		else:
+			_expect(coach.mesh == first_shell and wheel.mesh == first_wheel, "Coaches reuse shell and wheel geometry")
+	_expect(paint_colors.size() == carriages.size(), "Batched coachwork preserves the fleet liveries")
 
 
 func _body_clear(space: PhysicsDirectSpaceState3D, body: AnimatableBody3D, collision: CollisionShape3D) -> bool:
