@@ -3,6 +3,9 @@ extends RefCounted
 
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
+const BACKDROP_SOUTH_Z := 860.0
+const RIVER_NORTH_Z := -1145.0
+const CanalPlan = preload("res://scripts/world/canal_plan.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const WATER := preload("res://materials/canal_water.gdshader")
 const DEATH = preload("res://scripts/world/water_death_zone.gd")
@@ -49,25 +52,28 @@ func _base(city: Node3D) -> void:
 	# The south mask leaves the canal, the island and their navigable channels uncovered.
 	var dry_ground: Array[Vector4] = [Vector4(90, -290, 845, 149), Vector4(-92, -1080, 845, -290),
 			Vector4(-92, 90, 5, 149), Vector4(62, 90, 90, 149),
-			Vector4(-92, 149, 48, 268), Vector4(62, 149, 845, 268), Vector4(-92, 268, 845, 860)]
+			Vector4(-92, 149, 48, 268), Vector4(62, 149, 845, 268), Vector4(-92, 268, 845, BACKDROP_SOUTH_Z)]
 	city.set_meta(&"dry_ground", dry_ground)
 	for rect in dry_ground:
 		_surface(city, "CityGround", rect, pavement, -0.085)
 	var sea := PlaneMesh.new()
-	sea.size = Vector2(1210, 1940)
+	sea.size = Vector2(1210, BACKDROP_SOUTH_Z - RIVER_NORTH_Z)
 	var material := ShaderMaterial.new()
 	material.shader = WATER
 	material.set_shader_parameter(&"river_exposure", 0.95)
-	var at := Vector3(-694.9, -2.85, -175)
+	var at := Vector3(-694.9, -2.85, (BACKDROP_SOUTH_Z + RIVER_NORTH_Z) * 0.5)
 	var water := G.mesh_part(city, "DistantNeva", at, sea, material)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Replace the old outer-water fall zone with one aligned to this one water plane.
 	DEATH.add_at_surface(city, at, sea.size)
 	var southern_cut := PlaneMesh.new()
-	southern_cut.size = Vector2(14, 122)
+	var lower_canal := CanalPlan.lower_canal()
+	southern_cut.size = lower_canal.size
 	var canal_material := material.duplicate() as ShaderMaterial
 	canal_material.set_shader_parameter(&"river_exposure", 0.0)
-	var canal := G.mesh_part(city, "DistantCanal", Vector3(55,-2.35,207), southern_cut, canal_material)
+	var center := lower_canal.get_center()
+	var canal := G.mesh_part(city, "DistantCanal", Vector3(center.x, -2.35, center.y),
+			southern_cut, canal_material)
 	canal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	DEATH.add_at_surface(city, canal.position, southern_cut.size)
 
@@ -134,8 +140,9 @@ func _south(near: Node3D, middle: Node3D, far: Node3D) -> void:
 	for bank: Vector3 in [Vector3(4.88,119.5,59), Vector3(62.12,119.5,59)]:
 		G.box(near,"HollandDistantQuay",Vector3(bank.x,-1.46,bank.y),Vector3(0.26,2.82,bank.z),granite)
 	G.box(near,"HollandFarQuay",Vector3(26.5,-1.46,149),Vector3(43,2.82,0.26),granite)
-	for x in [47.85,62.15]:
-		G.box(middle,"CanalGraniteEdge",Vector3(x,-1.39,207),Vector3(0.32,2.47,122),granite)
+	var canal := CanalPlan.lower_canal()
+	for x in [canal.position.x - 0.15, canal.end.x + 0.15]:
+		G.box(middle,"CanalGraniteEdge",Vector3(x,-1.39,canal.get_center().y),Vector3(0.32,2.47,canal.size.y),granite)
 
 
 func _perimeter(front: Node3D, rear: Node3D, start: Vector2, end: Vector2,
@@ -174,7 +181,8 @@ func _river(city: Node3D, near: Node3D, middle: Node3D, far: Node3D) -> void:
 	var shore := PackedVector2Array([Vector2(-340,-1060),Vector2(-268,-470),Vector2(-261,-397),
 		Vector2(-254,-336),Vector2(-246,-299),Vector2(-232,-273),Vector2(-213,-258),
 		Vector2(-232,-241),Vector2(-244,-203),Vector2(-263,-160),Vector2(-278,-109),
-		Vector2(-271,-45),Vector2(-257,35),Vector2(-243,118),Vector2(-238,284),Vector2(-315,850)])
+		Vector2(-271,-45),Vector2(-257,35),Vector2(-243,118),Vector2(-238,284),Vector2(-315,850),
+		Vector2(-316.36,BACKDROP_SOUTH_Z)])
 	city.set_meta(&"west_shore", shore)
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)

@@ -1,6 +1,8 @@
 @tool
 extends RefCounted
 
+const Junctions := preload("res://scripts/world/street_junction_plan.gd")
+
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
@@ -25,8 +27,8 @@ var sculpture := Sculpture.new()
 
 func build(parent: Node3D, paving: Material, flagstone: Material, ground: Material) -> void:
 	Geometry.box(parent, "NorthernGround", Vector3(0, -0.45, -190), Vector3(180, 0.8, 200), ground, true)
-	_tile(parent, "IsaacCrossStreet", Vector2(-29, -96), Vector2(50, 7), paving, 0.01)
-	_tile(parent, "PalaceApproach", Vector2(19, -186), Vector2(55, 5.5), paving, 0.01)
+	_tile(parent, "IsaacCrossStreet", Junctions.ISAAC_CROSS.get_center(), Junctions.ISAAC_CROSS.size, paving, 0.01)
+	_tile(parent, "PalaceApproach", Junctions.PALACE_EAST.get_center(), Junctions.PALACE_EAST.size, paving, 0.01)
 
 	_isaac_garden(Geometry.group(parent, "SaintIsaacGarden", Vector3(-49, 0, -93)), flagstone)
 	var cathedral := CATHEDRAL.instantiate() as Node3D
@@ -34,7 +36,9 @@ func build(parent: Node3D, paving: Material, flagstone: Material, ground: Materi
 	parent.add_child(cathedral)
 	_tile(parent, "IsaacStoneParvis", Vector2(-48.5, -142), Vector2(79, 76), flagstone, 0.018)
 	_tile(parent, "IsaacNorthWalk", Vector2(-49, -174.5), Vector2(15, 7), flagstone, 0.017)
-	_tile(parent, "AdmiraltyForecourt", Vector2(-49, -184.5), Vector2(25, 13), flagstone, 0.017)
+	# The Palace lane crosses the forecourt; its paving is the floor in that strip.
+	for part in Junctions.subtract(Rect2(-61.5,-191,25,13), [Junctions.PALACE_WEST]):
+		_tile(parent, "AdmiraltyForecourt", part.get_center(), part.size, flagstone, 0.017)
 	for x in [-59.0, -39.0]:
 		_tile(parent, "ForecourtPlanting", Vector2(x, -181), Vector2(3.4, 5.5), grass, 0.065)
 		Vegetation.tree(parent, Vector3(x, 0.065, -181.2), 4.65, Vector3(0.38, 2.5, 0.38))
@@ -58,26 +62,39 @@ func build(parent: Node3D, paving: Material, flagstone: Material, ground: Materi
 
 
 func _isaac_garden(garden: Node3D, stone: Material) -> void:
-	_tile(garden, "GardenCourt", Vector2(0, 2), Vector2(55, 22), stone, 0.028)
-	for x in [-16.0, 16.0]:
-		for z in [-2.9, 8.5]:
-			if x < 0 and z > 0:
-				# Keep the new road clear at the garden's south-west entrance.
-				_tile(garden, "Lawn", Vector2(-3.5, z), Vector2(2.4, 6), grass, 0.067)
+	# The northern park edge meets the bypass sidewalk. Keep the southern
+	# street entrance connected to the bypass without paving over its lane
+	# or the west-side courtyard frontage/footway that replaced the old lawn.
+	var origin := Vector2(garden.position.x, garden.position.z)
+	var drive := Junctions.WEST_STREET_MOUTH
+	var west := Rect2(-76.5, -96.65, drive.position.x + 76.5, 9.15)
+	var east := Rect2(drive.end.x, -96.65, Junctions.ISAAC_CROSS.position.x - drive.end.x, 16.65)
+	for court in [west, east]:
+		_tile(garden, "GardenCourt", court.get_center() - origin, court.size, stone, 0.028)
+	for x: float in [-16, 16]:
+		for north: bool in [true, false]:
+			if x < 0 and not north:
+				# The southwest entrance stays open; retain its small shrub bed.
+				_tile(garden, "Lawn", Vector2(-3.5, 8.5), Vector2(2.4, 6), grass, 0.067)
 				for offset in [-1.6, 1.6]:
-					Vegetation.shrub(garden, Vector3(-3.5, 0.067, z + offset), 0.86)
+					Vegetation.shrub(garden, Vector3(-3.5, 0.067, 8.5 + offset), 0.86)
 				continue
-			_tile(garden, "Lawn", Vector2(x, z), Vector2(18.5, 6), grass, 0.067)
-			for offset in [-4.5, 0.0, 4.5]:
+			# Narrow only the two north beds alongside the bypass; shift the
+			# west one inboard of the street, retaining all trees and shrubs.
+			var cx := -18.9 if north and x < 0 else x
+			var width := 12.7 if north and x < 0 else 18.5
+			var z := -1.2 if north else 8.5
+			_tile(garden, "Lawn", Vector2(cx, z), Vector2(width, 3.9 if north else 6.0), grass, 0.067)
+			for offset: float in [-4.5, 0.0, 4.5]:
 				var height := 4.45 if offset == 0.0 else 5.15
-				Vegetation.tree(garden, Vector3(x + offset, 0.067, z), height, Vector3(0.42, 2.4, 0.42))
-			var border: float = z - 1.9 if z > 0.0 else z + 1.9
-			for offset in [-7.3, -2.0, 2.0, 7.3]:
-				Vegetation.shrub(garden, Vector3(x + offset, 0.067, border), 1.03)
+				Vegetation.tree(garden, Vector3(cx + offset * width / 18.5, 0.067, z), height, Vector3(0.42, 2.4, 0.42))
+			var border := z + 1.1 if north else z - 1.9
+			for offset: float in [-7.3, -2.0, 2.0, 7.3]:
+				Vegetation.shrub(garden, Vector3(cx + offset * width / 18.5, 0.067, border), 1.03)
 		_prop(garden, BENCH, Vector3(x - 2, 0.028, 1.55))
 		_prop(garden, BENCH, Vector3(x + 2, 0.028, 4.4), 180)
-		_prop(garden, LAMP, Vector3(x * 0.42, 0.028, -4))
-		_prop(garden, LAMP, Vector3(x * 0.42, 0.028, 5))
+		_prop(garden, LAMP, Vector3(x * 0.2, 0.028, -1.2))
+		_prop(garden, LAMP, Vector3(x * 0.2, 0.028, 5))
 	var monument := Geometry.group(garden, "NicholasIMonument", Vector3(0, 0, 8.5))
 	Geometry.box(monument, "PedestalStep", Vector3(0, 0.15, 0), Vector3(3.3, 0.24, 2.5), marble, true)
 	_cylinder(monument, "RedGranitePedestal", Vector3(0, 1.36, 0), 1.09, 1.29, 2.34, granite, 12)
@@ -92,7 +109,10 @@ func _isaac_garden(garden: Node3D, stone: Material) -> void:
 
 
 func _palace_square(square: Node3D, paving: Material, stone: Material) -> void:
-	_tile(square, "ParadeGround", Vector2(0, 0), Vector2(106, 73), paving, 0.015)
+	var origin := Vector2(square.position.x, square.position.z)
+	var bounds := Rect2(origin - Vector2(53,36.5), Vector2(106,73))
+	for part in Junctions.subtract(bounds, [Junctions.PALACE_WEST, Junctions.PALACE_EAST]):
+		_tile(square, "ParadeGround", part.get_center() - origin, part.size, paving, 0.015)
 	_tile(square, "PalaceForecourt", Vector2(0, -40), Vector2(106, 7), stone, 0.045)
 	var monument := Geometry.group(square, "AlexanderColumn", Vector3(0, 0, 2))
 	Geometry.box(monument, "GreyGraniteSteps", Vector3(0, 0.42, 0), Vector3(6.1, 0.83, 6.1), marble, true)

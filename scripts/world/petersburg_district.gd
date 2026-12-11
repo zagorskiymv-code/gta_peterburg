@@ -255,8 +255,11 @@ func _build_streets() -> void:
 	_slab(streets, "OuterBankStreet", EAST_BANK, 85, -32, -22, 0, 0.09, paving)
 	_slab(streets, "Lane", -32, -26, -22, 25, 0, 0.09, paving)
 	_slab(streets, "LaneToMain", -32, -4, 25, 31, 0, 0.09, paving)
-	_slab(streets, "SouthWalkWest", -7, -4, 31, 76, 0.065, 0.16, flagstone)
-	_slab(streets, "SouthWalkEast", 4, 7, 21, 76, 0.065, 0.16, flagstone)
+	# Leave both ends of the southern cross street clear for turning traffic.
+	for span: Vector2 in [Vector2(31, 65), Vector2(71, 76)]:
+		_slab(streets, "SouthWalkWest", -7, -4, span.x, span.y, 0.065, 0.16, flagstone)
+	for span: Vector2 in [Vector2(21, 64.9), Vector2(71.1, 76)]:
+		_slab(streets, "SouthWalkEast", 4, 7, span.x, span.y, 0.065, 0.16, flagstone)
 	for x in [-7.0, 4.0]:
 		Geometry.graded_surface(streets, "NorthSidewalkRamp", Rect2(x, -22, 3, 2),
 				Vector2i.ONE, func(point: Vector2) -> float:
@@ -274,9 +277,9 @@ func _build_streets() -> void:
 
 	# Leave open junction mouths for the main axis, the western alley and the bridge.
 	for walk: Vector4 in [
-		Vector4(-76, -9, -34, -32), Vector4(-76, -60, -22, -20),
+		Vector4(-76, -60.5, -34, -32), Vector4(-54, -9, -34, -32), Vector4(-76, -60.5, -22, -20),
 		Vector4(-54, -32, -22, -20), Vector4(-26, -7, -22, -20),
-		Vector4(7, 40, -22, -20), Vector4(69, 86, -34, -32),
+		Vector4(7, 23, -22, -20), Vector4(29, 40, -22, -20), Vector4(69, 86, -34, -32),
 	]:
 		_slab(streets, "CrossStreetFlagstones", walk.x, walk.y, walk.z, walk.w, 0.052, 0.14, flagstone)
 

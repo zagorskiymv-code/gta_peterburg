@@ -12,6 +12,7 @@ const BRIDGE_HALF_WIDTH := 11.0
 const WaterDeath = preload("res://scripts/world/water_death_zone.gd")
 const WING_ANGLE := 70.0
 const PIERS := [23.0, 50.0, 82.0, 109.0]
+const Junctions := preload("res://scripts/world/street_junction_plan.gd")
 
 var stone := Surfaces.make(Color("#8c8275"), Finish.QUAY_STONE)
 var iron := Geometry.solid_material(Color("#414744"))
@@ -65,7 +66,7 @@ func _with_crossings(points: PackedVector3Array) -> PackedVector3Array:
 		var a := points[i]
 		var b := points[i + 1]
 		result.append(a)
-		for z in [-24.0, -29.0, -33.0, -94.0, BYPASS_ROAD_MOUTH.y, BYPASS_ROAD_MOUTH.x, -117.5, -124.5]:
+		for z in [-24.0, -29.0, -32.0, -33.0, -34.0, -94.0, BYPASS_ROAD_MOUTH.y, BYPASS_ROAD_MOUTH.x, -117.5, -124.5]:
 			if a.z > z and b.z < z:
 				result.append(a.lerp(b, inverse_lerp(a.z, b.z, z)))
 	result.append(points[-1])
@@ -87,7 +88,14 @@ func _build_avenue(parent: Node3D, points: PackedVector3Array, widths: PackedFlo
 		var right_b := _right(points, i + 1)
 		var middle := (a.z + b.z) * 0.5
 		var crossing := middle > -33.0 or (middle < -94 and middle > -99) or (middle < -117.5 and middle > -124.5)
-		_strip(road, a, b, right_a, right_b, -widths[i], widths[i], -widths[i + 1], widths[i + 1], 0.045)
+		# Meet the main cross street at its own grade; keep the usual crown
+		# after a short transition instead of a 45 mm transverse lip.
+		var a_grade := 0.045 * smoothstep(32.0, 34.0, -a.z)
+		var b_grade := 0.045 * smoothstep(32.0, 34.0, -b.z)
+		# CrossStreet owns the whole junction tile up to the north edge.
+		if middle < -32.0:
+			_strip(road, a + Vector3.UP * a_grade, b + Vector3.UP * b_grade, right_a, right_b,
+					-widths[i], widths[i], -widths[i + 1], widths[i + 1], 0.0)
 		for side in [-1.0, 1.0]:
 			# The Isaac bypass is a road junction on the west side of Nevsky.
 			if side < 0.0 and middle < BYPASS_ROAD_MOUTH.y and middle > BYPASS_ROAD_MOUTH.x:
@@ -95,11 +103,11 @@ func _build_avenue(parent: Node3D, points: PackedVector3Array, widths: PackedFlo
 			var width_a := widths[i]
 			var width_b := widths[i + 1]
 			var walk_y := 0.046 if crossing else 0.087
-			_side_strip(walks, a, b, right_a, right_b, width_a, width_a + 4, width_b, width_b + 4, side, walk_y)
+			_side_strip(walks, a, b, right_a, right_b, width_a, width_a + 4, width_b, width_b + 4, side, walk_y, Junctions.MOUTHS)
 			if not crossing:
 				_side_strip(gutters, a, b, right_a, right_b,
-						width_a - 0.42, width_a, width_b - 0.42, width_b, side, 0.047)
-				_side_strip(curbs, a, b, right_a, right_b, width_a, width_a + 0.19, width_b, width_b + 0.19, side, 0.102)
+						width_a - 0.42, width_a, width_b - 0.42, width_b, side, 0.047, Junctions.MOUTHS)
+				_side_strip(curbs, a, b, right_a, right_b, width_a, width_a + 0.19, width_b, width_b + 0.19, side, 0.102, Junctions.MOUTHS)
 		traveled += a.distance_to(b)
 		# Keep light posts clear of side street mouths.
 		var lamp_spacing := 12.0 if middle < -143.0 and middle > -202.0 else 17.0
@@ -107,7 +115,9 @@ func _build_avenue(parent: Node3D, points: PackedVector3Array, widths: PackedFlo
 			for side in [-1.0, 1.0]:
 				if side < 0.0 and a.z < BYPASS_ROAD_MOUTH.y and a.z > BYPASS_ROAD_MOUTH.x:
 					continue
-				_lamp(parent, a + right_a * side * (widths[i] + 0.77) + Vector3.UP * 0.087)
+				var at: Vector3 = a + right_a * side * (widths[i] + 0.77)
+				if not _near_road_mouth(at):
+					_lamp(parent, at + Vector3.UP * 0.087)
 			last_lamp = traveled
 	_add_surface(parent, "NevskyRoad", road, paving)
 	_add_surface(parent, "NevskySidewalks", walks, flagstone)
@@ -253,15 +263,25 @@ func _build_bypass(parent: Node3D, avenue: PackedVector3Array, paving: Material,
 		var rb := _right(points, i + 1)
 		var junction := a.x > -12 and a.z > -110 or a.z < -201
 		var road_y := 0.043 if junction else 0.037
-		_strip(road, a, b, ra, rb, -4.55, 4.55, -4.55, 4.55, road_y)
+		var at_main_mouth := a.x > -15 and a.z > -115
+		var shared_road: Array[Rect2] = []
+		if at_main_mouth:
+			shared_road.append(Rect2(-7, -114, 14, 23))
+		_strip(road, a, b, ra, rb, -4.55, 4.55, -4.55, 4.55, road_y, shared_road)
 		for side in [-1.0, 1.0]:
 			var height := 0.044 if junction else 0.078
-			_side_strip(walks, a, b, ra, rb, 4.55, 6.35, 4.55, 6.35, side, height)
+			var mouths: Array[Rect2] = shared_road.duplicate()
+			mouths.append(Junctions.ISAAC_CROSS) # Isaac garden street meets the bypass walk.
+			mouths.append(Junctions.WEST_STREET_MOUTH)
+			_side_strip(walks, a, b, ra, rb, 4.55, 6.35, 4.55, 6.35, side, height, mouths)
 			if not junction:
-				_side_strip(curbs, a, b, ra, rb, 4.55, 4.7, 4.55, 4.7, side, 0.092)
+				_side_strip(curbs, a, b, ra, rb, 4.55, 4.7, 4.55, 4.7, side, 0.092, mouths)
 		light_distance += a.distance_to(b)
 		if light_distance > 23 and not junction:
-			_lamp(bypass, a - ra * 5.95 + Vector3.UP * 0.078)
+			var at := a - ra * 5.95
+			var point := Vector2(at.x, at.z)
+			if not Junctions.ISAAC_CROSS.grow(0.35).has_point(point) and not Junctions.WEST_STREET_MOUTH.grow(0.35).has_point(point):
+				_lamp(bypass, at + Vector3.UP * 0.078)
 			light_distance = 0.0
 	_add_surface(bypass, "BypassRoad", road, paving)
 	_add_surface(bypass, "BypassSidewalks", walks, flagstone)
@@ -332,18 +352,58 @@ func _right(points: PackedVector3Array, i: int) -> Vector3:
 
 
 func _side_strip(mesh: SurfaceTool, a: Vector3, b: Vector3, ra: Vector3, rb: Vector3,
-		near_a: float, far_a: float, near_b: float, far_b: float, side: float, y: float) -> void:
+		near_a: float, far_a: float, near_b: float, far_b: float, side: float, y: float,
+		mouths: Array[Rect2] = []) -> void:
 	var a1 := near_a * side
 	var a2 := far_a * side
 	var b1 := near_b * side
 	var b2 := far_b * side
-	_strip(mesh, a, b, ra, rb, minf(a1, a2), maxf(a1, a2), minf(b1, b2), maxf(b1, b2), y)
+	_strip(mesh, a, b, ra, rb, minf(a1, a2), maxf(a1, a2), minf(b1, b2), maxf(b1, b2), y, mouths)
 
 
 func _strip(mesh: SurfaceTool, a: Vector3, b: Vector3, ra: Vector3, rb: Vector3,
-		a_left: float, a_right: float, b_left: float, b_right: float, y: float) -> void:
+		a_left: float, a_right: float, b_left: float, b_right: float, y: float,
+		mouths: Array[Rect2] = []) -> void:
 	var up := Vector3.UP * y
-	_quad(mesh, a + ra * a_left + up, b + rb * b_left + up, b + rb * b_right + up, a + ra * a_right + up)
+	var corners := PackedVector3Array([a + ra * a_left + up, b + rb * b_left + up,
+			b + rb * b_right + up, a + ra * a_right + up])
+	if mouths.is_empty():
+		_quad(mesh, corners[0], corners[1], corners[2], corners[3])
+		return
+	var outline := PackedVector2Array()
+	for corner in corners:
+		outline.append(Vector2(corner.x, corner.z))
+	var bounds := Rect2(outline[0], Vector2.ZERO)
+	for corner in outline:
+		bounds = bounds.expand(corner)
+	var pieces: Array[PackedVector2Array] = [outline]
+	var changed := false
+	for mouth in mouths:
+		if not bounds.intersects(mouth):
+			continue
+		changed = true
+		var cutter := PackedVector2Array([mouth.position, Vector2(mouth.end.x, mouth.position.y),
+				mouth.end, Vector2(mouth.position.x, mouth.end.y)])
+		var remaining: Array[PackedVector2Array] = []
+		for piece in pieces:
+			remaining.append_array(Geometry2D.clip_polygons(piece, cutter))
+		pieces = remaining
+	if not changed:
+		_quad(mesh, corners[0], corners[1], corners[2], corners[3])
+		return
+	# These at-grade strips are narrower than a mouth; subtraction cannot
+	# create a polygon with an internal hole. Render and collider use this mesh.
+	for piece in pieces:
+		for index in Geometry2D.triangulate_polygon(piece):
+			var vertex := piece[index]
+			mesh.add_vertex(Vector3(vertex.x, corners[0].y, vertex.y))
+
+
+func _near_road_mouth(at: Vector3) -> bool:
+	for mouth in Junctions.MOUTHS:
+		if mouth.grow(0.35).has_point(Vector2(at.x, at.z)):
+			return true
+	return false
 
 
 func _mesh_begin() -> SurfaceTool:
