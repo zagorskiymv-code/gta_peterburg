@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/city_event_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 12
+title = "Рассыпанные булки"
+action = "Помочь собрать корзину"
+aid = "Корзину подняли с мостовой. Хлеб, испачканный в грязи, отложили."
+resolutions = PackedStringArray("Выпечку с мостовой уже не продать.", "Корзину подобрал соседний торговец.")
+duration = 25
+public_notice = false

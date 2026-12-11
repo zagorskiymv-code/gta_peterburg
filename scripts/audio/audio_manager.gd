@@ -35,6 +35,7 @@ var _time := 0.0
 var _last_scene_id := 0
 var _ray_cursor := 0
 var _ray_tick := 0.0
+var _occlusion_ray := PhysicsRayQueryParameters3D.new()
 var _ui: AudioStreamPlayer
 var _room_target := 0.32
 
@@ -111,9 +112,10 @@ func speak(profile: VoiceProfile, key: StringName, source: Node3D, urgent := fal
 		return
 	var town_voice_count := 0
 	for voice in _voices:
-		town_voice_count += int(voice.event != null and voice.player.bus == &"Voices")
-	if town_voice_count >= 2:
-		return
+		if voice.event != null and voice.player.bus == &"Voices":
+			town_voice_count += 1
+			if town_voice_count == 2:
+				return
 	var event := Event.new()
 	event.variants.append(profile.lines[key])
 	event.category = &"Voices"
@@ -327,14 +329,16 @@ func _physics_process(delta: float) -> void:
 	if camera == null or quality == 0:
 		return
 	var pending: int = RAYS_PER_TICK[quality]
+	var space := camera.get_world_3d().direct_space_state
+	_occlusion_ray.collision_mask = 1
+	_occlusion_ray.from = camera.global_position
 	for i in _voices.size():
 		var voice := _voices[_ray_cursor]
 		_ray_cursor = (_ray_cursor + 1) % _voices.size()
 		if voice.event == null:
 			continue
-		var point := voice.player.global_position + Vector3.UP * 0.15
-		var query := PhysicsRayQueryParameters3D.create(camera.global_position, point, 1)
-		voice.blocked = float(not camera.get_world_3d().direct_space_state.intersect_ray(query).is_empty())
+		_occlusion_ray.to = voice.player.global_position + Vector3.UP * 0.15
+		voice.blocked = float(not space.intersect_ray(_occlusion_ray).is_empty())
 		pending -= 1
 		if pending == 0:
 			break

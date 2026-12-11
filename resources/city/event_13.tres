@@ -1,0 +1,13 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/city/city_event_definition.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+kind = 13
+title = "Погасший ручной фонарь"
+action = "Одолжить спичку фонарщику"
+aid = "Фонарщик снова зажёг ручной фонарь и продолжил обход."
+resolutions = PackedStringArray("Фонарщик вернулся за огнём.", "Огонь одолжили из ближайшей лавки.")
+duration = 31
+public_notice = false

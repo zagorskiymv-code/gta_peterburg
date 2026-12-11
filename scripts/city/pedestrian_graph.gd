@@ -4,13 +4,17 @@ const Citizen = preload("res://scripts/npc/citizen_npc.gd")
 const LINK_REACH := 6.5
 
 var graph := AStar3D.new()
+var _cells: Dictionary[Vector2i, PackedInt64Array] = {}
 var _space: PhysicsDirectSpaceState3D
 var _probe := PhysicsShapeQueryParameters3D.new()
 var _floor := PhysicsRayQueryParameters3D.new()
 
 
-func build(citizens: Array[Citizen], space: PhysicsDirectSpaceState3D) -> void:
+func build(citizens: Array[Citizen], space: PhysicsDirectSpaceState3D,
+		approaches := PackedVector3Array(), moving_bodies: Array[RID] = []) -> void:
 	_space = space
+	_probe.exclude = moving_bodies
+	_floor.exclude = moving_bodies
 	var shape := CapsuleShape3D.new()
 	shape.height = 1.65
 	shape.radius = 0.26
@@ -29,16 +33,35 @@ func build(citizens: Array[Citizen], space: PhysicsDirectSpaceState3D) -> void:
 				if _clear(graph.get_point_position(previous), point):
 					graph.connect_points(previous, id)
 			previous = id
+	for point in approaches:
+		if _clear(point, point):
+			graph.add_point(graph.get_available_point_id(), point)
+	_cells.clear()
 	var ids := graph.get_point_ids()
+	for id in ids:
+		var cell := _cell(graph.get_point_position(id))
+		var members: PackedInt64Array = _cells.get(cell, PackedInt64Array())
+		members.append(id)
+		_cells[cell] = members
 	for a in ids:
 		var start := graph.get_point_position(a)
-		for b in range(a + 1, ids.size()):
-			if graph.are_points_connected(a, b):
+		var cell := _cell(start)
+		var candidates := PackedInt64Array()
+		for x in range(-1, 2):
+			for z in range(-1, 2):
+				candidates.append_array(_cells.get(cell + Vector2i(x, z), PackedInt64Array()))
+		candidates.sort()
+		for b in candidates:
+			if b <= a or graph.are_points_connected(a, b):
 				continue
 			var finish := graph.get_point_position(b)
 			if start.distance_squared_to(finish) <= LINK_REACH * LINK_REACH and _clear(start, finish):
 				graph.connect_points(a, b)
 	_space = null
+
+
+func _cell(point: Vector3) -> Vector2i:
+	return Vector2i(floori(point.x / LINK_REACH), floori(point.z / LINK_REACH))
 
 
 func route(from: Vector3, to: Vector3, space: PhysicsDirectSpaceState3D) -> PackedVector3Array:
@@ -57,7 +80,13 @@ func route(from: Vector3, to: Vector3, space: PhysicsDirectSpaceState3D) -> Pack
 func _reachable_point(point: Vector3) -> int:
 	var result := -1
 	var closest := 9.0 * 9.0
-	for id in graph.get_point_ids():
+	var center := _cell(point)
+	var candidates := PackedInt64Array()
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			candidates.append_array(_cells.get(center + Vector2i(x, z), PackedInt64Array()))
+	candidates.sort()
+	for id in candidates:
 		var vertex := graph.get_point_position(id)
 		var gap := point.distance_squared_to(vertex)
 		if gap < closest and _clear(point, vertex):

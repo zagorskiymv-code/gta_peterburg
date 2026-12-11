@@ -36,6 +36,8 @@ var _fog_scale := 1.0
 var _reflections := true
 var _lamps: Array[OmniLight3D] = []
 var _street_lamp_cells: Dictionary = {}
+var _lamp_sites: Array[Vector3] = []
+var _lamp_sample_position := Vector3.INF
 var _environment: Environment
 var _sky: ShaderMaterial
 var _audio := preload("res://scripts/audio/district_audio.gd").new()
@@ -273,6 +275,7 @@ func active_lamp_count() -> int:
 
 func index_street_lamps(district: Node3D) -> void:
 	_street_lamp_cells.clear()
+	_lamp_sample_position = Vector3.INF
 	for lamp: Node3D in get_tree().get_nodes_in_group(&"district_lamp"):
 		if district.is_ancestor_of(lamp):
 			var site := lamp.global_position
@@ -290,21 +293,33 @@ func _lamp_cell(site: Vector3) -> Vector2i:
 
 func _update_lamps(camera: Camera3D) -> void:
 	var energy := 2.45 * _lamp_level()
-	var nearby: Array[Vector3] = []
-	if camera != null and not camera.is_in_group(&"interior_camera") and energy > 0.02:
-		var camera_position := camera.global_position
-		var center := _lamp_cell(camera_position)
-		for x in range(-1, 2):
-			for z in range(-1, 2):
-				for site: Vector3 in _street_lamp_cells.get(center + Vector2i(x, z), []):
-					if site.distance_squared_to(camera_position) < LAMP_DISTANCE * LAMP_DISTANCE:
-						nearby.append(site)
-		nearby.sort_custom(func(a: Vector3, b: Vector3) -> bool:
-			return a.distance_squared_to(camera_position) < b.distance_squared_to(camera_position)
-		)
+	var outdoors := camera != null and not camera.is_in_group(&"interior_camera")
+	var count := 0
+	if outdoors and energy > 0.02:
+		var position := camera.global_position
+		if not _lamp_sample_position.is_finite() or _lamp_sample_position.distance_squared_to(position) >= 1.0:
+			_sample_lamp_sites(position)
+		count = mini(_lamp_sites.size(), LAMP_BUDGETS[_render_profile])
 	for index in _lamps.size():
 		var light := _lamps[index]
-		light.visible = index < mini(nearby.size(), LAMP_BUDGETS[_render_profile])
+		light.visible = index < count
 		if light.visible:
-			light.global_position = nearby[index]
-			light.light_energy = energy
+			var site := _lamp_sites[index]
+			if light.global_position != site:
+				light.global_position = site
+			# A stable variation between mantles keeps the light pools distinct across camera updates.
+			var mantle := 0.93 + 0.12 * fposmod(site.x * 0.37 + site.z * 0.13, 1.0)
+			light.light_energy = energy * mantle
+
+
+func _sample_lamp_sites(position: Vector3) -> void:
+	_lamp_sample_position = position
+	_lamp_sites.clear()
+	var center := _lamp_cell(position)
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			for site: Vector3 in _street_lamp_cells.get(center + Vector2i(x, z), []):
+				if site.distance_squared_to(position) < LAMP_DISTANCE * LAMP_DISTANCE:
+					_lamp_sites.append(site)
+	_lamp_sites.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+		return a.distance_squared_to(position) < b.distance_squared_to(position))

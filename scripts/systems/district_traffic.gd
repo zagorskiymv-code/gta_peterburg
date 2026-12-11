@@ -11,6 +11,7 @@ var lanes: Dictionary[StringName, Path3D] = {}
 var _preview: Node3D
 var _fleet: Node3D
 var _carriages: Node3D
+var carriages: Array[Agent] = []
 var fleet_lanes: Array[Path3D] = []
 var _roaming: Array[Path3D] = []
 
@@ -97,6 +98,8 @@ func start_carriages() -> void:
 		agent.name = "Carriage%02d" % (index + 1)
 		_carriages.add_child(agent)
 		agent.setup(lane, Agent.Profile.CARRIAGE, offsets[index], true)
+		carriages.append(agent)
+		agent.tree_exiting.connect(func() -> void: carriages.erase(agent))
 		agent.enable_roaming(_roaming, 0.87 + index * 0.06)
 		var model := Carriage.new()
 		model.name = "HorseCarriage"

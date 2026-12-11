@@ -33,7 +33,7 @@ var rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	for index in 12:
+	for index in Kind.size():
 		definitions.append(load("res://resources/city/event_%02d.tres" % index))
 	rng.randomize()
 
@@ -61,6 +61,8 @@ func advance(now: int, player: Node3D, roster: Array[Citizen], raining: bool, ni
 	for definition: Definition in order:
 		if recent.get(definition.kind, -COOLDOWN) + COOLDOWN > now:
 			continue
+		if not night and definition.kind == Kind.LAMP_OUT:
+			continue
 		if (raining or night) and definition.kind in [Kind.MUSICIAN, Kind.MERCHANT]:
 			continue
 		if start(definition, now, player, roster):
@@ -77,7 +79,7 @@ func start(definition: Definition, now: int, player: Node3D, roster: Array[Citiz
 		var expected := "TrafficVictoria" if definition.kind == Kind.BREAKDOWN else "HorseCarriage"
 		for item in get_tree().get_nodes_in_group(Agent.ROAD_GROUP):
 			var car := item as Agent
-			if not car or not car.has_node(expected) or car._driver_lost or car._stop_requested:
+			if not car or not car.has_node(expected) or car._driver_lost or car._stop_requested or car.passenger_occupied:
 				continue
 			if not _in_range(origin, car.global_position, forced):
 				continue
@@ -128,7 +130,7 @@ func start(definition: Definition, now: int, player: Node3D, roster: Array[Citiz
 		else:
 			car.request_service_stop(true)
 	if actor:
-		actor.perform_city_gesture(minf(8.0, definition.duration * 0.4), definition.kind in [Kind.QUARREL, Kind.MUSICIAN, Kind.LETTER])
+		actor.perform_city_gesture(minf(8.0, definition.duration * 0.4), definition.kind in [Kind.QUARREL, Kind.MUSICIAN, Kind.LETTER, Kind.BREAD_BASKET, Kind.LAMP_OUT])
 	if partner:
 		if definition.kind == Kind.THEFT:
 			partner.hear_gunshot(point)
@@ -221,13 +223,17 @@ func _escalate(roster: Array[Citizen]) -> void:
 
 
 func _eligible(npc: Citizen) -> bool:
-	return is_instance_valid(npc) and not npc.city_at_home and not npc.health.is_dead() and not npc.is_fleeing() \
+	return is_instance_valid(npc) and npc.visible and npc.can_process() and not npc.city_at_home \
+			and not npc.health.is_dead() and not npc.is_fleeing() \
 			and npc.citizen_type != Citizen.CitizenType.SOLDIER and npc.is_on_floor()
 
 
 func _in_range(origin: Vector3, point: Vector3, forced: bool) -> bool:
-	var distance := origin.distance_to(point)
-	return forced or (distance >= START_DISTANCE and distance <= MAX_DISTANCE and absf(origin.y - point.y) < 3.0)
+	if forced:
+		return true
+	var distance := origin.distance_squared_to(point)
+	return distance >= START_DISTANCE * START_DISTANCE and distance <= MAX_DISTANCE * MAX_DISTANCE \
+			and absf(origin.y - point.y) < 3.0
 
 
 func _bystander(point: Vector3, roster: Array[Citizen]) -> bool:
@@ -256,9 +262,37 @@ func _add_props() -> void:
 				Kind.MUSICIAN:
 					size = Vector3(0.47, 0.26, 0.16)
 					position = Vector3(0, 1.12, -0.38)
+
 			if is_instance_valid(actor):
 				marker.rotation.y = actor.rotation.y
 			Geometry.box(marker, "IncidentProp", position, size, Geometry.solid_material(color), false)
+		Kind.BREAD_BASKET:
+			var wicker := preload("res://scripts/world/district_surfaces.gd")
+			var basket := CylinderMesh.new()
+			basket.top_radius = 0.21
+			basket.bottom_radius = 0.15
+			basket.height = 0.14
+			basket.radial_segments = 12
+			Geometry.mesh_part(marker, "WickerBasket", Vector3(0.42, 0.09, 0.28), basket,
+					wicker.make(Color("#957047"), wicker.Finish.WOOD))
+			var loaf := SphereMesh.new()
+			loaf.radius = 0.068
+			loaf.height = 0.23
+			loaf.radial_segments = 10
+			loaf.rings = 5
+			var crust := Geometry.solid_material(Color("#a35c2e"))
+			for at in [Vector3(0.37, 0.17, 0.28), Vector3(0.59, 0.06, 0.02), Vector3(0.21, 0.062, 0.52)]:
+				Geometry.mesh_part(marker, "BreadLoaf", at, loaf, crust).rotation_degrees.z = 82.0
+		Kind.LAMP_OUT:
+			var brass := Geometry.solid_material(Color("#70603f"))
+			var glass := Geometry.solid_material(Color("#66635c"))
+			var at := Vector3(0.35, 0.07, 0.20)
+			Geometry.box(marker, "LanternFoot", at, Vector3(0.16, 0.045, 0.16), brass)
+			Geometry.box(marker, "LanternGlass", at + Vector3.UP * 0.10, Vector3(0.12, 0.17, 0.12), glass)
+			Geometry.box(marker, "LanternCap", at + Vector3.UP * 0.21, Vector3(0.17, 0.05, 0.17), brass)
+			for x in [-0.063, 0.063]:
+				for z in [-0.063, 0.063]:
+					Geometry.box(marker, "LanternStile", at + Vector3(x, 0.105, z), Vector3(0.018, 0.19, 0.018), brass)
 		Kind.DOG:
 			var dog := Animal.new()
 			dog.configure(marker.global_position + Vector3(0.55, 0, 0.55), false,

@@ -15,6 +15,7 @@ const Equipment = preload("res://scripts/items/equipment_controller.gd")
 
 var is_dead := false
 var death_direction := Vector3.ZERO
+var passenger_view := false
 var interior_location := ""
 var interior_entrance := Vector3.ZERO
 
@@ -103,7 +104,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				melee.request_attack(facing)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
-			and _camera.is_current() and is_physics_processing():
+			and _camera.is_current() and (is_physics_processing() or passenger_view):
 		camera_yaw = wrapf(camera_yaw - event.screen_relative.x * MOUSE_SENSITIVITY, -PI, PI)
 		camera_pitch = clampf(
 			camera_pitch - event.screen_relative.y * MOUSE_SENSITIVITY,

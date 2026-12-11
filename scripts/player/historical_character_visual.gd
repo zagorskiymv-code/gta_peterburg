@@ -741,6 +741,18 @@ func pose_seated(steering: float = 0.0, delta := 0.0) -> void:
 	_sync_hero_rig()
 
 
+func pose_carriage_passenger(sway: float, delta: float) -> void:
+	_apply_seated(0.0)
+	upper_body.rotation.z = sway
+	for index in 2:
+		arms[index].rotation = Vector3(0.38, 0.0, 0.12 if index == 0 else -0.12)
+		_bend_elbow(index, 0.37)
+	_sample_damage_reaction(delta)
+	if _firearm_hit and _damage_weight > 0.0:
+		_apply_firearm_flinch()
+	_sync_hero_rig()
+
+
 func pose_car_transfer(progress: float, side: float) -> void:
 	var seated := smoothstep(0.20, 1.0, progress)
 	var step := sin(progress * PI)

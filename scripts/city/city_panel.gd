@@ -13,14 +13,15 @@ var buttons: Array[Button] = []
 func _ready() -> void:
 	layer = 8
 	hint = _label("", 17, Period.CREAM)
-	hint.position = Vector2(26, 108)
+	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hint.position = Vector2(26, 122)
 	hint.add_theme_color_override("font_shadow_color", Color.BLACK)
 	hint.add_theme_constant_override("shadow_offset_x", 1)
 	hint.add_theme_constant_override("shadow_offset_y", 2)
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(hint)
 	frame = PanelContainer.new()
-	frame.position = Vector2(24, 132)
+	frame.position = Vector2(24, 146)
 	frame.custom_minimum_size.x = 475
 	frame.add_theme_stylebox_override("panel", Period.paper(Vector4(17, 15, 17, 15)))
 	add_child(frame)

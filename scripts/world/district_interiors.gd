@@ -1,5 +1,7 @@
 extends Node3D
 
+const Citizen = preload("res://scripts/npc/citizen_npc.gd")
+const CivicRoom = preload("res://scripts/world/civic_room.gd")
 const BuildingRecord = preload("res://scripts/world/city_building_record.gd")
 
 const GameAudio = preload("res://scripts/audio/audio_manager.gd")
@@ -37,6 +39,11 @@ var _singer_sleep: SingerSleep
 var _armory: Armory
 var _avatar_hidden_by_camera := false
 var _nearby: Portal
+var _station_door: Portal
+var _venues: Dictionary[int, Portal] = {}
+var _visit_ground := PhysicsRayQueryParameters3D.new()
+var _visit_clearance := PhysicsShapeQueryParameters3D.new()
+var _civic_builder: CivicRoom
 var _wood := Surfaces.make(Color("#604330"), Finish.WOOD)
 var _gold := G.solid_material(Color("#bd9750"))
 var _cream := Surfaces.make(Color("#d8cbb1"), Finish.CUT_STONE)
@@ -92,6 +99,23 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 			nave, Vector3(25.2, 0.08, 0), -90.0, "F — выйти из собора")
 	var draper: Node3D = world.get_node("Infill/UrbanBlocks/MainStreetWesternBlock/NevskyDraper")
 	_add_draper(draper)
+	var blocks := world.get_node("Infill/UrbanBlocks")
+	_add_civic_room(blocks.get_node("MainStreetWesternBlock/CrossingCorner"),
+			&"Tavern", "Трактир у перекрёстка", CivicRoom.Kind.TAVERN)
+	_add_civic_room(blocks.get_node("MainStreetWesternBlock/NevskyHaberdasher"),
+			&"Haberdashery", "Галантерейная лавка", CivicRoom.Kind.SHOP)
+	_add_civic_room(blocks.get_node("WesternResidentialBlock/WestStreetTenement"),
+			&"Tenement", "Квартира в доходном доме", CivicRoom.Kind.HOME)
+	var court_tavern := _add_civic_room(blocks.get_node("WesternResidentialBlock/WestStreetMerchantReturn"),
+			&"CourtTavern", "Трактир у двора", CivicRoom.Kind.TAVERN)
+	_add_civic_room(blocks.get_node("WesternResidentialBlock/SouthWestReturn"),
+			&"CourtApartment", "Квартира со стороны двора", CivicRoom.Kind.HOME)
+	_station_door = _add_civic_room(blocks.get_node("MainStreetWesternBlock/SouthCourtFront"),
+			&"PoliceStation", "Полицейский участок", CivicRoom.Kind.STATION)
+	_street_sign(_station_door, "ПОЛИЦЕЙСКІЙ УЧАСТОКЪ")
+	_street_sign(_venues[CivicRoom.Kind.TAVERN], "ТРАКТИРЪ")
+	_street_sign(court_tavern, "ТРАКТИРЪ У ДВОРА")
+	_street_sign(_venues[CivicRoom.Kind.SHOP], "ГАЛАНТЕРЕЙНАЯ ЛАВКА")
 	for room in _environments:
 		_set_room_active(room, false)
 	_player.died.connect(_on_player_died)
@@ -119,6 +143,100 @@ func _add_draper(building: Node3D) -> void:
 	_audio_zone(room, Vector3(10, 5, 12), 0.12, &"Showroom")
 	_link(building, building.to_local(record.main_entrance), 0, "F — войти · Мануфактурная лавка", false,
 			room, Vector3(0, 0.08, 4.65), 180.0, "F — выйти на улицу")
+
+
+func _add_civic_room(building: Node3D, id: StringName, title: String, kind: CivicRoom.Kind) -> Portal:
+	var record := building.get_meta(&"city_building") as BuildingRecord
+	assert(record.has_main_entrance)
+	var room := G.group(self, String(id), building.global_position + Vector3.UP * (ROOM_HEIGHT + 22.0))
+	room.set_meta(&"location", title)
+	room.set_meta(&"civic_kind", kind)
+	_environments[room] = Lighting.environment(Color("#c5ae96"), 0.42, 0.58)
+	var index := _portals.size()
+	_link(building, building.to_local(record.main_entrance), 0.0, "F — войти · " + title, false,
+			room, Vector3(0, 0.08, 3.95), 180.0, "F — выйти на улицу")
+	var door := _portals[index]
+	if not _venues.has(kind):
+		_venues[kind] = door
+	return door
+
+
+func _street_sign(door: Portal, title: String) -> void:
+	var sign := Label3D.new()
+	sign.name = "StreetSign"
+	sign.text = title
+	sign.font_size = 30
+	sign.pixel_size = 0.0065
+	sign.modulate = Color("#ead6a1")
+	sign.outline_size = 7
+	sign.outline_modulate = Color("#3d2c22")
+	sign.position = Vector3(0, 2.63, -0.02)
+	sign.visibility_range_end = 29.0
+	door.marker.add_child(sign)
+
+
+func venue_door(kind: int) -> Portal:
+	return _venues.get(kind)
+
+
+func _venue_room(door: Portal) -> Node3D:
+	return _portals[door.destination].marker.get_parent()
+
+
+func is_venue_open(door: Portal) -> bool:
+	return _current_room == _venue_room(door)
+
+
+func begin_visit(door: Portal, guest: Citizen) -> void:
+	var room := _venue_room(door)
+	var position := room.to_global(Vector3(-0.74, 0.07, -1.32))
+	guest.global_position = position
+	guest.velocity = Vector3.ZERO
+	guest.set_city_pursuit(position)
+	guest.reset_physics_interpolation()
+	guest.visible = is_venue_open(door)
+	guest.process_mode = Node.PROCESS_MODE_INHERIT if guest.visible else Node.PROCESS_MODE_DISABLED
+
+
+func end_visit(door: Portal, guest: Citizen) -> bool:
+	const OFFSETS := [Vector3(0, 0, 0.95), Vector3(-0.78, 0, 1.10), Vector3(0.78, 0, 1.10)]
+	var space := guest.get_world_3d().direct_space_state
+	var capsule := guest.get_node("CollisionShape3D") as CollisionShape3D
+	_visit_clearance.shape = capsule.shape
+	_visit_clearance.collision_mask = 15
+	_visit_clearance.exclude = [guest.get_rid()]
+	_visit_ground.exclude = _visit_clearance.exclude
+	_visit_ground.collision_mask = 1
+	for offset: Vector3 in OFFSETS:
+		var landing := door.marker.to_global(offset)
+		_visit_ground.from = landing + Vector3.UP * 0.35
+		_visit_ground.to = landing - Vector3.UP * 0.4
+		var ground := space.intersect_ray(_visit_ground)
+		if ground.is_empty() or ground.normal.y < 0.83:
+			continue
+		var at: Vector3 = ground.position + Vector3.UP * 0.055
+		_visit_clearance.transform.origin = at + capsule.position
+		if not space.intersect_shape(_visit_clearance, 1).is_empty():
+			continue
+		guest.global_position = at
+		guest.velocity = Vector3.ZERO
+		guest.visible = true
+		guest.process_mode = Node.PROCESS_MODE_INHERIT
+		guest.reset_physics_interpolation()
+		return true
+	return false
+
+
+func station_entrance() -> Vector3:
+	return _station_door.marker.global_position
+
+
+func at_station() -> bool:
+	return _current_room == _portals[_station_door.destination].marker.get_parent()
+
+
+func civic_kind() -> int:
+	return int(_current_room.get_meta(&"civic_kind", -1)) if _current_room else -1
 
 
 func _link(from: Node3D, entry: Vector3, from_yaw: float, from_text: String, from_inside: bool,
@@ -178,7 +296,7 @@ func _apply_stair_camera(clearance: float) -> void:
 
 func _physics_process(_delta: float) -> void:
 	_singer_sleep.refresh_prompt(_current_room == _singer_room)
-	_nearby = null
+	var nearest: Portal
 	if _can_enter():
 		var closest := INTERACTION_RADIUS * INTERACTION_RADIUS
 		for portal in _portals:
@@ -186,11 +304,15 @@ func _physics_process(_delta: float) -> void:
 				continue
 			var distance := _player.global_position.distance_squared_to(portal.marker.global_position)
 			if distance < closest:
-				_nearby = portal
+				nearest = portal
 				closest = distance
-	for portal in _portals:
-		portal.prompt.visible = portal == _nearby
-
+	if nearest == _nearby:
+		return
+	if _nearby:
+		_nearby.prompt.hide()
+	_nearby = nearest
+	if _nearby:
+		_nearby.prompt.show()
 
 func _can_enter() -> bool:
 	return not _player.is_dead and _player.is_physics_processing() and _camera.is_current()
@@ -205,16 +327,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		if _current_room == _singer_room and _singer_sleep.try_sleep():
 			get_viewport().set_input_as_handled()
 		return
-	var target := _portals[_nearby.destination]
+	_use_portal(_nearby)
+	get_viewport().set_input_as_handled()
+
+
+func _use_portal(door: Portal) -> void:
+	var target := _portals[door.destination]
 	if not _inside and target.inside:
-		_player.interior_entrance = _nearby.marker.global_position
+		_player.interior_entrance = door.marker.global_position
 	var room := target.marker.get_parent()
 	_player.interior_location = room.get_meta(&"location", "") if target.inside else ""
 	if target.inside and room.get_meta(&"allows_high_view", false):
 		_player.set_camera_pitch_limit(76.0)
 	else:
 		_player.set_camera_pitch_limit()
-	_nearby.prompt.hide()
+	door.prompt.hide()
 	_nearby = null
 	_set_inside(room if target.inside else null)
 	var facing := target.marker.global_basis.z
@@ -225,7 +352,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	GameAudio.instance.play_event(&"creak", self, target.marker.global_position + Vector3.UP * 0.9, -5.0)
 	_player.camera_yaw = atan2(-facing.x, -facing.z)
 	_player._update_camera_pivot()
-	get_viewport().set_input_as_handled()
 
 
 func _on_player_died(_reason: StringName) -> void:
@@ -259,6 +385,12 @@ func _set_inside(room: Node3D) -> void:
 
 
 func _set_room_active(room: Node3D, active: bool) -> void:
+	if active and room.has_meta(&"civic_kind") and not room.has_meta(&"furnished"):
+		if not _civic_builder:
+			_civic_builder = CivicRoom.new()
+		_civic_builder.build(room, room.get_meta(&"civic_kind"), room.get_meta(&"location"))
+		_audio_zone(room, Vector3(8, 3.25, 10), 0.12, &"Showroom")
+		room.set_meta(&"furnished", true)
 	room.visible = active
 	room.process_mode = Node.PROCESS_MODE_INHERIT if active else Node.PROCESS_MODE_DISABLED
 

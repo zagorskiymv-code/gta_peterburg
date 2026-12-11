@@ -10,9 +10,11 @@ const SHOPS := [
 ]
 const JOBS := [
 	{"id": "letter", "title": "Доставить письмо", "start": "NevskyClerk", "finish": "SingerClerk", "pay": 12, "transport": ""},
-	{"id": "cargo", "title": "Перевезти груз", "start": "WarehouseWorker", "finish": "WarehouseClerk", "pay": 28, "transport": "car"},
+	{"id": "cargo", "title": "Перевезти груз", "start": "WarehouseWorker", "finish": "WarehouseClerk", "pay": 28, "transport": "car", "cargo": true},
 	{"id": "cab", "title": "Подать экипаж", "start": "SouthSideClerk", "finish": "SouthSideElder", "pay": 22, "transport": "horse"},
 	{"id": "stall", "title": "Доставить припасы к прилавку", "start": "MarketVendor", "finish": "WestStallKeeper", "pay": 14, "transport": ""},
+	{"id": "cloth", "title": "Доставить ящики с сукном", "start": "NevskyClerk", "finish": "MarketVendor", "pay": 32, "transport": "car", "cargo": true},
+	{"id": "account_book", "title": "Передать книгу счетов", "start": "QuayClerk", "finish": "WarehouseClerk", "pay": 19, "transport": ""},
 	{"id": "lost", "title": "Разыскать пропажу", "start": "QuayClerk", "finish": "InnerQuayWalker", "pay": 17, "transport": ""},
 	{"id": "auto_race", "title": "Автомобильный заезд на время", "start": "NevskyClerk", "finish": "NevskyGentleman", "pay": 35, "transport": "car", "limit": 58},
 	{"id": "cycle_race", "title": "Велосипедный заезд на время", "start": "SouthSideClerk", "finish": "SouthSideElder", "pay": 25, "transport": "cycle", "limit": 43},
@@ -65,6 +67,8 @@ func accept(job: Dictionary, now: int) -> bool:
 	if not active_job().is_empty() or not available(job, now / 1440):
 		return false
 	record.data["job"] = {"id": job.id, "accepted": now, "ready": false}
+	if job.get("cargo", false):
+		record.data["job"]["cargo_version"] = 1
 	if record.commit():
 		return true
 	record.data.erase("job")

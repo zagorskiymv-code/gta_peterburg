@@ -26,6 +26,7 @@ var braking := false
 var distance_driven := 0.0
 var passing := false
 var city_incident_speed := 1.0
+var passenger_occupied := false
 
 var _alternatives: Array[Path3D] = []
 var _driver_factor := 1.0
@@ -96,6 +97,10 @@ func request_service_stop(value: bool) -> void:
 
 func lose_driver() -> void:
 	_driver_lost = true
+
+
+func has_driver() -> bool:
+	return not _driver_lost
 
 
 func stationary() -> bool:

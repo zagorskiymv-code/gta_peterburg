@@ -69,7 +69,13 @@ var _city_hold := 0.0
 var _city_gesture_left := 0.0
 var _city_gesture_duration := 0.0
 var _city_gesture_speaking := false
+var _city_look := Vector3.INF
+var _conversation_duration := 0.0
+var _conversation_starter := false
+var _conversation_replied := false
+var _conversation_ray := PhysicsRayQueryParameters3D.new()
 var _city_pursuit := Vector3.INF
+var _city_pursuit_speed := 2.45
 var crowd_lod := false
 var _full_simulation_distance := 24.0
 var benchmark_skip_animation := false
@@ -379,6 +385,8 @@ func _physics_process(delta: float) -> void:
 			_face(_partner.global_position - global_position, delta)
 		elif not motion.is_zero_approx():
 			_face(motion, delta)
+		elif _city_hold > 0.0 and _city_look.is_finite() and global_position.distance_squared_to(_city_look) < 20.25:
+			_face(_city_look - global_position, delta)
 		if benchmark_skip_animation:
 			return
 		_animation_time += delta
@@ -481,15 +489,25 @@ func set_city_goal(index: int, pace: float, talk_distance: float) -> void:
 	_city_talk_distance = talk_distance
 
 
-func set_city_pursuit(point: Vector3) -> void:
+func can_visit_city_venue() -> bool:
+	return not city_at_home and not health.is_dead() and not is_fleeing() and is_on_floor() \
+			and not _city_pursuit.is_finite() and citizen_type != CitizenType.SOLDIER \
+			and outfit != Wardrobe.Outfit.PATROLMAN and not (combat and combat.is_active())
+
+
+func set_city_pursuit(point: Vector3, pace := 2.45) -> void:
 	_city_pursuit = point
+	_city_pursuit_speed = pace
 
 
 func clear_city_pursuit() -> void:
 	_city_pursuit = Vector3.INF
 
 
-func perform_city_gesture(seconds: float, speaking: bool) -> void:
+func perform_city_gesture(seconds: float, speaking: bool, look := Vector3.INF) -> void:
+	if look.is_finite():
+		_end_talk()
+	_city_look = look
 	pause_for_city(seconds)
 	_city_gesture_duration = seconds
 	_city_gesture_left = seconds
@@ -514,13 +532,16 @@ func _choose_motion(delta: float, observer_distance: float) -> Vector3:
 		var direction := offset.normalized()
 		if _safe_step_in(direction):
 			state = State.WALK
-			return direction * 2.45
+			return direction * _city_pursuit_speed
 	if is_instance_valid(_partner):
 		_attention_time -= delta
 		_wait_remaining = maxf(_wait_remaining - delta, 0.0)
 		var gap := global_position.distance_to(_partner.global_position)
 		if _attention_time > 0.0 and gap >= 0.85 and gap <= _city_talk_distance and _partner._partner == self:
 			state = State.TALK
+			if not _conversation_starter and not _conversation_replied and _attention_time <= _conversation_duration * 0.51:
+				_conversation_replied = true
+				GameAudio.instance.speak(voice_profile, &"greeting", self)
 			return Vector3.ZERO
 		_end_talk()
 
@@ -614,33 +635,42 @@ func _update_pause(delta: float, routed: bool) -> void:
 func _try_talk() -> bool:
 	if _talk_cooldown > 0.0:
 		return false
+	var origin := global_position
+	var max_distance := _city_talk_distance * _city_talk_distance
 	for candidate in get_tree().get_nodes_in_group(&"street_citizens"):
 		if candidate == self or candidate.city_at_home or candidate.citizen_type == CitizenType.SOLDIER or is_instance_valid(candidate._partner):
 			continue
-		if candidate.combat != null and candidate.combat.is_active():
+		var separation := origin.distance_squared_to(candidate.global_position)
+		if separation < 1.05 * 1.05 or separation > max_distance:
+			continue
+		if candidate.health.is_dead() or candidate.is_fleeing() or candidate._city_pursuit.is_finite() \
+				or (candidate.combat != null and candidate.combat.is_active()):
 			continue
 		if candidate._talk_cooldown > 0.0 or candidate.state == State.WALK or not candidate.is_on_floor() or not candidate._is_active() or candidate._lod_sleeping:
 			continue
-		# Moving NPCs can meet while paused at a checkpoint. A yielding NPC is still in transit.
 		if candidate._has_route() and candidate._wait_remaining < 0.9:
 			continue
-		var separation := global_position.distance_squared_to(candidate.global_position)
-		if separation < 1.05 * 1.05 or separation > _city_talk_distance * _city_talk_distance:
-			continue
 		var eye := Vector3.UP * 1.25
-		var ray := PhysicsRayQueryParameters3D.create(global_position + eye, candidate.global_position + eye, 1)
-		if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		_conversation_ray.from = origin + eye
+		_conversation_ray.to = candidate.global_position + eye
+		_conversation_ray.collision_mask = 1
+		if not get_world_3d().direct_space_state.intersect_ray(_conversation_ray).is_empty():
 			continue
 		var duration := _rng.randf_range(2.4, 4.6)
-		_partner = candidate
-		_attention_time = duration
-		state = State.TALK
-		candidate._partner = self
-		candidate._attention_time = duration
-		candidate.state = State.TALK
+		_begin_conversation(candidate, duration, true)
+		candidate._begin_conversation(self, duration, false)
 		GameAudio.instance.speak(voice_profile, &"greeting", self)
 		return true
 	return false
+
+
+func _begin_conversation(partner: CharacterBody3D, duration: float, initiator: bool) -> void:
+	_partner = partner
+	_attention_time = duration
+	_conversation_duration = duration
+	_conversation_starter = initiator
+	_conversation_replied = false
+	state = State.TALK
 
 
 func _end_talk() -> void:
@@ -667,6 +697,15 @@ func _animate_attention(delta: float) -> void:
 			visual.pose_conversation(passed, _city_gesture_duration, true)
 		else:
 			visual.pose_inspect(passed, _city_gesture_duration)
+		return
+	if state == State.TALK and is_instance_valid(_partner):
+		var elapsed := _conversation_duration - _attention_time
+		var turn_length := _conversation_duration * 0.5
+		var first_turn := elapsed < turn_length
+		if first_turn == _conversation_starter:
+			visual.pose_conversation(fposmod(elapsed, turn_length), turn_length, true)
+		else:
+			visual.pose_attention(delta, 0.0, true)
 		return
 	var target := 0.0
 	if state == State.LOOK_AROUND:

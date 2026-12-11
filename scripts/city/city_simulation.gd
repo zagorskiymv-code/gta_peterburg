@@ -1,5 +1,12 @@
 extends Node
 
+const PLAYER = preload("res://scripts/player/player_controller.gd")
+const VenueVisits = preload("res://scripts/city/venue_visits.gd")
+const RoadRace = preload("res://scripts/city/road_race.gd")
+const Wallet = preload("res://scripts/systems/wallet.gd")
+const CarriageService = preload("res://scripts/city/carriage_service.gd")
+const Interiors = preload("res://scripts/world/district_interiors.gd")
+const CivicRoom = Interiors.CivicRoom
 const Roster = preload("res://scripts/city/citizen_roster.gd")
 const Citizen = Roster.Citizen
 const Profile = Roster.Profile
@@ -27,8 +34,13 @@ var citizens: Array[Citizen] = []
 var patrols: Array[Citizen] = []
 var profiles: Dictionary[Citizen, Profile] = {}
 var clock: Atmosphere
-var player: CharacterBody3D
+var player: PLAYER
 var world: Node3D
+var interiors: Interiors
+var cab: CarriageService
+var race: RoadRace
+var visits := VenueVisits.new()
+var _posts: Dictionary[String, Vector3] = {}
 var hud: CanvasLayer
 var driving: Node
 var riding: Node
@@ -43,6 +55,7 @@ var _prompt_elapsed := 0.0
 var _target: Citizen
 var _page := ""
 var _incident_id := -100
+var _cargo: Node3D
 var _job_marker: Label3D
 var _path_display: MeshInstance3D
 var _parcel: MeshInstance3D
@@ -52,10 +65,15 @@ var _last_funds := -1
 var _wallet_elapsed := 1.0
 var _job_last_position := Vector3.ZERO
 var _lab_only := false
+var _apprehension := 0.0
+var _escort_separation := 0.0
+var _race_day := 0
+var _story_chase: Node
 
 
-func configure(city: Node3D, explorer: CharacterBody3D, display: CanvasLayer, car: Node, saddle: Node) -> void:
+func configure(city: Node3D, explorer: PLAYER, display: CanvasLayer, car: Node, saddle: Node) -> void:
 	world = city
+	_story_chase = city.get_node_or_null("ConstableChase")
 	player = explorer
 	hud = display
 	driving = car
@@ -94,9 +112,21 @@ func configure(city: Node3D, explorer: CharacterBody3D, display: CanvasLayer, ca
 		var profile := Roster.enroll(node, population)
 		citizens.append(node)
 		profiles[node as Citizen] = profile
+		_posts[String(node.name)] = profile.workplace
 		if profile.occupation == Roster.JOBS[Roster.Outfit.PATROLMAN]:
 			patrols.append(node)
 		node.city_assault.connect(_assault)
+	interiors = city.get_node("DistrictInteriors")
+	cab = CarriageService.new()
+	add_child(cab)
+	var traffic := city.get_node("DistrictTraffic") as CarriageService.Traffic
+	cab.configure(player, traffic, record)
+	race = RoadRace.new()
+	add_child(race)
+	race.configure(traffic)
+	race.resolved.connect(_race_resolved)
+	player.equipment.set_suspended(&"custody", law.escorting())
+	cab.dispatch.connect(func(message: String) -> void: _notice("Извозчик", message))
 	_weather = clock.weather
 	_update_roster()
 	clock.minute_changed.connect(_minute_changed)
@@ -125,8 +155,29 @@ func configure(city: Node3D, explorer: CharacterBody3D, display: CanvasLayer, ca
 
 
 func _build_pathways() -> void:
-	pathways.build(citizens, world.get_world_3d().direct_space_state)
+	var moving_bodies: Array[RID] = []
+	for vehicle in get_tree().get_nodes_in_group(CarriageService.Agent.ROAD_GROUP):
+		if vehicle is PhysicsBody3D and world.is_ancestor_of(vehicle):
+			moving_bodies.append(vehicle.get_rid())
+	pathways.build(citizens, world.get_world_3d().direct_space_state, _civic_approaches(), moving_bodies)
 	law.pathways = pathways
+
+
+func _civic_approaches() -> PackedVector3Array:
+	# Connect the reconstructed western frontage to the existing sidewalk routes.
+	var points := PackedVector3Array([
+		Vector3(-7, 0, -32), Vector3(-7, 0, -29), Vector3(-7, 0, -26), Vector3(-7, 0, -23),
+		Vector3(-4, 0, -20), Vector3(-4, 0, -14), Vector3(-4, 0, -8), Vector3(-4, 0, -2), Vector3(-4, 0, 4),
+		Vector3(-10, 0, -29), Vector3(-13, 0, -26),
+		Vector3(-4, 0, 19), Vector3(-4, 0, 16), Vector3(-4, 0, 7),
+		Vector3(-4, 0, 28), Vector3(-7, 0, 28), Vector3(-10, 0, 25),
+		Vector3(2, 0, 28), Vector3(5, 0, 28),
+	])
+	for z in range(10, 35, 3):
+		points.append(Vector3(-1, 0, z))
+	for kind in [CivicRoom.Kind.TAVERN, CivicRoom.Kind.SHOP, CivicRoom.Kind.STATION]:
+		points.append(interiors.venue_door(kind).marker.global_position)
+	return points
 
 
 func _population(npc: Node) -> Node3D:
@@ -147,8 +198,7 @@ func _minute_changed(minute: int) -> void:
 	reputation.advance(now)
 	var printed := newspaper.print_due(now)
 	var jumped := now - previous > 12
-	var story_chase := world.get_node_or_null("ConstableChase")
-	var scripted_pursuit: bool = story_chase != null and story_chase.is_story_pursuit_active()
+	var scripted_pursuit := _story_pursuit_active()
 	if jumped:
 		if events.active:
 			events.finish(false)
@@ -208,19 +258,34 @@ func _process(delta: float) -> void:
 	_wallet_elapsed += delta
 	if _prompt_elapsed < 0.24:
 		return
+	_update_apprehension(_prompt_elapsed)
+	_update_escort(_prompt_elapsed)
 	_prompt_elapsed = 0.0
 	if _weather != clock.weather:
 		_weather = clock.weather
 		_update_roster()
 	_target = _near_citizen(3.2)
 	var prompt := ""
-	if events.nearby(player):
+	if law.escorting():
+		prompt = "Обыск и протокол · F1" if interiors.at_station() else "Следуйте за городовым до участка"
+	elif race.opponent or _race_available():
+		prompt = "Состязание экипажей с мотором · F1"
+	elif is_instance_valid(cab.coach) or cab.candidate():
+		prompt = "Извозчик · F1"
+	elif interiors.civic_kind() == CivicRoom.Kind.TAVERN:
+		prompt = "Заказать обед · F1"
+	elif interiors.civic_kind() == CivicRoom.Kind.SHOP:
+		prompt = "За прилавком · F1"
+	elif events.nearby(player):
 		prompt = "%s · F1" % events.active.title
 	elif _target:
 		prompt = "%s · F1" % profiles[_target].full_name
 	elif law.state() >= Law.State.CHECK:
 		prompt = "%s · F1" % Law.TITLES[law.state()]
 	panel.hint.text = prompt
+	visits.update(now, player, interiors, pathways, citizens, profiles)
+	if race.opponent and _transport() != race.vehicle:
+		race.stop(false, true)
 	_update_job()
 	_refresh_rental_access()
 	if _wallet_elapsed >= 1.0:
@@ -271,10 +336,36 @@ func _open_street() -> void:
 	var profile: Profile = profiles.get(npc)
 	panel.begin(profile.full_name if profile else "На улице")
 	panel.line(_money(record.funds()))
-	if law.state() >= Law.State.CHECK:
+	if law.escorting() and interiors.at_station():
+		_open_custody()
+		return
+	if is_instance_valid(cab.coach):
+		panel.button("Попросить остановить" if cab.aboard else "Отменить вызов", func() -> void:
+			cab.request_exit()
+			panel.close())
+		if cab.aboard:
+			panel.button("Закрыть", panel.close)
+			return
+	if race.opponent:
+		panel.button("Сойти с дистанции", func() -> void:
+			race.stop(false, true)
+			panel.close())
+	elif _race_available():
+		panel.button("Вызвать соперника на заезд по Невскому", func() -> void:
+			if _race_available() and race.start(_transport()):
+				_race_day = now / 1440
+				_notice("Заезд по Невскому", "Отметьтесь во всех пяти пунктах и опередите соперника. Приз — 35 коп.")
+			else:
+				_notice("Заезд по Невскому", "Освободите первую полосу для соперника и оставайтесь у старта.")
+			panel.close())
+	var carriage := cab.candidate()
+	if carriage and not law.escorting():
+		panel.button("Окликнуть извозчика · %d коп." % CarriageService.FARE, func() -> void:
+			cab.hail(carriage)
+			panel.close())
+	if law.state() >= Law.State.CHECK and not law.escorting():
 		panel.button("Дать объяснение городовому", func() -> void:
-			_notice("Городовой", law.surrender(player))
-			_wallet_changed(record.funds())
+			_surrender()
 			panel.close())
 	if events.nearby(player):
 		panel.button(events.active.action, func() -> void:
@@ -286,7 +377,7 @@ func _open_street() -> void:
 		for index in Dialogue.actions.size():
 			panel.button(Dialogue.actions[index], _talk.bind(npc, index))
 	for shop in Economy.SHOPS:
-		if _near_post(shop.keeper):
+		if _near_shop(shop):
 			var standing := reputation.standing("trade")
 			panel.line("%s · %02d:00–%02d:00" % [shop.title, shop.opens, shop.closes])
 			panel.button("%s · %d коп." % [shop.item, economy.price(shop, standing)], _buy.bind(shop))
@@ -294,6 +385,7 @@ func _open_street() -> void:
 		if economy.active_job().is_empty() and _near_post(job.start) and economy.available(job, now / 1440) \
 				and reputation.standing("residents") >= -20:
 			panel.button("%s · %d коп." % [job.title, job.pay], _accept_job.bind(job))
+	_add_cargo_actions()
 	if not economy.active_job().is_empty():
 		panel.button("Отказаться от поручения", func() -> void:
 			record.data.erase("job")
@@ -301,6 +393,73 @@ func _open_street() -> void:
 			panel.close())
 	if panel.buttons.is_empty():
 		panel.line("Подойдите к прохожему, лавке или месту происшествия.")
+	panel.button("Закрыть", panel.close)
+
+
+func _story_pursuit_active() -> bool:
+	return is_instance_valid(_story_chase) and _story_chase.is_story_pursuit_active()
+
+
+func _update_apprehension(elapsed: float) -> void:
+	if law.escorting() or law.state() < Law.State.PURSUIT or _story_pursuit_active() or player.is_dead \
+			or not player.is_physics_processing() or player.interior_location != "" or not law.can_detain(player, 1.65):
+		_apprehension = 0.0
+		return
+	_apprehension += elapsed
+	if _apprehension >= 1.2:
+		_apprehension = 0.0
+		_surrender()
+
+
+func _surrender() -> void:
+	_notice("Городовой", law.surrender(player))
+	player.equipment.set_suspended(&"custody", law.escorting())
+	if law.escorting():
+		_escort_separation = 0.0
+		cab.request_exit()
+		player.leave_combat_context()
+
+
+func _update_escort(elapsed: float) -> void:
+	if not law.escorting() or interiors.at_station():
+		_escort_separation = 0.0
+		return
+	if is_instance_valid(law.officer) and law.officer.global_position.distance_squared_to(player.global_position) > 324.0:
+		_escort_separation += elapsed
+	else:
+		_escort_separation = 0.0
+	if _escort_separation >= 5.0 and law.break_escort(player, now):
+		_escort_separation = 0.0
+		player.equipment.set_suspended(&"custody", false)
+		reputation.spread(profiles[law.officer], -3, now + 9)
+		newspaper.note("Из журнала полицейского участка", "Задержанный отстал от конвоя и скрылся.", now, true)
+		_save()
+	elif player.interior_location == "":
+		law.guide_to_station(player, interiors.station_entrance(), patrols)
+
+
+func _open_custody() -> void:
+	panel.begin("Полицейский участок")
+	var search: String = record.data["law"].get("search", "")
+	if search.is_empty():
+		panel.button("Пройти личный обыск", func() -> void:
+			if not interiors.at_station() or not law.escorting():
+				panel.close()
+				return
+			var items := PackedStringArray()
+			for slot in [PLAYER.Definition.Slot.PISTOL, PLAYER.Definition.Slot.RIFLE, PLAYER.Definition.Slot.KNIFE]:
+				var item = player.inventory.weapon_in(slot)
+				if item:
+					items.append(item.display_name)
+			_notice("Полицейский участок", law.search_player(", ".join(items)))
+			_open_custody())
+	else:
+		panel.line(search)
+		panel.button("Получить решение по протоколу", func() -> void:
+			if interiors.at_station() and law.escorting():
+				_notice("Полицейский участок", law.finish_custody())
+				_wallet_changed(record.funds())
+			panel.close())
 	panel.button("Закрыть", panel.close)
 
 
@@ -327,7 +486,7 @@ func _talk(npc: Citizen, action: int) -> void:
 			if action == 6:
 				_assault(npc, player, &"threat")
 			_save()
-	npc.perform_city_gesture(4.0, action == 0 or action == 7)
+	npc.perform_city_gesture(4.0, action != 6, player.global_position)
 	Audio.instance.speak(npc.voice_profile, &"greeting" if action != 6 else &"traffic", npc)
 	_notice(profile.full_name, reply)
 	panel.close()
@@ -350,6 +509,7 @@ func _open_paper(day := -1) -> void:
 		panel.line(article.title, 20, columns[0])
 		panel.line(article.result, 16, columns[0])
 	panel.line("Объявления", 24, columns[1])
+	panel.line("Заезд с соперником · 35 коп.\nПодъезжайте на автомобиле к началу Невского маршрута.", 16, columns[1])
 	for job: Dictionary in Economy.JOBS:
 		if economy.available(job, now / 1440):
 			var contact := _at_post(job.start)
@@ -455,6 +615,7 @@ func _incident_resolved(title: String, result: String, public_notice: bool, part
 
 func _law_changed(state: int) -> void:
 	if state == Law.State.PEACE:
+		player.equipment.set_suspended(&"custody", false)
 		return
 	_notice("Уличный надзор", Law.TITLES[state])
 	if is_instance_valid(law.officer):
@@ -470,16 +631,20 @@ func _law_settled(detained: bool, fine: int) -> void:
 
 
 func _player_died(_reason: StringName) -> void:
+	race.stop(false, true)
 	law.clear()
 	panel.close()
 	_save()
 
 
 func _at_post(keeper: String) -> Vector3:
-	for npc in citizens:
-		if is_instance_valid(npc) and npc.name == keeper:
-			return profiles[npc].workplace
-	return Vector3.INF
+	return _posts.get(keeper, Vector3.INF)
+
+
+func _near_shop(shop: Economy.Shop) -> bool:
+	var place := interiors.civic_kind()
+	return (shop.id == "tavern" and place == CivicRoom.Kind.TAVERN) \
+			or (shop.id == "grocery" and place == CivicRoom.Kind.SHOP) or _near_post(shop.keeper)
 
 
 func _near_post(keeper: String, radius := 3.4) -> bool:
@@ -494,7 +659,7 @@ func _near_post(keeper: String, radius := 3.4) -> bool:
 
 
 func _buy(shop: Economy.Shop) -> void:
-	if not _near_post(shop.keeper):
+	if not _near_shop(shop):
 		panel.close()
 		return
 	var vehicle: Node3D = driving.current_vehicle()
@@ -542,12 +707,118 @@ func _refresh_rental_access() -> void:
 func _accept_job(job: Dictionary) -> void:
 	if _near_post(job.start) and economy.accept(job, now):
 		_job_vehicle = null
-		_notice("Поручение принято", "%s · %s" % [job.title, hud._area_at(_at_post(job.finish))])
+		if job.get("cargo", false):
+			_notice("Поручение принято", "Подгоните автомобиль к отправителю и выберите погрузку через F1.")
+		else:
+			_notice("Поручение принято", "%s · %s" % [job.title, hud._area_at(_at_post(job.finish))])
 	panel.close()
+
+
+func _race_available() -> bool:
+	var vehicle := driving.current_vehicle() as Node3D
+	return not law.escorting() and race.at_start(vehicle) \
+			and int(record.data.get("nevsky_race_day", -1)) != now / 1440
+
+
+func _race_resolved(won: bool, withdrawn: bool) -> void:
+	if withdrawn:
+		_notice("Заезд по Невскому", "Заезд прерван.")
+		return
+	var result := "Соперник прошёл финиш первым."
+	if won:
+		var receipt := "nevsky_match/%d" % _race_day
+		var previous := int(record.data.get("nevsky_race_day", -1))
+		record.data["nevsky_race_day"] = _race_day
+		if record.commit(func(file: ConfigFile) -> bool: return Wallet.credit_kopecks_once(file, receipt, 35)):
+			result = "Вы выиграли состязание и получили 35 коп."
+			_wallet_changed(record.funds())
+		else:
+			record.data["nevsky_race_day"] = previous
+			result = "Вы выиграли состязание. Приз пока не удалось записать."
+	newspaper.note("Заезд по Невскому", result, now, true, "Невский проспект")
+	_notice("Заезд по Невскому", result)
+	_save()
+
+
+func _add_cargo_actions() -> void:
+	var active := economy.active_job()
+	for job: Dictionary in Economy.JOBS:
+		if job.id != active.get("id") or not active.has("cargo_version"):
+			continue
+		var loaded := active.has("consignment")
+		var place: String = job.finish if loaded else job.start
+		if _near_post(place, 7.0):
+			panel.button("Сдать груз получателю" if loaded else "Погрузить ящики", _act_on_cargo.bind(job))
+		return
+
+
+func _act_on_cargo(job: Dictionary) -> void:
+	var active := economy.active_job()
+	var vehicle := _transport()
+	if active.get("id") != job.id or not is_instance_valid(vehicle) or _transport_kind(vehicle) != job.transport:
+		_notice(job.title, "Подгоните автомобиль к месту погрузки или выдачи.")
+		panel.close()
+		return
+	var loaded := active.has("consignment")
+	if (vehicle as CharacterBody3D).velocity.length_squared() > 0.25:
+		_notice(job.title, "Остановите автомобиль у места передачи груза.")
+		panel.close()
+		return
+	var place: String = job.finish if loaded else job.start
+	if not _near_post(place, 7.0):
+		panel.close()
+		return
+	var identity := String(world.get_path_to(vehicle))
+	if loaded:
+		if active.consignment == identity and float(active.get("travelled", 0.0)) >= 12.0 and economy.complete(job):
+			_wallet_changed(record.funds())
+			_notice(job.title, "Груз принят. Получено %d коп." % job.pay)
+		else:
+			_notice(job.title, "Получателю нужен груз на автомобиле, в который его погрузили.")
+	else:
+		active.consignment = identity
+		active.travelled = 0.0
+		_job_vehicle = null
+		if record.commit():
+			_notice(job.title, "Ящики погружены. Доставьте груз по отметке.")
+		else:
+			active.erase("consignment")
+			_notice(job.title, "Погрузку пока не удалось оформить.")
+	panel.close()
+
+
+func _refresh_cargo(active: Dictionary) -> void:
+	var assigned := active.has("consignment")
+	var vehicle := world.get_node_or_null(NodePath(active.consignment)) as Node3D if assigned else null
+	if not is_instance_valid(vehicle):
+		if assigned:
+			active.erase("consignment")
+			active.erase("travelled")
+			_job_vehicle = null
+			_save()
+			_notice("Груз возвращён отправителю", "Подгоните автомобиль к месту погрузки.")
+		if is_instance_valid(_cargo):
+			_cargo.queue_free()
+		_cargo = null
+		return
+	if is_instance_valid(_cargo) and _cargo.get_parent() == vehicle:
+		return
+	if is_instance_valid(_cargo):
+		_cargo.queue_free()
+	var geometry := preload("res://scripts/world/district_geometry.gd")
+	_cargo = geometry.group(vehicle, "Consignment", Vector3(0, 0.91, 1.01))
+	var boards := preload("res://scripts/world/district_surfaces.gd")
+	var wood := boards.make(Color("#9c714a"), boards.Finish.WOOD)
+	var rope := geometry.solid_material(Color("#b49a6c"))
+	for x in [-0.24, 0.24]:
+		geometry.box(_cargo, "Crate", Vector3(x, 0.18, 0), Vector3(0.45, 0.36, 0.48), wood)
+		for z in [-0.16, 0.16]:
+			geometry.box(_cargo, "Lashing", Vector3(x, 0.366, z), Vector3(0.46, 0.014, 0.038), rope)
 
 
 func _update_job() -> void:
 	var active := economy.active_job()
+	_refresh_cargo(active)
 	_job_marker.hide()
 	_parcel.hide()
 	if active.is_empty():
@@ -562,7 +833,8 @@ func _update_job() -> void:
 			_save()
 			return
 		var finding: bool = job.id == "lost" and not active.ready
-		var place: String = job.start if job.id == "lost" and not finding else job.finish
+		var loading: bool = active.has("cargo_version") and not active.has("consignment")
+		var place: String = job.start if loading or (job.id == "lost" and not finding) else job.finish
 		var destination := _at_post(place)
 		if not destination.is_finite():
 			return
@@ -577,9 +849,13 @@ func _update_job() -> void:
 				_save()
 				_notice(job.title, "Пропажа найдена. Верните её владельцу.")
 			return
+		if loading:
+			return
 		var vehicle := _transport()
 		if job.transport != "":
 			if not is_instance_valid(vehicle) or _transport_kind(vehicle) != job.transport:
+				return
+			if active.has("consignment") and String(world.get_path_to(vehicle)) != active.consignment:
 				return
 			var position := vehicle.global_position
 			if _job_vehicle == vehicle:
@@ -589,6 +865,8 @@ func _update_job() -> void:
 			_job_last_position = position
 			if float(active.get("travelled", 0.0)) < 12.0:
 				return
+		if active.has("cargo_version"):
+			return
 		if _near_post(place, 6.0 if job.transport != "" else 2.8) and economy.complete(job):
 			_wallet_changed(record.funds())
 			_notice(job.title, "Получено %d коп." % job.pay)
