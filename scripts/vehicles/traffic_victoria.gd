@@ -60,7 +60,7 @@ func _physics_process(delta: float) -> void:
 	_steer = lerpf(_steer, clampf(target, -0.57, 0.57), 1.0 - exp(-delta * 8.0))
 	_visual_time += delta
 	_visual_travel += distance
-	if not is_instance_valid(_agent) or _agent.visual_update_due() \
+	if not is_instance_valid(_agent) or _agent.visual_update_due(true) \
 			or (is_instance_valid(_driver) and _driver.visual.is_damage_reacting()):
 		_model.animate_running_gear(_visual_travel, _steer)
 		if is_instance_valid(_driver) and not _driver.health.is_dead():

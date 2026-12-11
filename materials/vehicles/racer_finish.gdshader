@@ -22,6 +22,15 @@ float detail_visibility(vec2 pattern) {
 	return 1.0 - smoothstep(0.32, 1.5, length(fwidth(pattern)));
 }
 
+// Do not evaluate four hash taps for a feature already filtered to zero.
+float filtered_noise(vec2 uv, float mid) {
+	float weight = detail_visibility(uv);
+	if (weight <= 0.0) {
+		return 0.0;
+	}
+	return (surface_noise(uv) - mid) * weight;
+}
+
 void vertex() {
 	model_point = VERTEX;
 }
@@ -31,7 +40,7 @@ void fragment() {
 	vec2 panel = vec2(p.x + p.z * 0.68, p.y + p.z * 0.43);
 	float blotches = surface_noise(panel * 13.0) - 0.5;
 	vec2 fine_uv = panel * 570.0;
-	float pores = (surface_noise(fine_uv) - 0.5) * detail_visibility(fine_uv);
+	float pores = filtered_noise(fine_uv, 0.5);
 	vec3 base = tint.rgb * (1.0 + 0.17 * blotches + 0.09 * pores);
 	float rough = matte + blotches * 0.10;
 	float ao = 1.0;
@@ -43,9 +52,9 @@ void fragment() {
 		rough += dirt * 0.27;
 	} else if (finish == 1) {
 		float patina = smoothstep(0.22, 0.68, surface_noise(panel * 28.0));
-		float polish = surface_noise(panel * vec2(115.0, 690.0)) - 0.5;
+		float polish = filtered_noise(panel * vec2(115.0, 690.0), 0.5);
 		base *= mix(vec3(0.71, 0.66, 0.51), vec3(1.19, 1.17, 1.06), patina);
-		base += 0.034 * polish * detail_visibility(panel * vec2(115.0, 690.0));
+		base += 0.034 * polish;
 		rough += (1.0 - patina) * 0.24;
 	} else if (finish == 2) {
 		vec2 fibres = panel * vec2(345.0, 23.0);
@@ -53,7 +62,7 @@ void fragment() {
 		base *= 1.0 + rings * 0.19 * detail_visibility(fibres);
 	} else if (finish == 3) {
 		vec2 pebble = panel * 390.0;
-		float grain_value = surface_noise(pebble) * detail_visibility(pebble);
+		float grain_value = filtered_noise(pebble, 0.0);
 		base *= 0.94 + grain_value * 0.28;
 		rough += grain_value * 0.14;
 	} else if (finish == 4) {
