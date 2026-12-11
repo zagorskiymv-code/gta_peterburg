@@ -11,6 +11,10 @@ const PROFILES := {
 const SENSOR_HEIGHT := 0.85
 const STOP_MARGIN := 0.36
 const PASS_OFFSET := 2.36
+# Keep every potentially visible nearby wheel/driver and its dynamic shadow at
+# the normal cadence. The longest city directional shadow range is 170 m;
+# this *signed distance behind the view plane* also leaves room for the body.
+const REAR_POSE_GUARD := 180.0
 const ROAD_GROUP := &"traffic_road_agents"
 const ROAD_TAGS := ["NevskyRoad", "BypassRoad", "CrossStreet", "DeckCollision", "MainSouth", "MainToCrossing",
 	"Carriageway", "EastBankBend", "UpperBridgeLink", "EastQuayLane", "GardenLane", "WorkshopLane",
@@ -46,6 +50,7 @@ var _forecast_frame := -1
 var _forecast_distance := 0.0
 var _forecast_odometer := 0.0
 var _forecast_progress := 0.0
+var _rear_pose_skipped := false
 
 var _profile: Array
 var _height := SENSOR_HEIGHT
@@ -107,11 +112,22 @@ func stationary() -> bool:
 	return speed < 0.13
 
 
-func visual_update_due() -> bool:
+func visual_update_due(skip_distant_rear_pose := false) -> bool:
 	var camera := get_viewport().get_camera_3d()
 	if camera == null:
 		return true
-	var distance_sq := global_position.distance_squared_to(camera.global_position)
+	var offset := global_position - camera.global_position
+	var distance_sq := offset.length_squared()
+	# Opt-in only for an accumulating decorative rig. Carriage hoof sounds,
+	# gait and passenger attachments continue at their original cadence.
+	if skip_distant_rear_pose:
+		if distance_sq > REAR_POSE_GUARD * REAR_POSE_GUARD \
+				and offset.dot(camera.get_camera_transform().basis.z.normalized()) > REAR_POSE_GUARD:
+			_rear_pose_skipped = true
+			return false
+		if _rear_pose_skipped:
+			_rear_pose_skipped = false
+			return true # Publish accumulated travel on the first eligible tick.
 	var stride := 4 if distance_sq > 70.0 * 70.0 else (2 if distance_sq > 38.0 * 38.0 else 1)
 	return stride == 1 or posmod(Engine.get_physics_frames() + get_instance_id(), stride) == 0
 

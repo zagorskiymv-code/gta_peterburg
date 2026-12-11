@@ -17,7 +17,8 @@ var _tail := 0
 var _tail_end := 0
 
 
-func build(horse: Node3D, barrel: Mesh, mane: Mesh, tail: Mesh, fur: Material) -> void:
+func build(horse: Node3D, barrel: Mesh, mane: Mesh, tail: Mesh, fur: Material,
+		mane_fur: Material, leg_fur: Material) -> void:
 	_horse = horse
 	var root := _bone("Root", -1, Transform3D.IDENTITY)
 	_trunk = _bone("Trunk", root, horse._trunk.transform)
@@ -36,20 +37,13 @@ func build(horse: Node3D, barrel: Mesh, mane: Mesh, tail: Mesh, fur: Material) -
 		_skin = create_skin_from_rest_transforms()
 		_build_meshes(barrel, mane, tail)
 	_mesh("WeightedBarrel", _meshes[0], fur)
-	var mane_fur := fur.duplicate() as ShaderMaterial
-	mane_fur.set_shader_parameter(&"fur_tile", 3)
-	mane_fur.set_shader_parameter(&"coat", horse._mane.albedo_color)
-	mane_fur.set_shader_parameter(&"marking", horse._mane.albedo_color)
-	_mesh("WeightedMane", _meshes[1], mane_fur)
-	_mesh("WeightedTail", _meshes[2], mane_fur)
-	var leg_fur := fur.duplicate() as ShaderMaterial
-	leg_fur.set_shader_parameter(&"dark_lower_leg", 0.38)
+	_mesh("WeightedManeAndTail", _meshes[1], mane_fur)
+	_mesh("WeightedLegs", _meshes[2], leg_fur)
 	var head_socket := _socket(_head, "HeadMesh")
 	for part in horse.head.get_children():
-		if part is MeshInstance3D:
+		if part is GeometryInstance3D:
 			part.reparent(head_socket, false)
 	for i in LEGS.size():
-		_mesh(LEGS[i] + "Skin", _meshes[i + 3], leg_fur)
 		var hoof_socket := _socket(_leg_bones[i] + 2, LEGS[i] + "HoofMesh")
 		for part in horse._hooves[i].get_children():
 			part.reparent(hoof_socket, false)
@@ -99,17 +93,23 @@ func _mesh(label: String, mesh: Mesh, material: Material) -> void:
 func _build_meshes(barrel: Mesh, mane: Mesh, tail: Mesh) -> void:
 	var mane_rest := get_bone_global_rest(_trunk).translated_local(Vector3(0.052, 0, 0))
 	var tail_rest := get_bone_global_rest(_tail).rotated_local(Vector3.RIGHT, PI * 0.5)
-	_meshes = [
-		WeightedMesh.bind(barrel, get_bone_global_rest(_trunk), _barrel_weights),
-		WeightedMesh.bind(mane, mane_rest, _mane_weights),
-		WeightedMesh.bind(tail, tail_rest, _tail_weights),
-	]
+	# The supplied vertices are already in skeleton space. Concatenating the
+	# indexed surfaces keeps UVs, weights and all four independent limb poses.
+	var hair := SurfaceTool.new()
+	hair.begin(Mesh.PRIMITIVE_TRIANGLES)
+	hair.append_from(WeightedMesh.bind(mane, mane_rest, _mane_weights), 0, Transform3D.IDENTITY)
+	hair.append_from(WeightedMesh.bind(tail, tail_rest, _tail_weights), 0, Transform3D.IDENTITY)
+	var legs := SurfaceTool.new()
+	legs.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var fore := _leg_mesh(true)
 	var hind := _leg_mesh(false)
 	for i in _leg_bones.size():
 		var bone := _leg_bones[i]
 		var rest := get_bone_global_rest(bone).rotated_local(Vector3.RIGHT, PI * 0.5)
-		_meshes.append(WeightedMesh.bind(fore if i < 2 else hind, rest, _leg_weights.bind(bone)))
+		legs.append_from(WeightedMesh.bind(fore if i < 2 else hind, rest, _leg_weights.bind(bone)),
+				0, Transform3D.IDENTITY)
+	_meshes = [WeightedMesh.bind(barrel, get_bone_global_rest(_trunk), _barrel_weights),
+			hair.commit(), legs.commit()]
 
 
 func _leg_mesh(fore: bool) -> ArrayMesh:

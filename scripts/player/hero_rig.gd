@@ -23,6 +23,7 @@ static var _tucked_trouser_meshes: Array[ArrayMesh] = []
 var _drivers: Array[Node3D] = []
 var _offsets: Array[Vector3] = []
 var _moving_bones: Array[int] = []
+var _steering_bones: Array[int] = []
 var _mesh_surfaces: Dictionary = {}
 var _hidden_parts: Array[MeshInstance3D] = []
 var _costume: MeshInstance3D
@@ -38,6 +39,7 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 	var root := _joint("Root", -1, visual)
 	var hips := _joint("Hips", root, visual.body)
 	var spine := _joint("Spine", hips, visual.upper_body, Vector3(0, 0.12, 0))
+	_steering_bones.append(spine)
 	var chest := _joint("Chest", spine, visual.upper_body, Vector3(0, 0.31, 0))
 	var upper_chest := _joint("UpperChest", chest, visual.upper_body, Vector3(0, 0.44, 0))
 	var neck := _joint("Neck", upper_chest, visual.upper_body, Vector3(0, 0.51, -0.012))
@@ -65,6 +67,8 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		var arm_socket := _joint(side + "Shoulder", upper_chest, visual.upper_body,
 				Vector3(sign_x * 0.10, 0.44, 0))
 		var upper_arm := _joint(side + "UpperArm", arm_socket, arm)
+		if i == 0:
+			_steering_bones.append(upper_arm)
 		var lower_arm := _joint(side + "LowerArm", upper_arm, elbow)
 		upper_arms.append(upper_arm)
 		forearms.append(lower_arm)
@@ -245,6 +249,13 @@ func set_sidearm_carriers(has_revolver: bool, has_knife: bool) -> void:
 
 func sync_pose() -> void:
 	for bone in _moving_bones:
+		set_bone_pose(bone, _local_pose(bone, get_bone_parent(bone)))
+
+
+# Only used between consecutive normal seated driver poses. Descendants inherit
+# these transforms from their existing bone hierarchy: no other local pose changes.
+func sync_driver_steering() -> void:
+	for bone in _steering_bones:
 		set_bone_pose(bone, _local_pose(bone, get_bone_parent(bone)))
 
 

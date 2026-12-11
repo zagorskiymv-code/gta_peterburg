@@ -69,6 +69,9 @@ var _portrait_root: Node3D
 var _blink_frame := 0
 var _sleeve_rigs: Array[Skeleton3D] = []
 var _rein_grips: Array[Marker3D] = [null, null]
+# Only occupied traffic vehicles opt in. All other poses stay on the normal rig path.
+var cache_driver_pose := false
+var _driver_steering := INF
 var _attention_yaw := 0.0
 var _hero_rig: HeroRig
 var _hero_motion: HeroAnimation
@@ -465,6 +468,8 @@ func _apply_firearm_flinch() -> void:
 
 
 func _sync_hero_rig() -> void:
+	# The next driver update must rebuild its base after any other pose.
+	_driver_steering = INF
 	if _hero_rig:
 		_hero_rig.sync_pose()
 		if redesigned_hero:
@@ -733,12 +738,23 @@ func pose_sleep() -> void:
 
 
 func pose_seated(steering: float = 0.0, delta := 0.0) -> void:
+	var cacheable := cache_driver_pose and not is_damage_reacting() and _hero_rig != null
+	if cacheable and is_finite(_driver_steering):
+		# The rig is local to the moving body. Only these two pivots change with steering.
+		if steering != _driver_steering:
+			upper_body.rotation.y = steering * 0.08
+			arms[0].rotation.z = 0.05 + steering * 0.68
+			_hero_rig.sync_driver_steering()
+			_driver_steering = steering
+		return
 	_apply_seated(steering)
 	if delta > 0.0:
 		_sample_damage_reaction(delta)
 		if _firearm_hit and _damage_weight > 0.0:
 			_apply_firearm_flinch()
 	_sync_hero_rig()
+	if cacheable:
+		_driver_steering = steering
 
 
 func pose_carriage_passenger(sway: float, delta: float) -> void:

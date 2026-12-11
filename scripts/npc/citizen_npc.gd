@@ -190,6 +190,7 @@ func seat_in(vehicle: PhysicsBody3D, seat: Vector3) -> void:
 	position = seat
 	set_physics_process(false)
 	remove_from_group(&"street_citizens")
+	visual.cache_driver_pose = true
 	visual.pose_seated()
 
 
@@ -198,6 +199,7 @@ func vehicle_body() -> PhysicsBody3D:
 
 
 func exit_vehicle(ground_parent: Node3D, site: Vector3, danger: Vector3) -> void:
+	visual.cache_driver_pose = false
 	_vehicle_body = null
 	var heading := global_rotation.y
 	reparent(ground_parent, true)

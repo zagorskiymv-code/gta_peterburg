@@ -4,6 +4,7 @@ extends Node3D
 enum Paint { BLACK, BURGUNDY, GREEN, BLUE, CREAM }
 
 const G = preload("res://scripts/world/district_geometry.gd")
+const RigidBatches = preload("res://scripts/vehicles/victoria_rigid_batches.gd")
 const Coachwork = preload("res://scripts/vehicles/racer_coachwork.gd")
 const COLORS := [Color("#222328"), Color("#652a36"), Color("#304f42"), Color("#314965"), Color("#d6c49c")]
 const DRIVER_SEAT := Vector3(-0.245, 1.245, 0.42)
@@ -22,17 +23,22 @@ var has_headlight_beams := true
 var headlights_on := false
 var brake_lights_on := false
 
+# Shared geometry and fixed finishes only. Paint and the two lamp materials are
+# mutable per vehicle and intentionally never enter the finish cache.
+static var _fixed_finishes: Dictionary = {}
+static var _rims: Dictionary = {}
+
 var _racing_lacquer: ShaderMaterial
 var _racing_ash: ShaderMaterial
 var _lacquer := G.solid_material(COLORS[Paint.BURGUNDY])
-var _trim := G.solid_material(Color("#c29658"))
-var _steel := G.solid_material(Color("#3f3633"))
-var _guards := G.solid_material(Color("#37302d"))
-var _leather := G.solid_material(Color("#351f1c"))
-var _piping := G.solid_material(Color("#6a4334"))
-var _ash := G.solid_material(Color("#82542f"))
-var _rubber := G.solid_material(Color("#232221"))
-var _brass := G.solid_material(Color("#b68c4e"))
+var _trim := _fixed_finish(Color("#c29658"))
+var _steel := _fixed_finish(Color("#3f3633"), 0.88, 0.72)
+var _guards := _fixed_finish(Color("#37302d"), 0.88, 0.0, true)
+var _leather := _fixed_finish(Color("#351f1c"), 0.62)
+var _piping := _fixed_finish(Color("#6a4334"))
+var _ash := _fixed_finish(Color("#82542f"))
+var _rubber := _fixed_finish(Color("#232221"), 0.91)
+var _brass := _fixed_finish(Color("#b68c4e"), 0.33, 0.62)
 var _glass := G.solid_material(Color("#eed39a"))
 var _brake_glass := G.solid_material(Color("#501315"))
 var _headlight_beams: Array[SpotLight3D] = []
@@ -47,18 +53,12 @@ var _body_poses: Array[Transform3D] = []
 
 func _ready() -> void:
 	_lacquer.roughness = 0.32
-	_brass.metallic = 0.62
-	_brass.roughness = 0.33
-	_leather.roughness = 0.62
-	_guards.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_glass.emission_enabled = true
 	_glass.emission = Color("#ffc279")
 	_glass.emission_energy_multiplier = 0.0
 	_brake_glass.emission_enabled = true
 	_brake_glass.emission = Color("#ff291d")
 	_brake_glass.emission_energy_multiplier = 0.0
-	_steel.metallic = 0.72
-	_rubber.roughness = 0.91
 	if racing:
 		_racing_lacquer = Coachwork.material(COLORS[Paint.GREEN], 0, 0.32, 0.22)
 		_racing_ash = Coachwork.material(Color("#795331"), 2, 0.54)
@@ -71,19 +71,25 @@ func _ready() -> void:
 			_lantern(Vector3(side * 0.49, 0.94, -1.32))
 		var rear_mount := Vector3(side * 0.48, 0.73, 1.40) if racing else Vector3(side * 0.56, 0.88, 1.36)
 		_brake_lantern(rear_mount)
+	# Compact rigid parts before collecting the suspension transform targets.
+	# The tiller, wheels, lights and externally referenced paint/lens nodes stay independent.
+	var fixed_surfaces := [_steel, _brass, _ash, _trim, _piping, _leather, _lacquer]
+	RigidBatches.compact(self, _tiller, fixed_surfaces)
 	for node in get_children():
 		var part := node as Node3D
 		_body_parts.append(part)
 		_body_poses.append(part.transform)
-	_build_chassis()
+	var underframe := G.group(self, "FixedUnderframe")
+	_build_chassis(underframe)
 	for front in [true, false]:
 		var z := front_axle() if front else rear_axle()
 		var radius := (0.46 if front else 0.51) if racing else (FRONT_RADIUS if front else REAR_RADIUS)
-		_cylinder(self, "Axle", Vector3(0, radius, z), 0.045, 1.56, _steel).rotation.z = PI / 2.0
+		_cylinder(underframe, "Axle", Vector3(0, radius, z), 0.045, 1.56, _steel).rotation.z = PI / 2.0
 		for side in [-1.0, 1.0]:
 			_wheel(Vector3(side * TRACK, radius, z), radius, front)
 			if not racing:
-				_fender(side, radius, z)
+				_fender(underframe, side, radius, z)
+	RigidBatches.compact(underframe, null, fixed_surfaces)
 
 
 func set_paint(paint: Paint) -> void:
@@ -150,17 +156,17 @@ func animate_wheels(speeds: PackedFloat32Array, steering: float, lock: float, de
 		_axles[index].rotate_x(-roll * delta / _radii[index])
 
 
-func _build_chassis() -> void:
+func _build_chassis(parent: Node3D) -> void:
 	for side: float in [-1.0, 1.0]:
-		G.box(self, "ChassisRail", Vector3(side * 0.53, 0.53, 0.02), Vector3(0.083, 0.105, 2.67), _steel)
+		G.box(parent, "ChassisRail", Vector3(side * 0.53, 0.53, 0.02), Vector3(0.083, 0.105, 2.67), _steel)
 		for axle: float in [front_axle(), rear_axle()]:
-			G.box(self, "AxleSaddle", Vector3(side * 0.53, 0.48, axle), Vector3(0.13, 0.12, 0.19), _steel)
+			G.box(parent, "AxleSaddle", Vector3(side * 0.53, 0.48, axle), Vector3(0.13, 0.12, 0.19), _steel)
 			for offset: float in [-0.058, 0.058]:
-				_cylinder(self, "SpringClamp", Vector3(side * 0.53, 0.49, axle + offset), 0.018, 0.17, _brass)
-		_cylinder(self, "BrakeLinkage", Vector3(side * 0.62, 0.48, 0.45), 0.014, 1.18, _steel).rotation.x = PI * 0.5
-		_cylinder(self, "BrakeDrum", Vector3(side * 0.69, 0.51 if racing else REAR_RADIUS, rear_axle()),
+				_cylinder(parent, "SpringClamp", Vector3(side * 0.53, 0.49, axle + offset), 0.018, 0.17, _brass)
+		_cylinder(parent, "BrakeLinkage", Vector3(side * 0.62, 0.48, 0.45), 0.014, 1.18, _steel).rotation.x = PI * 0.5
+		_cylinder(parent, "BrakeDrum", Vector3(side * 0.69, 0.51 if racing else REAR_RADIUS, rear_axle()),
 				0.19, 0.08, _steel).rotation.z = PI * 0.5
-	_cylinder(self, "SteeringTieRod", Vector3(0, 0.46 if racing else FRONT_RADIUS, front_axle() + 0.13),
+	_cylinder(parent, "SteeringTieRod", Vector3(0, 0.46 if racing else FRONT_RADIUS, front_axle() + 0.13),
 			0.017, 1.38, _steel).rotation.z = PI * 0.5
 
 
@@ -223,17 +229,9 @@ func _wheel(at: Vector3, radius: float, front: bool) -> void:
 	if racing:
 		Coachwork.attach_tyre(wheel, radius, front)
 	else:
-		var tire := TorusMesh.new()
-		tire.inner_radius = radius - 0.072
-		tire.outer_radius = radius
-		tire.rings = 40
-		tire.ring_segments = 10
+		var tire := _rim(radius - 0.072, radius, 40, 10)
 		G.mesh_part(wheel, "SolidRubberTyre", Vector3.ZERO, tire, _rubber).rotation.z = PI / 2.0
-	var felloe := TorusMesh.new()
-	felloe.inner_radius = radius - 0.102
-	felloe.outer_radius = radius - 0.040
-	felloe.rings = 90 if racing else 40
-	felloe.ring_segments = 8
+	var felloe := _rim(radius - 0.102, radius - 0.040, 90 if racing else 40, 8)
 	G.mesh_part(wheel, "PaintedFelloe", Vector3.ZERO, felloe, _lacquer).rotation.z = PI / 2.0
 	var spokes: Array[Transform3D] = []
 	var length := radius - 0.135
@@ -263,7 +261,7 @@ func _wheel(at: Vector3, radius: float, front: bool) -> void:
 	G.batch(wheel, "HubBolts", BoxMesh.new(), _brass, bolts)
 
 
-func _fender(side: float, wheel_radius: float, z: float) -> void:
+func _fender(parent: Node3D, side: float, wheel_radius: float, z: float) -> void:
 	var radius := wheel_radius + 0.075
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -276,12 +274,12 @@ func _fender(side: float, wheel_radius: float, z: float) -> void:
 		for vertex in [start - width, finish - width, start + width, start + width, finish - width, finish + width]:
 			surface.add_vertex(vertex)
 	surface.generate_normals()
-	G.mesh_part(self, "SweptMudguard", Vector3.ZERO, surface.commit(), _guards)
+	G.mesh_part(parent, "SweptMudguard", Vector3.ZERO, surface.commit(), _guards)
 	for angle in [-0.93, 0.87]:
 		var top := Vector3(side * (TRACK - 0.082), wheel_radius + radius * cos(angle) - 0.014,
 				z + radius * sin(angle))
 		var anchor := Vector3(side * 0.56, 0.64, top.z)
-		var support := _cylinder(self, "MudguardStay", (anchor + top) * 0.5, 0.013, anchor.distance_to(top), _steel)
+		var support := _cylinder(parent, "MudguardStay", (anchor + top) * 0.5, 0.013, anchor.distance_to(top), _steel)
 		support.basis = Basis(Vector3.FORWARD, atan2(top.x - anchor.x, top.y - anchor.y))
 
 
@@ -322,3 +320,28 @@ func _cylinder(parent: Node3D, title: String, center: Vector3, radius: float, he
 	mesh.height = height
 	mesh.radial_segments = 12
 	return G.mesh_part(parent, title, center, mesh, material)
+
+
+static func _fixed_finish(color: Color, roughness := 0.88, metallic := 0.0,
+		double_sided := false) -> StandardMaterial3D:
+	var key := [color, roughness, metallic, double_sided]
+	if not _fixed_finishes.has(key):
+		var material := G.solid_material(color)
+		material.roughness = roughness
+		material.metallic = metallic
+		if double_sided:
+			material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_fixed_finishes[key] = material
+	return _fixed_finishes[key]
+
+
+static func _rim(inner: float, outer: float, rings: int, segments: int) -> TorusMesh:
+	var key := [inner, outer, rings, segments]
+	if not _rims.has(key):
+		var mesh := TorusMesh.new()
+		mesh.inner_radius = inner
+		mesh.outer_radius = outer
+		mesh.rings = rings
+		mesh.ring_segments = segments
+		_rims[key] = mesh
+	return _rims[key]
