@@ -38,3 +38,5 @@ godot --path . res://scenes/tools/city_simulation_lab.tscn
 [Immersive Audio 4.0](docs/immersive-audio-4.0.md)
 
 [Дворы-колодцы, контакт колёс с мостом и проверка маршрутов](docs/courtyard-blocks-and-bridge.md)
+
+[Дождь на мостовой, новые жители и жилые улицы: кадры и замеры](docs/city-life-and-rain.md)

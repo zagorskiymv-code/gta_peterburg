@@ -3,6 +3,7 @@ extends RefCounted
 
 const Geometry := preload("res://scripts/world/district_geometry.gd")
 const Record := preload("res://scripts/world/city_building_record.gd")
+const Frontages := preload("res://scripts/world/residential_frontages.gd")
 const Court := preload("res://scripts/world/perimeter_court.gd")
 
 # Surveyed parcels in world metres. Do not scatter randomly: the same playable
@@ -62,12 +63,15 @@ const MERCHANT_HOUSES := ["NorthernMerchantHouse", "OuterBankCustodian", "Garden
 		"OuterBankSouthHouse", "MillionnayaCorner", "AdmiraltyWestRow", "PalaceServiceHouse"]
 
 
-func build(district: Node3D, paving: Material) -> void:
+func build(district: Node3D, paving: Material, flagstone: Material) -> void:
 	var plots := Geometry.group(district, "ResidentialCourts")
 	var builder := Court.new()
+	var frontages := Frontages.new()
 	for parcel in PARCELS:
 		var block := builder.build(plots, parcel[0], parcel[1], parcel[2], parcel[3], parcel[4],
-				parcel[5], Color(parcel[6]), null if parcel[8] else paving, 0.0, parcel[7])
+				parcel[5], Color(parcel[6]), null if parcel[8] else paving, 0.0, parcel[7], 0.0,
+				Frontages.outward_offsets(parcel[0]))
+		frontages.add_pavement(block, flagstone)
 		var predecessors: Dictionary = PREDECESSORS.get(parcel[0], {})
 		for wing_name: String in predecessors:
 			var wing := block.get_node(NodePath(wing_name))

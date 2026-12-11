@@ -17,7 +17,7 @@ var _passages := Passages.new()
 ## All footprints and opening metadata use local XZ, including rotated plots.
 func build(parent: Node3D, label: String, center: Vector2, size: Vector2, shape: StringName,
 		gate_side: int, floors: int, tint: Color, paving: Material, yaw_degrees := 0.0,
-		wing_depth := 3.0, grade := 0.0) -> Node3D:
+		wing_depth := 3.0, grade := 0.0, outward_offsets := PackedVector2Array()) -> Node3D:
 	if minf(size.x, size.y) < 10.0 or floors < 1 or gate_side < 0 or gate_side >= 4 \
 			or shape not in [&"rectangle", &"square", &"rhombus"]:
 		push_error("Invalid perimeter court: " + label)
@@ -46,11 +46,19 @@ func build(parent: Node3D, label: String, center: Vector2, size: Vector2, shape:
 	if gate_width < 1.8: # A squeezed plot is not a traversable двор-колодец.
 		push_error("Insufficient gate clearance: " + label)
 		return null
+	# Keep the well, arch, door locations and saved lot identities on the original
+	# survey. Only the street-facing envelope takes up unused strips of the lot.
+	var design := outer.duplicate()
+	if not outward_offsets.is_empty():
+		assert(outward_offsets.size() == outer.size())
+		for i in outer.size():
+			outer[i] += outward_offsets[i]
 	var block := Geometry.group(parent, label, Vector3(center.x, grade, center.y))
 	block.rotation_degrees.y = yaw_degrees
 	block.add_to_group(GROUP)
 	block.set_meta(&"court_shape", shape)
 	block.set_meta(&"court_outer", outer)
+	block.set_meta(&"court_survey", design)
 	block.set_meta(&"court_inner", inner)
 	block.set_meta(&"court_gate_outer", outside)
 	block.set_meta(&"court_gate_inner", inside)
@@ -63,12 +71,12 @@ func build(parent: Node3D, label: String, center: Vector2, size: Vector2, shape:
 		var wall := tint.lightened(0.028 * (edge % 3))
 		if edge != gate_side:
 			_wing(block, "Range%d" % edge, PackedVector2Array([outer[edge], outer[j],
-					inner[j], inner[edge]]), height, floors, wall, [1, 3])
+					inner[j], inner[edge]]), height, floors, wall, [1, 3], design[edge], design[j])
 		else:
 			_wing(block, "GateWingA", PackedVector2Array([outer[edge], outside - ends,
-					inside - ends, inner[edge]]), height, floors, wall, [1, 3] if vaulted else [3])
+					inside - ends, inner[edge]]), height, floors, wall, [1, 3] if vaulted else [3], design[edge], outside - ends)
 			_wing(block, "GateWingB", PackedVector2Array([outside + ends, outer[j],
-					inner[j], inside + ends]), height, floors, wall, [1, 3] if vaulted else [1])
+					inner[j], inside + ends]), height, floors, wall, [1, 3] if vaulted else [1], outside + ends, design[j])
 	if vaulted:
 		_passages.add_passage(block, "StreetArch", (outside + inside) * 0.5,
 				rad_to_deg(atan2(inward.x, inward.y)), floors, depth)
@@ -89,9 +97,10 @@ func _outline(half: Vector2, shape: StringName) -> PackedVector2Array:
 
 
 func _wing(parent: Node3D, label: String, outline: PackedVector2Array, height: float,
-		floors: int, tint: Color, party_edges: Array) -> void:
+		floors: int, tint: Color, party_edges: Array, first: Vector2, second: Vector2) -> void:
+	var address_center := Rect2(first, Vector2.ZERO).expand(second).expand(outline[2]).expand(outline[3]).get_center()
 	_facades.add_polygon_building(parent, label, outline, height, floors, tint,
-			Color("#535955"), 1.08, [], -0.05, party_edges, 2)
+			Color("#535955"), 1.08, [], -0.05, party_edges, 2, address_center)
 
 
 func _paving(parent: Node3D, paving: Material, well: PackedVector2Array,

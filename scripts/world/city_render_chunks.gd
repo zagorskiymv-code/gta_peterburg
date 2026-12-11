@@ -248,22 +248,26 @@ func _build_tile(buildings: Array) -> void:
 		_build_occluder(local_center, occluder_boxes)
 
 
-## Conservative unit-box transform inside a courtyard wing. Its street and yard
-## edges are parallel, including for rhombi. Clip a street-aligned interval at
-## both depths; convexity then keeps every occluder corner within real masonry.
+## Conservative unit-box transform inside a convex courtyard wing. A widened
+## street face need not be parallel to the preserved courtyard. Clip both sides
+## at the same two perpendicular depths, not the same fraction of each side.
 static func _inscribed_court_box(quad: PackedVector2Array, height: float) -> Transform3D:
 	var empty := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
 	if quad.size() != 4 or height <= 0.0:
 		return empty
 	var along := quad[0].direction_to(quad[1])
 	var inward := Vector2(-along.y, along.x)
+	var left_depth := inward.dot(quad[3] - quad[0])
+	var right_depth := inward.dot(quad[2] - quad[1])
+	var depth := minf(left_depth, right_depth)
+	if depth < 0.2:
+		return empty
 	var left := -INF
 	var right := INF
 	for t: float in [0.12, 0.88]:
-		left = maxf(left, along.dot(quad[0].lerp(quad[3], t)))
-		right = minf(right, along.dot(quad[1].lerp(quad[2], t)))
-	var depth := inward.dot(quad[3] - quad[0])
-	if right - left < 0.2 or depth < 0.2:
+		left = maxf(left, along.dot(quad[0].lerp(quad[3], t * depth / left_depth)))
+		right = minf(right, along.dot(quad[1].lerp(quad[2], t * depth / right_depth)))
+	if right - left < 0.2:
 		return empty
 	var center := along * ((right + left) * 0.5) + inward * (inward.dot(quad[0]) + depth * 0.5)
 	var basis := Basis(Vector3(along.x, 0, along.y), Vector3.UP, Vector3(inward.x, 0, inward.y))

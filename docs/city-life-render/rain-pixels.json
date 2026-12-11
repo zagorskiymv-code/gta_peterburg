@@ -1,0 +1,39 @@
+{
+  "after_solid": {
+    "bottom": -1,
+    "left": 320,
+    "pixels": 0,
+    "right": -1,
+    "top": 256
+  },
+  "after_water": {
+    "bottom": -1,
+    "left": 320,
+    "pixels": 0,
+    "right": -1,
+    "top": 256
+  },
+  "failures": 0,
+  "falling": {
+    "bottom": 99,
+    "left": 152,
+    "pixels": 733,
+    "right": 163,
+    "top": 0
+  },
+  "plane_lower_bound_px": 191,
+  "solid": {
+    "bottom": 171,
+    "left": 144,
+    "pixels": 303,
+    "right": 180,
+    "top": 127
+  },
+  "water": {
+    "bottom": 166,
+    "left": 128,
+    "pixels": 414,
+    "right": 191,
+    "top": 155
+  }
+}

@@ -50,17 +50,14 @@ func build(world: Node3D, paving: Material) -> void:
 	for x in [125.0, 172.0]:
 		_slab(quarter, "NorthVerge", Vector2(x, -11.5), Vector2(34, 6), 0.008, _grass)
 		_slab(quarter, "SouthStreetWalk", Vector2(x, 56.5), Vector2(34, 3), 0.031, _sidewalk)
-		# The rear strip now has an infill frontage. Keep its two planted ends
-		# and the entire flagstone approach; do not generate a mound inside a court.
-		var half_frontage := 11.5 if x == 125.0 else 12.5
-		for side: float in [-1.0, 1.0]:
-			var width := 17.0 - half_frontage
-			var verge := Rect2(x + side * (half_frontage + width * 0.5) - width * 0.5, 58, width, 11)
-			G.graded_surface(quarter, "SouthVerge", verge, Vector2i(10, 22),
-					func(point: Vector2) -> float:
-						var offset := (point - verge.get_center()) / (verge.size * 0.5)
-						return 0.008 + 0.18 * (1.0 - smoothstep(0.0, 1.0, offset.length())),
-					_grass)
+	# Retain the planted west corner off the composing house. The three
+	# former turf end-caps on the new building/front-walk lots are no longer soil.
+	var verge := Rect2(155, 58, 4.5, 11)
+	G.graded_surface(quarter, "SouthVerge", verge, Vector2i(10, 22),
+			func(point: Vector2) -> float:
+				var offset := (point - verge.get_center()) / (verge.size * 0.5)
+				return 0.008 + 0.18 * (1.0 - smoothstep(0.0, 1.0, offset.length())),
+			_grass)
 	_wall(quarter, Vector3(200, 1.15, -5), Vector3(0.52, 2.4, 152))
 	for z in [-80.8, 70.7]:
 		_wall(quarter, Vector3(144.85, 1.15, z), Vector3(110.3, 2.4, 0.52))

@@ -24,7 +24,7 @@ func _run() -> void:
 	city.events.recent = city.record.data.get_or_add("event_cooldowns", {})
 	for step in 48:
 		await physics_frame
-	_expect(city.citizens.size() == 82, "District, Palace Square and East Bank identities")
+	_expect(city.citizens.size() == 90, "District, Palace Square and East Bank identities")
 	_expect(city.pathways.graph.get_point_count() > 120, "Pedestrian graph uses authored paths")
 	var ids := {}
 	for profile: City.Profile in city.profiles.values():

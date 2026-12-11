@@ -8,7 +8,7 @@ const WEATHER_INTERVALS := [125.0, 95.0, 80.0, 92.0]
 const WEATHER_CLOUD_COVER := [0.0, 0.72, 1.0, 0.83]
 const MORNING_HOUR := 7.0
 const SUN_SHADOW_DISTANCES := [30.0, 55.0, 100.0, 170.0]
-const RAIN_BUDGETS := [250, 500, 1000, 1550]
+const RainField = preload("res://scripts/world/rain_contact_field.gd")
 const LAMP_BUDGETS := [4, 6, 10, 12]
 const LAMP_COUNT := 12
 const LAMP_DISTANCE := 42.0
@@ -45,7 +45,7 @@ var _wind := Vector2.ZERO
 
 @onready var _sun: DirectionalLight3D = $DirectionalLight3D
 @onready var _moon: DirectionalLight3D = $Moon
-@onready var _rain: GPUParticles3D = $Rain
+@onready var _rain: RainField = $Rain
 
 
 func _ready() -> void:
@@ -89,10 +89,7 @@ func _process(delta: float) -> void:
 
 	var camera := get_viewport().get_camera_3d()
 	_audio.update_mix(camera, hour, _rain_strength, _surface_wetness, delta)
-	_rain.emitting = camera != null and not camera.is_in_group(&"interior_camera") and _rain_strength > 0.0
-	if _rain.emitting:
-		_rain.global_position = camera.global_position + Vector3.UP * 8.0
-		_rain.amount_ratio = _rain_strength
+	_rain.update_field(camera, _rain_strength, delta)
 
 	_lamp_elapsed += delta
 	if _lamp_elapsed >= 0.3:
@@ -162,8 +159,7 @@ func set_weather_quality(quality: int) -> void:
 func _apply_weather_quality() -> void:
 	var quality := _render_profile if _weather_quality < 0 else _weather_quality
 	_sky.set_shader_parameter(&"cloud_octaves", [2, 3, 4, 4][quality])
-	if _rain.amount != RAIN_BUDGETS[quality]:
-		_rain.amount = RAIN_BUDGETS[quality]
+	_rain.set_quality(quality)
 
 
 func set_graphics_overrides(shadow: float, water: float, fog: float, reflections: bool) -> void:
