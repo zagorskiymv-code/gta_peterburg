@@ -26,13 +26,14 @@ func _run() -> void:
 		for actor in zone.get_children():
 			if actor is Citizen:
 				citizens.append(actor)
-	_expect(citizens.size() == 57, "57 district citizens including fair vendors and courtyard residents")
+	var workers:=get_nodes_in_group(&"ap4_courtyard_workers")
+	_expect(workers.size()==2 and citizens.has(workers[0]) and citizens.has(workers[1]) and citizens.size()==59 and citizens.size()-workers.size()==57, "The 57 original district residents plus both named working-court residents")
 	_expect(population.get_node("Nevsky").find_children("*", "CharacterBody3D", false, false).size()
 			+ population.get_node("Singer").find_children("*", "CharacterBody3D", false, false).size() == 26,
 			"Twenty-six pedestrians on Nevsky including Singer frontage")
 	var streets := get_nodes_in_group(&"street_citizens")
 	var clerk := current_scene.get_node("PalaceEastQuarter/PalaceEastResidents/BindersClerk")
-	_expect(streets.size() == 94 and streets.has(clerk), "Original 93 street citizens plus the new quarter clerk")
+	_expect(streets.size() == 96 and streets.has(clerk) and streets.has(workers[0]) and streets.has(workers[1]), "Original 93 street citizens plus the quarter clerk and both court workers")
 	space = population.get_world_3d().direct_space_state
 	await physics_frame
 

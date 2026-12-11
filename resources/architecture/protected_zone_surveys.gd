@@ -1,0 +1,32 @@
+# Frozen runtime survey, main 13d66670256706efc7d32383e308108065831700.
+# Generated from actual scene before reconstruction; do not regenerate on a candidate.
+extends RefCounted
+const SURVEY := [
+	{"id":"IsaacCathedral","kind":"land","polygon":[[-76.7,-157.456],[-73.345,-170.47],[-62.336,-178.946],[-34.064,-178.946],[-23.055,-170.47],[-19.7,-157.456],[-19.7,-133.744],[-23.055,-120.73],[-32.696,-109.224],[-63.704,-109.224],[-73.345,-120.73],[-76.7,-133.744]],"source":"Landmarks/SaintIsaacsCathedral"},
+	{"id":"IsaacSquare","kind":"land","polygon":[[-76.5,-96.65],[-36.055,-96.77],[-21.5,-96.65],[-21.5,-80.0],[-54.0,-80.0],[-76.5,-87.5]],"source":"Landmarks/SaintIsaacGarden"},
+	{"id":"IsaacParvis","kind":"land","polygon":[[-88.0,-180.0],[-9.0,-180.0],[-9.0,-104.0],[-88.0,-104.0]],"source":"Landmarks/IsaacStoneParvis"},
+	{"id":"IsaacNorthWalk","kind":"land","polygon":[[-56.5,-178.0],[-41.5,-178.0],[-41.5,-171.0],[-56.5,-171.0]],"source":"Landmarks/IsaacNorthWalk"},
+	{"id":"IsaacEastWalk","kind":"land","polygon":[[-18.0,-120.5],[-11.0,-120.5],[-11.0,-113.5],[-18.0,-113.5]],"source":"Landmarks/IsaacEastWalk"},
+	{"id":"IsaacCrossStreet","kind":"land","polygon":[[-21.5,-99.5],[-4.0,-99.5],[-4.0,-92.5],[-21.5,-92.5]],"source":"Landmarks/IsaacCrossStreet"},
+	{"id":"IsaacGardenFront","kind":"land","polygon":[[-53.88,-79.68],[-42.632,-79.815],[-42.567,-79.815],[-23.82,-79.68],[-23.685,-75.182],[-23.685,-57.867],[-23.82,-44.82],[-37.35,-33.929],[-38.965,-33.669],[-42.335,-33.669],[-43.95,-33.929],[-53.88,-42.92]],"source":"Infill/UrbanBlocks/IsaacSouthCourtyard"},
+	{"id":"IsaacWestGarden","kind":"land","polygon":[[-67.39,-177.712],[-66.5,-180.5],[-57.5,-180.5],[-56.633,-176.705],[-57.5,-164.5],[-66.5,-164.5],[-67.109,-167.333]],"source":"Infill/UrbanBlocks/IsaacWestGarden"},
+	{"id":"IsaacGardenLaneCourt","kind":"land","polygon":[[-23.85,-91.35],[-11.0,-91.35],[-11.0,-84.7],[-12.55,-80.05],[-23.85,-80.05]],"source":"ResidentialCourts/IsaacGardenLaneCourt"},
+	{"id":"IsaacBypass","kind":"land","polygon":[[-90.96,-189.737],[-90.95,-213.917],[-7.0,-213.917],[-7.0,-96.65],[-22.746,-96.64],[-46.108,-96.64],[-90.95,-96.65],[-90.96,-142.912]],"source":"NevskyProspekt/IsaacBypass"},
+	{"id":"AdmiraltyForecourt","kind":"land","polygon":[[-61.5,-191.0],[-36.5,-191.0],[-36.5,-188.5],[-61.5,-188.5]],"source":"Landmarks/AdmiraltyForecourt"},
+	{"id":"AdmiraltyForecourt2","kind":"land","polygon":[[-61.5,-183.5],[-36.5,-183.5],[-36.5,-178.0],[-61.5,-178.0]],"source":"Landmarks/AdmiraltyForecourt2"},
+	{"id":"PalaceSquare","kind":"land","polygon":[[-36.0,-265.5],[70.0,-265.5],[70.0,-185.5],[46.5,-185.5],[-36.0,-188.5]],"source":"Landmarks/PalaceSquare"},
+	{"id":"AlexanderColumn","kind":"land","polygon":[[13.95,-223.05],[20.05,-223.05],[20.05,-216.95],[13.95,-216.95]],"source":"Landmarks/PalaceSquare/AlexanderColumn"},
+	{"id":"WinterPalace","kind":"land","polygon":[[-34.35,-283.85],[68.35,-283.85],[68.35,-258.15],[-34.35,-258.15]],"source":"Landmarks/WinterPalace"},
+	{"id":"GeneralStaff","kind":"land","polygon":[[-10.0,-200.8],[58.0,-200.8],[58.0,-183.653],[37.8,-167.5],[31.5,-164.0],[16.5,-164.0],[6.55,-167.5],[-1.771,-174.4],[-5.886,-178.7],[-10.0,-183.653]],"source":"Landmarks/GeneralStaff"},
+	{"id":"PalaceApproach","kind":"land","polygon":[[-8.5,-188.75],[46.5,-188.75],[46.5,-183.25],[-8.5,-183.25]],"source":"Landmarks/PalaceApproach"},
+	{"id":"PalacePromenade","kind":"land","polygon":[[-61.0,-279.5],[-37.0,-279.5],[-37.0,-264.5],[-61.0,-264.5]],"source":"Infill/UrbanBlocks/PalaceSidePromenade"},
+	{"id":"Kresty","kind":"land","polygon":[[130.88,-224.4],[130.935,-233.375],[130.95,-233.8],[130.96,-233.845],[185.04,-233.845],[185.05,-233.8],[185.065,-233.375],[185.12,-224.4],[185.12,-195.6],[185.065,-191.725],[185.05,-191.0],[130.95,-191.0],[130.935,-191.725],[130.88,-195.6]],"source":"PalaceEastQuarter/EastPrison"},
+	{"id":"KrestyLimeWalk","kind":"land","polygon":[[133.5,-243.1],[182.5,-243.1],[182.5,-237.9],[133.5,-237.9]],"source":"PalaceEastQuarter/PlantingBed"},
+	{"id":"KrestyEstate","kind":"land","polygon":[[130.88,-224.4],[130.935,-233.375],[130.95,-233.8],[130.96,-233.845],[133.5,-243.1],[163.855,-243.531],[182.5,-243.1],[185.04,-233.845],[185.05,-233.8],[185.065,-233.375],[185.12,-224.4],[185.12,-195.6],[185.065,-191.725],[185.05,-191.0],[130.95,-191.0],[130.935,-191.725],[130.88,-195.6]],"source":"PalaceEastQuarter/{EastPrison,PlantingBed,Linden..Linden4}"},
+	{"id":"IsaacSquareSight","kind":"view","polygon":[[-76.7,-157.456],[-73.345,-170.47],[-62.336,-178.946],[-34.064,-178.946],[-23.055,-170.47],[-19.7,-157.456],[-19.7,-133.744],[-23.055,-120.73],[-45.0,-77.0],[-73.345,-120.73],[-76.7,-133.744]],"source":"ReviewViews/IsaacSquare to Landmarks/SaintIsaacsCathedral"},
+	{"id":"NevskyIsaacSight","kind":"view","polygon":[[-76.7,-157.456],[-73.345,-170.47],[-62.336,-178.946],[-34.064,-178.946],[-23.055,-170.47],[-3.0,-128.0],[-32.696,-109.224],[-63.704,-109.224],[-73.345,-120.73],[-76.7,-133.744]],"source":"ReviewViews/NevskyIsaac to Landmarks/SaintIsaacsCathedral"},
+	{"id":"IsaacBypassWestSight","kind":"view","polygon":[[-84.5,-152.0],[-73.345,-170.47],[-62.336,-178.946],[-34.064,-178.946],[-23.055,-170.47],[-19.7,-157.456],[-19.7,-133.744],[-23.055,-120.73],[-32.696,-109.224],[-63.704,-109.224],[-73.345,-120.73]],"source":"ReviewViews/IsaacBypassWest to Landmarks/SaintIsaacsCathedral"},
+	{"id":"GeneralStaffArchSight","kind":"view","polygon":[[-10.0,-200.8],[24.0,-235.0],[58.0,-200.8],[58.0,-183.653],[37.8,-167.5],[31.5,-164.0],[16.5,-164.0],[6.55,-167.5],[-1.771,-174.4],[-5.886,-178.7],[-10.0,-183.653]],"source":"ReviewViews/GeneralStaffArch to Landmarks/GeneralStaff"},
+	{"id":"PalaceTurnSight","kind":"view","polygon":[[-36.0,-265.5],[70.0,-265.5],[70.0,-185.5],[-12.0,-174.0],[-36.0,-188.5]],"source":"ReviewViews/PalaceTurn to Landmarks/PalaceSquare"},
+	{"id":"KrestyGateApproach","kind":"view","polygon":[[130.88,-224.4],[130.935,-233.375],[130.95,-233.8],[130.96,-233.845],[185.04,-233.845],[185.05,-233.8],[185.065,-233.375],[185.12,-224.4],[185.12,-195.6],[185.065,-191.725],[185.05,-191.0],[158.0,-183.0],[130.95,-191.0],[130.935,-191.725],[130.88,-195.6]],"source":"PalaceEastQuarter/EastPrison + PalaceEast.STREETS[1]"},
+]

@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const Cadastre := preload("res://scripts/world/cadastral_blocks.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Facades = preload("res://scripts/world/district_facades.gd")
 const Courtyards = preload("res://scripts/world/petersburg_courtyards.gd")
@@ -49,6 +50,8 @@ func _court(parent: Node3D, facades: RefCounted, arches: RefCounted, title: Stri
 		outer: PackedVector2Array, inner: PackedVector2Array, gates: Dictionary,
 		floors: int, tint: Color, paving: Material) -> void:
 	var court := Geometry.group(parent, title, Vector3(-77.2, 0, north))
+	Cadastre.admit(court,outer)
+	var actual_gates: Array[Dictionary]=[]
 	var height := 0.48 + floors * 2.65
 	var roof := Color("#555d5d")
 	var min_z := outer[0].y
@@ -66,12 +69,26 @@ func _court(parent: Node3D, facades: RefCounted, arches: RefCounted, title: Stri
 		var c := inner[next]
 		var d := inner[edge]
 		var wall_color := tint.lightened(0.035 * (edge % 3))
+		if title=="NevaHexagonalCourt" and edge in [0,3] and court.has_meta(&"ap4_parcel"):
+			var public_street: MeshInstance3D
+			if edge==0:
+				var world: Node = parent
+				while world!=null and not world.has_node("Streets/CrossStreet"): world=world.get_parent()
+				if world: public_street=world.get_node("Streets/CrossStreet") as MeshInstance3D
+			else:
+				public_street=parent.get_node_or_null("../NewStreets/MerchantCourtCrossStreet") as MeshInstance3D
+			var new_gate:=_public_arcade(court,facades,arches,public_street,a,b,c,d,
+				floors,wall_color,paving)
+			if not new_gate.is_empty():
+				actual_gates.append(new_gate)
+				continue
 		if not gates.has(edge):
 			facades.add_polygon_building(court, "Range", PackedVector2Array([a, b, c, d]),
 					height, floors, wall_color, roof, 1.35)
 			continue
 		# Arch-bearing walls run north-south, with parallel inner and outer faces.
 		var z: float = gates[edge]
+		actual_gates.append(Cadastre.gate("StreetGate%d"%edge,Vector2(a.x,z),Vector2(d.x,z),3.6))
 		var offset := signf(b.y - a.y) * ARCH_HALF_SPAN
 		var first := z - offset
 		var last := z + offset
@@ -88,3 +105,68 @@ func _court(parent: Node3D, facades: RefCounted, arches: RefCounted, title: Stri
 	var lamp := LAMP.instantiate() as Node3D
 	lamp.position = Vector3(8.7, 0.025, inner[0].y + 0.85)
 	court.add_child(lamp)
+	Cadastre.make(court,inner,actual_gates,0.025,false)
+
+## Connect the ends of the deep river parcel to TWO DIFFERENT surveyed streets.
+## The ancestral doorless range keeps its original ID/identity centre. Only the
+## brickwork on either side of the new opening is solid. Leave the old range
+## alone if the target public road has been moved out of reach.
+func _public_arcade(court: Node3D,facades: RefCounted,arches: RefCounted,road: MeshInstance3D,
+		a: Vector2,b: Vector2,c: Vector2,d: Vector2,floors: int,tint: Color,paving: Material)->Dictionary:
+	if not road: return {}
+	var along:=a.direction_to(b)
+	var n:=Vector2(-along.y,along.x)
+	var inside:=(c+d)*0.5
+	var outside:=inside-n*absf((inside-a).dot(n))
+	var road_bounds:=road.global_transform*road.get_aabb()
+	var at:=court.to_global(Vector3(outside.x,0,outside.y))
+	if at.x<=road_bounds.position.x or at.x>=road_bounds.end.x: return {}
+	var seam:=court.to_local(Vector3(at.x,road_bounds.end.y,
+		road_bounds.end.z if n.y>0 else road_bounds.position.z))
+	var approach:=Vector2(seam.x,seam.z)
+	if (outside-approach).dot(n)<0.0 or outside.distance_to(approach)>1.30: return {}
+	var span:=minf(c.distance_to(d)-0.6,6.38)
+	if span*3.6/6.38<1.8: return {}
+	var ends:=along*span*0.5
+	var original_bounds:=Rect2(a,Vector2.ZERO).expand(b).expand(c).expand(d)
+	var height:=0.48+floors*2.65
+	facades.add_polygon_building(court,"Range",PackedVector2Array([a,outside-ends,inside-ends,d]),
+		height,floors,tint,Color("#555d5d"),1.35,[],-0.05,[1,3],-1,original_bounds.get_center())
+	var label:="NorthCrossReturn" if n.y>0 else "SouthCrossReturn"
+	facades.add_polygon_building(court,label,PackedVector2Array([outside+ends,b,c,inside+ends]),
+		height,floors,tint,Color("#555d5d"),1.35,[],-0.05,[1,3])
+	var mid:=(inside+outside)*0.5
+	var portal:=Geometry.group(court,label+"Arc",Vector3(mid.x,0,mid.y))
+	portal.rotation.y=atan2(n.x,n.y)
+	portal.scale.x=span/6.38
+	portal.set_meta(&"ap4_frontages",true)
+	arches.add_passage(portal,"PublicArch",Vector2.ZERO,0,floors,inside.distance_to(outside))
+	var width:=span*3.6/6.38
+	# On the north street the old flagstones already pass through the facade
+	# plane. Meet their back edge, not the carriageway: do not double-pave the
+	# sidewalk or leave its 27 mm lip across the new route.
+	var gate_start:=approach
+	var ramp_start:=approach
+	var ramp_end:=outside
+	var start_height:=seam.y
+	if n.y>0:
+		for item in road.get_parent().get_children():
+			if not item is MeshInstance3D or not String(item.name).begins_with("CrossStreetFlagstones"): continue
+			var curb:AABB=item.global_transform*item.get_aabb()
+			if at.x<=curb.position.x or at.x>=curb.end.x or at.z<=curb.position.z or at.z>=curb.end.z: continue
+			var tip:=court.to_local(Vector3(at.x,curb.end.y,curb.end.z))
+			var walk:=court.to_local(Vector3(at.x,curb.end.y,curb.get_center().z))
+			gate_start=Vector2(walk.x,walk.z)
+			ramp_start=Vector2(tip.x,tip.z)
+			ramp_end=ramp_start+n*0.85
+			start_height=tip.y
+			break
+	var apron:=Rect2(Vector2(ramp_start.x-width*0.5,minf(ramp_start.y,ramp_end.y)),
+		Vector2(width,absf(ramp_start.y-ramp_end.y)))
+	var delta:=ramp_end-ramp_start
+	Geometry.graded_surface(court,label+"Entry",apron,Vector2i.ONE,
+		func(p:Vector2)->float: return lerpf(start_height,0.025,(p-ramp_start).dot(delta)/delta.length_squared()),paving)
+	for lip:Vector2 in [ramp_start,ramp_end]:
+		var y:=start_height if lip==ramp_start else 0.025
+		Geometry.collider(court,label+"Bedding",Vector3(lip.x,y-0.048,lip.y),Vector3(width-0.08,0.10,0.18))
+	return Cadastre.gate(String(road.name),gate_start,inside,width)

@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const PartyWalls = preload("res://scripts/world/party_wall_repairs.gd")
 const Junctions := preload("res://scripts/world/street_junction_plan.gd")
 
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
@@ -54,7 +55,8 @@ func _perimeter_blocks(blocks: Node3D, paving: Material, stone: Material) -> voi
 	_lot(facades, isaac, "NorthCourtReturn", Vector4(-53.7, -79.5, -31.5, -70.8), 180, 4, "#bba78d")
 	_lot(facades, isaac, "NorthEastCorner", Vector4(-31.5, -79.5, -24, -70.8), 90, 4, "#c4af94")
 	_slab(isaac, "CourtGateFootway", Vector2(-40.65, -46.6), Vector2(2.55, 11.6), 0.043, stone)
-	courts.add_passage(isaac, "IsaacCourtSouthArch", Vector2(-40.65, -38.55), 0, 3, 8.9)
+	courts.add_passage(isaac, "IsaacCourtSouthArch", Vector2(-40.65, -38.55), 0, 3, 8.9, &"",
+			PartyWalls.eligible(isaac,Vector2(-40.65,-38.55),0,Vector2(6.6,8.9)))
 
 	var southern := Geometry.group(blocks, "SouthernServiceCourts")
 	_court_garden(southern, Vector2(-26, 46.9), Vector2(12.5, 10.1), stone)
@@ -111,7 +113,8 @@ func _rebuild_west_blocks(parent: Node3D, paving: Material, stone: Material) -> 
 	_lot(facades, west, "WestStreetTenement", Vector4(-52.6, -12, -45.35, 2), -90, 5, "#bdad98")
 	_lot(facades, west, "WestStreetMerchant", Vector4(-52.6, 2, -45.35, 6.68), -90, 3, "#c9ad91", true)
 	_lot(facades, west, "WestStreetMerchantReturn", Vector4(-52.6, 10.32, -45.35, 17), -90, 3, "#c9ad91", true)
-	arches.add_passage(west, "MerchantCourtArch", Vector2(-48.98, 8.5), 90, 3, 7.25)
+	arches.add_passage(west, "MerchantCourtArch", Vector2(-48.98, 8.5), 90, 3, 7.25, &"",
+			PartyWalls.eligible(west,Vector2(-48.98,8.5),90,Vector2(6.6,7.25)))
 	_lot(facades, west, "LaneTenement", Vector4(-40.65, -12, -33.4, 5), 90, 4, "#c8aea1")
 	_lot(facades, west, "LaneLodgings", Vector4(-40.65, 5, -33.4, 17), 90, 3, "#b3b69e")
 	_lot(facades, west, "SouthWestReturn", Vector4(-52.6, 17, -46.19, 24), 0, 4, "#b9b49b")
@@ -192,8 +195,16 @@ func _frontages(parent: Node3D) -> void:
 	]
 	for lot in lots:
 		var kind := Facades.Kind.TENEMENT if int(lot[6]) >= 4 else Facades.Kind.MERCHANT
-		facades.add_building(parent, lot[0], Vector2(lot[1], lot[2]), lot[3], Vector2(lot[4], lot[5]),
-				lot[6], kind, Color(lot[7]))
+		var at := Vector2(lot[1], lot[2])
+		var span := Vector2(lot[4], lot[5])
+		if lot[0]=="InnerCanalCourtyardHouse" and PartyWalls.eligible(parent,at,lot[3],span):
+			# The neighbouring domestic wing and its public door used to lie INSIDE
+			# this house. Keep the street plane, door, address and floor count; trim
+			# the redundant back half to the surveyed party wall (world x=31.75 m).
+			facades.add_building(parent,lot[0],Vector2(34.625,at.y),lot[3],Vector2(span.x,5.75),
+					lot[6],kind,Color(lot[7]),{},at)
+		else:
+			facades.add_building(parent,lot[0],at,lot[3],span,lot[6],kind,Color(lot[7]))
 
 
 func _market(market: Node3D, paving: Material) -> void:
