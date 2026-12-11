@@ -20,6 +20,10 @@ const PUBLIC_SURFACES := {
 	"AdmiraltyCrossCourt": "BypassSidewalksCollision",
 	"IsaacGardenLaneCourt": "NevskySidewalksCollision",
 	"PalaceServiceCourt": "GravelWalkCollision",
+	"BindersCourt": "QuarterFootwayCollision",
+	"JoinersCourt": "QuarterFootwayCollision",
+	"DyersCourt": "QuarterFootwayCollision",
+	"CartersCourt": "QuarterFootwayCollision",
 }
 
 func _initialize() -> void:

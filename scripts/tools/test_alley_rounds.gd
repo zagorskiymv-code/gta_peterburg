@@ -20,7 +20,9 @@ func _run() -> void:
 	for frame in 30:
 		await physics_frame
 	var residents := get_nodes_in_group(&"alley_residents")
-	_expect(residents.size() == 8 and city.citizens.size() == 90, "Eight additional permanent identities")
+	var clerk := current_scene.get_node("PalaceEastQuarter/PalaceEastResidents/BindersClerk")
+	_expect(residents.size() == 8 and city.citizens.size() == 91 and city.citizens.has(clerk),
+			"Eight alley residents and the quarter clerk retain distinct permanent identities")
 	var routes := {}
 	var professions := {}
 	var work_rounds := 0

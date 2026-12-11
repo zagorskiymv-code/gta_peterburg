@@ -24,7 +24,7 @@ func build(parent: Node3D, paving: Material, flagstone: Material) -> void:
 	var ends := [-290.0, -255.4, -247.4, -32.0, -22.0, 90.0]
 	for i in [0, 2, 4]:
 		_wall(east, ends[i], ends[i + 1], plaster if i == 2 else brick)
-	_gate(east, "MillionnayaWorks", -251.4, 8.0, WORKS_NOTICE)
+	# Millionnaya is now an open, supported approach into the brick quarter.
 	# Local +Z points into the district on the east edge.
 	_tile(east, "CrossStreetSeam", -32, -22, -0.6, 5.1, 0.004, paving)
 	_tile(east, "MillionnayaSeam", -255.4, -247.4, -0.6, 2.0, 0.037, paving)

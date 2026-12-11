@@ -90,7 +90,8 @@ func _test_door_and_hud(world: Node, player: CharacterBody3D) -> void:
 
 func _test_citizen(world: Node) -> void:
 	var citizens := get_nodes_in_group(&"street_citizens")
-	_expect(citizens.size() == 93, "Full city retains 93 street citizens")
+	var clerk := world.get_node("PalaceEastQuarter/PalaceEastResidents/BindersClerk")
+	_expect(citizens.size() == 94 and citizens.has(clerk), "Full city retains 93 street citizens plus the clerk")
 	var citizen: Citizen = world.get_node("CitizenTrial/Resident")
 	var partner: Citizen = world.get_node("CitizenTrial/Noble")
 	citizen._partner = partner

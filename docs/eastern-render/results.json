@@ -1,0 +1,962 @@
+{
+  "run": 48754880888,
+  "sourceTree": "2c1493b4bb8d315b1e8708bfa20cd1818e798213",
+  "env": [
+    "true adapter=llvmpipe (LLVM 20.1.2, 256 bits) screen=(768, 432) scale=1.0",
+    "true adapter=llvmpipe (LLVM 20.1.2, 256 bits) screen=(768, 432) scale=1.0"
+  ],
+  "optics": [
+    {
+      "behind_wall": 0,
+      "close_extra": 0,
+      "failures": 0,
+      "midday": 0,
+      "warm_px_160m": 4,
+      "warm_px_94m": 12
+    },
+    {
+      "behind_wall": 0,
+      "close_extra": 0,
+      "failures": 0,
+      "midday": 0,
+      "warm_px_160m": 4,
+      "warm_px_94m": 12
+    }
+  ],
+  "views": [
+    {
+      "name": "01_lamps_far_day",
+      "screen": [
+        768,
+        432
+      ],
+      "changed_gt8_pct": 0.047,
+      "lamp_rois": [
+        {
+          "distance_m": 94.31,
+          "pixel": [
+            423,
+            215
+          ],
+          "before": {
+            "lum_max": 224.34,
+            "lum_top3": 224.34,
+            "warm_pixels": 28
+          },
+          "after": {
+            "lum_max": 224.34,
+            "lum_top3": 224.34,
+            "warm_pixels": 28
+          }
+        },
+        {
+          "distance_m": 94.31,
+          "pixel": [
+            345,
+            215
+          ],
+          "before": {
+            "lum_max": 146.66,
+            "lum_top3": 146.66,
+            "warm_pixels": 0
+          },
+          "after": {
+            "lum_max": 146.66,
+            "lum_top3": 146.66,
+            "warm_pixels": 0
+          }
+        },
+        {
+          "distance_m": 58.5,
+          "pixel": [
+            448,
+            218
+          ],
+          "before": {
+            "lum_max": 255,
+            "lum_top3": 255,
+            "warm_pixels": 1
+          },
+          "after": {
+            "lum_max": 255,
+            "lum_top3": 255,
+            "warm_pixels": 1
+          }
+        },
+        {
+          "distance_m": 58.5,
+          "pixel": [
+            320,
+            218
+          ],
+          "before": {
+            "lum_max": 146.66,
+            "lum_top3": 146.66,
+            "warm_pixels": 0
+          },
+          "after": {
+            "lum_max": 146.66,
+            "lum_top3": 146.66,
+            "warm_pixels": 0
+          }
+        },
+        {
+          "distance_m": 13.41,
+          "pixel": [
+            719,
+            253
+          ],
+          "before": {
+            "lum_max": 95.81,
+            "lum_top3": 94.6,
+            "warm_pixels": 0
+          },
+          "after": {
+            "lum_max": 95.81,
+            "lum_top3": 94.6,
+            "warm_pixels": 0
+          }
+        },
+        {
+          "distance_m": 13.41,
+          "pixel": [
+            49,
+            253
+          ],
+          "before": {
+            "lum_max": 59.89,
+            "lum_top3": 59.27,
+            "warm_pixels": 0
+          },
+          "after": {
+            "lum_max": 59.89,
+            "lum_top3": 59.27,
+            "warm_pixels": 0
+          }
+        }
+      ],
+      "p50_ms": [
+        140.732,
+        144.842
+      ],
+      "p95_ms": [
+        147.596,
+        159.753
+      ],
+      "mean_ms": [
+        140.348,
+        147.142
+      ],
+      "visible_draws": [
+        5385.5,
+        5385.5
+      ],
+      "shadow_draws": [
+        0,
+        0
+      ],
+      "visible_primitives": [
+        811853.542,
+        811853.542
+      ],
+      "prison_guards": [
+        0,
+        0
+      ],
+      "prison_guard_centers_visible": [
+        0,
+        0
+      ],
+      "guard_subdivisions": [
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        },
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        }
+      ],
+      "guard_moved_over_10cm": [
+        0,
+        0
+      ],
+      "active_real_lamps": [
+        0,
+        0
+      ],
+      "indexed_lamp_meshes": [
+        123,
+        132
+      ],
+      "citizens": [
+        93,
+        94
+      ]
+    },
+    {
+      "name": "02_lamps_far_night",
+      "screen": [
+        768,
+        432
+      ],
+      "changed_gt8_pct": 0.2523,
+      "lamp_rois": [
+        {
+          "distance_m": 94.31,
+          "pixel": [
+            423,
+            215
+          ],
+          "before": {
+            "lum_max": 45.14,
+            "lum_top3": 45.11,
+            "warm_pixels": 0
+          },
+          "after": {
+            "lum_max": 238.33,
+            "lum_top3": 235.54,
+            "warm_pixels": 29
+          }
+        },
+        {
+          "distance_m": 94.31,
+          "pixel": [
+            345,
+            215
+          ],
+          "before": {
+            "lum_max": 37.94,
+            "lum_top3": 37.94,
+            "warm_pixels": 0
+          },
+          "after": {
+            "lum_max": 214.5,
+            "lum_top3": 211.3,
+            "warm_pixels": 23
+          }
+        },
+        {
+          "distance_m": 58.5,
+          "pixel": [
+            448,
+            218
+          ],
+          "before": {
+            "lum_max": 151.49,
+            "lum_top3": 151.48,
+            "warm_pixels": 5
+          },
+          "after": {
+            "lum_max": 250.81,
+            "lum_top3": 248.68,
+            "warm_pixels": 27
+          }
+        },
+        {
+          "distance_m": 58.5,
+          "pixel": [
+            320,
+            218
+          ],
+          "before": {
+            "lum_max": 151.49,
+            "lum_top3": 147.42,
+            "warm_pixels": 5
+          },
+          "after": {
+            "lum_max": 246.84,
+            "lum_top3": 212.82,
+            "warm_pixels": 38
+          }
+        },
+        {
+          "distance_m": 13.41,
+          "pixel": [
+            719,
+            253
+          ],
+          "before": {
+            "lum_max": 184.78,
+            "lum_top3": 184.78,
+            "warm_pixels": 35
+          },
+          "after": {
+            "lum_max": 184.78,
+            "lum_top3": 184.78,
+            "warm_pixels": 35
+          }
+        },
+        {
+          "distance_m": 13.41,
+          "pixel": [
+            49,
+            253
+          ],
+          "before": {
+            "lum_max": 184.78,
+            "lum_top3": 184.78,
+            "warm_pixels": 35
+          },
+          "after": {
+            "lum_max": 184.78,
+            "lum_top3": 184.78,
+            "warm_pixels": 35
+          }
+        }
+      ],
+      "p50_ms": [
+        141.597,
+        141.078
+      ],
+      "p95_ms": [
+        146.243,
+        150.312
+      ],
+      "mean_ms": [
+        141.628,
+        141.128
+      ],
+      "visible_draws": [
+        5321,
+        5322
+      ],
+      "shadow_draws": [
+        0,
+        0
+      ],
+      "visible_primitives": [
+        774941,
+        775205
+      ],
+      "prison_guards": [
+        0,
+        0
+      ],
+      "prison_guard_centers_visible": [
+        0,
+        0
+      ],
+      "guard_subdivisions": [
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        },
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        }
+      ],
+      "guard_moved_over_10cm": [
+        0,
+        0
+      ],
+      "active_real_lamps": [
+        4,
+        4
+      ],
+      "indexed_lamp_meshes": [
+        123,
+        132
+      ],
+      "citizens": [
+        93,
+        94
+      ]
+    },
+    {
+      "name": "03_lamps_near_night",
+      "screen": [
+        768,
+        432
+      ],
+      "changed_gt8_pct": 1.8693,
+      "lamp_rois": [
+        {
+          "distance_m": 17.72,
+          "pixel": [
+            384,
+            216
+          ],
+          "before": {
+            "lum_max": 186,
+            "lum_top3": 184.74,
+            "warm_pixels": 36
+          },
+          "after": {
+            "lum_max": 186,
+            "lum_top3": 184.74,
+            "warm_pixels": 36
+          }
+        }
+      ],
+      "p50_ms": [
+        149.086,
+        150.269
+      ],
+      "p95_ms": [
+        151.466,
+        157.353
+      ],
+      "mean_ms": [
+        148.97,
+        150.447
+      ],
+      "visible_draws": [
+        4796.521,
+        4797.958
+      ],
+      "shadow_draws": [
+        0,
+        0
+      ],
+      "visible_primitives": [
+        727300.625,
+        727658.75
+      ],
+      "prison_guards": [
+        0,
+        0
+      ],
+      "prison_guard_centers_visible": [
+        0,
+        0
+      ],
+      "guard_subdivisions": [
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        },
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        }
+      ],
+      "guard_moved_over_10cm": [
+        0,
+        0
+      ],
+      "active_real_lamps": [
+        6,
+        6
+      ],
+      "indexed_lamp_meshes": [
+        123,
+        132
+      ],
+      "citizens": [
+        93,
+        94
+      ]
+    },
+    {
+      "name": "04_east_arrival",
+      "screen": [
+        768,
+        432
+      ],
+      "changed_gt8_pct": 93.5942,
+      "lamp_rois": [],
+      "p50_ms": [
+        36.249,
+        58.999
+      ],
+      "p95_ms": [
+        44.297,
+        66.261
+      ],
+      "mean_ms": [
+        37.651,
+        60.121
+      ],
+      "visible_draws": [
+        194,
+        242
+      ],
+      "shadow_draws": [
+        0,
+        0
+      ],
+      "visible_primitives": [
+        50110,
+        99838
+      ],
+      "prison_guards": [
+        0,
+        5
+      ],
+      "prison_guard_centers_visible": [
+        0,
+        0
+      ],
+      "guard_subdivisions": [
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        },
+        {
+          "interior_count": 2,
+          "interior_in_frustum": 0,
+          "yard_count": 3,
+          "yard_in_frustum": 0
+        }
+      ],
+      "guard_moved_over_10cm": [
+        0,
+        0
+      ],
+      "active_real_lamps": [
+        0,
+        0
+      ],
+      "indexed_lamp_meshes": [
+        123,
+        132
+      ],
+      "citizens": [
+        93,
+        99
+      ]
+    },
+    {
+      "name": "05_prison_exterior",
+      "screen": [
+        768,
+        432
+      ],
+      "changed_gt8_pct": 77.2958,
+      "lamp_rois": [],
+      "p50_ms": [
+        69.418,
+        85.84
+      ],
+      "p95_ms": [
+        74.447,
+        95.629
+      ],
+      "mean_ms": [
+        68.872,
+        88.099
+      ],
+      "visible_draws": [
+        762,
+        1114.917
+      ],
+      "shadow_draws": [
+        0,
+        0
+      ],
+      "visible_primitives": [
+        287198,
+        363212
+      ],
+      "prison_guards": [
+        0,
+        5
+      ],
+      "prison_guard_centers_visible": [
+        0,
+        5
+      ],
+      "guard_subdivisions": [
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        },
+        {
+          "interior_count": 2,
+          "interior_in_frustum": 2,
+          "yard_count": 3,
+          "yard_in_frustum": 3
+        }
+      ],
+      "guard_moved_over_10cm": [
+        0,
+        3
+      ],
+      "active_real_lamps": [
+        0,
+        0
+      ],
+      "indexed_lamp_meshes": [
+        123,
+        132
+      ],
+      "citizens": [
+        93,
+        99
+      ]
+    },
+    {
+      "name": "06_prison_yard",
+      "screen": [
+        768,
+        432
+      ],
+      "changed_gt8_pct": 99.1666,
+      "lamp_rois": [],
+      "p50_ms": [
+        25.993,
+        51.612
+      ],
+      "p95_ms": [
+        33.492,
+        58.808
+      ],
+      "mean_ms": [
+        27.256,
+        53.106
+      ],
+      "visible_draws": [
+        151,
+        446.917
+      ],
+      "shadow_draws": [
+        0,
+        0
+      ],
+      "visible_primitives": [
+        16820,
+        94376
+      ],
+      "prison_guards": [
+        0,
+        5
+      ],
+      "prison_guard_centers_visible": [
+        0,
+        3
+      ],
+      "guard_subdivisions": [
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        },
+        {
+          "interior_count": 2,
+          "interior_in_frustum": 2,
+          "yard_count": 3,
+          "yard_in_frustum": 1
+        }
+      ],
+      "guard_moved_over_10cm": [
+        0,
+        3
+      ],
+      "active_real_lamps": [
+        0,
+        0
+      ],
+      "indexed_lamp_meshes": [
+        123,
+        132
+      ],
+      "citizens": [
+        93,
+        99
+      ]
+    },
+    {
+      "name": "07_prison_interior",
+      "screen": [
+        768,
+        432
+      ],
+      "changed_gt8_pct": 99.9138,
+      "lamp_rois": [],
+      "p50_ms": [
+        34.714,
+        75.805
+      ],
+      "p95_ms": [
+        39.636,
+        80.964
+      ],
+      "mean_ms": [
+        35.628,
+        76.454
+      ],
+      "visible_draws": [
+        267,
+        602.5
+      ],
+      "shadow_draws": [
+        0,
+        0
+      ],
+      "visible_primitives": [
+        47314,
+        146040
+      ],
+      "prison_guards": [
+        0,
+        5
+      ],
+      "prison_guard_centers_visible": [
+        0,
+        2
+      ],
+      "guard_subdivisions": [
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        },
+        {
+          "interior_count": 2,
+          "interior_in_frustum": 2,
+          "yard_count": 3,
+          "yard_in_frustum": 0
+        }
+      ],
+      "guard_moved_over_10cm": [
+        0,
+        3
+      ],
+      "active_real_lamps": [
+        0,
+        0
+      ],
+      "indexed_lamp_meshes": [
+        123,
+        132
+      ],
+      "citizens": [
+        93,
+        99
+      ]
+    },
+    {
+      "name": "08_palace_control",
+      "screen": [
+        768,
+        432
+      ],
+      "changed_gt8_pct": 1.0703,
+      "lamp_rois": [],
+      "p50_ms": [
+        178.555,
+        184.214
+      ],
+      "p95_ms": [
+        192.887,
+        201.976
+      ],
+      "mean_ms": [
+        179.816,
+        183.397
+      ],
+      "visible_draws": [
+        14131.521,
+        14109.521
+      ],
+      "shadow_draws": [
+        0,
+        0
+      ],
+      "visible_primitives": [
+        497747,
+        498021
+      ],
+      "prison_guards": [
+        0,
+        5
+      ],
+      "prison_guard_centers_visible": [
+        0,
+        0
+      ],
+      "guard_subdivisions": [
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        },
+        {
+          "interior_count": 2,
+          "interior_in_frustum": 0,
+          "yard_count": 3,
+          "yard_in_frustum": 0
+        }
+      ],
+      "guard_moved_over_10cm": [
+        0,
+        0
+      ],
+      "active_real_lamps": [
+        0,
+        0
+      ],
+      "indexed_lamp_meshes": [
+        123,
+        132
+      ],
+      "citizens": [
+        93,
+        99
+      ]
+    },
+    {
+      "name": "09_district_overview",
+      "screen": [
+        768,
+        432
+      ],
+      "changed_gt8_pct": 47.3268,
+      "lamp_rois": [],
+      "p50_ms": [
+        59.832,
+        81.143
+      ],
+      "p95_ms": [
+        69.636,
+        87.316
+      ],
+      "mean_ms": [
+        61.665,
+        82.317
+      ],
+      "visible_draws": [
+        325,
+        515
+      ],
+      "shadow_draws": [
+        0,
+        0
+      ],
+      "visible_primitives": [
+        138464,
+        219158
+      ],
+      "prison_guards": [
+        0,
+        5
+      ],
+      "prison_guard_centers_visible": [
+        0,
+        0
+      ],
+      "guard_subdivisions": [
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        },
+        {
+          "interior_count": 2,
+          "interior_in_frustum": 0,
+          "yard_count": 3,
+          "yard_in_frustum": 0
+        }
+      ],
+      "guard_moved_over_10cm": [
+        0,
+        0
+      ],
+      "active_real_lamps": [
+        0,
+        0
+      ],
+      "indexed_lamp_meshes": [
+        123,
+        132
+      ],
+      "citizens": [
+        93,
+        99
+      ]
+    },
+    {
+      "name": "10_prison_interior_night",
+      "screen": [
+        768,
+        432
+      ],
+      "changed_gt8_pct": 99.761,
+      "lamp_rois": [],
+      "p50_ms": [
+        35.11,
+        92.112
+      ],
+      "p95_ms": [
+        41.614,
+        100.871
+      ],
+      "mean_ms": [
+        36.096,
+        93.296
+      ],
+      "visible_draws": [
+        280,
+        661
+      ],
+      "shadow_draws": [
+        0,
+        0
+      ],
+      "visible_primitives": [
+        52762,
+        190327
+      ],
+      "prison_guards": [
+        0,
+        5
+      ],
+      "prison_guard_centers_visible": [
+        0,
+        2
+      ],
+      "guard_subdivisions": [
+        {
+          "interior_count": 0,
+          "interior_in_frustum": 0,
+          "yard_count": 0,
+          "yard_in_frustum": 0
+        },
+        {
+          "interior_count": 2,
+          "interior_in_frustum": 2,
+          "yard_count": 3,
+          "yard_in_frustum": 0
+        }
+      ],
+      "guard_moved_over_10cm": [
+        0,
+        2
+      ],
+      "active_real_lamps": [
+        0,
+        4
+      ],
+      "indexed_lamp_meshes": [
+        123,
+        132
+      ],
+      "citizens": [
+        93,
+        99
+      ]
+    }
+  ]
+}

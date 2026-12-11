@@ -39,15 +39,16 @@ func _run() -> void:
 		var anchor := world.get_node_or_null(NodePath(path)) as Node3D
 		_expect(anchor != null and anchor.global_position.distance_to(PROTECTED[path]) < 0.015, "protected landmark " + path)
 	# Uniform physical skyline signature over the entire Palace Square. Compile
-	# against millimetre-rounded top support incl the existing monuments/awnings.
+	# against the millimetre baseline from 540faa4. Rounding directly to cm makes
+	# two coplanar supports at 15 mm hash as 1/2 cm depending on hit order.
 	var plaza_data := PackedStringArray()
 	for x in range(-35, 70, 2):
 		for z in range(-257, -185, 2):
 			var top := _ray(Vector3(x,85,z),Vector3(x,-2,z))
-			plaza_data.append("void" if top.is_empty() else str(roundi(float(top.position.y) * 100.0)))
+			plaza_data.append("void" if top.is_empty() else str(roundi(float(top.position.y) * 1000.0)))
 	var plaza_hash := ",".join(plaza_data).sha256_text()
-	_expect(plaza_hash == "d36fffc3f23e0dad407cb745a316399f5664577990a87b02c94d68838927c140", "Palace Square physical skyline matches 1,908 baseline samples")
-	print("PALACE_SQUARE anchors=", PROTECTED.size()," samples=",plaza_data.size()," top_cm_sha256=",plaza_hash)
+	_expect(plaza_hash == "7204ef4fde2cfd70cdd785675f2961745094922c514684a7b137771e9a9ca1ef", "Palace Square physical skyline matches 1,908 baseline samples")
+	print("PALACE_SQUARE anchors=", PROTECTED.size()," samples=",plaza_data.size()," top_mm_sha256=",plaza_hash)
 	var kinds := {}
 	var places := PackedStringArray()
 	var blocks := get_nodes_in_group(&"perimeter_courtyards")

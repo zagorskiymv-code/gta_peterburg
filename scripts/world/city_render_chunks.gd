@@ -13,7 +13,7 @@ const SKYLINE_RANGE := [410.0, 590.0, 820.0, 980.0]
 const STATIC_ROOTS := [
 	"Buildings", "Landmarks", "Infill", "NevskyProspekt", "BackgroundCity",
 	"EastBankQuarter", "StreetDetails", "DistrictEdges", "Canal", "Square", "Props", "PalaceStables",
-	"Streets", "QuayAndCourtyardRoutes", "ResidentialCourts",
+	"Streets", "QuayAndCourtyardRoutes", "ResidentialCourts", "PalaceEastQuarter",
 ]
 const SMALL_NAMES := ["streetlamp", "gaslamp", "bench", "bollard", "grassblade",
 	"flower", "glazing", "windowreveal", "brickflue", "fluecap", "drainpipe", "ornament", "shutters"]
