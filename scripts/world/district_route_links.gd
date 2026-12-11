@@ -11,6 +11,7 @@ const SOUTH_BRIDGE_Z := 68.0
 const SOUTH_BRIDGE_HALF_WIDTH := 3.25
 const SOUTH_BRIDGE_WEST_X := 43.0
 const SOUTH_BRIDGE_LENGTH := 25.0
+const SOUTH_BRIDGE_SEGMENTS := 50
 const SOUTH_BRIDGE_RISE := 1.30
 const SOUTH_BRIDGE_BASE := 0.043
 const WATER_STEPS_Z := -27.0
@@ -140,8 +141,9 @@ func _bridges(parent: Node3D, paving: Material) -> void:
 	_slab(road, "GraniteAbutments", Rect2(47.8, SOUTH_BRIDGE_Z - road_width * 0.5, 14.4, road_width),
 			0.021, granite, 1.01)
 	Geometry.graded_surface(road, "Carriageway",
-			Rect2(SOUTH_BRIDGE_WEST_X, SOUTH_BRIDGE_Z - road_width * 0.5, SOUTH_BRIDGE_LENGTH, road_width), Vector2i(50, 1),
+			Rect2(SOUTH_BRIDGE_WEST_X, SOUTH_BRIDGE_Z - road_width * 0.5, SOUTH_BRIDGE_LENGTH, road_width), Vector2i(SOUTH_BRIDGE_SEGMENTS, 1),
 			func(point: Vector2) -> float: return south_bridge_height(point.x), paving, granite, 0.02)
+	road.get_node("CarriagewayCollision").add_to_group(&"wheel_supported_bridge")
 	for side in [-1.0, 1.0]:
 		var z: float = SOUTH_BRIDGE_Z + side * (SOUTH_BRIDGE_HALF_WIDTH - 0.17)
 		for i in 6:

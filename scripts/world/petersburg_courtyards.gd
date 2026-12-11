@@ -87,6 +87,8 @@ func _gate(parent: Node3D, title: String, center: Vector3, yaw: float, height :=
 		Geometry.box(gate, "RoofCap", Vector3(0, height + 0.04, 0),
 				Vector3(6.41, 0.18, FRONT * 2.0 + 0.18), roof)
 	var ring_parts: Array[Transform3D] = []
+	var window_poses: Array[Transform3D] = []
+	var residential := parent.is_in_group(&"perimeter_courtyards")
 	for facing in [-1, 1]:
 		for i in 13:
 			var theta := PI * float(i) / 12.0
@@ -97,10 +99,20 @@ func _gate(parent: Node3D, title: String, center: Vector3, yaw: float, height :=
 		var floors := 2 if height > 10.0 else 1
 		for floor_index in floors:
 			for x in [-1.1, 1.1]:
+				if residential:
+					window_poses.append(Transform3D(Basis(Vector3.UP, 0.0 if facing > 0 else PI),
+							Vector3(x, 5.25 + floor_index * 2.65, facing * FRONT)))
+					continue
 				var window: Node3D = WINDOW.instantiate()
 				window.position = Vector3(x, 5.25 + floor_index * 2.65, facing * FRONT)
 				window.rotation_degrees.y = 0 if facing > 0 else 180
 				gate.add_child(window, true)
+	if not window_poses.is_empty():
+		# The same original mesh pieces, original materials, and true orientation on
+		# each side of the arch, submitted once per material just like its wings.
+		var detail := Geometry.group(gate, "CourtWindowDetails")
+		detail.add_to_group(&"courtyard_gate_windows")
+		Facades.new().batch_windows(detail, window_poses)
 	Geometry.batch(gate, "StoneVoussoirs", BoxMesh.new(), trim, ring_parts)
 
 

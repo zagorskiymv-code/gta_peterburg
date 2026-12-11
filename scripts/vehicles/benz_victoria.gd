@@ -5,6 +5,7 @@ const Model = preload("res://scripts/vehicles/victoria_model.gd")
 const Atmosphere = preload("res://scripts/world/district_atmosphere.gd")
 const AudioLibrary = preload("res://scripts/audio/audio_library.gd")
 const Profile = preload("res://scripts/vehicles/vehicle_physics_profile.gd")
+const BridgeWheels = preload("res://scripts/vehicles/bridge_wheel_support.gd")
 const Dynamics = preload("res://scripts/vehicles/vehicle_dynamics.gd")
 const Suspension = preload("res://scripts/vehicles/vehicle_suspension.gd")
 const Powertrain = preload("res://scripts/vehicles/vehicle_powertrain.gd")
@@ -40,6 +41,7 @@ var _turn := 0.0
 var wheels_locked := false
 var _handbrake := false
 var _service_brake := false
+var _bridge_wheels := BridgeWheels.new()
 var dynamics := Dynamics.new()
 var suspension := Suspension.new()
 var engine := Powertrain.new()
@@ -64,6 +66,7 @@ func _ready() -> void:
 	model.set_paint(paint)
 	engine.configure(profile)
 	suspension.configure(get_rid())
+	_bridge_wheels.configure(footprint)
 	_atmosphere = get_tree().get_first_node_in_group(&"district_atmosphere") as Atmosphere
 	var controller := get_tree().get_first_node_in_group(&"district_driving")
 	if controller:
@@ -107,7 +110,7 @@ func set_drive_input(throttle: float, turn: float, handbrake: bool, service_brak
 
 
 func driver_seat() -> Vector3:
-	return model.driver_seat()
+	return model.transform * model.driver_seat()
 
 
 func set_paint(choice: Model.Paint) -> void:
@@ -116,6 +119,7 @@ func set_paint(choice: Model.Paint) -> void:
 
 
 func reset_drive(pose: Transform3D) -> void:
+	_bridge_wheels.reset(model)
 	global_transform = pose
 	reset_physics_interpolation()
 	road_speed_kmh = 0.0
@@ -166,7 +170,9 @@ func _physics_process(delta: float) -> void:
 	var push_force := _push * 320.0 if on_floor and previous_motion.length() < 1.05 else Vector3.ZERO
 	_push = Vector3.ZERO
 	wetness = _atmosphere.surface_wetness() if is_instance_valid(_atmosphere) else 0.0
-	suspension.sample(self, profile, model.front_axle(), model.rear_axle(), wetness, delta)
+	suspension.sample(self, profile, model.front_axle(), model.rear_axle(), wetness, delta, _bridge_wheels.grade)
+	_bridge_wheels.update(self, model, suspension)
+	_turn_probe.shape = footprint.shape
 	wetness = maxf(wetness, suspension.local_wetness)
 	var handbrake := handbrake_engaged()
 	var service_brake := _service_brake or (_throttle * drive_speed < -0.16 and absf(drive_speed) > 0.28)
@@ -211,6 +217,7 @@ func _physics_process(delta: float) -> void:
 	road_speed_kmh = displacement.slide(Vector3.UP).length() * 3.6 / delta
 	suspension.update_body(profile, dynamics.acceleration, road_speed_kmh / 3.6, delta)
 	model.animate_suspension(suspension.attitude, suspension.offsets, damage.wheels)
+	_bridge_wheels.pose_wheels(model)
 	model.animate_wheels(dynamics.wheel_speeds, steering, dynamics.rear_lock, delta)
 	damage.impact_pulse = move_toward(damage.impact_pulse, 0.0, delta * 2.5)
 	var speed := dynamics.planar_velocity.length()

@@ -99,15 +99,26 @@ func _place(from: Vector3, to: Vector3) -> void:
 func _follow(target: Vector3) -> void:
 	var direction := -car.global_basis.z
 	var speed := maxf(car.drive_speed, 0.0)
-	_traffic_probe.from = car.global_position + Vector3.UP * 0.57
-	_traffic_probe.to = _traffic_probe.from + direction * (4.0 + speed * 0.75)
-	var hit := car.get_world_3d().direct_space_state.intersect_ray(_traffic_probe)
-	var agent := hit.get("collider") as TrafficAgent
+	# A turning five-metre carriage sweeps the car's front corners before it
+	# necessarily crosses the central ray. The test driver must brake rather
+	# than pin the carriage against its own right-of-way sweep.
+	var space := car.get_world_3d().direct_space_state
+	var gap := INF
+	var agent: TrafficAgent
+	for side in [0.0, -0.8, 0.8]:
+		_traffic_probe.from = car.global_position + Vector3.UP * 0.57 + car.global_basis.x * float(side)
+		_traffic_probe.to = _traffic_probe.from + direction * (5.0 + speed * 0.85)
+		var hit := space.intersect_ray(_traffic_probe)
+		var candidate := hit.get("collider") as TrafficAgent
+		if candidate:
+			var candidate_gap := _traffic_probe.from.distance_to(hit.position) - 1.56
+			if candidate_gap < gap:
+				gap = candidate_gap
+				agent = candidate
 	if not agent:
 		_aim(target, 0.73)
 		return
 
-	var gap := _traffic_probe.from.distance_to(hit.position) - 1.56
 	var leading_speed := agent.speed * maxf(0.0, direction.dot(-agent.global_basis.z))
 	var target_speed := maxf(0.0, leading_speed + (gap - 0.55 - speed * 0.36) * 1.4)
 	var braking := speed > target_speed + 0.16 or gap < 0.34

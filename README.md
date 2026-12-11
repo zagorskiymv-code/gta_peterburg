@@ -36,3 +36,5 @@ godot --path . res://scenes/tools/city_simulation_lab.tscn
 [Механики Living Petersburg, ограничения и результаты тестирования](docs/living-petersburg-1.0.md)
 [Driving Physics 2.0](docs/driving-physics-2.0.md)
 [Immersive Audio 4.0](docs/immersive-audio-4.0.md)
+
+[Дворы-колодцы, контакт колёс с мостом и проверка маршрутов](docs/courtyard-blocks-and-bridge.md)

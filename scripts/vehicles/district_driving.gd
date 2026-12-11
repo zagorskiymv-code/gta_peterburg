@@ -196,7 +196,7 @@ func _physics_process(delta: float) -> void:
 				Input.get_axis(&"move_right", &"move_left"), handbrake, service_brake)
 		_visual.position = _car.driver_seat() + Vector3.UP * _car.suspension.attitude.y
 		_visual.pose_seated(_car.steering)
-		_visual.rotation.z = _car.suspension.attitude.z * 0.65
+		_visual.basis = _car.model.basis * Basis(Vector3.BACK, _car.suspension.attitude.z * 0.65)
 		if _exit_pending and _car.dynamics.planar_velocity.length() < 0.15 and _car.is_on_floor():
 			_exit_pending = false
 			var site := _safe_exit()
