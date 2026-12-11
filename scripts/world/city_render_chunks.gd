@@ -13,7 +13,7 @@ const SKYLINE_RANGE := [410.0, 590.0, 820.0, 980.0]
 const STATIC_ROOTS := [
 	"Buildings", "Landmarks", "Infill", "NevskyProspekt", "BackgroundCity",
 	"EastBankQuarter", "StreetDetails", "DistrictEdges", "Canal", "Square", "Props", "PalaceStables",
-	"Streets", "QuayAndCourtyardRoutes",
+	"Streets", "QuayAndCourtyardRoutes", "ResidentialCourts",
 ]
 const SMALL_NAMES := ["streetlamp", "gaslamp", "bench", "bollard", "grassblade",
 	"flower", "glazing", "windowreveal", "brickflue", "fluecap", "drainpipe", "ornament", "shutters"]
@@ -199,6 +199,12 @@ func _build_tile(buildings: Array) -> void:
 			var relative := proxy.global_transform.affine_inverse() * wall.global_transform
 			# Stay fully inside masonry, leaving the facade and any adjacent openings unobstructed.
 			occluder_boxes.append(relative.scaled_local(box.size * Vector3(0.87, 0.94, 0.87)))
+		elif parts[0].get_parent().is_in_group(&"perimeter_courtyards"):
+			# An entire skewed wing's AABB would incorrectly hide the open well.
+			var footprint: PackedVector2Array = parts[0].get_meta(&"plan_polygon")
+			var inside := _inscribed_court_box(footprint, wall.get_aabb().size.y)
+			if inside.basis.determinant() > 0.0001:
+				occluder_boxes.append(local_to_proxy * wall.global_transform * inside)
 	proxy.set_meta(&"extent", extent.size)
 	var saved := use_cache
 	if use_cache and DisplayServer.get_name() == "headless":
@@ -240,6 +246,29 @@ func _build_tile(buildings: Array) -> void:
 		_stream_records.append(record)
 	if not occluder_boxes.is_empty():
 		_build_occluder(local_center, occluder_boxes)
+
+
+## Conservative unit-box transform inside a courtyard wing. Its street and yard
+## edges are parallel, including for rhombi. Clip a street-aligned interval at
+## both depths; convexity then keeps every occluder corner within real masonry.
+static func _inscribed_court_box(quad: PackedVector2Array, height: float) -> Transform3D:
+	var empty := Transform3D(Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO)
+	if quad.size() != 4 or height <= 0.0:
+		return empty
+	var along := quad[0].direction_to(quad[1])
+	var inward := Vector2(-along.y, along.x)
+	var left := -INF
+	var right := INF
+	for t: float in [0.12, 0.88]:
+		left = maxf(left, along.dot(quad[0].lerp(quad[3], t)))
+		right = minf(right, along.dot(quad[1].lerp(quad[2], t)))
+	var depth := inward.dot(quad[3] - quad[0])
+	if right - left < 0.2 or depth < 0.2:
+		return empty
+	var center := along * ((right + left) * 0.5) + inward * (inward.dot(quad[0]) + depth * 0.5)
+	var basis := Basis(Vector3(along.x, 0, along.y), Vector3.UP, Vector3(inward.x, 0, inward.y))
+	return Transform3D(basis.scaled_local(Vector3((right - left) * 0.94, height * 0.92, depth * 0.76)),
+			Vector3(center.x, height * 0.5, center.y))
 
 
 func _collect_batch(instance: GeometryInstance3D, batches: Dictionary) -> void:

@@ -155,6 +155,7 @@ func _build_bridge(bridge: Node3D, paving: Material, flagstone: Material) -> voi
 			rail_posts.append(Geometry.box_transform(left + Vector3.UP * 0.62, Vector3(0.12, 1.24, 0.12)))
 		_bridge_fascia(fascia, a, b)
 	_add_surface(bridge, "BridgeRoad", road, paving)
+	bridge.get_node("BridgeRoadCollision").add_to_group(&"wheel_supported_bridge")
 	_add_surface(bridge, "BridgeFootways", walks, flagstone)
 	_add_surface(bridge, "RailCollision", shell, null, true, false)
 	Geometry.batch(bridge, "IronRailings", box, iron, rail_posts)
@@ -305,6 +306,7 @@ func _build_leaf(bridge: Node3D, label: String, distance: float, opposite: bool)
 	var leaf := Geometry.group(hinge, "RaisedDeck")
 	leaf.rotation_degrees.x = WING_ANGLE
 	Geometry.box(leaf, "TimberDeck", Vector3(0, -0.24, -8), Vector3(22, 0.48, 16), leaf_deck, true)
+	leaf.get_node("TimberDeckCollision").add_to_group(&"wheel_supported_bridge")
 	var beams: Array[Transform3D] = []
 	var seams: Array[Transform3D] = []
 	for i in 16:

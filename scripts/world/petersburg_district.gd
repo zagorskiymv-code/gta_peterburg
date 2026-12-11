@@ -31,6 +31,7 @@ const ContactEffects = preload("res://scripts/combat/contact_effects.gd")
 @export var resume_campaign := false
 
 const Geometry = preload("res://scripts/world/district_geometry.gd")
+const ResidentialCourts = preload("res://scripts/world/residential_court_plan.gd")
 const Infill = preload("res://scripts/world/petersburg_infill.gd")
 const Courtyards = preload("res://scripts/world/petersburg_courtyards.gd")
 const UrbanBlocks = preload("res://scripts/world/petersburg_urban_blocks.gd")
@@ -103,6 +104,7 @@ func _ready() -> void:
 	BackgroundCity.new().build(self)
 	Edges.new().build(self, paving, flagstone)
 	EastBank.new().build(self, paving)
+	ResidentialCourts.new().build(self, paving)
 	StreetDetails.new().build(self)
 	RouteLinks.new().build(self, paving, flagstone)
 	if not Engine.is_editor_hint():
@@ -295,16 +297,13 @@ func _build_frontages() -> void:
 	var facades := Facades.new()
 	facades.add_building(buildings, "MainStreetSixthHouse", Vector2(11.5, 14), -90, Vector2(10, 8), 3, Facades.Kind.MERCHANT, Color("#e0c3a5"))
 	facades.add_building(buildings, "NorthernTenement", Vector2(-16.55, -43.0), 90, Vector2(18.5, 9.1), 4, Facades.Kind.TENEMENT, Color("#c2cdb0"))
-	facades.add_building(buildings, "NorthernMerchantHouse", Vector2(-16.55, -62.1), 90, Vector2(19.7, 9.1), 3, Facades.Kind.MERCHANT, Color("#dfb5a7"))
 	facades.add_building(buildings, "SquareCivicHall", Vector2(25.95, -63.3), 0, Vector2(28.0, 12.6), 3, Facades.Kind.CIVIC, Color("#d9caa6"))
 	facades.add_building(buildings, "WestCrossStreetShops", Vector2(-30.8, -38.5), 0, Vector2(17, 9), 2, Facades.Kind.SHOP, Color("#e3c790"))
 	facades.add_building(buildings, "WestCrossStreetTenement", Vector2(-47.95, -38.3), 0, Vector2(10.9, 9.6), 4, Facades.Kind.TENEMENT, Color("#c7cbb8"))
 	facades.add_building(buildings, "SouthMerchantHouse", Vector2(14, 34.2), -90, Vector2(17.4, 11), 3, Facades.Kind.MERCHANT, Color("#c1cbbb"))
 	facades.add_building(buildings, "SouthTenement", Vector2(-13, 41.15), 90, Vector2(17.3, 10), 4, Facades.Kind.TENEMENT, Color("#dbc098"))
-	facades.add_building(buildings, "SouthCornerHouse", Vector2(14, 54.9), -90, Vector2(17.8, 11), 4, Facades.Kind.TENEMENT, Color("#d5b4a7"))
 	facades.add_building(buildings, "InnerQuayWarehouse", Vector2(35.35, -12.1), 90, Vector2(13.4, 9.3), 2, Facades.Kind.WAREHOUSE, Color("#aa8976"))
 	facades.add_building(buildings, "OuterQuayWarehouse", Vector2(76.75, -11.15), -90, Vector2(17.9, 10.1), 2, Facades.Kind.WAREHOUSE, Color("#b39a7f"))
-	facades.add_building(buildings, "OuterBankCustodian", Vector2(79.4, -40.75), 0, Vector2(12.8, 10.0), 3, Facades.Kind.MERCHANT, Color("#d9c6a3"))
 
 
 func _place_workshop_signs() -> void:

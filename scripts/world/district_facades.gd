@@ -347,7 +347,7 @@ func _trapezoid_roof(width: float, depth: float, rise: float, mansard: bool) -> 
 
 func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2Array,
 		height: float, floors: int, color: Color, roof_color: Color, rise: float,
-		shop_edges: Array = [], base := -0.05) -> void:
+		shop_edges: Array = [], base := -0.05, party_edges: Array = [], home_door_edge := -1) -> void:
 	# The convex outline follows the street and party walls in parent coordinates.
 	var building := Geometry.group(parent, label, Vector3.UP * base)
 	building.set_meta(&"plan_polygon", outline)
@@ -389,6 +389,10 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 			wall.add_vertex(vertex)
 		for vertex in [top_a, top_b, apex]:
 			roof_surface.add_vertex(vertex)
+		# Flush party walls still close the building shell and collider, but
+		# buried ornament/window instances have no visible facade to decorate.
+		if i in party_edges:
+			continue
 		var delta := b - a
 		var side := Basis(Vector3.UP, atan2(-delta.z, delta.x) + PI)
 		var outward := side.z
@@ -398,14 +402,15 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 			moldings.append(Transform3D(side.scaled_local(Vector3(span, 0.17, 0.17)),
 					mid + Vector3.UP * y + outward * 0.035))
 		var bays := floori(span / 2.1)
-		var has_door := i in shop_edges and span >= 3.8
+		var home_door := i == home_door_edge and span >= 1.65
+		var has_door := (i in shop_edges and span >= 3.8) or home_door
 		if has_door and bays % 2 == 0:
 			bays += 1
 		for bay in bays:
 			var location := a.lerp(b, (bay + 0.5) / bays)
 			for floor_index in floors:
 				var storefront := floor_index == 0 and i in shop_edges
-				if storefront and has_door and bay * 2 == bays - 1:
+				if floor_index == 0 and has_door and bay * 2 == bays - 1:
 					continue
 				var elevation := (floor_index + 0.56) * height / floors
 				var scale := Vector3(minf(1.35, span / bays / 1.32), 1.22, 1) if storefront else Vector3.ONE
@@ -418,7 +423,7 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 				record.has_main_entrance = true
 				record.main_entrance = building.to_global(mid + outward * 0.58 + Vector3.UP * 0.04)
 				record.entrance_outward = (building.global_basis * outward).normalized()
-			Geometry.box(building, "ShopDoor", mid + Vector3.UP * 1.21 + outward * 0.17,
+			Geometry.box(building, "CourtDoor" if home_door else "ShopDoor", mid + Vector3.UP * 1.21 + outward * 0.17,
 					Vector3(1.0, 2.42, 0.12), wood).basis = side
 	for index in range(1, outline.size() - 1):
 		for i in [0, index + 1, index]:

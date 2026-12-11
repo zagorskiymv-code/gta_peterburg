@@ -1,6 +1,9 @@
 extends AnimatableBody3D
 
+const Arch = preload("res://scripts/world/arched_bridge.gd")
 const RouteLinks = preload("res://scripts/world/district_route_links.gd")
+
+enum Deck { STREET, CANAL, SOUTH }
 
 enum Profile { AUTOMOBILE, CARRIAGE, BICYCLE }
 
@@ -395,7 +398,8 @@ func _pose_at(distance: float) -> Transform3D:
 	if not _alternatives.is_empty():
 		var x := pose.origin.x
 		var forward := -pose.basis.z
-		if x > 44.8 and x < 65.2 and absf(pose.origin.z + 27.0) < 4.8 and absf(forward.x) > 0.8:
+		var section := bridge_section(pose)
+		if section == Deck.CANAL:
 			var ramp := PI * clampf((x - 48.0) / 14.0, 0.0, 1.0)
 			var grade := 1.55 * PI / 14.0 * sin(2.0 * ramp)
 			var height := _bridge_height(x)
@@ -406,10 +410,7 @@ func _pose_at(distance: float) -> Transform3D:
 			forward.y = forward.x * grade
 			pose.basis = Basis.looking_at(forward.normalized())
 			pose.origin.y += height + maxf(0.0, rise)
-		elif absf(pose.origin.z - RouteLinks.SOUTH_BRIDGE_Z) < RouteLinks.SOUTH_BRIDGE_HALF_WIDTH \
-				and x > RouteLinks.SOUTH_BRIDGE_WEST_X - 3.0 \
-				and x < RouteLinks.SOUTH_BRIDGE_WEST_X + RouteLinks.SOUTH_BRIDGE_LENGTH + 3.0 \
-				and absf(forward.x) > 0.8:
+		elif section == Deck.SOUTH:
 			# Sample the very same arch used for the rendered mesh and collision shape.
 			# Lane y already includes the nominal road clearance at both flat approaches.
 			var grade := RouteLinks.south_bridge_grade(x)
@@ -421,6 +422,34 @@ func _pose_at(distance: float) -> Transform3D:
 			pose.basis = Basis.looking_at(forward.normalized())
 			pose.origin.y += deck - RouteLinks.SOUTH_BRIDGE_BASE + maxf(0.0, support)
 	return pose
+
+
+func bridge_section(pose: Transform3D) -> Deck:
+	if _alternatives.is_empty() or absf(pose.basis.z.x) <= 0.8:
+		return Deck.STREET
+	var x := pose.origin.x
+	if x > 44.8 and x < 65.2 and absf(pose.origin.z + 27.0) < 4.8:
+		return Deck.CANAL
+	if absf(pose.origin.z - RouteLinks.SOUTH_BRIDGE_Z) < RouteLinks.SOUTH_BRIDGE_HALF_WIDTH \
+			and x > RouteLinks.SOUTH_BRIDGE_WEST_X - 3.0 \
+			and x < RouteLinks.SOUTH_BRIDGE_WEST_X + RouteLinks.SOUTH_BRIDGE_LENGTH + 3.0:
+		return Deck.SOUTH
+	return Deck.STREET
+
+
+func tyre_surface(section: Deck, x: float) -> Vector2:
+	# Return the actual planar segment, not the tangent of an ideal smooth arc.
+	var west := RouteLinks.SOUTH_BRIDGE_WEST_X if section == Deck.SOUTH else 48.0
+	var length := RouteLinks.SOUTH_BRIDGE_LENGTH if section == Deck.SOUTH else 14.0
+	var count := RouteLinks.SOUTH_BRIDGE_SEGMENTS if section == Deck.SOUTH else Arch.SPAN_SEGMENTS
+	var dx := length / count
+	var cell := clampf((x - west) / dx, 0.0, count)
+	var left := mini(floori(cell), count - 1)
+	var a := west + left * dx
+	var b := a + dx
+	var ha := RouteLinks.south_bridge_height(a) if section == Deck.SOUTH else _bridge_height(a)
+	var hb := RouteLinks.south_bridge_height(b) if section == Deck.SOUTH else _bridge_height(b)
+	return Vector2(lerpf(ha, hb, cell - left), (hb - ha) / dx if x >= west and x <= west + length else 0.0)
 
 
 func _bridge_height(x: float) -> float:
