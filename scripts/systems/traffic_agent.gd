@@ -1,5 +1,7 @@
 extends AnimatableBody3D
 
+const RouteLinks = preload("res://scripts/world/district_route_links.gd")
+
 enum Profile { AUTOMOBILE, CARRIAGE, BICYCLE }
 
 # Width, overall length, cruising speed, acceleration, comfortable braking.
@@ -18,7 +20,8 @@ const REAR_POSE_GUARD := 180.0
 const ROAD_GROUP := &"traffic_road_agents"
 const ROAD_TAGS := ["NevskyRoad", "BypassRoad", "CrossStreet", "DeckCollision", "MainSouth", "MainToCrossing",
 	"Carriageway", "EastBankBend", "UpperBridgeLink", "EastQuayLane", "GardenLane", "WorkshopLane",
-	"SouthQuarterStreet", "LaneToMain", "LaneCollision"]
+	"SouthQuarterStreet", "LaneToMain", "LaneCollision", "EastBankCarriageway", "OuterBankStreet",
+	"SouthCrossStreetWest", "SouthCrossStreetEast"]
 
 var lane: Path3D
 var looping := false
@@ -94,6 +97,7 @@ func enable_roaming(routes: Array[Path3D], driver_factor: float) -> void:
 	_floor_ray.collision_mask = 1
 	_floor_ray.exclude = [get_rid()]
 	add_to_group(ROAD_GROUP)
+	_apply_pose() # An actor can spawn on an arched deck, not only on a level lane.
 
 
 func request_service_stop(value: bool) -> void:
@@ -402,6 +406,20 @@ func _pose_at(distance: float) -> Transform3D:
 			forward.y = forward.x * grade
 			pose.basis = Basis.looking_at(forward.normalized())
 			pose.origin.y += height + maxf(0.0, rise)
+		elif absf(pose.origin.z - RouteLinks.SOUTH_BRIDGE_Z) < RouteLinks.SOUTH_BRIDGE_HALF_WIDTH \
+				and x > RouteLinks.SOUTH_BRIDGE_WEST_X - 3.0 \
+				and x < RouteLinks.SOUTH_BRIDGE_WEST_X + RouteLinks.SOUTH_BRIDGE_LENGTH + 3.0 \
+				and absf(forward.x) > 0.8:
+			# Sample the very same arch used for the rendered mesh and collision shape.
+			# Lane y already includes the nominal road clearance at both flat approaches.
+			var grade := RouteLinks.south_bridge_grade(x)
+			var deck := RouteLinks.south_bridge_height(x)
+			var span := float(_profile[1]) * 0.52 * absf(forward.x)
+			var support := maxf(RouteLinks.south_bridge_height(x - span) - deck + grade * span,
+					RouteLinks.south_bridge_height(x + span) - deck - grade * span)
+			forward.y = forward.x * grade
+			pose.basis = Basis.looking_at(forward.normalized())
+			pose.origin.y += deck - RouteLinks.SOUTH_BRIDGE_BASE + maxf(0.0, support)
 	return pose
 
 

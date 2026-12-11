@@ -34,10 +34,12 @@ func _run() -> void:
 	await _drop(Vector3(3, -17, 12), &"fall", true)
 	await _drop(Vector3(55, 2.5, 113), &"water", false)
 	await _drop(Vector3(9, 2.5, 95), &"water", false)
+	# The west arm of New Holland reaches the southern quay, too.
+	await _drop(Vector3(9, 2.5, 147.5), &"water", false)
 	await _drop(Vector3(55, 2.5, 147.5), &"water", false)
 	await _drop(Vector3(30, 2.5, 148), &"water", false)
 
-	for position: Vector3 in [Vector3(55, 1.75, -27), Vector3(65.8, 0.11, -44)]:
+	for position: Vector3 in [Vector3(55, 1.75, -27), Vector3(65.8, 0.11, -44), Vector3(26.5, 0.10, 93)]:
 		player.global_position = position
 		player.velocity = Vector3.ZERO
 		await _frames(20)

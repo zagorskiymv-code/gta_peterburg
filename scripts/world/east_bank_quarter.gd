@@ -33,13 +33,20 @@ var _box := BoxMesh.new()
 func build(world: Node3D, paving: Material) -> void:
 	var quarter := G.group(world, "EastBankQuarter")
 	_slab(quarter, "EastQuarterGround", Vector2(147, -5), Vector2(114, 152), -0.052, _soil)
-	_slab(quarter, "CrossStreetContinuation", Vector2(145.5, -27), Vector2(111, 10), 0.006, paving)
-	_slab(quarter, "EastQuayLane", Vector2(98, -5), Vector2(8, 150), 0.002, paving)
-	_slab(quarter, "GardenLane", Vector2(149, -5), Vector2(8, 150), 0.009, paving)
-	_slab(quarter, "WorkshopLane", Vector2(195, -5), Vector2(8, 150), 0.002, paving)
-	_slab(quarter, "SouthQuarterStreet", Vector2(147, 51), Vector2(113, 8), 0.005, paving)
+	# Both cross streets own their junction tiles. Side streets butt up at
+	# one grade instead of covering those tiles with six intersecting boxes.
+	const STREET_Y := 0.006
+	_slab(quarter, "CrossStreetContinuation", Vector2(145.5, -27), Vector2(111, 10), STREET_Y, paving)
+	_slab(quarter, "SouthQuarterStreet", Vector2(147, 51), Vector2(113, 8), STREET_Y, paving)
+	for lane in [["EastQuayLane", 98.0], ["GardenLane", 149.0], ["WorkshopLane", 195.0]]:
+		for span: Vector2 in [Vector2(-80, -32), Vector2(-22, 47), Vector2(55, 70)]:
+			_slab(quarter, lane[0], Vector2(lane[1], (span.x + span.y) * 0.5),
+					Vector2(8, span.y - span.x), STREET_Y, paving)
+	# Keep flagstones along the blocks, never across a side-road mouth.
 	for z in [-33.5, -20.5]:
-		_slab(quarter, "Sidewalk", Vector2(149, z), Vector2(111, 3), 0.045, _sidewalk)
+		for span: Vector2 in [Vector2(90.0,94.0), Vector2(102,145), Vector2(153,191), Vector2(199,199.74)]:
+			_slab(quarter, "Sidewalk", Vector2((span.x + span.y) * 0.5, z),
+					Vector2(span.y - span.x, 3), 0.045, _sidewalk)
 	for x in [125.0, 172.0]:
 		_slab(quarter, "NorthVerge", Vector2(x, -11.5), Vector2(34, 6), 0.008, _grass)
 		_slab(quarter, "SouthStreetWalk", Vector2(x, 56.5), Vector2(34, 3), 0.031, _sidewalk)

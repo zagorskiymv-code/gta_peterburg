@@ -3,6 +3,7 @@ extends RefCounted
 
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
+const CanalPlan = preload("res://scripts/world/canal_plan.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Finish = Surfaces.Finish
 const F = preload("res://scripts/world/district_facades.gd")
@@ -127,7 +128,8 @@ func admiralty(root: Node3D, paving: Material) -> void:
 		G.box(base,"VaneShipMast",Vector3(-0.51+i*0.49,30.44,0),Vector3(0.057,0.81,0.06),gold)
 		var sail := G.box(base,"VaneSail",Vector3(-0.61+i*0.49,30.53,0),Vector3(0.31,0.35,0.045),gold)
 		sail.rotation_degrees.z = -7
-	_slab(base,"AdmiraltyAxialWalk",Vector2(0,0),Vector2(5,26),paving,0.025)
+	# The lane behind the arch owns the floor up to z=-263.5.
+	_slab(base,"AdmiraltyAxialWalk",Vector2(0,1.35),Vector2(5,23.3),paving,0.025)
 	_garden(G.group(root,"AlexanderGarden",Vector3(-66,0,-240.3)))
 
 
@@ -164,14 +166,14 @@ func holland(root: Node3D, paving: Material) -> void:
 	var island := G.group(root,"NewHolland")
 	var water := ShaderMaterial.new()
 	water.shader = WATER
-	for feature: Vector4 in [Vector4(26.5,93,43,6), Vector4(9,121,8,50),
-			Vector4(55,119.5,14,59), Vector4(30.5,141.5,35,15)]:
+	for patch: Rect2 in CanalPlan.island_channels():
 		var plane := PlaneMesh.new()
-		plane.size = Vector2(feature.z,feature.w)
-		var at := Vector3(feature.x,-2.35,feature.y)
+		plane.size = patch.size
+		var center := patch.get_center()
+		var at := Vector3(center.x, -2.35, center.y)
 		G.mesh_part(island,"IslandWater",at,plane,water).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		DEATH.add_at_surface(island,at,plane.size)
-	_slab(island,"IslandQuay",Vector2(30.5,115),Vector2(35,38),quay_stone,0.00,2.9)
+	_slab(island,"IslandQuay",CanalPlan.ISLAND.get_center(),CanalPlan.ISLAND.size,quay_stone,0.00,2.9)
 	_slab(island,"WarehouseCourt",Vector2(30.5,116),Vector2(23,30),paving,0.025)
 	_slab(island,"IslandAccessBridge",Vector2(26.5,93),Vector2(5.4,6.8),paving,0.01,0.46)
 	for x in [23.86,29.14]:

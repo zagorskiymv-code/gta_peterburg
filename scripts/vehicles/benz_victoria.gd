@@ -15,6 +15,7 @@ const Surface = preload("res://scripts/vehicles/vehicle_surface.gd")
 const STOCK_PROFILE = preload("res://resources/vehicles/benz_victoria.tres")
 
 const MAX_STEP_HEIGHT := 0.34
+const MAX_COVERED_SEAM_HEIGHT := 0.10
 const STEP_CLEARANCE := 0.008
 const BRIDGE_JUMP_MIN_SPEED := 5.0
 const BRIDGE_JUMP_BEFORE_CREST := 0.85
@@ -303,7 +304,9 @@ func _try_step(motion: Vector3) -> bool:
 	# Pedestrians and vehicles are yielded to, even if their collider is small.
 	if not _step_contact.get_collider() is StaticBody3D:
 		return false
-	if _step_to(global_transform.translated(reach)):
+	# Open curbs use the existing margin probe; a low covered seam should not
+	# gain any extra travel from that probe.
+	if _step_to(global_transform.translated(reach), reach - motion):
 		return true
 	# A wall reaches bumper height. A tessellated road seam may register as a
 	# vertical sweep contact below the bumper and must stay traversable.
@@ -336,11 +339,20 @@ func _bumper_blocked(direction: Vector3) -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(_bumper_probe).is_empty()
 
 
-func _step_to(destination: Transform3D) -> bool:
+func _step_to(destination: Transform3D, probe_overshoot := Vector3.ZERO) -> bool:
 	var floor_limit := cos(floor_max_angle)
+	var max_height := MAX_STEP_HEIGHT
 	var rise := up_direction * (MAX_STEP_HEIGHT + STEP_CLEARANCE)
-	if test_move(global_transform, rise):
-		return false
+	# Do not demand a full curb of empty headroom for a paving lip only a few
+	# centimetres tall. Use the actual clearance under the arch, then sweep the
+	# entire hull horizontally and down exactly as on an open road.
+	if test_move(global_transform, rise, _step_contact):
+		var clear_height := _step_contact.get_travel().dot(up_direction) - STEP_CLEARANCE
+		if clear_height <= STEP_CLEARANCE:
+			return false
+		max_height = MAX_COVERED_SEAM_HEIGHT
+		rise = up_direction * minf(clear_height, max_height + STEP_CLEARANCE)
+		destination.origin -= probe_overshoot
 	var raised := global_transform.translated(rise)
 	var landing := destination.translated(rise)
 	if test_move(raised, landing.origin - raised.origin):
@@ -352,7 +364,7 @@ func _step_to(destination: Transform3D) -> bool:
 	if not test_move(landing, -rise, _step_contact) or _step_contact.get_normal().dot(up_direction) < floor_limit:
 		return false
 	var step_up := (rise + _step_contact.get_travel()).dot(up_direction)
-	if step_up < 0.002 or step_up > MAX_STEP_HEIGHT:
+	if step_up < 0.002 or step_up > max_height:
 		return false
 	global_transform = landing.translated(_step_contact.get_travel() + up_direction * STEP_CLEARANCE)
 	return true
@@ -367,4 +379,4 @@ func _turn_on_road(angle: float) -> bool:
 	if obstacles.is_empty():
 		global_transform = proposed
 		return true
-	return obstacles[0].collider is StaticBody3D and _step_to(proposed)
+	return is_on_floor() and obstacles[0].collider is StaticBody3D and _step_to(proposed)
