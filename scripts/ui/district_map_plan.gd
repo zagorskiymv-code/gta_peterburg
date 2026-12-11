@@ -13,6 +13,7 @@ var _layers: Array[ArrayMesh] = []
 var _sites: Array[Vector2] = []
 var _site_names := PackedStringArray(["Исаакий", "Дворцовая пл.", "Конюшня"])
 var _font: Font
+var _walk_stops: Array[Dictionary] = []
 
 
 func build(world: Node3D, font: Font) -> void:
@@ -129,6 +130,20 @@ func _draw() -> void:
 		var origin := at + Vector2(7, 4)
 		draw_string_outline(_font, origin, _site_names[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Period.CREAM)
 		draw_string(_font, origin, _site_names[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Period.INK)
+	# Keep the numbers legible in the full-district overview without hiding the two stops on Palace Square.
+	var pin_scale := clampf(1.0 / maxf(scale.x, 0.01), 0.6, 2.8)
+	for stop in _walk_stops:
+		var at := project(stop.position)
+		var pin_color := Color("#315746") if stop.visited else Period.BURGUNDY
+		draw_circle(at, 10.0 * pin_scale, Period.CREAM, true, -1.0, true)
+		draw_circle(at, 8.5 * pin_scale, pin_color, true, -1.0, true)
+		draw_string(_font, at + Vector2(-7, 4) * pin_scale, str(stop.number),
+				HORIZONTAL_ALIGNMENT_CENTER, 14 * pin_scale, roundi(12 * pin_scale), Period.CREAM)
+
+
+func set_walk_stops(stops: Array[Dictionary]) -> void:
+	_walk_stops = stops
+	queue_redraw()
 
 
 func copy_geometry_from(source: Node2D, world: Node3D) -> void:

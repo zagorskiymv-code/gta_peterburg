@@ -5,6 +5,7 @@ const GameAudio = preload("res://scripts/audio/audio_manager.gd")
 const Period = preload("res://scripts/ui/period_theme.gd")
 
 const MapView = preload("res://scripts/ui/pause_city_map.gd")
+const PetersburgWalk = preload("res://scripts/city/petersburg_walk.gd")
 const Preferences = preload("res://scripts/ui/game_preferences.gd")
 const GAME := "res://scenes/world/new_game.tscn"
 const CONTINUE := "res://scenes/world/continue_game.tscn"
@@ -22,6 +23,8 @@ var _player: CharacterBody3D
 var _visual: Node3D
 var _source: Node2D
 var _map: MapView
+var petersburg_walk: PetersburgWalk
+var _walk_legend: Label
 var _overlay: Control
 var _content: VBoxContainer
 var _heading: Label
@@ -200,6 +203,9 @@ func _build_map(page: Control) -> void:
 	_map.custom_minimum_size.y = 176
 	page.add_child(_map)
 	_map.configure(_source, _world)
+	_walk_legend = _label("", 16, INK)
+	_walk_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(_walk_legend)
 	var tools := HBoxContainer.new()
 	page.add_child(tools)
 	var hint := _label("Колесо — масштаб · Перетаскивание — обзор", 16, INK)
@@ -212,6 +218,14 @@ func _refresh_map() -> void:
 	var carrier := _visual.get_parent() as Node3D
 	var map_position: Vector3 = _player.map_position() if carrier == _player else carrier.global_position
 	_map.show_player(map_position, -(_visual.global_basis.z if carrier == _player else carrier.global_basis.z))
+	_walk_legend.visible = petersburg_walk != null and petersburg_walk.started()
+	if petersburg_walk:
+		_map.set_walk_stops(petersburg_walk.map_stops())
+	if _walk_legend.visible:
+		var names := PackedStringArray()
+		for index in petersburg_walk.sites.size():
+			names.append("%d — %s" % [index + 1, petersburg_walk.sites[index].title])
+		_walk_legend.text = "Прогулка: %s\nЗелёный кружок — место посещено" % " · ".join(names)
 
 
 func _build_controls(page: Control) -> void:

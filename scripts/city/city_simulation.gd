@@ -17,6 +17,7 @@ const Witnesses = preload("res://scripts/city/witness_system.gd")
 const Law = preload("res://scripts/city/law_enforcement.gd")
 const Economy = preload("res://scripts/city/city_economy.gd")
 const Newspaper = preload("res://scripts/city/newspaper_system.gd")
+const PetersburgWalk = preload("res://scripts/city/petersburg_walk.gd")
 const Events = preload("res://scripts/city/city_event_director.gd")
 const CityPanel = preload("res://scripts/city/city_panel.gd")
 const Atmosphere = preload("res://scripts/world/district_atmosphere.gd")
@@ -28,6 +29,7 @@ var reputation := Reputation.new()
 var law := Law.new()
 var economy := Economy.new()
 var newspaper := Newspaper.new()
+var walk := PetersburgWalk.new()
 var events := Events.new()
 var panel := CityPanel.new()
 var citizens: Array[Citizen] = []
@@ -54,6 +56,7 @@ var _last_activity := -1
 var _prompt_elapsed := 0.0
 var _target: Citizen
 var _page := ""
+var _paper_day := -1
 var _incident_id := -100
 var _cargo: Node3D
 var _job_marker: Label3D
@@ -92,6 +95,7 @@ func configure(city: Node3D, explorer: PLAYER, display: CanvasLayer, car: Node, 
 	law.record = record
 	economy.record = record
 	newspaper.record = record
+	walk.configure(world, record)
 	var saved := int(record.data.get("clock", -1))
 	if saved >= 0:
 		clock.restore_city_time(saved)
@@ -287,6 +291,7 @@ func _process(delta: float) -> void:
 	if race.opponent and _transport() != race.vehicle:
 		race.stop(false, true)
 	_update_job()
+	_update_walk()
 	_refresh_rental_access()
 	if _wallet_elapsed >= 1.0:
 		_wallet_elapsed = 0.0
@@ -492,13 +497,53 @@ func _talk(npc: Citizen, action: int) -> void:
 	panel.close()
 
 
+func _update_walk() -> void:
+	if player.is_dead or not player.interior_location.is_empty():
+		return
+	var site := walk.check_visit(player.global_position)
+	if site.is_empty():
+		return
+	_save()
+	_notice("Петербургский вестник", "Открыта заметка: %s · F2" % site.title)
+	if panel.frame.visible and _page == "paper" and _paper_day < 0:
+		_open_paper()
+
+
+func _start_walk() -> void:
+	if walk.start():
+		_save()
+	_open_paper()
+
+
+func _paper_walk() -> void:
+	if not walk.available():
+		return
+	panel.line("Прогулка по Петербургу", 24)
+	if not walk.started():
+		panel.line("Необязательный маршрут по трём достопримечательностям. У каждой откроется заметка в «Вестнике».", 16)
+		panel.button("Начать прогулку", _start_walk)
+		return
+	var count := walk.visited_count()
+	panel.line("Посещено: %d из %d%s" % [
+		count, walk.sites.size(), " · Прогулка завершена" if count == walk.sites.size() else ""], 18)
+	panel.line("Номера остановок: Esc → Карта. Посещайте их в любом порядке.", 16)
+	for index in walk.sites.size():
+		var site := walk.sites[index]
+		panel.line("%d. %s%s" % [index + 1, site.title, " · Посещено" if walk.visited(site.id) else ""], 19)
+		if walk.visited(site.id):
+			panel.line(site.note, 16)
+
+
 func _open_paper(day := -1) -> void:
+	_paper_day = day
 	panel.begin("Петербургский вестник")
 	var latest := newspaper.latest() if day < 0 else newspaper.edition(day)
 	if latest.is_empty():
 		panel.line("Свежий выпуск появится в шесть часов утра.")
 	else:
 		panel.line("Утреннее издание · № %d · 1899" % (int(latest.day) + 1))
+	if day < 0:
+		_paper_walk()
 	var columns := panel.columns()
 	panel.line("Городская хроника", 24, columns[0])
 	columns[0].add_child(preload("res://scripts/city/newspaper_engraving.gd").new())

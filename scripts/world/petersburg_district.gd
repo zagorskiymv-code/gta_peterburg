@@ -195,6 +195,7 @@ func _ready() -> void:
 			add_child(city)
 			city.add_to_group(&"city_simulation")
 			city.configure(self, $PlayerSpawn/Player, hud, driving, riding)
+			pause_menu.petersburg_walk = city.walk
 
 
 func _populate_animals() -> void:

@@ -42,12 +42,17 @@ func configure(source: Node2D, world: Node3D) -> void:
 	mouse_exited.connect(func() -> void: _dragging = false)
 
 
+func set_walk_stops(stops: Array[Dictionary]) -> void:
+	_plan.set_walk_stops(stops)
+
+
 func reset_view() -> void:
 	if not _plan or size.x < 1.0 or size.y < 1.0:
 		return
 	var extent := DISTRICT.size * Plan.SCALE
 	_fit_zoom = maxf(0.08, minf((size.x - 36.0) / extent.x, (size.y - 32.0) / extent.y))
 	_plan.scale = Vector2.ONE * _fit_zoom
+	_plan.queue_redraw()
 	_plan.position = size * 0.5 - DISTRICT.get_center() * Plan.SCALE * _fit_zoom
 	queue_redraw()
 
@@ -75,6 +80,7 @@ func _gui_input(event: InputEvent) -> void:
 			var zoom := clampf(current * factor, _fit_zoom * 0.65, _fit_zoom * 5.0)
 			_plan.position = event.position - (event.position - _plan.position) * (zoom / current)
 			_plan.scale = Vector2.ONE * zoom
+			_plan.queue_redraw()
 			accept_event()
 	elif event is InputEventMouseMotion and _dragging:
 		_plan.position += event.relative
