@@ -104,7 +104,7 @@ func _ready() -> void:
 	BackgroundCity.new().build(self)
 	Edges.new().build(self, paving, flagstone)
 	EastBank.new().build(self, paving)
-	ResidentialCourts.new().build(self, paving)
+	ResidentialCourts.new().build(self, paving, flagstone)
 	StreetDetails.new().build(self)
 	RouteLinks.new().build(self, paving, flagstone)
 	if not Engine.is_editor_hint():

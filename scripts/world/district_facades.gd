@@ -347,7 +347,8 @@ func _trapezoid_roof(width: float, depth: float, rise: float, mansard: bool) -> 
 
 func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2Array,
 		height: float, floors: int, color: Color, roof_color: Color, rise: float,
-		shop_edges: Array = [], base := -0.05, party_edges: Array = [], home_door_edge := -1) -> void:
+		shop_edges: Array = [], base := -0.05, party_edges: Array = [], home_door_edge := -1,
+		identity_center := Vector2.INF) -> void:
 	# The convex outline follows the street and party walls in parent coordinates.
 	var building := Geometry.group(parent, label, Vector3.UP * base)
 	building.set_meta(&"plan_polygon", outline)
@@ -360,7 +361,7 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 	var bounds := Rect2(outline[0], Vector2.ZERO)
 	for point in outline:
 		bounds = bounds.expand(point)
-	var id := _lot_id(parent, label, bounds.get_center())
+	var id := _lot_id(parent, label, bounds.get_center() if identity_center == Vector2.INF else identity_center)
 	var purpose := Kind.SHOP if not shop_edges.is_empty() else Kind.TENEMENT
 	var profile := _profile_for(purpose, id.hash())
 	var record := _describe(building, id, label, profile, floors, Vector3(bounds.size.x, height, bounds.size.y))

@@ -20,17 +20,17 @@ func _run() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
 	await scene_changed
 	var population := current_scene.get_node("DistrictCitizenPopulation") as Node3D
-	_expect(population.get_child_count() == 7, "Population covers seven areas")
+	_expect(population.get_child_count() == 8, "Population covers eight areas")
 	var citizens: Array[Citizen] = []
 	for zone in population.get_children():
 		for actor in zone.get_children():
 			if actor is Citizen:
 				citizens.append(actor)
-	_expect(citizens.size() == 49, "Forty-nine citizens including fair vendors")
+	_expect(citizens.size() == 57, "57 district citizens including fair vendors and courtyard residents")
 	_expect(population.get_node("Nevsky").find_children("*", "CharacterBody3D", false, false).size()
 			+ population.get_node("Singer").find_children("*", "CharacterBody3D", false, false).size() == 26,
 			"Twenty-six pedestrians on Nevsky including Singer frontage")
-	_expect(get_nodes_in_group(&"street_citizens").size() == 85, "City has 85 NPC instances including 14 on the east bank")
+	_expect(get_nodes_in_group(&"street_citizens").size() == 93, "City has 93 NPC instances including 14 on the east bank")
 	space = population.get_world_3d().direct_space_state
 	await physics_frame
 
@@ -117,7 +117,8 @@ func _check_route(npc: Citizen) -> void:
 	query.shape = shape.shape
 	query.collision_mask = 1
 	query.margin = 0.02
-	for index in npc.route.curve.point_count:
+	var segments := npc.route.curve.point_count - (1 if npc.open_itinerary else 0)
+	for index in segments:
 		var start := _point(npc, index)
 		var finish := _point(npc, (index + 1) % npc.route.curve.point_count)
 		var steps := ceili(start.distance_to(finish) / 0.28)
