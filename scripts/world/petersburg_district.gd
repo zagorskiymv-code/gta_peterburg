@@ -2,6 +2,7 @@
 extends Node3D
 
 const Animal = preload("res://scripts/npc/district_animal.gd")
+const PalaceEast := preload("res://scripts/world/palace_east_quarter.gd")
 const EastBank = preload("res://scripts/world/east_bank_quarter.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Interiors = preload("res://scripts/world/district_interiors.gd")
@@ -104,6 +105,7 @@ func _ready() -> void:
 	BackgroundCity.new().build(self)
 	Edges.new().build(self, paving, flagstone)
 	EastBank.new().build(self, paving)
+	PalaceEast.new().build(self, paving, flagstone)
 	ResidentialCourts.new().build(self, paving, flagstone)
 	StreetDetails.new().build(self)
 	RouteLinks.new().build(self, paving, flagstone)

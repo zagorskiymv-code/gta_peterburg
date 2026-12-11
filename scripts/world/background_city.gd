@@ -79,18 +79,17 @@ func _base(city: Node3D) -> void:
 
 
 func _east(near: Node3D, middle: Node3D, far: Node3D) -> void:
-	var bands := [Vector2(80.0, 130.0), Vector2(-115.5, -91.5), Vector2(-176.0, -127.3),
-			Vector2(-244.0, -194.5), Vector2(-287.5, -257.7)]
+	var bands := [Vector2(80.0, 130.0), Vector2(-115.5, -91.5), Vector2(-176.0, -127.3)]
 	for band: Vector2 in bands:
 		var start := Vector2(98, band.y)
 		var end := Vector2(98, band.x)
 		_perimeter(near, middle, start, end, 30, Detail.NEAR, int(band.y) + 440)
 		_perimeter(middle, middle, start + Vector2(43, 0), end + Vector2(43, 0),
 				33, Detail.MIDDLE, int(band.y) + 764)
-	for cross: Vector2 in [Vector2(-33,-21),Vector2(65,72),Vector2(-126,-117),Vector2(-191,-181),Vector2(-255.4,-247.4)]:
+	for cross: Vector2 in [Vector2(-33,-21),Vector2(65,72),Vector2(-126,-117)]:
 		_surface(near, "CrossStreetContinuation", Vector4(90,cross.x,196,cross.y), road, -0.060)
 	for lane_x in [Vector2(90, 97), Vector2(129, 140), Vector2(175, 184)]:
-		_surface(near, "EastLongitudinalStreet", Vector4(lane_x.x, -289, lane_x.y, 149), road, -0.061)
+		_surface(near, "EastLongitudinalStreet", Vector4(lane_x.x, -177, lane_x.y, 149), road, -0.061)
 	for x in [215.0, 274.0, 360.0, 475.0]:
 		for z in [-280.0,-200.0,-120.0,-40.0,40.0]:
 			# Leave the church parcel and its forecourt at X 251 / Z -206.

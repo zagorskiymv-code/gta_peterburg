@@ -16,6 +16,9 @@ const PROFILES := {
 const SENSOR_HEIGHT := 0.85
 const STOP_MARGIN := 0.36
 const PASS_OFFSET := 2.36
+const LOOKAHEAD := 14.5
+const PROBE_PERIOD := 0.30
+const PLAN_STEP := 0.72
 # Keep every potentially visible nearby wheel/driver and its dynamic shadow at
 # the normal cadence. The longest city directional shadow range is 170 m;
 # this *signed distance behind the view plane* also leaves room for the body.
@@ -47,8 +50,13 @@ var _lateral_goal := 0.0
 var _traffic_wait := 0.0
 var _check_again := 0.0
 var _route_again := 16.0
-var _clear_time := 0.0
-var _yield_left := 0.0
+var _shift_from := 0.0
+var _shift_start := 0.0
+var _shift_length := 0.0
+var _hold_odometer := INF
+var _pass_target: WeakRef
+var _pass_point := Vector3.ZERO
+var _lead_point := Vector3.ZERO
 var _floor_ray := PhysicsRayQueryParameters3D.new()
 var _lead_ray := PhysicsRayQueryParameters3D.new()
 var _forecast_lane: Path3D
@@ -139,118 +147,187 @@ func visual_update_due(skip_distant_rear_pose := false) -> bool:
 	return stride == 1 or posmod(Engine.get_physics_frames() + get_instance_id(), stride) == 0
 
 
-func _refresh_lateral(delta: float) -> void:
-	var step := move_toward(_lateral, _lateral_goal, delta * 1.45)
-	if is_equal_approx(step, _lateral):
-		return
-	var current := _pose_at(progress)
-	var next := current.translated(current.basis.x * (step - _lateral))
-	if _free_step(current, next) >= 0.999 and _road_supports(next):
-		_lateral = step
-		_apply_pose()
+# Changes of lane are functions of distance travelled, never independent
+# translations of a stationary vehicle. The derivative orients hull AND wheels.
+func _shift_pose(distance: float, start_offset: float, goal: float, travel: float, span: float) -> Transform3D:
+	var t := clampf(travel / span, 0.0, 1.0)
+	var eased := t * t * t * (10.0 + t * (-15.0 + 6.0 * t))
+	var slope := (goal - start_offset) * 30.0 * t * t * (1.0 - t) * (1.0 - t) / span
+	return _lane_pose(distance, lerpf(start_offset, goal, eased), slope)
+
+
+func _finish_shift_if_due() -> void:
+	if _shift_length > 0.0 and distance_driven - _shift_start >= _shift_length:
+		_lateral = _lateral_goal
+		_shift_length = 0.0
 
 
 func _consider_pass(delta: float) -> void:
 	_check_again -= delta
-	_yield_left = maxf(0.0, _yield_left - delta)
 	if _check_again > 0.0:
 		return
-	_check_again = 0.24
-	if _driver_lost or _stop_requested:
+	_check_again = PROBE_PERIOD
+	_hold_odometer = INF
+	if _driver_lost or _stop_requested or _shift_length > 0.0:
 		return
-	if passing:
-		# Return only after enough room opens up for the whole vehicle.
-		_clear_time = 0.0 if blocked else _clear_time + 0.24
-		if _clear_time > 0.70 and _clear_lane_side(0.0, 5.4):
+	if not is_zero_approx(_lateral):
+		# Don't steer back in front of the obstacle's nose just because
+		# the adjacent lane has become clear. Dynamic leads keep moving.
+		var lead := _pass_target.get_ref() as PhysicsBody3D if _pass_target else null
+		var point := _pass_point
+		var margin := float(_profile[1]) * 0.5 + 2.2
+		if lead is AnimatableBody3D or lead is CharacterBody3D:
+			point = lead.global_position
+			margin += float(lead._profile[1]) * 0.5 if lead.is_in_group(ROAD_GROUP) else 1.6
+		if _pass_target and is_instance_valid(lead) and (-global_basis.z).dot(global_position - point) < margin:
+			return
+		if _try_shift(0.0, 4.0):
 			passing = false
-			_lateral_goal = 0.0
-			_traffic_wait = 0.0
+			_pass_target = null
 		return
 
-	if not blocked:
-		if _yield_left <= 0.0 and (is_zero_approx(_lateral_goal) or _clear_lane_side(0.0, 4.5)):
-			_lateral_goal = 0.0
+	var desired_speed := float(_profile[2]) * _driver_factor * city_incident_speed
+	if _profile != PROFILES[Profile.AUTOMOBILE] and not blocked:
 		return
-	if _traffic_wait < 0.50:
+	var current := _pose_at(progress)
+	if (not looping and lane.curve.get_baked_length() - progress < 9.0) or bridge_section(current) != Deck.STREET:
 		return
-	var lane_heading := _pose_at(progress).basis.z
-	var lead := _lead_ahead(lane_heading)
+	var heading := current.basis.z
+	if heading.dot(_pose_at(progress + 12.0).basis.z) < 0.965:
+		return # Stay in lane near a tight turn or a directed lane terminal.
+	var lead := _lead_ahead(heading)
 	if not lead:
 		return
-	if (lead.collision_layer & 8) == 0:
-		if lead.has_method(&"yield_to_traffic"):
-			lead.call(&"yield_to_traffic", global_position, -lane_heading)
+	if lead.has_method(&"yield_to_traffic") or (lead.collision_layer & (2 | 4)) != 0:
+		# Pedestrians (including the player) are never treated as passable props.
+		if blocked and _traffic_wait > 0.5 and lead.has_method(&"yield_to_traffic"):
+			lead.call(&"yield_to_traffic", global_position, -heading)
 		return
-	if lead.is_in_group(ROAD_GROUP) and lane_heading.dot(lead.global_basis.z) < -0.65:
-		if _clear_lane_side(-1.06, 0.0):
-			_lateral_goal = -1.06
-			_yield_left = 2.25
+	var oncoming := lead.is_in_group(ROAD_GROUP) and heading.dot(lead.global_basis.z) < -0.65
+	if oncoming:
+		if _try_shift(-1.06, 3.0):
+			_remember_lead(lead)
 		return
-	if _profile != PROFILES[Profile.AUTOMOBILE] or lane_heading.dot(_pose_at(progress + 12.0).basis.z) < 0.965:
+	if _profile != PROFILES[Profile.AUTOMOBILE]:
 		return
-	for agent in get_tree().get_nodes_in_group(ROAD_GROUP):
+	if lead.is_in_group(ROAD_GROUP):
+		if heading.dot(lead.global_basis.z) < 0.92 or (not blocked and lead.speed > desired_speed * 0.83):
+			return # Crossing/turning traffic belongs to a junction, not a passing lane.
+	if not (lead is StaticBody3D) and (lead.collision_layer & 8) == 0:
+		return
+	# The side lane must stay clear through the obstacle, not just at the
+	# first metre of steering. Use one legal overtaking side for vehicles.
+	# For an immobile prop try the other side too, but only on carriageway.
+	var neighbours := get_tree().get_nodes_in_group(ROAD_GROUP)
+	for agent in neighbours:
 		if agent != self and agent.passing and global_position.distance_squared_to(agent.global_position) < 22.0 * 22.0:
 			return
-	var horizon := 16.0 if _traffic_wait < 2.0 else 13.0
-	if _clear_lane_side(PASS_OFFSET, horizon):
+	var preferred := PASS_OFFSET
+	if lead is StaticBody3D and (lead.collision_layer & 8) == 0:
+		if (_lead_point - global_position).dot(current.basis.x) > 0.30:
+			preferred = -PASS_OFFSET
+		if _try_pass_side(preferred, neighbours) or _try_pass_side(-preferred, neighbours):
+			passing = true
+			_remember_lead(lead)
+			return
+	elif _try_pass_side(preferred, neighbours):
 		passing = true
-		_clear_time = 0.0
-		_lateral_goal = PASS_OFFSET
+		_remember_lead(lead)
+		return
+	if blocked:
+		_check_again = 0.58 # Failed road-edge/corridor checks need not run every physics tick.
+
+
+func _try_pass_side(offset: float, neighbours: Array[Node]) -> bool:
+	# A snapshot sweep alone cannot see opposing traffic still approaching
+	# the passing corridor. Keep our lane rather than initiating a standoff.
+	for other in neighbours:
+		if other == self or global_basis.z.dot(other.global_basis.z) > -0.75:
+			continue
+		var rel: Vector3 = other.global_position - global_position
+		var ahead := -global_basis.z.dot(rel)
+		var opposing_speed := maxf(float(other.speed), float(other._profile[2]) * float(other._driver_factor) * 0.7)
+		var window := clampf(LOOKAHEAD + opposing_speed * 5.0, 25.0, 48.0)
+		if absf(rel.y) < 2.0 and ahead > 0.0 and ahead < window \
+				and absf(global_basis.x.dot(rel) - offset) < (float(_profile[0]) + float(other._profile[0])) * 0.5 + 0.28:
+			# Leave enough room to steer once the oncoming vehicle passes,
+			# instead of stopping nose-to-tail and then being unable to turn.
+			var gap := -global_basis.z.dot(_lead_point - global_position)
+			_hold_odometer = minf(_hold_odometer, distance_driven + maxf(0.0, gap - 9.0))
+			return false
+	var along := -global_basis.z.dot(_lead_point - global_position)
+	return _try_shift(offset, maxf(8.0, along + 2.3 - absf(offset) * 3.0))
+
+
+func _remember_lead(lead: PhysicsBody3D) -> void:
+	_hold_odometer = INF
+	_pass_target = weakref(lead)
+	_pass_point = _lead_point
 
 
 func _lead_ahead(lane_heading: Vector3) -> PhysicsBody3D:
 	var space := get_world_3d().direct_space_state
-	var nearest := 8.5
+	var nearest := LOOKAHEAD
 	var selected: PhysicsBody3D
-	_lead_ray.collision_mask = 2 | 4 | 8
+	_lead_ray.collision_mask = 1 | 2 | 4 | 8
 	_lead_ray.exclude = [get_rid()]
 	for side: float in [0.0, -0.75, 0.75]:
-		var origin := global_position + Vector3.UP * 0.92 + global_basis.x * side
+		var origin := global_position + Vector3.UP * 0.55 + global_basis.x * side
 		_lead_ray.from = origin
 		_lead_ray.to = origin - lane_heading * nearest
 		var hit := space.intersect_ray(_lead_ray)
 		if not hit.is_empty():
 			selected = hit.collider as PhysicsBody3D
-			nearest = origin.distance_to(hit.position)
+			_lead_point = hit.position
+			nearest = origin.distance_to(_lead_point)
 	return selected
 
 
-func _clear_lane_side(offset: float, length: float) -> bool:
+func _try_shift(goal: float, extra_distance: float) -> bool:
 	var start := _pose_at(progress)
+	var span := maxf(4.5, absf(goal - _lateral) * 3.0)
+	var distance := span + extra_distance
+	if not looping and lane.curve.get_baked_length() - progress < span:
+		return false
+	var steps := ceili(distance / PLAN_STEP)
 	var previous := start
-	var lateral_travel := offset - _lateral
-	var side_steps := maxi(1, ceili(absf(lateral_travel) / 0.46))
-	for step in range(1, side_steps + 1):
-		var point := start.translated(start.basis.x * lateral_travel * step / side_steps)
-		if _free_step(previous, point) < 0.999 or not _road_supports(point):
+	for i in range(1, steps + 1):
+		var travel := distance * i / steps
+		var next := _shift_pose(progress + travel, _lateral, goal, travel, span)
+		if bridge_section(next) != Deck.STREET or start.basis.z.dot(next.basis.z) < 0.79:
 			return false
-		previous = point
-	var steps := ceili(length / 1.15)
-	for step in range(1, steps + 1):
-		var point := _pose_at(progress + length * step / steps)
-		point.origin += point.basis.x * lateral_travel
-		if _free_step(previous, point) < 0.999 or not _road_supports(point):
+		if _free_step(previous, next, true) < 0.999 or not _road_supports(next):
 			return false
-		previous = point
+		previous = next
+	_shift_from = _lateral
+	_lateral_goal = goal
+	_shift_start = distance_driven
+	_shift_length = span
+	_forecast_frame = -1
 	return true
 
 
 func _road_supports(pose: Transform3D) -> bool:
-	for side: float in [-0.86, 0.86]:
-		var point := pose.origin + pose.basis.x * side
-		_floor_ray.from = point + Vector3.UP * 0.8
-		_floor_ray.to = point - Vector3.UP * 0.38
-		var hit := get_world_3d().direct_space_state.intersect_ray(_floor_ray)
-		if hit.is_empty() or hit.normal.y < 0.72:
-			return false
-		var label: String = hit.collider.name
-		if not ROAD_TAGS.any(func(tag: String) -> bool: return label.begins_with(tag)):
-			return false
+	# Both axles and both sides of the hull must stay on authored carriageway,
+	# not just the centre. Never cut the corner across a sidewalk or water.
+	var side := float(_profile[0]) * 0.49
+	var end := float(_profile[1]) * 0.49
+	for x: float in [-side, side]:
+		for z: float in [-end, end]:
+			var point := pose * Vector3(x, 0, z)
+			_floor_ray.from = point + Vector3.UP * 0.8
+			_floor_ray.to = point - Vector3.UP * 0.38
+			var hit := get_world_3d().direct_space_state.intersect_ray(_floor_ray)
+			if hit.is_empty() or hit.normal.y < 0.72:
+				return false
+			var label: String = hit.collider.name
+			if not hit.collider.is_in_group(&"traffic_drivable_surface") and not ROAD_TAGS.any(func(tag: String) -> bool: return label.begins_with(tag)):
+				return false
 	return true
 
 
 func _pick_other_route(delta: float) -> void:
-	if speed < 0.6 or blocked or passing or absf(_lateral) > 0.12 or _driver_lost or _stop_requested:
+	if speed < 0.6 or blocked or passing or _shift_length > 0.0 or absf(_lateral) > 0.12 or _driver_lost or _stop_requested:
 		return
 	_route_again -= delta
 	if _route_again > 0.0:
@@ -276,8 +353,9 @@ func _pick_other_route(delta: float) -> void:
 	var before := global_position
 	lane = choice
 	progress = at
-	_lateral = (before - _pose_at(progress).origin).dot(global_basis.x)
-	_lateral_goal = 0.0
+	_lateral = (before - _lane_pose(progress, 0.0, 0.0).origin).dot(global_basis.x)
+	_lateral_goal = _lateral
+	_pass_target = null
 	_route_again = randf_range(21.0, 44.0)
 
 
@@ -290,8 +368,6 @@ func _physics_process(delta: float) -> void:
 		braking = _stop_requested and not _driver_lost
 		return
 	var roaming := not _alternatives.is_empty()
-	if roaming:
-		_refresh_lateral(delta)
 	var length := lane.curve.get_baked_length()
 	var remaining := length if looping else length - progress
 	var deceleration: float = _profile[4]
@@ -304,9 +380,13 @@ func _physics_process(delta: float) -> void:
 	if roaming:
 		_traffic_wait = _traffic_wait + delta if blocked else 0.0
 		_consider_pass(delta)
+		if is_finite(_hold_odometer):
+			clearance = minf(clearance, maxf(0.0, _hold_odometer - distance_driven))
+			target = minf(target, sqrt(2.0 * deceleration * clearance))
+			blocked = true
 	if _stop_requested or _driver_lost:
 		target = 0.0
-	# A pass may apply a lateral change while probing, but cannot change the path heading.
+	# A newly accepted shift has zero displacement and slope at its start.
 	var bend_start := start.basis.z
 	var bend_end := _pose_at(progress + minf(3.0, remaining)).basis.z
 	target *= lerpf(0.45, 1.0, clampf(bend_start.dot(bend_end), 0.0, 1.0))
@@ -318,6 +398,7 @@ func _physics_process(delta: float) -> void:
 	var travel := minf(speed * delta, clearance)
 	progress += travel
 	distance_driven += travel
+	_finish_shift_if_due()
 	if looping:
 		progress = fposmod(progress, length)
 	if travel > 0.0:
@@ -359,7 +440,7 @@ func _braking_distance(horizon: float, route_remaining: float, start: Transform3
 
 func _roaming_forecast_allowed(camera: Camera3D) -> bool:
 	return camera != null and not _alternatives.is_empty() and not passing \
-			and is_zero_approx(_lateral) and is_zero_approx(_lateral_goal) \
+			and _shift_length <= 0.0 and is_zero_approx(_lateral) and is_zero_approx(_lateral_goal) \
 			and global_position.distance_squared_to(camera.global_position) > 38.0 * 38.0
 
 
@@ -370,7 +451,7 @@ func _clear_distance(horizon: float, start: Transform3D) -> float:
 	while checked < horizon:
 		var next := minf(checked + 0.9, horizon)
 		var finish := _pose_at(progress + next)
-		var fraction := _free_step(start, finish)
+		var fraction := _free_step(start, finish, _shift_length > 0.0)
 		if fraction < 1.0:
 			return lerpf(checked, next, fraction)
 		checked = next
@@ -378,7 +459,7 @@ func _clear_distance(horizon: float, start: Transform3D) -> float:
 	return horizon
 
 
-func _free_step(start: Transform3D, finish: Transform3D) -> float:
+func _free_step(start: Transform3D, finish: Transform3D, turning_maneuver := false) -> float:
 	var space := get_world_3d().direct_space_state
 	_sensing.transform = start.translated(Vector3.UP * (_height * 0.5 + 0.10))
 	_sensing.motion = Vector3.ZERO
@@ -386,15 +467,34 @@ func _free_step(start: Transform3D, finish: Transform3D) -> float:
 	if not space.intersect_shape(_sensing, 1).is_empty():
 		return 0.0
 	_sensing.motion = finish.origin - start.origin
-	return space.cast_motion(_sensing)[0]
+	var safe: float = space.cast_motion(_sensing)[0]
+	if turning_maneuver and safe >= 0.999 and start.basis.z.dot(finish.basis.z) < 0.99995:
+		# A cast translates its starting hull; also test the turned endpoint.
+		_sensing.motion = Vector3.ZERO
+		_sensing.transform = finish.translated(Vector3.UP * (_height * 0.5 + 0.10))
+		if not space.intersect_shape(_sensing, 1).is_empty():
+			return 0.0
+	return safe
+
 
 func _pose_at(distance: float) -> Transform3D:
+	if _shift_length > 0.0:
+		return _shift_pose(distance, _shift_from, _lateral_goal,
+			distance_driven - _shift_start + (distance - progress), _shift_length)
+	return _lane_pose(distance, _lateral, 0.0)
+
+
+func _lane_pose(distance: float, lateral: float, slope: float) -> Transform3D:
 	var length := lane.curve.get_baked_length()
+	if not looping:
+		distance = clampf(distance, 0.0, length)
 	var point := _sample(distance, length)
 	var before := _sample(distance - 0.35, length)
 	var after := _sample(distance + 0.35, length)
 	var pose := lane.global_transform * Transform3D(Basis.looking_at((after - before).normalized(), Vector3.UP), point)
-	pose.origin += pose.basis.x * _lateral
+	pose.origin += pose.basis.x * lateral
+	if not is_zero_approx(slope):
+		pose.basis = Basis.looking_at((-pose.basis.z + pose.basis.x * slope).normalized(), Vector3.UP)
 	if not _alternatives.is_empty():
 		var x := pose.origin.x
 		var forward := -pose.basis.z

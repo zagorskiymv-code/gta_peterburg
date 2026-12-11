@@ -187,7 +187,7 @@ func _civic_approaches() -> PackedVector3Array:
 func _population(npc: Node) -> Node3D:
 	var parent := npc.get_parent()
 	while parent != null and parent != world:
-		if parent.name in [&"DistrictCitizenPopulation", &"PalaceSquarePopulation", &"EastBankQuarter"]:
+		if parent.name in [&"DistrictCitizenPopulation", &"PalaceSquarePopulation", &"EastBankQuarter", &"PalaceEastResidents"]:
 			return parent
 		parent = parent.get_parent()
 	return null

@@ -30,7 +30,9 @@ func _run() -> void:
 	_expect(population.get_node("Nevsky").find_children("*", "CharacterBody3D", false, false).size()
 			+ population.get_node("Singer").find_children("*", "CharacterBody3D", false, false).size() == 26,
 			"Twenty-six pedestrians on Nevsky including Singer frontage")
-	_expect(get_nodes_in_group(&"street_citizens").size() == 93, "City has 93 NPC instances including 14 on the east bank")
+	var streets := get_nodes_in_group(&"street_citizens")
+	var clerk := current_scene.get_node("PalaceEastQuarter/PalaceEastResidents/BindersClerk")
+	_expect(streets.size() == 94 and streets.has(clerk), "Original 93 street citizens plus the new quarter clerk")
 	space = population.get_world_3d().direct_space_state
 	await physics_frame
 
