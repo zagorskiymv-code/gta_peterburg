@@ -26,8 +26,8 @@ void fragment() {
 		vec3 pigment = tint.rgb * mix(.34, 1.14, spoke) * (1. - .36 * smoothstep(49., 58., radius));
 		vec3 pupil = source.rgb * .70;
 		ALBEDO = mix(source.rgb, mix(pigment, pupil, opening), disc);
-		ROUGHNESS = mix(.42, .22 - .07 * disc, detail);
-		SPECULAR = .29 + detail * .12;
+		ROUGHNESS = mix(.42, .27 - .05 * disc, detail);
+		SPECULAR = .26 + detail * .065;
 	} else {
 		float grain = OUTPUT_IS_SRGB ? smoothstep(.08, .49, lum) : smoothstep(.007, .20, lum);
 		float rain = clamp(district_rain, 0., 1.);

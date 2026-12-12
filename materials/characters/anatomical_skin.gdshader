@@ -30,27 +30,28 @@ void fragment() {
 	if (detail > 0.0) {
 		vec2 mask = vec2(abs(UV.y - .515), UV.x);
 		float forehead = oval(mask, vec2(.013, .795), vec2(.039, .019));
-		float orbit = oval(mask, vec2(.038, .857), vec2(.016, .009));
+		float orbit = oval(mask, vec2(.038, .853), vec2(.017, .006));
 		float nose = oval(mask, vec2(0., .867), vec2(.016, .020));
 		// Compress the lines round the eye; do not tile them over the cheek or hand.
-		float furrow = mask.y * 1420. + 3.3 * sin(mask.x * 73.) + 1.5 * sin(mask.y * 302.);
+		float furrow = mask.y * 1080. + 2.2 * sin(mask.x * 73.) + 1.3 * sin(mask.y * 302.);
 		float resolved = 1. - smoothstep(.65, 2.9, fwidth(furrow));
-		creases = resolved * max(0., cos(furrow)) * (forehead + 1.4 * orbit) * maturity;
+		float breaks = .65 + .25 * sin(UV.y * 275. + mask.y * 127.);
+		creases = resolved * max(0., cos(furrow)) * (forehead + orbit) * maturity * maturity * breaks;
 		float lum = dot(colour, vec3(.299, .587, .114));
 		// The original albedo carries fine grain. Its local gradients perturb
 		// the normal in view space, so no tangent stream or generated map is needed.
 		vec2 slope = vec2(dFdx(lum), dFdy(lum));
 		pore = clamp(length(slope) * 3., 0., .19);
 		vec2 ridge = vec2(dFdx(creases), dFdy(creases));
-		vec2 micro = clamp(.48 * slope - .055 * ridge, vec2(-.046), vec2(.046));
+		vec2 micro = clamp(.48 * slope - .023 * ridge, vec2(-.046), vec2(.046));
 		NORMAL = normalize(NORMAL - vec3(micro, 0.) * detail);
 		gloss = nose * .16 + forehead * .048;
-		colour *= 1. - detail * (creases * .16 + orbit * .070 * maturity);
+		colour *= 1. - detail * (creases * .100 + orbit * .055 * maturity);
 	}
-	ALBEDO = colour * (1. - rain * .035);
+	ALBEDO = colour * ((OUTPUT_IS_SRGB ? .975 : 1.) - rain * .035);
 	ROUGHNESS = clamp(.68 + .05 * maturity + detail * (pore - gloss) - .15 * rain, .32, .88);
 	SPECULAR = .24 + .065 * rain;
-	AO = 1. - .14 * creases * detail;
+	AO = 1. - .065 * creases * detail;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	// Honour the project's SSS quality switch; don't turn it on globally.
 	SSS_STRENGTH = detail * .095;
