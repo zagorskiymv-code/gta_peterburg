@@ -1,0 +1,64 @@
+extends SceneTree
+# Diagnostic only. Identical source for 0b8c4c0 and 5.0, no modifications to either game.
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _snapshot(label: String) -> void:
+	var rss := -1.
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f:
+		for i in 80:
+			var line := f.get_line()
+			if line.begins_with("VmRSS:"):
+				rss = float(line.trim_prefix("VmRSS:").strip_edges().get_slice(" ", 0)) / 1024.
+				break
+		f.close()
+	print("%s: static_mib=%.2f peak_mib=%.2f rss_mib=%.2f objects=%d resources=%d nodes=%d street=%d" %
+			[label, OS.get_static_memory_usage() / 1048576., OS.get_static_memory_peak_usage() / 1048576., rss,
+			Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
+			Performance.get_monitor(Performance.OBJECT_NODE_COUNT), get_nodes_in_group(&"street_citizens").size()])
+
+
+func _costumes() -> void:
+	var meshes := {}
+	var materials := {}
+	var vertices := 0
+	var indices := 0
+	var instances := 0
+	var surfaces := 0
+	for actor in get_nodes_in_group(&"street_citizens"):
+		for node in actor.find_children("*", "MeshInstance3D", true, false):
+			var m := node as MeshInstance3D
+			var mesh := m.mesh as ArrayMesh
+			if mesh == null:
+				continue
+			instances += 1
+			surfaces += mesh.get_surface_count()
+			for n in mesh.get_surface_count():
+				var mat := m.get_active_material(n)
+				if mat:
+					materials[mat] = true
+				if not meshes.has(mesh):
+					vertices += mesh.surface_get_array_len(n)
+					indices += mesh.surface_get_array_index_len(n)
+			meshes[mesh] = true
+	print("ARRAY_MESH all street children incl invisible: instances=%d slots=%d materials=%d unique=%d unique_vertices=%d unique_indices=%d" %
+			[instances, surfaces, materials.size(), meshes.size(), vertices, indices])
+
+
+func _run() -> void:
+	seed(1660)
+	_snapshot("boot")
+	for cycle in 3:
+		change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+		await scene_changed
+		for tick in 90:
+			await physics_frame
+		_snapshot("load%d" % (cycle + 1))
+		_costumes()
+		unload_current_scene()
+		for tick in 8:
+			await physics_frame
+		_snapshot("unloaded%d" % (cycle + 1))
+	quit()

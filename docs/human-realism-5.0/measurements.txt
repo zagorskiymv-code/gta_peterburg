@@ -1,0 +1,240 @@
+HUMAN REALISM 5.0 | Selected Godot 4.7.2 Jolt measurements
+Baseline: 0b8c4c0ddba54e409c88964e64288f4512869353
+Candidate: 975c078d6710a98284d8d7e3b9a79b693ec4abdf (tree 883fe0120b3eeb1d9257914204fc089eca76b50b)
+Measurement lines, diagnostics and suite results; not full engine logs.
+Fixed rates are simulation rates, not displayed GPU FPS.
+
+=== original | matched-gait.gd.txt, one probe shared by both checkouts ===
+GAIT hz=30 run=false speed=1.280 slip_mm=0.000 contact_mm=3.000 samples=67 strikes=4 flight=0 knee_deg=60.29 peak_rad_s=12.96 pelvis_deg=0.00
+ERROR: Pelvis counter-rotation is not articulated
+GAIT hz=30 run=true speed=4.050 slip_mm=0.002 contact_mm=3.000 samples=26 strikes=7 flight=20 knee_deg=100.07 peak_rad_s=14.43 pelvis_deg=0.00
+ERROR: Pelvis counter-rotation is not articulated
+DIRECTION v=0.90 axis=(1.0, 0.0, 0.0) lead_mm=1.27 width_mm=-341.98
+ERROR: Boot must lead along actual velocity, not fixed -Z
+ERROR: Crossed ankles on short step
+DIRECTION v=0.90 axis=(0.0, 0.0, 1.0) lead_mm=-217.32 width_mm=137.26
+ERROR: Boot must lead along actual velocity, not fixed -Z
+HUMAN LOCOMOTION 30 Hz: 5 failures
+WARNING: 27 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+GAIT hz=60 run=false speed=1.280 slip_mm=0.000 contact_mm=3.000 samples=139 strikes=4 flight=0 knee_deg=60.29 peak_rad_s=19.65 pelvis_deg=0.00
+ERROR: Pelvis counter-rotation is not articulated
+GAIT hz=60 run=true speed=4.050 slip_mm=0.001 contact_mm=3.000 samples=68 strikes=7 flight=38 knee_deg=100.48 peak_rad_s=21.65 pelvis_deg=0.00
+ERROR: Pelvis counter-rotation is not articulated
+DIRECTION v=0.90 axis=(1.0, 0.0, 0.0) lead_mm=1.37 width_mm=-327.56
+ERROR: Boot must lead along actual velocity, not fixed -Z
+ERROR: Crossed ankles on short step
+DIRECTION v=0.90 axis=(0.0, 0.0, 1.0) lead_mm=-233.96 width_mm=137.26
+ERROR: Boot must lead along actual velocity, not fixed -Z
+HUMAN LOCOMOTION 60 Hz: 5 failures
+WARNING: 23 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+GAIT hz=120 run=false speed=1.280 slip_mm=0.000 contact_mm=3.000 samples=287 strikes=4 flight=0 knee_deg=60.32 peak_rad_s=21.41 pelvis_deg=0.00
+ERROR: Pelvis counter-rotation is not articulated
+GAIT hz=120 run=true speed=4.050 slip_mm=0.002 contact_mm=3.000 samples=147 strikes=7 flight=79 knee_deg=100.49 peak_rad_s=27.06 pelvis_deg=0.00
+ERROR: Knee velocity or flexion discontinuity
+ERROR: Pelvis counter-rotation is not articulated
+DIRECTION v=0.90 axis=(1.0, 0.0, 0.0) lead_mm=1.38 width_mm=-335.11
+ERROR: Boot must lead along actual velocity, not fixed -Z
+ERROR: Crossed ankles on short step
+DIRECTION v=0.90 axis=(0.0, 0.0, 1.0) lead_mm=-238.25 width_mm=137.26
+ERROR: Boot must lead along actual velocity, not fixed -Z
+HUMAN LOCOMOTION 120 Hz: 6 failures
+WARNING: 18 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+
+=== final | matched-gait.gd.txt, one probe shared by both checkouts ===
+GAIT hz=30 run=false speed=1.280 slip_mm=0.000 contact_mm=3.000 samples=63 strikes=4 flight=0 knee_deg=61.62 peak_rad_s=14.20 pelvis_deg=7.56
+GAIT hz=30 run=true speed=4.050 slip_mm=0.002 contact_mm=3.000 samples=26 strikes=7 flight=20 knee_deg=103.90 peak_rad_s=12.68 pelvis_deg=10.41
+DIRECTION v=0.90 axis=(1.0, 0.0, 0.0) lead_mm=242.31 width_mm=140.00
+DIRECTION v=0.90 axis=(0.0, 0.0, 1.0) lead_mm=199.34 width_mm=132.34
+HUMAN LOCOMOTION 30 Hz: 0 failures
+WARNING: 38 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+GAIT hz=60 run=false speed=1.280 slip_mm=0.000 contact_mm=3.000 samples=139 strikes=4 flight=0 knee_deg=61.69 peak_rad_s=16.62 pelvis_deg=7.57
+GAIT hz=60 run=true speed=4.050 slip_mm=0.002 contact_mm=3.000 samples=65 strikes=7 flight=41 knee_deg=104.18 peak_rad_s=13.26 pelvis_deg=10.41
+DIRECTION v=0.90 axis=(1.0, 0.0, 0.0) lead_mm=255.14 width_mm=140.00
+DIRECTION v=0.90 axis=(0.0, 0.0, 1.0) lead_mm=205.06 width_mm=132.34
+HUMAN LOCOMOTION 60 Hz: 0 failures
+GAIT hz=120 run=false speed=1.280 slip_mm=0.000 contact_mm=3.000 samples=287 strikes=4 flight=0 knee_deg=61.70 peak_rad_s=18.03 pelvis_deg=7.58
+GAIT hz=120 run=true speed=4.050 slip_mm=0.002 contact_mm=3.000 samples=147 strikes=7 flight=79 knee_deg=104.43 peak_rad_s=16.65 pelvis_deg=10.41
+DIRECTION v=0.90 axis=(1.0, 0.0, 0.0) lead_mm=253.96 width_mm=140.00
+DIRECTION v=0.90 axis=(0.0, 0.0, 1.0) lead_mm=204.85 width_mm=132.35
+HUMAN LOCOMOTION 120 Hz: 0 failures
+
+=== Candidate only | additional locomotion checks ===
+CAMERA limited_length=0.8000000119
+TERRAIN stairs=true rise=0.451 min_gap_mm=3.00 loaded_error_mm=3.00 supports=86 aligned=0 stride=0.782
+TERRAIN stairs=false rise=0.270 min_gap_mm=3.00 loaded_error_mm=3.00 supports=113 aligned=37 stride=0.780
+IMPACT recovery_mm=133.40 camera_dip_mm=20.73
+PIVOT steps=5 max_rad_s=4.50 weight=0.819
+DIRECTION v=2.45 axis=(1.0, 0.0, 0.0) lead_mm=339.72 width_mm=127.94
+DIRECTION v=2.85 axis=(-0.707107, 0.0, 0.707107) lead_mm=248.72 width_mm=156.01
+PROFILE slow_walk_cadence=0.919..1.050 cycles/s
+HUMAN LOCOMOTION 30 Hz: 0 failures
+WARNING: 26 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+CAMERA limited_length=0.8000000119
+TERRAIN stairs=true rise=0.452 min_gap_mm=3.00 loaded_error_mm=3.00 supports=172 aligned=0 stride=0.782
+TERRAIN stairs=false rise=0.269 min_gap_mm=3.00 loaded_error_mm=3.00 supports=227 aligned=74 stride=0.780
+IMPACT recovery_mm=133.40 camera_dip_mm=26.99
+PIVOT steps=5 max_rad_s=4.50 weight=0.831
+DIRECTION v=2.45 axis=(1.0, 0.0, 0.0) lead_mm=319.72 width_mm=142.61
+DIRECTION v=2.85 axis=(-0.707107, 0.0, 0.707107) lead_mm=218.16 width_mm=161.29
+PROFILE slow_walk_cadence=0.919..1.050 cycles/s
+HUMAN LOCOMOTION 60 Hz: 0 failures
+WARNING: 20 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+CAMERA limited_length=0.8000000119
+TERRAIN stairs=true rise=0.451 min_gap_mm=3.00 loaded_error_mm=3.00 supports=351 aligned=0 stride=0.782
+TERRAIN stairs=false rise=0.267 min_gap_mm=3.00 loaded_error_mm=3.00 supports=455 aligned=145 stride=0.780
+IMPACT recovery_mm=133.40 camera_dip_mm=30.08
+PIVOT steps=5 max_rad_s=4.50 weight=0.832
+DIRECTION v=2.45 axis=(1.0, 0.0, 0.0) lead_mm=339.72 width_mm=127.93
+DIRECTION v=2.85 axis=(-0.707107, 0.0, 0.707107) lead_mm=248.72 width_mm=148.70
+PROFILE slow_walk_cadence=0.919..1.050 cycles/s
+HUMAN LOCOMOTION 120 Hz: 0 failures
+WARNING: 18 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+
+=== Candidate | test_human_anatomy ===
+HUMAN ANATOMY: checks=2791 failures=0 identities=1017 meshes=32 builds=8 lineup=9 min_face_rms_mm=1.76796354841675 min_blink_mm=10.1165538653731 min_speech_mm=5.24960877373815 skin_samples=191830 stature_m=(1.656254, 1.812668)
+
+=== Candidate | test_human_roster ===
+STUDENT: AvenueWalker06 seed=2452663509
+STUDENT: AvenueWalker11 seed=2452663537
+STUDENT: AvenueWalker21 seed=2452663570
+STUDENT: QuayClerk seed=295513974
+STUDENT: EastBankResident8 seed=228
+DISTRICT LOAD 1: residents=96 faces=32 builds=8 looks=96 shells=52 materials=276
+COSTUME VERTICES: unique meshes=279140 per-actor sum=500429
+DISTRICT LOAD 2: residents=96 faces=32 builds=8 looks=96 shells=52 materials=276
+COSTUME VERTICES: unique meshes=279140 per-actor sum=500429
+HUMAN ROSTER: 0 failures
+
+=== Candidate | test_costume_drape ===
+COSTUME DRAPE: 13 outfits, 5460 samples, max 0.1334 rad, min walking hem 0.1374 m, 0 failures
+
+=== Candidate | test_human_crowd ===
+BRAKE 30 Hz 1.508 m/s in 0.367 s max 4.500 m/s²
+PASS 30 Hz min 0.992 m side 0.501 0.499 end (0.003335, 0.000926, -5.962466) (-0.005184, 0.000926, 5.941027)
+BRAKE 60 Hz 1.508 m/s in 0.350 s max 4.500 m/s²
+PASS 60 Hz min 0.993 m side 0.501 0.500 end (0.00439, 0.000937, -5.950769) (-0.007497, 0.000937, 5.914744)
+BRAKE 120 Hz 1.508 m/s in 0.342 s max 4.500 m/s²
+PASS 120 Hz min 0.995 m side 0.501 0.501 end (0.004983, 0.000882, -5.944269) (-0.008024, 0.000882, 5.908868)
+FURNITURE min 0.758 m end (0.014704, 0.000937, -4.919642)
+TRAFFIC margin 0.934 m noticed true end (4.911641, 0.000937, 0.0)
+CROWD 36 actors 280 ticks: decision 0.945 move 1.530 pose 4.118 ms/tick, 10080 move calls
+HUMAN CROWD: 0 failures
+
+=== Candidate | test_character_realism_lab ===
+CHARACTER REALISM LAB: 15 roles, 10 moves, 4 surfaces, 0 failures
+
+=== Headless | original vs candidate: identical failing checks ===
+main / district_citizens
+SingerClerk blocked at (-9.344444, 0.0, -92.55556) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision
+SingerClerk blocked at (-9.563829, 0.0, -92.57447) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision
+DISTRICT CITIZENS (180 seconds): 2 failures
+final / district_citizens
+SingerClerk blocked at (-9.344444, 0.0, -92.55556) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision
+SingerClerk blocked at (-9.563829, 0.0, -92.57447) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision
+DISTRICT CITIZENS (180 seconds): 2 failures
+main / equipment
+WARNING: Пролог: место у ящиков занято
+ERROR: The real intro blocks equipment selection
+ERROR: Empty rifle slot does nothing
+ERROR: Inventory save preserves rubles, campaign and unrelated data
+EQUIPMENT: 3 failures
+final / equipment
+WARNING: Пролог: место у ящиков занято
+ERROR: The real intro blocks equipment selection
+ERROR: Empty rifle slot does nothing
+ERROR: Inventory save preserves rubles, campaign and unrelated data
+EQUIPMENT: 3 failures
+
+=== Original | first palace_population run and isolated rerun ===
+WestPromenadeLady reaches every waypoint
+ConversationGentleman stands and breathes
+PALACE POPULATION: 2 failures
+PALACE POPULATION: 0 failures
+
+=== Headless | exit codes, candidate ===
+authentic_street_life 0
+bicycle_controls 0
+character_realism_lab 0
+citizen_behavior 0
+citizen_combat 0
+city_render_and_sleep 0
+costume_drape 0
+death_sequence 0
+district_citizens 1
+equipment 1
+fair_and_riding 0
+gait-120 0
+gait-30 0
+gait-60 0
+horse_carriages 0
+human_anatomy 0
+human_crowd 0
+human_footwork 0
+human_roster 0
+immersive_audio 0
+immersive_world 0
+palace_population 0
+traffic_driver_pose 0
+traffic_interactions 0
+traffic_visual_lod 0
+
+=== living_petersburg | extra compatibility probes ===
+original
+LIVING PETERSBURG: 0 failures
+final
+LIVING PETERSBURG: 0 failures
+=== eastern_street_journey | extra compatibility probes ===
+original
+EAST STREET JOURNEY: 10/10 checkpoints, 274.9 m
+EAST INTEGRATION: lamps 9/9 of 132, night/day=true/true; visible active guards yard/inside=3/2
+final
+EAST STREET JOURNEY: 10/10 checkpoints, 274.9 m
+EAST INTEGRATION: lamps 9/9 of 132, night/day=true/true; visible active guards yard/inside=3/2
+
+=== Three 90-tick loads and unloads | headless-memory.gd.txt ===
+original
+boot: static_mib=60.49 peak_mib=63.05 rss_mib=71.10 objects=1732 resources=25 nodes=55 street=0
+load1: static_mib=360.53 peak_mib=360.57 rss_mib=402.76 objects=53940 resources=649 nodes=37062 street=96
+ARRAY_MESH all street children incl invisible: instances=4329 slots=5208 materials=269 unique=233 unique_vertices=491314 unique_indices=2393064
+unloaded1: static_mib=174.11 peak_mib=360.59 rss_mib=403.12 objects=4884 resources=603 nodes=56 street=0
+load2: static_mib=360.55 peak_mib=360.59 rss_mib=411.46 objects=53940 resources=649 nodes=37062 street=96
+ARRAY_MESH all street children incl invisible: instances=4329 slots=5206 materials=269 unique=237 unique_vertices=492134 unique_indices=2396040
+unloaded2: static_mib=174.12 peak_mib=360.62 rss_mib=411.46 objects=4884 resources=603 nodes=56 street=0
+load3: static_mib=360.54 peak_mib=360.62 rss_mib=420.14 objects=53940 resources=649 nodes=37062 street=96
+ARRAY_MESH all street children incl invisible: instances=4329 slots=5206 materials=269 unique=237 unique_vertices=492134 unique_indices=2396040
+unloaded3: static_mib=174.13 peak_mib=360.62 rss_mib=420.14 objects=4884 resources=603 nodes=56 street=0
+WARNING: 9 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+final
+boot: static_mib=60.50 peak_mib=63.05 rss_mib=71.20 objects=1732 resources=25 nodes=55 street=0
+load1: static_mib=361.83 peak_mib=361.87 rss_mib=404.79 objects=55143 resources=663 nodes=37395 street=96
+ARRAY_MESH all street children incl invisible: instances=4515 slots=5411 materials=366 unique=334 unique_vertices=447586 unique_indices=2245500
+unloaded1: static_mib=204.60 peak_mib=361.91 rss_mib=405.18 objects=5104 resources=617 nodes=56 street=0
+load2: static_mib=361.83 peak_mib=361.91 rss_mib=414.53 objects=55143 resources=663 nodes=37395 street=96
+ARRAY_MESH all street children incl invisible: instances=4515 slots=5411 materials=366 unique=334 unique_vertices=447586 unique_indices=2245500
+unloaded2: static_mib=204.60 peak_mib=361.92 rss_mib=414.53 objects=5104 resources=617 nodes=56 street=0
+load3: static_mib=361.86 peak_mib=361.92 rss_mib=422.39 objects=55143 resources=663 nodes=37395 street=96
+ARRAY_MESH all street children incl invisible: instances=4515 slots=5411 materials=366 unique=334 unique_vertices=447586 unique_indices=2245500
+unloaded3: static_mib=204.61 peak_mib=361.95 rss_mib=422.39 objects=5104 resources=617 nodes=56 street=0
+WARNING: 9 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+
+=== X11 | compatibility, candidate ===
+MELEE: 0 failures
+CITIZEN COMBAT: 0 failures
+ERROR: The real intro blocks equipment selection
+ERROR: Empty rifle slot does nothing
+ERROR: Inventory save preserves rubles, campaign and unrelated data
+EQUIPMENT: 3 failures
+
+=== Visible-in-tree shader surface census | shader-groups.gd.txt ===
+original
+Roster nodes globally visible in scene tree, not viewport-frustum culled: 96
+character_surface.gdshader slots=2376 materials=263 meshes=356 formats=6 blend=0 skinned=879 cast=85 array_triangles_no_lod=1683048
+StandardMaterial3D slots=476 materials=2 meshes=16 formats=3 blend=0 skinned=0 cast=4 array_triangles_no_lod=0
+final
+Roster nodes globally visible in scene tree, not viewport-frustum culled: 96
+character_surface.gdshader slots=1369 materials=260 meshes=89 formats=5 blend=0 skinned=834 cast=64 array_triangles_no_lod=734168
+StandardMaterial3D slots=135 materials=3 meshes=44 formats=3 blend=0 skinned=80 cast=8 array_triangles_no_lod=54166
+anatomical_skin.gdshader slots=270 materials=34 meshes=108 formats=2 blend=96 skinned=78 cast=11 array_triangles_no_lod=565392
+anatomical_fibres.gdshader slots=192 materials=36 meshes=73 formats=1 blend=0 skinned=0 cast=3 array_triangles_no_lod=178944
+anatomical_eyes.gdshader slots=96 materials=6 meshes=32 formats=1 blend=0 skinned=0 cast=0 array_triangles_no_lod=101760
+facial_whiskers.gdshader slots=67 materials=16 meshes=36 formats=1 blend=0 skinned=0 cast=2 array_triangles_no_lod=33600
