@@ -1,0 +1,121 @@
+{
+  "command": "godot --headless --fixed-fps 60 --path . --script res://scripts/tools/<test>.gd",
+  "engine": "Godot 4.7.2.stable.official.ed1daf0bf",
+  "scope": "Local staged checks, not the whole-project release suite. Each script ran in its own process.",
+  "traffic_and_mount": "Final vehicle and schedule changes. Before replacing a trial pedestrian endpoint cache with per-build sorted neighbour lists and simplifying one finite-distance check.",
+  "final_simulation": "Final simulation files as listed in mobility.json.",
+  "checks": {
+    "test_traffic_smooth_detours": {
+      "exit": 0,
+      "output": [
+        "DETOUR crate progress=36.00 lateral_peak=2.36 lateral_final=0.00 max_slip_deg=0.64 max_tick_yaw_deg=1.27 reversals=1 overlaps=0",
+        "DETOUR vehicle progress=36.00 lateral_peak=2.36 lateral_final=0.00 max_slip_deg=0.64 max_tick_yaw_deg=1.27 reversals=1 overlaps=0",
+        "DETOUR other_side progress=36.00 lateral_peak=2.36 lateral_final=0.00 max_slip_deg=0.64 max_tick_yaw_deg=1.27 reversals=1 overlaps=0",
+        "DETOUR oncoming progress=36.00 lateral_peak=2.36 lateral_final=0.00 max_slip_deg=0.64 max_tick_yaw_deg=1.27 reversals=1 overlaps=0",
+        "DETOUR wall progress=15.42 lateral_peak=0.00 lateral_final=0.00 max_slip_deg=0.09 max_tick_yaw_deg=0.01 reversals=0 overlaps=0",
+        "DETOUR narrow progress=15.42 lateral_peak=0.00 lateral_final=0.00 max_slip_deg=0.15 max_tick_yaw_deg=0.01 reversals=0 overlaps=0",
+        "DETOUR person progress=15.42 lateral_peak=0.00 lateral_final=0.00 max_slip_deg=0.23 max_tick_yaw_deg=0.01 reversals=0 overlaps=0",
+        "DETOUR clear progress=36.00 lateral_peak=0.00 lateral_final=0.00 max_slip_deg=0.11 max_tick_yaw_deg=0.01 reversals=0 overlaps=0",
+        "TRAFFIC SMOOTH DETOURS: 0 failures"
+      ],
+      "stage": "traffic_and_mount"
+    },
+    "test_traffic_interactions": {
+      "exit": 0,
+      "output": [
+        "TRAFFIC INTERACTIONS: 0 failures"
+      ],
+      "stage": "traffic_and_mount"
+    },
+    "test_traffic_bridge_tyres": {
+      "exit": 0,
+      "output": [
+        "NPC BRIDGE southern=false reverse-lane=false hubSamples=152 misses=0 maxGap=0.0000 travel=30.00 PASS",
+        "NPC BRIDGE southern=false reverse-lane=true hubSamples=152 misses=0 maxGap=0.0000 travel=30.00 PASS",
+        "NPC BRIDGE southern=true reverse-lane=false hubSamples=252 misses=0 maxGap=0.0000 travel=30.00 PASS",
+        "NPC BRIDGE southern=true reverse-lane=true hubSamples=260 misses=0 maxGap=0.0000 travel=30.00 PASS",
+        "NPC BRIDGE TYRES: 0 failures"
+      ],
+      "stage": "traffic_and_mount"
+    },
+    "test_southern_bridge_traffic": {
+      "exit": 0,
+      "output": [
+        "SOUTHERN BRIDGE TRAFFIC: 0 failures; floor probes [47, 92], invalid [0, 0]"
+      ],
+      "stage": "traffic_and_mount"
+    },
+    "test_traffic_visual_lod": {
+      "exit": 0,
+      "output": [
+        "TRAFFIC VISUAL LOD: 0 failures"
+      ],
+      "stage": "traffic_and_mount"
+    },
+    "test_traffic_driver_pose": {
+      "exit": 0,
+      "output": [
+        "TRAFFIC DRIVER POSE: 0 failures"
+      ],
+      "stage": "traffic_and_mount"
+    },
+    "test_human_crowd": {
+      "exit": 0,
+      "output": [
+        "BRAKE 30 Hz 1.508 m/s in 0.367 s max 4.500 m/s²",
+        "PASS 30 Hz min 0.992 m side 0.501 0.499 end (0.003335, 0.000926, -5.962466) (-0.005184, 0.000926, 5.941027)",
+        "BRAKE 60 Hz 1.508 m/s in 0.350 s max 4.500 m/s²",
+        "PASS 60 Hz min 0.993 m side 0.501 0.500 end (0.00439, 0.000937, -5.950769) (-0.007497, 0.000937, 5.914744)",
+        "BRAKE 120 Hz 1.508 m/s in 0.342 s max 4.500 m/s²",
+        "PASS 120 Hz min 0.995 m side 0.501 0.501 end (0.004983, 0.000882, -5.944269) (-0.008024, 0.000882, 5.908868)",
+        "FURNITURE min 0.758 m end (0.014704, 0.000937, -4.919642)",
+        "TRAFFIC margin 0.934 m noticed true end (4.911641, 0.000937, 0.0)",
+        "CROWD 36 actors 280 ticks: decision 0.559 move 0.962 pose 2.648 ms/tick, 10080 move calls",
+        "HUMAN CROWD: 0 failures"
+      ],
+      "stage": "traffic_and_mount"
+    },
+    "test_bicycle_controls": {
+      "exit": 0,
+      "output": [
+        "BICYCLE CONTROLS: 0 failures"
+      ],
+      "stage": "traffic_and_mount"
+    },
+    "test_fair_and_riding": {
+      "exit": 0,
+      "output": [
+        "NEW GAMEPLAY: 0 failures"
+      ],
+      "stage": "traffic_and_mount"
+    },
+    "test_living_petersburg": {
+      "exit": 0,
+      "output": [
+        "LIVING PETERSBURG: 0 failures"
+      ],
+      "stage": "final_simulation"
+    },
+    "test_horse_carriages": {
+      "exit": 0,
+      "output": [
+        "HORSE CARRIAGES: 0 failures"
+      ],
+      "stage": "final_simulation"
+    },
+    "test_citizen_behavior": {
+      "exit": 0,
+      "output": [
+        "CITIZEN BEHAVIOR: 0 failures"
+      ],
+      "stage": "final_simulation"
+    },
+    "test_mobility_equivalence": {
+      "exit": 0,
+      "output": [
+        "MOBILITY EQUIVALENCE: 1683 sweeps, 712 obstructed, 0 failures"
+      ],
+      "stage": "final_simulation"
+    }
+  }
+}
