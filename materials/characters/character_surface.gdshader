@@ -1,5 +1,9 @@
 shader_type spatial;
 
+global uniform float district_rain;
+global uniform float district_wetness;
+uniform float wear : hint_range(0.0, 1.0) = 0.;
+
 uniform vec4 tint : source_color = vec4(1.0);
 uniform vec4 sclera : source_color = vec4(0.847, 0.827, 0.788, 1.0);
 uniform int finish = 0;
@@ -150,9 +154,9 @@ void fragment() {
 		albedo *= 1.0 + grain * (finish == 0 ? .034 : .017);
 		rough += grain * (finish == 3 ? .055 : .035);
 		if (finish == 3) {
-			float wear = cloth_grain(grain_uv * 31.0);
-			albedo *= 1.0 + wear*.23 + grain*.14;
-			rough += wear * .19;
+			float patina = cloth_grain(grain_uv * 31.0);
+			albedo *= 1.0 + patina*.23 + grain*.14;
+			rough += patina * .19;
 			if (use_tanned_leather) {
 				vec2 hide_uv = mix(grain_uv, UV2, has_bind_cloth_uv) * 4.0;
 				vec3 dye = texture(tanned_leather_albedo, hide_uv).rgb;
@@ -168,8 +172,11 @@ void fragment() {
 				* (1.0 - smoothstep(0.3, 0.8, edge));
 			albedo = mix(albedo, albedo * vec3(1.16, 1.15, 1.13), stripe);
 		}
-		if (finish == 0 || finish == 5 || finish == 9) {
+		if (finish == 0 || finish == 5 || finish == 9 || finish == 10) {
 			vec2 cloth_uv = mix(grain_uv, UV2, has_bind_cloth_uv) * (finish == 5 ? 3.2 : 2.45);
+			if (finish == 10) {
+				cloth_uv *= vec2(.74, 1.23); // Uneven, longer warp on linen and work aprons.
+			}
 			vec3 textile = texture(wool_albedo, cloth_uv).rgb;
 			vec2 fabric_channels = texture(wool_ao_roughness, cloth_uv).rg;
 			float dye = sin(p.y * 19.0 + p.z * 13.0) * sin(p.x * 17.0 - p.y * 7.0);
@@ -178,8 +185,18 @@ void fragment() {
 			rough = mix(rough, fabric_channels.g, 0.68);
 			occlusion = mix(1.0, fabric_channels.r, 0.54);
 			vec2 relief = (texture(wool_normal, cloth_uv).xy * 2.0 - 1.0) * 0.45;
-			NORMAL = fabric_relief(NORMAL, VERTEX, cloth_uv, relief);
+			float near_weave = 1. - smoothstep(3., 11., length(VERTEX));
+			NORMAL = fabric_relief(NORMAL, VERTEX, cloth_uv, relief * near_weave);
+			float nap = clamp(.35 + .27 * dye + weave, 0., 1.) * wear;
+			albedo = mix(albedo, albedo * .89 + tint.rgb * .20, nap);
+			rough += .06 * nap;
 		}
+		// Only boots and low hems pick up surface damp; upper layers respond
+		// to active rain. UV2.y is the stored *bind* projection, stable as legs move.
+		float low = has_bind_cloth_uv * (1. - smoothstep(.20, .52, UV2.y));
+		float wet = clamp(district_rain * .78 + low * district_wetness * .54, 0., 1.);
+		albedo *= 1. - wet * (finish == 3 ? .13 : .22);
+		rough -= wet * (finish == 3 ? .18 : .11);
 	}
 	ALBEDO = albedo;
 	ROUGHNESS = clamp(rough, 0.15, 1.0);
