@@ -1,0 +1,49 @@
+name: Actual F5 input + humanoid rig comparison
+on:
+  push:
+    branches: [ 'qa/walk-hotfix-71aed18' ]
+permissions: {}
+jobs:
+  play:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        rev: [ '0b8c4c0ddba54e409c88964e64288f4512869353', '61586d17fc588f06d7c7a0f7b1a9c0f9a24d4159', '71aed18ccb8553d507782a69e30f3ccbb93a6622' ]
+    env:
+      REV: ${{ matrix.rev }}
+      GIT_TERMINAL_PROMPT: "0"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      LP_NUM_THREADS: "2"
+    steps:
+      - name: Verify tree and extract observer
+        run: |
+          set -euo pipefail
+          git init -q game
+          git -C game remote add origin https://github.com/zagorskiymv-code/gta_peterburg.git
+          git -C game fetch -q --depth=1 --no-tags origin "$GITHUB_SHA" "$REV"
+          git -C game checkout -q --detach "$REV"
+          test "$(git -C game rev-parse HEAD)" = "$REV"
+          git -C game rev-parse 'HEAD^{tree}'
+          git -C game show "$GITHUB_SHA:.github/walk.gd" > game/scripts/tools/walk.gd
+      - name: Godot 4.7.2 Vulkan import
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 3 --proto '=https' --tlsv1.2 -o godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum --check
+          unzip -p godot.zip Godot_v4.7.2-stable_linux.x86_64 > godot
+          chmod 755 godot
+          test -x /usr/bin/xvfb-run || { sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends xvfb xauth; }
+          if ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1; then sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends mesa-vulkan-drivers; fi
+          ./godot --headless --editor --import --path game > import.log 2>&1 || { tail -80 import.log; exit 1; }
+      - name: Physical W A S D and near NPC shots
+        run: |
+          set -euo pipefail
+          export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+          timeout 680 xvfb-run -a -s '-screen 0 960x540x24 +extension GLX +render -noreset' ./godot --path game --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --resolution 800x450 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://scripts/tools/walk.gd 2>&1 | tee probe.log | awk '/^SHOT / {for (i=1;i<=length($3);i+=3072) print "JPEG",$2,i,substr($3,i,3072);next} {print}'
+          grep '^END f5' probe.log
+          test "$(grep -c '^SHOT ' probe.log)" -ge 18
+          ! grep -E '(SCRIPT ERROR:|Parse Error:|Invalid (access|assignment)|NaN)' probe.log
+
