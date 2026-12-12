@@ -10,12 +10,16 @@ enum Goal { HOME, WORK, MEAL, WALK, PATROL, SHELTER }
 
 
 func goal_at(minute: int, shift: int, raining: bool) -> int:
-	var hour := posmod(minute + shift, 1440)
-	var slot := 5
-	for index in 5:
-		if hour >= [300, 480, 720, 900, 1140][index] and hour < [480, 720, 900, 1140, 1380][index]:
-			slot = index
-			break
+	# Preserve the exact half-open timetable, including shifts through midnight.
+	# No arrays to construct or intervals to rescan at each roster notification.
+	var local := posmod(minute + shift, 1440)
+	var slot: int
+	if local < 720:
+		slot = 5 if local < 300 else (0 if local < 480 else 1)
+	elif local < 1140:
+		slot = 2 if local < 900 else 3
+	else:
+		slot = 4 if local < 1380 else 5
 	var goal := goals[slot]
 	if raining and not rainy_walk and goal == Goal.WALK:
 		return Goal.SHELTER
