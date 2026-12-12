@@ -120,6 +120,29 @@ func _actor(person_seed: int, kind: int) -> Citizen:
 	return actor
 
 
+func _verify_eyes(eyes: ArrayMesh) -> void:
+	# Both atlas islands must expose a dark pupil on the *outward* optical
+	# surface. The discarded alpha hull sampled the blue-sky environment.
+	var source := eyes.surface_get_arrays(0)
+	var uv: PackedVector2Array = source[Mesh.ARRAY_TEX_UV]
+	var normals: PackedVector3Array = source[Mesh.ARRAY_NORMAL]
+	var seen := Vector2i.ZERO
+	var valid := true
+	for i in uv.size():
+		var texel := uv[i] * 512.
+		valid = valid and not (texel.x > 440. and texel.y > 440.)
+		var left := texel.distance_to(Vector2(149., 360.)) < 13.
+		var right := texel.distance_to(Vector2(361., 152.)) < 13.
+		if left or right:
+			valid = valid and normals[i].z < -.96
+			seen += Vector2i(int(left), int(right))
+	_expect(valid and seen.x > 2 and seen.y > 2, "Both optical centres keep pigment and outward curvature")
+	var previous := eyes.surface_get_array_index_len(0)
+	for reduced: PackedInt32Array in Portrait.BASE.get_meta("eyes_indices").values():
+		_expect(reduced.size() < previous and reduced.size() % 3 == 0, "Cornea index LOD")
+		previous = reduced.size()
+
+
 func _verify_portrait(actor: Citizen) -> void:
 	var v := actor.visual
 	var skull: ArrayMesh = v._portrait.mesh
@@ -158,6 +181,7 @@ func _verify_portrait(actor: Citizen) -> void:
 	_min_lid = minf(_min_lid, lid)
 	_min_jaw = minf(_min_jaw, jaw)
 	_expect(lid > .003 and jaw > .003, "Lids and lips actually displace vertices")
+	_verify_eyes(v._eyes.mesh)
 	var before := _identity(v.appearance)
 	for tier in [0,1,2,3,2,1,0]:
 		v.set_portrait_lod(tier)

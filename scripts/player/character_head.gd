@@ -3,7 +3,6 @@ extends RefCounted
 ## The same UV topology and fitting coordinates drive face, ears, lids, neck,
 ## eyes, brows and hair. Geometric variation is independent of tint and outfit.
 const BASE: ArrayMesh = preload("res://resources/characters/anatomy/portrait.res")
-const EYE_SOURCE: ArrayMesh = preload("res://resources/characters/hero/eyes.res")
 const HANDS := [preload("res://resources/characters/anatomy/left_hand.res"),
 		preload("res://resources/characters/anatomy/right_hand.res")]
 
@@ -87,6 +86,10 @@ static func _sculpt(point: Vector3, id: int) -> Vector3:
 	out.y = y * .949 - .007 - chin * shape.z * .001
 	# Meet the stock collar without stretching the chin into a long spur.
 	out.z += .033 * smoothstep(.010, .082, y)
+	# The neck also carries the mandibular underside. Tuck the tendons
+	# behind the collar, keeping the jaw distinct from the throat.
+	out.z += .019 * (1. - smoothstep(.014, .061, y)) * smoothstep(.010, .052, -point.z)
+	out.y += (.005 if female else .003) * smoothstep(.025, .058, y) * (1. - smoothstep(.067, .095, y)) * front
 	out.z -= .001 * (nose * shape.w + chin * shape.z * .38 + front * malar * (shape.x - 1.) * 49.)
 	if female:
 		# Retract brow and mandibular angle; round the cheeks, lift the
@@ -111,9 +114,7 @@ static func _sculpt(point: Vector3, id: int) -> Vector3:
 
 
 static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
-	# The pigmented iris is a recessed surface *behind* a transparent
-	# corneal layer. Simplifying these together folds the sclera over it.
-	var array := EYE_SOURCE.surface_get_arrays(0) if key == "eyes" else BASE.surface_get_arrays(surface)
+	var array := BASE.surface_get_arrays(surface)
 	var points: PackedVector3Array = array[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = array[Mesh.ARRAY_NORMAL]
 	var mesh := ArrayMesh.new()
@@ -143,6 +144,11 @@ static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
 			if key == "hat_hair":
 				# Turn the forelock under the felt band, preserving temple
 				# and ear locks rather than sinking the entire head or hat.
+				# Merge short frontal locks into the covered crown, so
+				# individual tips never appear detached on the forehead.
+				var fringe := (1. - smoothstep(.033, .061, absf(v.x))) * smoothstep(.045, .081, -v.z)
+				v.y += maxf(.239 - v.y, 0.) * fringe
+				v.z += .016 * fringe
 				var tucked := smoothstep(.196, .234, v.y)
 				v.z = lerpf(v.z, clampf(v.z, -.074, .076), tucked)
 				v.x = lerpf(v.x, clampf(v.x, -.074, .074), tucked)
@@ -152,9 +158,12 @@ static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
 			v.y += ((id % 5) - 2.) * .00075
 			if id >= 24:
 				var distance := absf(p.x)
-				var arch := sin(PI * clampf((distance - .013) / .048, 0., 1.))
-				v.y += .004 * arch + .0015 - (p.y - .195) * .38
-				v.z -= .002
+				var u := clampf((distance - .013) / .048, 0., 1.)
+				var arch := sin(PI * pow(u, 1. + .09 * (id % 4)))
+				# Relax glabella; the outer tail ends just above the eye.
+				v.y += (.0015 + .00065 * (id % 4)) * arch + .0072 - .011 * u
+				v.y -= (p.y - .195) * .38
+				v.z -= .003
 		elif key == "eyes":
 			v.z -= .0006
 		elif key == "face":
@@ -187,7 +196,7 @@ static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
 			morph[Mesh.ARRAY_NORMAL] = normals
 			morphs.append(morph)
 	var lod_key := "hair" if key == "hat_hair" else key
-	var lods: Dictionary = {} if key == "eyes" else BASE.get_meta(lod_key + "_indices")
+	var lods: Dictionary = BASE.get_meta(lod_key + "_indices")
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, array, morphs, lods)
 	return mesh
 

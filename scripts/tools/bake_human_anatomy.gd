@@ -13,7 +13,7 @@ func _initialize() -> void:
 	# the original surface normals. Both eyes live on the same atlas.
 	var atlas := ArrayMesh.new()
 	for key: String in ["face", "neck", "eyes", "eyebrows", "hair"]:
-		var budget: int = {"face":4100, "neck":550, "eyes":530, "eyebrows":225, "hair":1800}[key]
+		var budget: int = {"face":4100, "neck":550, "eyes":1100, "eyebrows":225, "hair":1800}[key]
 		var tiers := _reduce(key, budget)
 		var surface := atlas.get_surface_count()
 		atlas.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tiers.base)
@@ -42,6 +42,32 @@ func _reduce(label: String, budget: int, wrist := false) -> Dictionary:
 	var data := (load(INPUT + label + ".res") as ArrayMesh).surface_get_arrays(0)
 	var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
 	var old: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+	if label == "eyes":
+		# The export contains a transparent outer hull and a pigmented
+		# recess under each cornea. Transfer optical curvature to the iris
+		# itself: one opaque layer, no concave sky hotspot or cutout mip.
+		var map := Image.new()
+		var error := map.load_png_from_buffer(FileAccess.get_file_as_bytes(INPUT + "eyes_albedo.png"))
+		assert(error == OK)
+		var uv: PackedVector2Array = data[Mesh.ARRAY_TEX_UV]
+		var normals: PackedVector3Array = data[Mesh.ARRAY_NORMAL]
+		var opaque := PackedInt32Array()
+		for tri in range(0, old.size(), 3):
+			var alpha := map.get_pixelv(Vector2i(uv[old[tri]] * Vector2(map.get_size()))).a
+			if alpha > .5:
+				opaque.append_array(old.slice(tri, tri+3))
+		assert(opaque.size() == 1060 * 3)
+		for i in points.size():
+			var p := points[i]
+			var centre := Vector3(signf(p.x) * .0315, .184, -.112)
+			var r := Vector2(p.x - centre.x, p.y - centre.y).length()
+			var influence := (1. - smoothstep(.0045, .009, r)) * smoothstep(.116, .122, -p.z)
+			p.z = lerpf(p.z, centre.z - sqrt(maxf(0., .0152 * .0152 - r * r)), influence)
+			normals[i] = normals[i].lerp((p - centre).normalized(), influence).normalized()
+			points[i] = p
+		data[Mesh.ARRAY_INDEX] = opaque
+		data[Mesh.ARRAY_VERTEX] = points
+		data[Mesh.ARRAY_NORMAL] = normals
 	if wrist:
 		# The cuff conceals the proximal cut. Retain the complete wrist down
 		# through the knuckles and distal phalanges, including blend weights.
