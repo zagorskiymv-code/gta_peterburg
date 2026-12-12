@@ -121,11 +121,17 @@ func _check_street_clearance() -> void:
 	var count:=0
 	var obstructions:=0
 	var examples:=PackedStringArray()
+	# Inventory from the unmodified main, independent of the shader applied by
+	# AP4. A missing or renamed original strip must fail even if others pass.
+	var surveyed:Array=JSON.parse_string(FileAccess.get_file_as_string("res://scripts/tools/fixtures/ap4_legacy_road_strips.json")).strips
+	var sampled:={}
+	_expect(surveyed.size()==59,"all original surveyed carriageways in fixture")
 	for obj in world.find_children("*","MeshInstance3D",true,false):
 		var mesh:=obj as MeshInstance3D
 		if not mesh.mesh is BoxMesh or "BackgroundCity" in str(mesh.get_path()): continue
 		var m:=mesh.material_override as ShaderMaterial
-		if not m or m.shader!=PAVING: continue
+		var path:=str(world.get_path_to(mesh))
+		if (not m or m.shader!=PAVING) and not surveyed.has(path): continue
 		var name_matches:=false
 		for word: String in ROAD_WORDS:
 			if str(mesh.name).to_lower().contains(word): name_matches=true;break
@@ -134,6 +140,7 @@ func _check_street_clearance() -> void:
 		var width_x:=mesh.global_basis.x.length()*bounds.size.x
 		var width_z:=mesh.global_basis.z.length()*bounds.size.z
 		if (mesh.global_transform*bounds).end.y>0.8 or minf(width_x,width_z)<1.5: continue
+		sampled[path]=true
 		sites+=1
 		var along_x:=width_x>width_z
 		var length:=maxf(width_x,width_z)
@@ -149,14 +156,17 @@ func _check_street_clearance() -> void:
 				for hit in space.intersect_point(probe):
 					var branch:=hit.collider as Node
 					while branch and branch!=world:
-						if branch.is_in_group(&"perimeter_courtyards"):
+						if branch.is_in_group(&"perimeter_courtyards") or branch.is_in_group(&"ap4_city_block"):
 							obstructions+=1
 							if examples.size()<8: examples.append("%s in %s at %s"%[branch.name,mesh.name,probe.position])
 							break
 						branch=branch.get_parent()
 				count+=1
 	print("ROAD_CLEARANCE road_strips=",sites," upright_probes=",count," courtyard_obstructions=",obstructions," ",examples)
-	_expect(sites>=55 and count>=10000 and obstructions==0,"sampled roads clear of new residential masonry")
+	_expect(sites>=59 and count>=15370 and obstructions==0,"sampled roads clear of new residential masonry")
+
+	for original:String in surveyed:
+		_expect(sampled.has(original),"original physical road sampled: "+original)
 
 func _check_shape(block: Node3D, shape: String, poly: PackedVector2Array) -> void:
 	var e := PackedVector2Array()

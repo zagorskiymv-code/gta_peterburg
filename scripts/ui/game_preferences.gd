@@ -130,11 +130,17 @@ func prepare_render_features(window: Window) -> void:
 func apply_graphics(window: Window) -> void:
 	prepare_render_features(window)
 	Engine.max_fps = FPS_LIMITS[fps_limit]
-	var adaptive := window.get_node_or_null("DynamicResolution")
+	# The viewport is still entering its scene tree on a normal game launch.
+	# Share the pending node across repeated settings applications until it is attached.
+	var adaptive := window.get_node_or_null("DynamicResolution") as DynamicResolution
 	if adaptive == null:
-		adaptive = DynamicResolution.new()
-		adaptive.name = "DynamicResolution"
-		window.add_child(adaptive)
+		adaptive = window.get_meta(&"pending_dynamic_resolution", null) as DynamicResolution if window.has_meta(&"pending_dynamic_resolution") else null
+		if adaptive == null:
+			adaptive = DynamicResolution.new()
+			adaptive.name = "DynamicResolution"
+			window.set_meta(&"pending_dynamic_resolution", adaptive)
+			adaptive.tree_entered.connect(func() -> void: window.remove_meta(&"pending_dynamic_resolution"), CONNECT_ONE_SHOT)
+			window.add_child.call_deferred(adaptive)
 	var use_adaptive := dynamic_resolution and scaling_method != 0
 	window.set_meta(&"adaptive_render_timing", use_adaptive)
 	RenderingServer.viewport_set_measure_render_time(window.get_viewport_rid(),

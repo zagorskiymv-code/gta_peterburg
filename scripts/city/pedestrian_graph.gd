@@ -123,3 +123,76 @@ func debug_mesh() -> ImmediateMesh:
 			mesh.surface_add_vertex(graph.get_point_position(target) + Vector3.UP * 0.13)
 	mesh.surface_end()
 	return mesh
+
+# Live court spines opt in *after* the old network is built. Never all-pairs
+# connect the new interiors. Every edge is walked by the same capsule/ground
+# probe as the original graph; a parallel lane behind masonry will not join.
+var court_anchors: Dictionary = {}
+var _court_nodes := {}
+var court_edges := 0
+
+func attach_courts(courts: Array, entrances: Dictionary, space: PhysicsDirectSpaceState3D) -> void:
+	_space=space
+	for c:Dictionary in courts:
+		var anchor:={"nodes":PackedInt64Array(),"doors":{},"gates":PackedInt64Array()}
+		var y:=float(c.grade);var inner:=PackedInt64Array()
+		for gate:Dictionary in c.gates:
+			var inside:Vector2=gate.inner;var outside:Vector2=gate.outer
+			var entry:=_court_line(PackedVector2Array([outside+inside.direction_to(outside)*.70,outside,inside]),y,anchor)
+			if not entry.is_empty():
+				anchor.gates.append(entry[0]);inner.append(entry[-1]);_join_local(entry[0],3)
+		var spine:=PackedInt64Array()
+		for line:PackedVector2Array in c.get("walk_edges",[c.links]):spine.append_array(_court_line(line,y,anchor))
+		if spine.is_empty():continue
+		for id in inner:
+			_join_from(id,spine,2)
+		for door:String in c.door_ids:
+			var p:Vector3=entrances[StringName(door)]
+			var id:=_court_point(p)
+			if id<0:continue
+			if _join_from(id,spine,1):anchor.doors[StringName(door)]=id;anchor.nodes.append(id)
+		court_anchors[c.id]=anchor
+	_space=null
+
+func _court_line(points:PackedVector2Array,y:float,anchor:Dictionary)->PackedInt64Array:
+	var ids:=PackedInt64Array();var last:=-1
+	for i in points.size():
+		var a:=points[maxi(i-1,0)];var b:=points[i]
+		var n:=maxi(1,ceili(a.distance_to(b)/4.3))
+		for j in range(1,n+1):
+			var p:=a.lerp(b,float(j)/n);var id:=_court_point(Vector3(p.x,y,p.y))
+			if id>=0:
+				if last>=0 and last!=id and not graph.are_points_connected(last,id) and _clear(graph.get_point_position(last),graph.get_point_position(id)):
+					graph.connect_points(last,id);court_edges+=1
+				if ids.is_empty() or ids[-1]!=id:ids.append(id);anchor.nodes.append(id)
+			last=id # rejected samples never bridge across a gap
+	return ids
+
+func _court_point(p:Vector3)->int:
+	var key:=Vector3i((p*30.0).round())
+	if _court_nodes.has(key):return _court_nodes[key]
+	if not _clear(p,p):_court_nodes[key]=-1;return -1
+	var id:=graph.get_available_point_id();graph.add_point(id,p);_court_nodes[key]=id
+	var cell:=_cell(p);var members:PackedInt64Array=_cells.get(cell,PackedInt64Array());members.append(id);_cells[cell]=members
+	return id
+
+func _join_local(id:int,limit:int)->void:
+	var result:=PackedInt64Array();var cell:=_cell(graph.get_point_position(id))
+	for x in range(-1,2):
+		for z in range(-1,2):result.append_array(_cells.get(cell+Vector2i(x,z),PackedInt64Array()))
+	_join_from(id,result,limit,LINK_REACH)
+
+func _join_from(id:int,others:PackedInt64Array,limit:int,max_gap:=20.0)->bool:
+	var p:=graph.get_point_position(id);var sorted:=Array(others)
+	sorted.sort_custom(func(a:int,b:int)->bool:return p.distance_squared_to(graph.get_point_position(a))<p.distance_squared_to(graph.get_point_position(b)))
+	var count:=0
+	for other:int in sorted:
+		if id==other or graph.are_points_connected(id,other):continue
+		var end:=graph.get_point_position(other)
+		if p.distance_squared_to(end)>max_gap*max_gap:break
+		if _clear(p,end):graph.connect_points(id,other);count+=1;court_edges+=1
+		if count>=limit:break
+	return count>0
+
+func clear_footpath(a:Vector3,b:Vector3,space:PhysicsDirectSpaceState3D)->bool:
+	_space=space;var ok:=_clear(a,b);_space=null;return ok

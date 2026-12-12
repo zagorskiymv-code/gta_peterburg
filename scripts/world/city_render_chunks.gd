@@ -133,7 +133,7 @@ func set_distance_scales(distance: float, vegetation: float) -> void:
 func _collect(node: Node, tiles: Dictionary, background: bool, small_prop := false) -> void:
 	if node is CollisionObject3D and not node is StaticBody3D:
 		return
-	if node.has_meta(&"facade_floors") and _collect_facade(node, tiles):
+	if (node.has_meta(&"facade_floors") or node.has_meta(&"ap4_service_shell")) and _collect_facade(node, tiles):
 		return
 	var label := String(node.name).to_lower()
 	var small := small_prop or node.is_in_group(&"courtyard_gate_windows") or SMALL_NAMES.any(func(hint: String) -> bool: return label.contains(hint))
@@ -155,10 +155,16 @@ func _collect_facade(building: Node3D, tiles: Dictionary) -> bool:
 	if not wall:
 		wall = building.get_node_or_null("PolygonMasonry") as MeshInstance3D
 		roof = building.get_node_or_null("HippedRoof") as MeshInstance3D
+	var service := building.has_meta(&"ap4_service_shell")
+	if service:
+		wall = building.get_node("ServiceBrick") as MeshInstance3D
+		roof = building.get_node("ServiceMetalRoof") as MeshInstance3D
 	if not wall or not roof:
 		return false
 	var center := to_local(wall.to_global(wall.get_aabb().get_center()))
-	var tile := Vector2i(floori(center.x / _tile_size), floori(center.z / _tile_size))
+	# A distinct tier for additions leaves ALL old tile centres and distance
+	# transitions unchanged, including tiles shared with protected landmarks.
+	var tile := Vector3i(floori(center.x / _tile_size),floori(center.z / _tile_size),int(service))
 	if not tiles.has(tile):
 		tiles[tile] = []
 	tiles[tile].append([building, wall, roof])
@@ -199,12 +205,23 @@ func _build_tile(buildings: Array) -> void:
 			var relative := proxy.global_transform.affine_inverse() * wall.global_transform
 			# Stay fully inside masonry, leaving the facade and any adjacent openings unobstructed.
 			occluder_boxes.append(relative.scaled_local(box.size * Vector3(0.87, 0.94, 0.87)))
+		elif wall.has_meta(&"ap4_box_size"):
+			var relative := proxy.global_transform.affine_inverse() * wall.global_transform
+			var size: Vector3 = wall.get_meta(&"ap4_box_size")
+			occluder_boxes.append(relative.scaled_local(size * Vector3(0.87,0.94,0.87)))
 		elif parts[0].get_parent().is_in_group(&"perimeter_courtyards"):
 			# An entire skewed wing's AABB would incorrectly hide the open well.
 			var footprint: PackedVector2Array = parts[0].get_meta(&"plan_polygon")
 			var inside := _inscribed_court_box(footprint, wall.get_aabb().size.y)
 			if inside.basis.determinant() > 0.0001:
 				occluder_boxes.append(local_to_proxy * wall.global_transform * inside)
+		elif (parts[0].has_meta(&"ap4_configuration") or parts[0].has_meta(&"ap4_service_shell")) and parts[0].has_meta(&"plan_polygon"):
+			# Additional returns can be triangles, trapezoids or irregular convex rings;
+			# the axis-aligned bounding boxes of those polygons would occlude open sky.
+			var outline: PackedVector2Array = parts[0].get_meta(&"plan_polygon")
+			var solid := _inscribed_convex_box(outline, wall.get_aabb().size.y)
+			if absf(solid.basis.determinant()) > 0.0001:
+				occluder_boxes.append(local_to_proxy * wall.global_transform * solid)
 	proxy.set_meta(&"extent", extent.size)
 	var saved := use_cache
 	if use_cache and DisplayServer.get_name() == "headless":
@@ -273,6 +290,46 @@ static func _inscribed_court_box(quad: PackedVector2Array, height: float) -> Tra
 	var basis := Basis(Vector3(along.x, 0, along.y), Vector3.UP, Vector3(inward.x, 0, inward.y))
 	return Transform3D(basis.scaled_local(Vector3((right - left) * 0.94, height * 0.92, depth * 0.76)),
 			Vector3(center.x, height * 0.5, center.y))
+
+
+## Fit a conservative oriented cuboid within ALL edge half-planes of the actual
+## footprint. Convex and either winding only; concave/degenerate outlines get no
+## occluder, never a fallback bounding box. Does not change existing legacy volumes.
+static func _inscribed_convex_box(p: PackedVector2Array, h: float) -> Transform3D:
+	var none := Transform3D(Basis(Vector3.ZERO,Vector3.ZERO,Vector3.ZERO),Vector3.ZERO)
+	if p.size() < 3 or h <= 0.0: return none
+	var center := Vector2.ZERO
+	var axis := Vector2.ZERO
+	var max_side := 0.0
+	for i in p.size():
+		var e := p[(i+1)%p.size()] - p[i]
+		var l := e.length_squared()
+		if l < 0.000001: return none
+		if l > max_side: axis = e.normalized(); max_side = l
+		center += p[i]
+	center /= p.size()
+	var side := Vector2(-axis.y,axis.x)
+	var hx := 0.0
+	var hz := 0.0
+	for v in p:
+		hx = maxf(hx,absf((v-center).dot(axis)))
+		hz = maxf(hz,absf((v-center).dot(side)))
+	if minf(hx,hz) <= 0.02: return none
+	var factor := 1.0
+	for i in p.size():
+		var e := p[(i+1)%p.size()] - p[i]
+		var n := e.orthogonal().normalized()
+		if n.dot(center-p[i]) < 0.0: n = -n
+		for v in p:
+			if n.dot(v-p[i]) < -0.001: return none
+		var distance := n.dot(center-p[i])
+		var support := hx*absf(n.dot(axis)) + hz*absf(n.dot(side))
+		if support <= 0.0001: return none
+		factor = minf(factor,distance/support)
+	if factor*minf(hx,hz) < 0.10: return none
+	var basis := Basis(Vector3(axis.x,0,axis.y),Vector3.UP,Vector3(side.x,0,side.y))
+	return Transform3D(basis.scaled_local(Vector3(1.84*hx*factor,h*0.90,1.84*hz*factor)),
+		Vector3(center.x,h*0.5,center.y))
 
 
 func _collect_batch(instance: GeometryInstance3D, batches: Dictionary) -> void:
@@ -346,9 +403,9 @@ func _batch_facade_details(proxy: MeshInstance3D, key: Array, sources: Array) ->
 func _append_shell(surface: SurfaceTool, proxy: Node3D, model: MeshInstance3D, is_wall: bool) -> void:
 	var transform := proxy.global_transform.affine_inverse() * model.global_transform
 	var normal_basis := transform.basis.inverse().transposed()
-	var tint := _shell_tint(model, is_wall).srgb_to_linear()
-	tint.a = 1.0 if is_wall else 0.0
 	for index in model.mesh.get_surface_count():
+		var tint := _shell_tint(model, is_wall,index).srgb_to_linear()
+		tint.a = 1.0 if is_wall else 0.0
 		var arrays := model.mesh.surface_get_arrays(index)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
@@ -365,16 +422,17 @@ func _append_shell(surface: SurfaceTool, proxy: Node3D, model: MeshInstance3D, i
 			surface.add_vertex(transform * points[vertex])
 
 
-func _shell_tint(model: MeshInstance3D, is_wall: bool) -> Color:
+func _shell_tint(model: MeshInstance3D, is_wall: bool, surface := 0) -> Color:
 	var tint := Color("#a49b88") if is_wall else Color("#4c5353")
-	if model.material_override is ShaderMaterial:
-		var baked: Variant = model.material_override.get_shader_parameter(&"tint")
+	var active := model.get_active_material(surface)
+	if active is ShaderMaterial:
+		var baked: Variant = active.get_shader_parameter(&"tint")
 		if not baked is Color:
-			baked = model.material_override.get_shader_parameter(&"brick_color")
+			baked = active.get_shader_parameter(&"brick_color")
 		if baked is Color:
 			tint = baked
-	elif model.material_override is BaseMaterial3D:
-		tint = model.material_override.albedo_color
+	elif active is BaseMaterial3D:
+		tint = active.albedo_color
 	return tint
 
 
@@ -400,7 +458,8 @@ func _cache_path(buildings: Array) -> String:
 		for index in [1, 2]:
 			var model := parts[index] as MeshInstance3D
 			fingerprint.append(var_to_str(model.global_transform))
-			fingerprint.append(var_to_str(_shell_tint(model, index == 1)))
+			for surface in model.mesh.get_surface_count():
+				fingerprint.append(var_to_str(_shell_tint(model, index == 1,surface)))
 			if not _mesh_fingerprints.has(model.mesh):
 				var surfaces := PackedStringArray()
 				for surface in model.mesh.get_surface_count():
