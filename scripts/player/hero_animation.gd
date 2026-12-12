@@ -6,7 +6,7 @@ const WALK_STRIDE := 1.28
 const RUN_STRIDE := 2.34
 const WALK_STANCE := 0.62
 const RUN_STANCE := 0.33
-const FLIGHT_FOOT_LIFT := 0.030
+const FLIGHT_FOOT_LIFT := 0.052
 const FLIGHT_PELVIS_RISE := 0.028
 const MeleeClips = preload("res://scripts/player/hero_melee_clips.gd")
 const CHANNELS := ["left_foot", "right_foot", "left_arm", "right_arm", "torso", "hip_drop"]
@@ -249,11 +249,13 @@ func _stride_keys(run: bool) -> Array:
 		var torso_profile := RUN_TORSO if run else WALK_TORSO
 		var scaled := cycle * torso_profile.size()
 		var index := floori(scaled)
-		var torso_angle := torso_profile[index % torso_profile.size()].lerp(
-				torso_profile[(index + 1) % torso_profile.size()], scaled - index)
+		var count := torso_profile.size()
+		var torso_angle := torso_profile[index % count].cubic_interpolate(
+				torso_profile[(index + 1) % count], torso_profile[posmod(index - 1, count)],
+				torso_profile[(index + 2) % count], scaled - index)
 		keys.append([cycle, [
 			Vector3.ZERO, Vector3.ZERO, left, right, torso_angle,
-			(0.024 + 0.028 * compression) if run else (0.010 + 0.012 * compression),
+			(0.029 + 0.033 * compression) if run else (0.010 + 0.012 * compression),
 		]])
 	return keys
 
@@ -268,8 +270,10 @@ static func gait_foot(cycle: float, stride: float, stance: float, gait: float, r
 	var toe_off := lerpf(0.46, 0.60, gait)
 	if cycle < stance:
 		var support := cycle / stance
-		var pitch := strike * (1.0 - smoothstep(0.0, 0.24, support))
-		pitch -= toe_off * smoothstep(0.50, 1.0, support)
+		# First roll onto the sole, hold it flat under load, then roll off the
+		# metatarsals. The heel and forefoot pivots stay fixed in world space.
+		var pitch := strike * (1.0 - smoothstep(0.0, lerpf(0.22, 0.16, gait), support))
+		pitch -= toe_off * smoothstep(0.52, 1.0, support)
 		return Vector3(landing + cycle * stride, 0.0, pitch)
 	var swing := (cycle - stance) / (1.0 - stance)
 	# Match the support-foot velocity at lift-off and landing. The leg trails
@@ -277,9 +281,23 @@ static func gait_foot(cycle: float, stride: float, stance: float, gait: float, r
 	var follow_through := swing * (1.0 - swing) * (1.0 - 2.0 * swing)
 	var travel := lerpf(push_off, landing, smoothstep(0.0, 1.0, swing))
 	travel += follow_through * stride * (1.0 - stance)
-	var lift := sin(PI * pow(swing, lerpf(1.0, 0.78, gait)))
-	var pitch := lerpf(-toe_off, strike, smoothstep(0.04, lerpf(0.72, 0.82, gait), swing))
-	return Vector3(travel, pow(lift, lerpf(1.4, 1.05, gait)) * lerpf(0.105, run_lift, gait), pitch)
+	# Heel recovery precedes the passing knee; the last part of swing is a
+	# controlled extension, not a symmetric sine. Running recovers earlier.
+	var apex := lerpf(0.45, 0.34, gait)
+	var lift := smoothstep(0.0, apex, swing) * (1.0 - smoothstep(apex + 0.18 * gait, 1.0, swing))
+	var pitch := lerpf(-toe_off, strike, smoothstep(0.05, lerpf(0.72, 0.82, gait), swing))
+	pitch += 0.048 * smoothstep(0.57, 0.82, swing) * (1.0 - smoothstep(0.82, 1.0, swing))
+	return Vector3(travel, lift * lerpf(0.105, run_lift, gait), pitch)
+
+
+static func pelvic_rotation(torso: Vector3, phase: float, gait: float, weight: float) -> Vector3:
+	# Counter the sampled shoulder swing. Drop the unsupported side only after
+	# accepting weight, returning to neutral during double support or flight.
+	var support := fposmod(phase, 0.5)
+	var end := lerpf(0.49, 0.33, gait)
+	var load := smoothstep(0.0, 0.15, support) * (1.0 - smoothstep(0.20, end, support))
+	var roll := load * (-0.024 if phase < 0.5 else 0.024)
+	return Vector3(0.0, -torso.y * lerpf(0.86, 0.66, gait), roll) * weight
 
 
 static func suspension(phase: float, stance: float) -> float:

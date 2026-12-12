@@ -90,6 +90,10 @@ var _hard_turn := false
 var _breath_delay := 0.0
 var _foot_placement := FootPlacement.new()
 var _braking := 0.0
+var _balance := preload("res://scripts/player/human_balance.gd").new()
+var _knee_poles := Vector2.ZERO
+var _gait_offsets: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _ankle_axes: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY]
 var _melee_weight := 0.0
 var _melee_clip := 0
 var _melee_time := 0.0
@@ -245,6 +249,9 @@ func reset_locomotion() -> void:
 	_damage_elapsed = DAMAGE_REACTION_TIME
 	_damage_weight = 0.0
 	_foot_placement.reset()
+	_balance.reset()
+	_knee_poles = Vector2.ZERO
+	body.rotation = Vector3.ZERO
 	_hard_turn = false
 	_breath_delay = 0.0
 
@@ -401,6 +408,8 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 		place_feet := false, attack_facing := false, sync_pose := true) -> void:
 	_advance_blink(delta)
 	_sample_damage_reaction(delta)
+	if delta <= 0.0:
+		return
 	var distance := Vector2(displacement.x, displacement.z).length()
 	var speed := distance / delta
 	_idle_time = fposmod(_idle_time + delta, 12.0)
@@ -416,6 +425,8 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 			turn_rate = 23.0
 		rotation.y = rotate_toward(rotation.y, target_yaw, turn_rate * delta)
 
+	_balance.advance(delta, displacement, global_basis.orthonormalized(), grounded,
+			_damage_direction * _damage_weight)
 	var near := GameAudio.instance.audible(global_position, 23.0)
 	_audio_step_gain = lerpf(-5.0, 3.5, smoothstep(0.35, 4.0, speed)) + shoe_gain_db + linear_to_db(clampf(global_basis.y.length(), 0.7, 1.3))
 	var hard_turn := grounded and speed > 1.25 and (absf(turn_error) > 1.15 or (previous_speed > 2.4 and speed < previous_speed - 0.65))
@@ -437,7 +448,7 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	var motion_weight := smoothstep(0.045, 0.65, speed) if active else 0.0
 	movement_blend = lerpf(movement_blend, motion_weight, blend)
 	run_blend = lerpf(run_blend, gait_speed, blend)
-	var accelerating := grounded and speed > 0.7 and speed - previous_speed > delta * 7.0
+	var accelerating := grounded and speed > 0.08 and speed - previous_speed > delta * 3.0
 	var desired_lean := maxf(movement_blend * 0.18 + run_blend * 0.82, 0.55 if accelerating else 0.0)
 	lean = lerpf(lean, desired_lean if active else 0.0, 1.0 - exp(-delta * (11.0 if active else 16.0)))
 	previous_speed = speed
@@ -473,6 +484,11 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	var world_scale := global_basis.z.length()
 	var shortened_stride := speed / (lerpf(0.95, 1.5, run_blend) * world_scale)
 	var stride := clampf(shortened_stride / stride_scale, 0.35, full_stride)
+	var lateral := absf(_balance.direction.x)
+	# Side steps land wider and sooner. Shorten the returning leg rather than
+	# crossing both ankles under the body when facing away from the travel axis.
+	stride = minf(stride, lerpf(full_stride, 0.48, smoothstep(0.16, 0.97, lateral)))
+	stride *= 1.0 - 0.14 * maxf(_balance.direction.z, 0.0)
 	if active:
 		# During support, local foot travel cancels the body's world travel.
 		var visible_stride := stride * stride_scale * world_scale * maxf(movement_blend, 0.4)
@@ -539,6 +555,9 @@ func _foot_track(index: int, swing: float, movement: float) -> Vector2:
 	var side := -1.0 if index == 0 else 1.0
 	var passing := sin(PI * swing)
 	var half_width := lerpf(WALK_HALF_WIDTH, RUN_HALF_WIDTH, run_blend) + 0.014 * passing * passing
+	if gait_profile:
+		half_width *= gait_profile.width
+	half_width += 0.122 * absf(_balance.direction.x)
 	var toe_out := lerpf(WALK_TOE_OUT, RUN_TOE_OUT, run_blend)
 	var width := lerpf(STANDING_HALF_WIDTH, half_width, movement)
 	var yaw := lerpf(STANDING_TOE_OUT, toe_out, movement) * (1.0 - airborne_blend)
@@ -570,26 +589,42 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	var lifts := Vector2.ZERO
 	var stance := lerpf(HeroAnimation.WALK_STANCE, HeroAnimation.RUN_STANCE, run_blend)
 	var suspension := HeroAnimation.suspension(phase, stance) * run_blend * grounded_motion
-	var offsets: Array[Vector3] = []
-	var ankle_bases: Array[Basis] = []
+	var offsets := _gait_offsets
+	var ankle_bases := _ankle_axes
 	var lateral_targets := Vector2.ZERO
 	var yaws := Vector2.ZERO
 	var swing := Vector2.ZERO
 	var track_movement := grounded_motion if moving or not place_feet else 0.0
+	var free_pose := (1.0 - _melee_weight) * (1.0 - _damage_weight)
+	var reach := _balance.catch_step * (1.0 - airborne_blend)
+	var recover := minf(reach.length() * 8.0, 1.0)
+	var axis := _balance.direction
+	var gait_strength := gait_profile.pelvis if gait_profile else 1.0
 	for index in 2:
 		var side := -1.0 if index == 0 else 1.0
 		var foot := _hero_motion.left_foot if index == 0 else _hero_motion.right_foot
 		var cycle := fposmod(phase + index * 0.5, 1.0)
-		foot += HeroAnimation.gait_foot(cycle, stride, stance, run_blend, run_foot_lift * 1.9) * grounded_motion
-		foot.y += suspension * HeroAnimation.FLIGHT_FOOT_LIFT
+		var bias := side * gait_profile.asymmetry if gait_profile else 0.0
+		var gait := HeroAnimation.gait_foot(cycle, stride, stance, run_blend, run_foot_lift * 1.9) * grounded_motion
+		foot.y += gait.y * (1.0 + bias) + suspension * HeroAnimation.FLIGHT_FOOT_LIFT
+		foot.z += gait.z * -axis.z
 		swing[index] = maxf(0.0, (cycle - stance) / (1.0 - stance))
 		var track := _foot_track(index, swing[index], track_movement)
-		offsets.append(Vector3(track.x, 0.0, foot.x * stride_scale))
-		yaws[index] = track.y
+		offsets[index] = Vector3(track.x, 0.0, foot.x * stride_scale) - axis * gait.x * stride_scale
+		if (reach.x < 0.0) == (index == 0):
+			offsets[index] += reach
+		yaws[index] = track.y - axis.x * 0.18 * track_movement
 		pitches[index] = foot.z
 		lifts[index] = foot.y * stride_scale
 		var arm := _hero_motion.left_arm if index == 0 else _hero_motion.right_arm
 		var arm_response := arm_blend
+		if gait_profile:
+			arm.x *= lerpf(1.0, gait_profile.arm_swing, grounded_motion) * (1.0 + bias)
+			arm.y *= 1.0 + bias * grounded_motion
+		arm.x *= lerpf(1.0, -axis.z, grounded_motion)
+		arm.z += absf(axis.x) * 0.085 * grounded_motion
+		arm.x += (reach.z * 1.1 - side * _balance.turn * 0.12) * free_pose
+		arm.z += (recover * 0.24 + absf(_balance.inertia.x) * 0.12) * free_pose
 		if enable_melee_animation:
 			var strike_arm := _hero_motion.melee_left_arm if index == 0 else _hero_motion.melee_right_arm
 			arm = arm.lerp(strike_arm, _melee_weight)
@@ -616,14 +651,14 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 			var ankle := _foot_placement.ankle_pose(index, self, lifts[index], pitches[index], use_hero_rig)
 			feet[index] = Vector2(ankle.origin.z, ankle.origin.y)
 			lateral_targets[index] = ankle.origin.x
-			ankle_bases.append(ankle.basis)
+			ankle_bases[index] = ankle.basis
 	else:
 		_foot_placement.reset()
 		for index in 2:
 			var ankle := _ankle_on_grade(offsets[index], lifts[index], yaws[index], pitches[index], normal)
 			feet[index] = Vector2(ankle.origin.z, ankle.origin.y)
 			lateral_targets[index] = ankle.origin.x
-			ankle_bases.append(ankle.basis)
+			ankle_bases[index] = ankle.basis
 	var hip := HIP_HEIGHT + sin(breath) * 0.003 - _hero_motion.hip_drop - _braking * 0.047
 	if redesigned_hero:
 		var upright := (1.0 - run_blend) * (1.0 - airborne_blend) * (1.0 - impact_weight)
@@ -631,23 +666,41 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		hip += upright * (HERO_STANDING_HIP - HIP_HEIGHT + _hero_motion.hip_drop * 0.65)
 	hip += suspension * HeroAnimation.FLIGHT_PELVIS_RISE
 	var transfer := cos((phase - 0.17) * TAU) * lerpf(0.028, 0.015, run_blend) * grounded_motion
-	hip -= _damage_weight * 0.078
+	transfer *= gait_strength
+	hip -= _damage_weight * 0.078 + 0.035 * recover + absf(_balance.turn) * 0.016
+	var pelvis := HeroAnimation.pelvic_rotation(_hero_motion.torso, phase, run_blend,
+			grounded_motion * free_pose * gait_strength)
+	pelvis.y += _balance.turn * 0.095 * free_pose
+	body.rotation = pelvis
 	var weight_shift := _hero_motion.melee_torso.z * _melee_weight * 0.20 + _damage_direction.x * _damage_weight * 0.067
+	weight_shift += (_balance.inertia.x * 0.032 + reach.x * 0.17) * free_pose
 	_place_hips(delta, hip, -transfer - _hero_motion.torso.z * 0.5 * (1.0 - movement_blend) + weight_shift, lateral_targets)
 	var torso_pose := _hero_motion.torso
 	torso_pose.x += deg_to_rad(10.0 - run_lean_degrees) * run_blend * movement_blend
 	torso_pose.x -= maxf(0.0, lean - movement_blend * 0.18 - run_blend * 0.82) * 0.07
 	torso_pose.x += _braking * 0.105
+	if gait_profile:
+		torso_pose.x -= gait_profile.lean * (1.0 - airborne_blend)
+	torso_pose.z -= _balance.inertia.x * 0.10
+	torso_pose.x += _balance.inertia.z * -0.054 + reach.z * 0.65
+	# The AnimationTree's thorax samples are expressed in actor space.
+	# Subtract the parent twist so the hips and shoulders rotate in opposition.
+	torso_pose.y += _balance.turn * 0.145 - pelvis.y
+	torso_pose.z -= pelvis.z * 0.75
 	torso_pose.z -= clampf(turn_error, -0.75, 0.75) * 0.10 * movement_blend
 	torso_pose = torso_pose.lerp(_hero_motion.melee_torso, _melee_weight) + _melee_reaction
 	torso_pose += Vector3(_damage_direction.z * 0.35, _damage_direction.x * 0.13, -_damage_direction.x * 0.31) * _damage_weight
 	upper_body.rotation = torso_pose
 	head.rotation.x = lerpf(head.rotation.x, -torso_pose.x * 0.32 + _damage_weight * 0.15, arm_blend)
-	head.rotation.y = lerpf(head.rotation.y, turn_error * 0.18 * movement_blend - torso_pose.y * 0.48, arm_blend)
-	head.rotation.z = _damage_direction.x * _damage_weight * 0.12
+	var look := turn_error * 0.18 * movement_blend + _balance.turn * 0.18
+	head.rotation.y = lerpf(head.rotation.y, look - (torso_pose.y + pelvis.y) * 0.48, arm_blend)
+	head.rotation.z = _damage_direction.x * _damage_weight * 0.12 - (torso_pose.z + pelvis.z) * 0.45
 	for index in 2:
 		var lateral := lateral_targets[index] - body.position.x - legs[index].position.x
-		_pose_leg(index, feet[index], ankle_bases[index], lateral)
+		var heading := -ankle_bases[index].z
+		var knee_heading := clampf(atan2(-heading.x, -heading.z) * 0.52, -0.24, 0.24)
+		_knee_poles[index] = lerpf(_knee_poles[index], knee_heading, 1.0 - exp(-delta * 16.0))
+		_pose_leg(index, feet[index], ankle_bases[index], lateral, _knee_poles[index])
 
 
 func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, blend: float, stride_scale: float) -> void:
@@ -655,7 +708,7 @@ func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, b
 	var idle := (1.0 - movement_blend) * (1.0 - airborne_blend)
 	var shift := sin(_idle_time * TAU / 6.0) * idle
 	var suspension := HeroAnimation.suspension(phase, stance) * run_blend * movement_blend
-	var ankle_bases: Array[Basis] = []
+	var ankle_bases := _ankle_axes
 	var lateral_targets := Vector2.ZERO
 	for index in 2:
 		var cycle := fposmod(phase + index * 0.5, 1.0)
@@ -672,7 +725,7 @@ func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, b
 				gait.z * (1.0 - airborne_blend), normal)
 		feet[index] = Vector2(ankle.origin.z, ankle.origin.y)
 		lateral_targets[index] = ankle.origin.x
-		ankle_bases.append(ankle.basis)
+		ankle_bases[index] = ankle.basis
 
 		var swing := cos(cycle * TAU)
 		var arm_angle := -swing * lerpf(0.29, 0.51, run_blend) * movement_blend
@@ -712,14 +765,20 @@ func _ankle_on_grade(offset: Vector3, lift: float, yaw: float, pitch: float, nor
 
 func _place_hips(delta: float, hip: float, lateral_shift: float,
 		lateral_targets: Vector2) -> void:
-	var reach := THIGH + SHIN - (0.003 if redesigned_hero else 0.008)
+	var reserve := lerpf(0.003 if redesigned_hero else 0.008, 0.014, run_blend)
+	var reach := THIGH + SHIN - reserve
 	body.position.x = lateral_shift
 	for index in legs.size():
 		var side := -HIP_HALF_WIDTH if index == 0 else HIP_HALF_WIDTH
 		legs[index].position.x = side if _hero_rig else side - lateral_shift
-		var lateral := lateral_targets[index] - body.position.x - legs[index].position.x
-		var foot := feet[index]
-		hip = minf(hip, foot.y + sqrt(maxf(0.0, reach * reach - foot.x * foot.x - lateral * lateral)))
+		var socket := body.basis * legs[index].position
+		var lateral := lateral_targets[index] - body.position.x - socket.x
+		var foot := feet[index] - Vector2(socket.z, socket.y)
+		var limit := foot.y + sqrt(maxf(0.0, reach * reach - foot.x * foot.x - lateral * lateral))
+		# Soft minimum near full extension: avoid the singular straight-knee snap.
+		var margin := 0.014 * movement_blend
+		var overlap := maxf(margin - absf(hip - limit), 0.0)
+		hip = minf(hip, limit) - overlap * overlap / maxf(0.0001, margin * 4.0)
 	body.position.y = minf(lerpf(body.position.y, hip, 1.0 - exp(-delta * 23.0)), hip)
 
 
@@ -748,21 +807,28 @@ func _set_blink(time: float) -> void:
 	_portrait.mesh = frames[frame]
 
 
-func _pose_leg(index: int, foot: Vector2, foot_basis: Basis, lateral := 0.0) -> void:
-	var height := body.position.y - foot.y
-	var vertical := -Vector2(lateral, height).length()
-	var length := clampf(Vector2(foot.x, vertical).length(), 0.12, THIGH + SHIN - 0.002)
+func _pose_leg(index: int, foot: Vector2, foot_basis: Basis, lateral := 0.0, pole := 0.0) -> void:
+	# Solve in the knee's bending plane; the foot target is in actor space,
+	# independent of the pelvis twist and drop. 0.255 m caps flexion at 145°.
+	var socket := body.basis * legs[index].position
+	var target := Vector3(lateral + legs[index].position.x, foot.y - body.position.y, foot.x) - socket
+	target = target.rotated(Vector3.UP, -pole)
+	var height := -target.y
+	var vertical := -Vector2(target.x, height).length()
+	var length := clampf(Vector2(target.z, vertical).length(), 0.255, THIGH + SHIN - 0.002)
 	var hip_angle := acos(clampf((THIGH * THIGH + length * length - SHIN * SHIN) / (2 * THIGH * length), -1, 1))
 	var knee_angle := acos(clampf((length * length - THIGH * THIGH - SHIN * SHIN) / (2 * THIGH * SHIN), -1, 1))
-	var thigh_pitch := atan2(-foot.x, -vertical) + hip_angle
-	var roll := atan2(lateral, height)
-	legs[index].quaternion = Quaternion(Vector3.BACK, roll) * Quaternion(Vector3.RIGHT, thigh_pitch)
+	var thigh_pitch := atan2(-target.z, -vertical) + hip_angle
+	var roll := atan2(target.x, height)
+	var thigh := Quaternion(Vector3.UP, pole) * Quaternion(Vector3.BACK, roll) * Quaternion(Vector3.RIGHT, thigh_pitch)
+	legs[index].quaternion = body.quaternion.inverse() * thigh
 	knees[index].rotation.x = -knee_angle
-	var shin_rotation := legs[index].quaternion * knees[index].quaternion
+	var shin_rotation := thigh * knees[index].quaternion
 	ankles[index].quaternion = shin_rotation.inverse() * foot_basis.get_rotation_quaternion()
 
 
 func _reset_idle_offsets() -> void:
+	body.rotation = Vector3.ZERO
 	body.position.x = 0.0
 	upper_body.scale = Vector3.ONE
 	legs[0].position.x = -HIP_HALF_WIDTH
