@@ -28,12 +28,17 @@ float grain_hash(vec2 p) {
 }
 
 float cloth_grain(vec2 p) {
+	// Evaluate derivatives before branching. Only a fully filtered octave
+	// can skip its four sine hashes; keep the full blend in the transition.
+	float visibility = 1.0 - smoothstep(0.45, 1.35, length(fwidth(p)));
+	if (visibility <= 0.0) {
+		return 0.0;
+	}
 	vec2 cell = floor(p);
 	vec2 weight = smoothstep(vec2(0.0), vec2(1.0), fract(p));
 	float lower = mix(grain_hash(cell), grain_hash(cell + vec2(1, 0)), weight.x);
 	float upper = mix(grain_hash(cell + vec2(0, 1)), grain_hash(cell + vec2(1, 1)), weight.x);
-	return (mix(lower, upper, weight.y) - 0.5)
-		* (1.0 - smoothstep(0.45, 1.35, length(fwidth(p))));
+	return (mix(lower, upper, weight.y) - 0.5) * visibility;
 }
 
 float spot(vec2 point, vec2 center, vec2 radius) {
