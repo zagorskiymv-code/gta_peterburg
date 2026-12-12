@@ -1,0 +1,3093 @@
+{
+ "base_commit": "61586d17fc588f06d7c7a0f7b1a9c0f9a24d4159",
+ "base_tree": "4056ea3a5a9674b0864133497244567626af1549",
+ "tested_tree": "9bf12d5f9980075c8dbf50344cdd2ebc265a8dd0",
+ "base_files": 1195,
+ "base_file_counts": {
+  "other": 6,
+  ".md": 37,
+  ".tres": 59,
+  ".json": 30,
+  ".svg": 9,
+  ".jpg": 5,
+  ".import": 164,
+  ".txt": 8,
+  ".webp": 19,
+  ".gz": 2,
+  ".png": 111,
+  ".mp4": 2,
+  ".backup": 1,
+  ".cfg": 1,
+  ".gdshader": 30,
+  ".uid": 309,
+  ".gdshaderinc": 1,
+  ".godot": 1,
+  ".gd": 297,
+  ".ogg": 27,
+  ".wav": 13,
+  ".res": 11,
+  ".ttf": 1,
+  ".tscn": 43,
+  ".zip": 1,
+  ".py": 7
+ },
+ "base_bytes": {
+  "other": 424,
+  ".md": 433497,
+  ".tres": 33702,
+  ".json": 1435018,
+  ".svg": 142338,
+  ".jpg": 3966413,
+  ".import": 138939,
+  ".txt": 45119,
+  ".webp": 4642872,
+  ".gz": 57145,
+  ".png": 63948289,
+  ".mp4": 265349,
+  ".backup": 5413,
+  ".cfg": 5205,
+  ".gdshader": 57110,
+  ".uid": 6104,
+  ".gdshaderinc": 788,
+  ".godot": 6358,
+  ".gd": 2132339,
+  ".ogg": 3873551,
+  ".wav": 479660,
+  ".res": 842205,
+  ".ttf": 249668,
+  ".tscn": 380144,
+  ".zip": 17250972,
+  ".py": 36402
+ },
+ "base_roots": {
+  ".": 10,
+  "docs": 240,
+  "materials": 57,
+  "resources": 199,
+  "scenes": 56,
+  "screenshots": 60,
+  "scripts": 573
+ },
+ "script_columns": "lines,functions,physics_callback,process_callback,node_enumeration_sites,physics_query_sites; lexical scan only, counts definitions even when disabled or tooling; not timings",
+ "script_inventory": {
+  "resources/architecture/protected_zone_surveys.gd": [
+   32,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scenes/world/landmarks/isaac/cornice.gd": [
+   61,
+   3,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scenes/world/landmarks/isaac/dome.gd": [
+   46,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scenes/world/landmarks/isaac/roof.gd": [
+   83,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scenes/world/landmarks/isaac/sculpture.gd": [
+   163,
+   11,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scenes/world/landmarks/isaac/side_portico.gd": [
+   100,
+   4,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/audio/acoustic_zone.gd": [
+   24,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/audio/audio_debug.gd": [
+   84,
+   4,
+   0,
+   1,
+   2,
+   0
+  ],
+  "scripts/audio/audio_event.gd": [
+   14,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/audio/audio_library.gd": [
+   184,
+   3,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/audio/audio_manager.gd": [
+   372,
+   21,
+   1,
+   0,
+   0,
+   2
+  ],
+  "scripts/audio/audio_samples.gd": [
+   128,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/audio/district_audio.gd": [
+   156,
+   8,
+   0,
+   1,
+   0,
+   0
+  ],
+  "scripts/audio/music_director.gd": [
+   90,
+   7,
+   0,
+   1,
+   0,
+   0
+  ],
+  "scripts/audio/town_voices.gd": [
+   22,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/audio/voice_profile.gd": [
+   8,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/carriage_service.gd": [
+   208,
+   12,
+   1,
+   0,
+   0,
+   4
+  ],
+  "scripts/city/citizen_profile.gd": [
+   19,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/citizen_roster.gd": [
+   64,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/citizen_schedule.gd": [
+   22,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/city_dialogue.gd": [
+   29,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/city_economy.gd": [
+   90,
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/city_event_definition.gd": [
+   11,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/city_event_director.gd": [
+   346,
+   12,
+   0,
+   0,
+   1,
+   2
+  ],
+  "scripts/city/city_panel.gd": [
+   100,
+   7,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/city/city_record.gd": [
+   53,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/city_simulation.gd": [
+   978,
+   50,
+   0,
+   1,
+   2,
+   1
+  ],
+  "scripts/city/courtyard_itineraries.gd": [
+   123,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/east_prison.gd": [
+   399,
+   18,
+   1,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/law_enforcement.gd": [
+   196,
+   14,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/newspaper_engraving.gd": [
+   48,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/newspaper_system.gd": [
+   48,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/pedestrian_graph.gd": [
+   198,
+   12,
+   0,
+   0,
+   0,
+   2
+  ],
+  "scripts/city/petersburg_walk.gd": [
+   96,
+   10,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/reputation_system.gd": [
+   38,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/road_race.gd": [
+   95,
+   7,
+   1,
+   0,
+   0,
+   1
+  ],
+  "scripts/city/shop_definition.gd": [
+   9,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/venue_visits.gd": [
+   82,
+   3,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/city/witness_system.gd": [
+   34,
+   2,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/combat/contact_effects.gd": [
+   186,
+   11,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/combat/firearm_controller.gd": [
+   263,
+   15,
+   0,
+   0,
+   1,
+   3
+  ],
+  "scripts/combat/health_component.gd": [
+   62,
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/combat/melee_attack.gd": [
+   27,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/combat/melee_controller.gd": [
+   150,
+   11,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/combat/melee_hit_detector.gd": [
+   63,
+   2,
+   0,
+   0,
+   0,
+   3
+  ],
+  "scripts/combat/weapon_effects.gd": [
+   199,
+   13,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/items/equipment_controller.gd": [
+   241,
+   20,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/items/period_weapon_model.gd": [
+   276,
+   13,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/items/weapon_definition.gd": [
+   28,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/items/weapon_inventory.gd": [
+   118,
+   12,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/npc/baranov.gd": [
+   27,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/npc/citizen_combat.gd": [
+   272,
+   14,
+   0,
+   0,
+   0,
+   2
+  ],
+  "scripts/npc/citizen_combat_profile.gd": [
+   14,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/npc/citizen_npc.gd": [
+   1020,
+   53,
+   1,
+   0,
+   1,
+   5
+  ],
+  "scripts/npc/citizen_wardrobe.gd": [
+   431,
+   16,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/npc/district_animal.gd": [
+   353,
+   11,
+   1,
+   0,
+   0,
+   1
+  ],
+  "scripts/npc/district_citizen_population.gd": [
+   185,
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/npc/gait_profile.gd": [
+   45,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/npc/palace_square_population.gd": [
+   76,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/npc/pedestrian_spacing.gd": [
+   213,
+   8,
+   0,
+   0,
+   0,
+   2
+  ],
+  "scripts/npc/pet_gait.gd": [
+   22,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/npc/pet_rig.gd": [
+   153,
+   10,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/npc/story_health.gd": [
+   84,
+   9,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/npc/story_presence.gd": [
+   52,
+   2,
+   1,
+   0,
+   0,
+   0
+  ],
+  "scripts/player/character_detail.gd": [
+   553,
+   26,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/player/character_fall.gd": [
+   111,
+   5,
+   0,
+   0,
+   0,
+   2
+  ],
+  "scripts/player/character_head.gd": [
+   341,
+   10,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/player/character_materials.gd": [
+   106,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/player/cloth_drape.gd": [
+   102,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/player/hero_animation.gd": [
+   318,
+   15,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/player/hero_costume.gd": [
+   403,
+   24,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/player/hero_melee_clips.gd": [
+   63,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/player/hero_rig.gd": [
+   460,
+   17,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/player/historical_character_visual.gd": [
+   1139,
+   60,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/player/human_appearance.gd": [
+   122,
+   2,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/player/human_balance.gd": [
+   59,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/player/human_foot_placement.gd": [
+   264,
+   7,
+   0,
+   0,
+   0,
+   2
+  ],
+  "scripts/player/player_controller.gd": [
+   506,
+   33,
+   1,
+   0,
+   1,
+   1
+  ],
+  "scripts/player/tailor_patterns.gd": [
+   211,
+   9,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/player/weapon_pose.gd": [
+   52,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/systems/district_traffic.gd": [
+   268,
+   16,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/systems/mission_definition.gd": [
+   11,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/systems/mission_manager.gd": [
+   462,
+   31,
+   1,
+   0,
+   0,
+   1
+  ],
+  "scripts/systems/mission_step.gd": [
+   22,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/systems/traffic_agent.gd": [
+   569,
+   28,
+   1,
+   0,
+   1,
+   5
+  ],
+  "scripts/systems/wallet.gd": [
+   45,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/architecture_lab.gd": [
+   249,
+   13,
+   0,
+   1,
+   2,
+   0
+  ],
+  "scripts/tools/architecture_lab_overlay.gd": [
+   118,
+   6,
+   0,
+   0,
+   6,
+   0
+  ],
+  "scripts/tools/audio_test_lab.gd": [
+   137,
+   5,
+   1,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/audit_road_overlays.gd": [
+   80,
+   3,
+   0,
+   0,
+   1,
+   1
+  ],
+  "scripts/tools/bake_human_anatomy.gd": [
+   126,
+   3,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/benchmark_authentic_petersburg.gd": [
+   187,
+   7,
+   0,
+   0,
+   3,
+   0
+  ],
+  "scripts/tools/benchmark_city_life.gd": [
+   174,
+   6,
+   0,
+   0,
+   3,
+   0
+  ],
+  "scripts/tools/benchmark_city_simulation.gd": [
+   403,
+   9,
+   0,
+   0,
+   8,
+   0
+  ],
+  "scripts/tools/benchmark_transport_visibility.gd": [
+   238,
+   8,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/capture_architecture_inventory.gd": [
+   102,
+   5,
+   0,
+   0,
+   4,
+   0
+  ],
+  "scripts/tools/capture_authentic_city.gd": [
+   80,
+   2,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/capture_cadastral_coverage.gd": [
+   140,
+   6,
+   0,
+   0,
+   3,
+   0
+  ],
+  "scripts/tools/capture_courtyard_invariants.gd": [
+   72,
+   2,
+   0,
+   0,
+   5,
+   2
+  ],
+  "scripts/tools/capture_frontage_deployment.gd": [
+   48,
+   2,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/tools/capture_human_realism.gd": [
+   240,
+   10,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/capture_infill.gd": [
+   67,
+   3,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/capture_targeted_reconstruction.gd": [
+   52,
+   3,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/character_lab_overlay.gd": [
+   82,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/character_realism_lab.gd": [
+   454,
+   16,
+   1,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/citizen_lineup.gd": [
+   66,
+   4,
+   1,
+   0,
+   3,
+   0
+  ],
+  "scripts/tools/export_infill_geometry.gd": [
+   109,
+   5,
+   0,
+   0,
+   3,
+   0
+  ],
+  "scripts/tools/protection/capture_rendered_multimeshes.gd": [
+   49,
+   2,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/protection/ensemble_fingerprint.gd": [
+   310,
+   16,
+   0,
+   0,
+   6,
+   2
+  ],
+  "scripts/tools/protection/ensemble_geometry.gd": [
+   105,
+   3,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/protection/prison_instance_survey.gd": [
+   12,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/rebuild_hero_assets.gd": [
+   255,
+   8,
+   0,
+   0,
+   3,
+   0
+  ],
+  "scripts/tools/render_audio_beds.gd": [
+   28,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_alley_rounds.gd": [
+   105,
+   3,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/tools/test_ap4_architecture_lab.gd": [
+   62,
+   3,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/test_ap4_palace_matched.gd": [
+   17,
+   2,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/test_ap4_polygon_occlusion.gd": [
+   22,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_ap4_protected_views.gd": [
+   47,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_ap4_walkthrough.gd": [
+   107,
+   5,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/test_armory.gd": [
+   442,
+   12,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/test_authentic_city.gd": [
+   109,
+   7,
+   0,
+   0,
+   2,
+   2
+  ],
+  "scripts/tools/test_authentic_street_life.gd": [
+   83,
+   4,
+   0,
+   0,
+   2,
+   2
+  ],
+  "scripts/tools/test_benz_victoria.gd": [
+   107,
+   5,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/tools/test_bicycle_controls.gd": [
+   71,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_bridge_tyre_mesh_audit.gd": [
+   86,
+   3,
+   0,
+   0,
+   3,
+   1
+  ],
+  "scripts/tools/test_bridge_wheel_contact.gd": [
+   115,
+   3,
+   0,
+   0,
+   1,
+   4
+  ],
+  "scripts/tools/test_cadastral_city.gd": [
+   121,
+   4,
+   0,
+   0,
+   3,
+   3
+  ],
+  "scripts/tools/test_character_realism_lab.gd": [
+   101,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_citizen_behavior.gd": [
+   125,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_citizen_combat.gd": [
+   334,
+   19,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_city_driving.gd": [
+   210,
+   10,
+   0,
+   0,
+   2,
+   1
+  ],
+  "scripts/tools/test_city_life_live_audit.gd": [
+   230,
+   6,
+   0,
+   0,
+   5,
+   2
+  ],
+  "scripts/tools/test_city_render_and_sleep.gd": [
+   201,
+   8,
+   0,
+   0,
+   3,
+   0
+  ],
+  "scripts/tools/test_city_surface_audit.gd": [
+   197,
+   8,
+   0,
+   0,
+   2,
+   5
+  ],
+  "scripts/tools/test_costume_drape.gd": [
+   146,
+   8,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_courtyard_address_book.gd": [
+   69,
+   3,
+   0,
+   0,
+   2,
+   2
+  ],
+  "scripts/tools/test_courtyard_gate_batches.gd": [
+   63,
+   2,
+   0,
+   0,
+   3,
+   0
+  ],
+  "scripts/tools/test_courtyard_render_chunks.gd": [
+   42,
+   2,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/tools/test_courtyard_street_access.gd": [
+   95,
+   2,
+   0,
+   0,
+   1,
+   1
+  ],
+  "scripts/tools/test_courtyard_world_audit.gd": [
+   192,
+   6,
+   0,
+   0,
+   3,
+   1
+  ],
+  "scripts/tools/test_death_sequence.gd": [
+   221,
+   10,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_distant_gas_mantles.gd": [
+   75,
+   3,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/test_distant_gas_pixels.gd": [
+   82,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_district_citizens.gd": [
+   149,
+   6,
+   0,
+   0,
+   8,
+   2
+  ],
+  "scripts/tools/test_district_edges.gd": [
+   138,
+   8,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/tools/test_district_traffic.gd": [
+   135,
+   7,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/tools/test_driving_physics.gd": [
+   175,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_east_prison.gd": [
+   113,
+   6,
+   0,
+   0,
+   6,
+   2
+  ],
+  "scripts/tools/test_eastern_street_journey.gd": [
+   115,
+   5,
+   0,
+   0,
+   2,
+   1
+  ],
+  "scripts/tools/test_equipment.gd": [
+   217,
+   9,
+   0,
+   0,
+   4,
+   0
+  ],
+  "scripts/tools/test_fair_and_riding.gd": [
+   85,
+   5,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/tools/test_frontage_compositions.gd": [
+   102,
+   3,
+   0,
+   0,
+   2,
+   3
+  ],
+  "scripts/tools/test_health.gd": [
+   197,
+   11,
+   0,
+   0,
+   4,
+   0
+  ],
+  "scripts/tools/test_holland_motor_yard.gd": [
+   112,
+   6,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/tools/test_horse_carriages.gd": [
+   149,
+   5,
+   0,
+   0,
+   3,
+   2
+  ],
+  "scripts/tools/test_human_anatomy.gd": [
+   260,
+   9,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/test_human_crowd.gd": [
+   323,
+   15,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_human_footwork.gd": [
+   290,
+   14,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/tools/test_human_locomotion.gd": [
+   327,
+   12,
+   0,
+   0,
+   1,
+   1
+  ],
+  "scripts/tools/test_human_roster.gd": [
+   77,
+   3,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/test_immersive_audio.gd": [
+   161,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_immersive_world.gd": [
+   180,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_isaac_bypass_clearance.gd": [
+   84,
+   3,
+   0,
+   0,
+   1,
+   2
+  ],
+  "scripts/tools/test_isaac_garden_frontage.gd": [
+   66,
+   4,
+   0,
+   0,
+   2,
+   1
+  ],
+  "scripts/tools/test_living_petersburg.gd": [
+   161,
+   3,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/tools/test_melee.gd": [
+   291,
+   14,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_palace_east_quarter.gd": [
+   88,
+   4,
+   0,
+   0,
+   2,
+   1
+  ],
+  "scripts/tools/test_palace_population.gd": [
+   119,
+   5,
+   0,
+   0,
+   2,
+   2
+  ],
+  "scripts/tools/test_palace_routes.gd": [
+   151,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_performance_streaming.gd": [
+   58,
+   3,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/tools/test_perimeter_court_geometry.gd": [
+   98,
+   5,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/tools/test_petersburg_walk.gd": [
+   240,
+   14,
+   0,
+   0,
+   3,
+   0
+  ],
+  "scripts/tools/test_protected_ensembles.gd": [
+   113,
+   3,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/tools/test_protected_zone_policy.gd": [
+   21,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_racer_1899.gd": [
+   156,
+   10,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/tools/test_rain_contact_pixels.gd": [
+   94,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_rain_contacts.gd": [
+   151,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_reconstructed_routes.gd": [
+   105,
+   5,
+   0,
+   0,
+   1,
+   2
+  ],
+  "scripts/tools/test_residential_frontages.gd": [
+   102,
+   5,
+   0,
+   0,
+   2,
+   2
+  ],
+  "scripts/tools/test_southern_bridge_traffic.gd": [
+   67,
+   2,
+   0,
+   0,
+   1,
+   1
+  ],
+  "scripts/tools/test_street_junctions.gd": [
+   74,
+   3,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/tools/test_traffic_bridge_tyres.gd": [
+   66,
+   2,
+   0,
+   0,
+   1,
+   1
+  ],
+  "scripts/tools/test_traffic_driver_pose.gd": [
+   89,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_traffic_interactions.gd": [
+   240,
+   12,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/tools/test_traffic_smooth_detours.gd": [
+   114,
+   3,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/tools/test_traffic_visual_lod.gd": [
+   62,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_vehicle_road_seams.gd": [
+   124,
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/test_victoria_city_access.gd": [
+   138,
+   7,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/tools/test_victoria_render_batches.gd": [
+   49,
+   3,
+   0,
+   0,
+   4,
+   0
+  ],
+  "scripts/tools/test_water_respawn.gd": [
+   108,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/tools/validate_city_layout.gd": [
+   448,
+   12,
+   0,
+   0,
+   6,
+   11
+  ],
+  "scripts/ui/death_screen.gd": [
+   23,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/ui/district_hud.gd": [
+   409,
+   20,
+   0,
+   1,
+   0,
+   0
+  ],
+  "scripts/ui/district_map_plan.gd": [
+   175,
+   8,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/ui/district_minimap.gd": [
+   75,
+   3,
+   0,
+   1,
+   0,
+   0
+  ],
+  "scripts/ui/district_notifications.gd": [
+   81,
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/ui/district_respawn.gd": [
+   128,
+   8,
+   1,
+   0,
+   0,
+   1
+  ],
+  "scripts/ui/dynamic_resolution.gd": [
+   77,
+   4,
+   0,
+   1,
+   0,
+   0
+  ],
+  "scripts/ui/frame_metrics.gd": [
+   69,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/ui/game_preferences.gd": [
+   217,
+   8,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/ui/pause_city_map.gd": [
+   87,
+   6,
+   0,
+   1,
+   0,
+   0
+  ],
+  "scripts/ui/pause_menu.gd": [
+   484,
+   21,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/ui/performance_overlay.gd": [
+   170,
+   5,
+   0,
+   1,
+   1,
+   0
+  ],
+  "scripts/ui/period_theme.gd": [
+   92,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/ui/vehicle_instrument.gd": [
+   90,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/benz_victoria.gd": [
+   389,
+   19,
+   1,
+   0,
+   0,
+   3
+  ],
+  "scripts/vehicles/bridge_wheel_support.gd": [
+   110,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/district_driving.gd": [
+   637,
+   32,
+   1,
+   1,
+   4,
+   4
+  ],
+  "scripts/vehicles/district_riding.gd": [
+   342,
+   16,
+   1,
+   0,
+   4,
+   9
+  ],
+  "scripts/vehicles/driving_ground.gd": [
+   356,
+   15,
+   1,
+   1,
+   1,
+   0
+  ],
+  "scripts/vehicles/horse_carriage.gd": [
+   249,
+   8,
+   1,
+   0,
+   1,
+   0
+  ],
+  "scripts/vehicles/horse_rig.gd": [
+   149,
+   11,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/vehicles/horse_visual.gd": [
+   326,
+   13,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/palace_stables.gd": [
+   148,
+   6,
+   1,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/penny_farthing.gd": [
+   101,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/racer_coachwork.gd": [
+   180,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/riding_horse.gd": [
+   193,
+   7,
+   1,
+   0,
+   0,
+   5
+  ],
+  "scripts/vehicles/traffic_victoria.gd": [
+   114,
+   5,
+   1,
+   0,
+   1,
+   0
+  ],
+  "scripts/vehicles/vehicle_audio.gd": [
+   113,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/vehicle_damage.gd": [
+   24,
+   3,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/vehicle_dynamics.gd": [
+   198,
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/vehicle_effects.gd": [
+   118,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/vehicle_physics_profile.gd": [
+   43,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/vehicle_powertrain.gd": [
+   107,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/vehicle_surface.gd": [
+   46,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/vehicles/vehicle_suspension.gd": [
+   107,
+   4,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/vehicles/victoria_model.gd": [
+   347,
+   21,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/vehicles/victoria_rigid_batches.gd": [
+   81,
+   2,
+   0,
+   0,
+   2,
+   0
+  ],
+  "scripts/vehicles/victoria_test_drive.gd": [
+   61,
+   5,
+   1,
+   1,
+   0,
+   1
+  ],
+  "scripts/world/arched_bridge.gd": [
+   81,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/authentic_street_life.gd": [
+   120,
+   4,
+   0,
+   0,
+   4,
+   0
+  ],
+  "scripts/world/background_city.gd": [
+   405,
+   15,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/basement_armory.gd": [
+   157,
+   7,
+   0,
+   1,
+   0,
+   0
+  ],
+  "scripts/world/cadastral_blocks.gd": [
+   173,
+   7,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/world/cadastral_infill.gd": [
+   69,
+   2,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/world/cadastral_inventory.gd": [
+   84,
+   4,
+   0,
+   0,
+   4,
+   0
+  ],
+  "scripts/world/canal_plan.gd": [
+   27,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/character_step.gd": [
+   46,
+   2,
+   0,
+   0,
+   0,
+   1
+  ],
+  "scripts/world/city_building_record.gd": [
+   19,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/city_building_registry.gd": [
+   28,
+   3,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/world/city_reconstruction.gd": [
+   364,
+   16,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/city_render_chunks.gd": [
+   596,
+   24,
+   0,
+   1,
+   2,
+   0
+  ],
+  "scripts/world/civic_room.gd": [
+   177,
+   8,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/constable_chase.gd": [
+   271,
+   12,
+   1,
+   0,
+   0,
+   3
+  ],
+  "scripts/world/court_fittings.gd": [
+   180,
+   11,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/courtyard_partition.gd": [
+   86,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/courtyard_thresholds.gd": [
+   44,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/courtyard_transverse_range.gd": [
+   68,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/district_atmosphere.gd": [
+   361,
+   25,
+   0,
+   1,
+   1,
+   0
+  ],
+  "scripts/world/district_edges.gd": [
+   144,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/district_facades.gd": [
+   546,
+   9,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/world/district_geometry.gd": [
+   164,
+   9,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/district_interiors.gd": [
+   647,
+   35,
+   1,
+   1,
+   0,
+   2
+  ],
+  "scripts/world/district_route_links.gd": [
+   208,
+   12,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/district_surfaces.gd": [
+   28,
+   3,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/district_vegetation.gd": [
+   202,
+   10,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/east_bank_quarter.gd": [
+   398,
+   15,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/facade_catalog.gd": [
+   15,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/facade_composition.gd": [
+   84,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/facade_profile.gd": [
+   11,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/frontage_modules.gd": [
+   230,
+   12,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/frontage_roof.gd": [
+   37,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/holland_motor_yard.gd": [
+   277,
+   21,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/horse_delivery.gd": [
+   88,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/interior_lighting.gd": [
+   31,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/landmark_sculpture.gd": [
+   139,
+   8,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/landmarks/cruiser_aurora.gd": [
+   108,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/landmarks/general_staff.gd": [
+   268,
+   12,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/landmarks/isaac_colonnade.gd": [
+   197,
+   13,
+   1,
+   1,
+   0,
+   2
+  ],
+  "scripts/world/landmarks/isaac_interior.gd": [
+   458,
+   27,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/landmarks/scarlet_sails_ship.gd": [
+   158,
+   11,
+   0,
+   1,
+   0,
+   0
+  ],
+  "scripts/world/landmarks/singer_house.gd": [
+   164,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/mission_conversation.gd": [
+   184,
+   7,
+   0,
+   1,
+   0,
+   1
+  ],
+  "scripts/world/neva_well_courtyards.gd": [
+   172,
+   3,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/world/nevsky_avenue.gd": [
+   444,
+   19,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/new_holland_opening.gd": [
+   179,
+   8,
+   0,
+   1,
+   0,
+   3
+  ],
+  "scripts/world/palace_basement.gd": [
+   201,
+   10,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/palace_east_quarter.gd": [
+   201,
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/party_wall_repairs.gd": [
+   15,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/perimeter_court.gd": [
+   126,
+   4,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/petersburg_courtyards.gd": [
+   277,
+   12,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/petersburg_district.gd": [
+   443,
+   15,
+   0,
+   1,
+   0,
+   0
+  ],
+  "scripts/world/petersburg_infill.gd": [
+   112,
+   5,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/petersburg_landmarks.gd": [
+   370,
+   13,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/petersburg_urban_blocks.gd": [
+   364,
+   14,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/practice_target.gd": [
+   75,
+   3,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/protected_zones.gd": [
+   66,
+   6,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/rain_contact_field.gd": [
+   286,
+   12,
+   1,
+   0,
+   2,
+   1
+  ],
+  "scripts/world/residential_court_plan.gd": [
+   116,
+   2,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/residential_frontages.gd": [
+   112,
+   7,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/section_mesh.gd": [
+   36,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/singer_sleep.gd": [
+   195,
+   11,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/skinned_mesh.gd": [
+   22,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/street_details.gd": [
+   421,
+   29,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/street_junction_plan.gd": [
+   36,
+   1,
+   0,
+   0,
+   0,
+   0
+  ],
+  "scripts/world/street_profiles.gd": [
+   91,
+   3,
+   0,
+   0,
+   1,
+   0
+  ],
+  "scripts/world/water_death_zone.gd": [
+   25,
+   3,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "shader_columns": "lines,texture_call_sites,loop_sites,uniform_sites; lexical only",
+ "shader_inventory": {
+  "materials/canal_water.gdshader": [
+   84,
+   0,
+   0,
+   5
+  ],
+  "materials/characters/anatomical_eyes.gdshader": [
+   35,
+   1,
+   0,
+   2
+  ],
+  "materials/characters/anatomical_fibres.gdshader": [
+   21,
+   1,
+   0,
+   4
+  ],
+  "materials/characters/anatomical_skin.gdshader": [
+   57,
+   1,
+   0,
+   5
+  ],
+  "materials/characters/animal_coat.gdshader": [
+   35,
+   1,
+   0,
+   9
+  ],
+  "materials/characters/character_surface.gdshader": [
+   213,
+   6,
+   0,
+   16
+  ],
+  "materials/characters/facial_whiskers.gdshader": [
+   23,
+   1,
+   0,
+   3
+  ],
+  "materials/city_distant_facade.gdshader": [
+   10,
+   1,
+   0,
+   1
+  ],
+  "materials/civic_boards.gdshader": [
+   31,
+   0,
+   0,
+   3
+  ],
+  "materials/cobblestone.gdshader": [
+   45,
+   0,
+   0,
+   1
+  ],
+  "materials/distant_gas_mantle.gdshader": [
+   28,
+   0,
+   0,
+   1
+  ],
+  "materials/district_foliage.gdshader": [
+   20,
+   0,
+   0,
+   0
+  ],
+  "materials/district_glazing.gdshader": [
+   24,
+   0,
+   0,
+   1
+  ],
+  "materials/district_lantern.gdshader": [
+   17,
+   0,
+   0,
+   1
+  ],
+  "materials/district_masonry.gdshader": [
+   94,
+   0,
+   0,
+   4
+  ],
+  "materials/district_sky.gdshader": [
+   71,
+   0,
+   0,
+   11
+  ],
+  "materials/district_surface_detail.gdshaderinc": [
+   26,
+   0,
+   0,
+   0
+  ],
+  "materials/interior_parquet.gdshader": [
+   40,
+   0,
+   0,
+   4
+  ],
+  "materials/interior_textile.gdshader": [
+   27,
+   0,
+   0,
+   3
+  ],
+  "materials/isaac_dome_gold.gdshader": [
+   23,
+   0,
+   0,
+   0
+  ],
+  "materials/isaac_interior_stone.gdshader": [
+   47,
+   0,
+   0,
+   4
+  ],
+  "materials/motor_yard_oil.gdshader": [
+   17,
+   0,
+   0,
+   1
+  ],
+  "materials/period_street.gdshader": [
+   30,
+   0,
+   0,
+   5
+  ],
+  "materials/rain_contact.gdshader": [
+   77,
+   0,
+   0,
+   5
+  ],
+  "materials/rifle_finish.gdshader": [
+   28,
+   0,
+   0,
+   2
+  ],
+  "materials/rifle_muzzle_flame.gdshader": [
+   16,
+   0,
+   0,
+   1
+  ],
+  "materials/scarlet_sail.gdshader": [
+   15,
+   0,
+   0,
+   0
+  ],
+  "materials/vehicles/racer_finish.gdshader": [
+   88,
+   0,
+   0,
+   4
+  ],
+  "materials/warehouse_brick.gdshader": [
+   51,
+   0,
+   0,
+   6
+  ],
+  "scenes/world/landmarks/isaac/granite.gdshader": [
+   22,
+   0,
+   0,
+   1
+  ],
+  "scenes/world/landmarks/isaac/masonry.gdshader": [
+   38,
+   0,
+   0,
+   1
+  ]
+ },
+ "runtime_and_tool_delta_status_and_blob": {
+  "materials/characters/character_surface.gdshader": [
+   "M",
+   "42a1e417a7c457a90b738d73e58e4a750a0729f7"
+  ],
+  "materials/district_sky.gdshader": [
+   "M",
+   "1f0fb61a9dc55900e837fa96f342b68b4364aa9d"
+  ],
+  "materials/rain_contact.gdshader": [
+   "M",
+   "12a1f4bc60cc0f33a58be82d930ba4c49129dd6c"
+  ],
+  "resources/audio/procedural/action.res": [
+   "A",
+   "8c70506f8c28344d9eeea4c91e2462843ae74c13"
+  ],
+  "resources/audio/procedural/bell_1.res": [
+   "A",
+   "a2c84c537f9f4b69faf2386ef7f135644a84cb82"
+  ],
+  "resources/audio/procedural/bell_2.res": [
+   "A",
+   "8985a1f2cc0133120d8583f51bf441cb50349a48"
+  ],
+  "resources/audio/procedural/bicycle_bell.res": [
+   "A",
+   "d49d0ad7ca7519a1d5c9d59af7983206a80479bd"
+  ],
+  "resources/audio/procedural/body.res": [
+   "A",
+   "238d1f75830f8a257c92b4ff0bafff36099e549c"
+  ],
+  "resources/audio/procedural/breath.res": [
+   "A",
+   "abdbacf3188a8bc54b6000e5d6b974c4d2ab9e3f"
+  ],
+  "resources/audio/procedural/city_whistle.res": [
+   "A",
+   "fe7c6639e96a734a7bc024167403c4d6ba253643"
+  ],
+  "resources/audio/procedural/cloth.res": [
+   "A",
+   "9c5628b4262ca4abd85c5814b9407638562404f9"
+  ],
+  "resources/audio/procedural/creak.res": [
+   "A",
+   "0f5694acae56825f54ff20829975e0ce8621c6dc"
+  ],
+  "resources/audio/procedural/drip.res": [
+   "A",
+   "c6c3ae2e83a7bdde77ab9d14ee1a7a9849a47ba6"
+  ],
+  "resources/audio/procedural/gear_engage.res": [
+   "A",
+   "fb3f7e685b69b0bb97ec755301cec8fbea88e7fb"
+  ],
+  "resources/audio/procedural/harness.res": [
+   "A",
+   "86f87abd77a98b67b2dfce7400c3b79ab174fae4"
+  ],
+  "resources/audio/procedural/hoof_cobble.res": [
+   "A",
+   "a7d34e6c55cc3b8dd096cbdf7aabf89badd99b07"
+  ],
+  "resources/audio/procedural/hoof_dirt.res": [
+   "A",
+   "936dfbb1c787747e8362ae50d7c9681f488ac117"
+  ],
+  "resources/audio/procedural/hoof_grass.res": [
+   "A",
+   "b1835ebfdcec38de9f1403f88447219e74a81ada"
+  ],
+  "resources/audio/procedural/hoof_gravel.res": [
+   "A",
+   "ad0138ff475dc8c333f6d0b06ef421f24e23906c"
+  ],
+  "resources/audio/procedural/hoof_ice.res": [
+   "A",
+   "ead2be40a881395cbaaf2e2f94f3d2090c182d96"
+  ],
+  "resources/audio/procedural/hoof_metal.res": [
+   "A",
+   "003b996a4f6cb29fa0ed7dcee98a815f6d5a5811"
+  ],
+  "resources/audio/procedural/hoof_mud.res": [
+   "A",
+   "38ee957086ef20ad78e1bf49f2a2840983a09ed5"
+  ],
+  "resources/audio/procedural/hoof_parquet.res": [
+   "A",
+   "439088b756a31eaf8fe0954e11935293cfa06486"
+  ],
+  "resources/audio/procedural/hoof_puddle.res": [
+   "A",
+   "fbc369eac3e89d8d606fbc31ec680e247f02fa21"
+  ],
+  "resources/audio/procedural/hoof_sand.res": [
+   "A",
+   "75921ba585a3696619c4a2e9fb99ed97a7852efc"
+  ],
+  "resources/audio/procedural/hoof_snow.res": [
+   "A",
+   "70cd3ce4f36362cc3c2e0749a19dd3f8cca5bcf5"
+  ],
+  "resources/audio/procedural/hoof_stairs.res": [
+   "A",
+   "c8727537b289285833c785f96e0383da293cffce"
+  ],
+  "resources/audio/procedural/hoof_stone.res": [
+   "A",
+   "49c7605416ad8c29fa56107eb572f9cb08f409dd"
+  ],
+  "resources/audio/procedural/hoof_wet_cobble.res": [
+   "A",
+   "9e672a59c082b8995e7bb92347c375f48ee7da09"
+  ],
+  "resources/audio/procedural/hoof_wood.res": [
+   "A",
+   "aef31efa599bc86797e076bc138612ba08322954"
+  ],
+  "resources/audio/procedural/overrun.res": [
+   "A",
+   "3abb1fcfaa7d5dcbc50992481ebe835f263a71e8"
+  ],
+  "resources/audio/procedural/paper.res": [
+   "A",
+   "38829164f44e7e8eaf04f31d5e6080291fb76b22"
+  ],
+  "resources/audio/procedural/paw.res": [
+   "A",
+   "81615d445f1df8e149d4611dd7d538e6864d76e3"
+  ],
+  "resources/audio/procedural/pedal.res": [
+   "A",
+   "9750a63dc508001d21d2dff564c3ae411a310400"
+  ],
+  "resources/audio/procedural/puddle_hit.res": [
+   "A",
+   "336bc4566e435f6d63daff7b5cce12e776088cd7"
+  ],
+  "resources/audio/procedural/racer_crank.res": [
+   "A",
+   "65eb62cd69c57a670e9d5cb3f134775a4ff5f016"
+  ],
+  "resources/audio/procedural/racer_high.res": [
+   "A",
+   "919892ad8feb16c1dd8705e2ece2b76aaa3a7c6e"
+  ],
+  "resources/audio/procedural/racer_idle.res": [
+   "A",
+   "4285927105426419ccaaf4a187284a06ed811000"
+  ],
+  "resources/audio/procedural/racer_low.res": [
+   "A",
+   "8b701248b201b8dca460f5a0c27aa1258f151ec7"
+  ],
+  "resources/audio/procedural/racer_mid.res": [
+   "A",
+   "1b5262e9bec68480903ea186350f7c932ece55b4"
+  ],
+  "resources/audio/procedural/racer_stall.res": [
+   "A",
+   "b7a98b526073aaeae89df6326420582532a230e6"
+  ],
+  "resources/audio/procedural/racer_stop.res": [
+   "A",
+   "380efbddd69327a0074b9abd4dc611f62715fde5"
+  ],
+  "resources/audio/procedural/rain_metal.res": [
+   "A",
+   "2871a9daddc8ab65b431bf02670f35a6c725ed48"
+  ],
+  "resources/audio/procedural/report_tail.res": [
+   "A",
+   "b73f9eb237e0b3505e469a61bbc312c5c9854a00"
+  ],
+  "resources/audio/procedural/romanov_drive.res": [
+   "A",
+   "895fbb35816114ea0aee7bbbe042d1c60a05f5ed"
+  ],
+  "resources/audio/procedural/romanov_motor.res": [
+   "A",
+   "eb287aef741e99efc4dd6269e24e5563395645f0"
+  ],
+  "resources/audio/procedural/room_tail.res": [
+   "A",
+   "7cff62c8ad335e191265909513186110b5f00dc8"
+  ],
+  "resources/audio/procedural/scuff.res": [
+   "A",
+   "d591dabab99a85fd79b70b19219d0211628aea1a"
+  ],
+  "resources/audio/procedural/slide.res": [
+   "A",
+   "16cb7a1e417fbec525bb322e2652746f4db78b99"
+  ],
+  "resources/audio/procedural/soil_hit.res": [
+   "A",
+   "1310d88560da74270b454317300a17bc0469b962"
+  ],
+  "resources/audio/procedural/stamp.res": [
+   "A",
+   "7bdfe108a03c77d8793dd61796e5f7c90bb23f00"
+  ],
+  "resources/audio/procedural/step_cobble.res": [
+   "A",
+   "fea941cc4a027618e02a9e1675087bbafbb21859"
+  ],
+  "resources/audio/procedural/step_dirt.res": [
+   "A",
+   "e38f24f91073b7e527e9357a57e2b9b01cfe295e"
+  ],
+  "resources/audio/procedural/step_grass.res": [
+   "A",
+   "3e10e296f24b265153a46677110bf87377f9c6d8"
+  ],
+  "resources/audio/procedural/step_gravel.res": [
+   "A",
+   "7947b626c8acc5f89783c3f26ff1c39ef16690b4"
+  ],
+  "resources/audio/procedural/step_ice.res": [
+   "A",
+   "f345cd95c8a3cbff8a746f6030a9985ef8c9d5c3"
+  ],
+  "resources/audio/procedural/step_metal.res": [
+   "A",
+   "9c0f54d28ee92e0cad141426dbec2908d3e100e6"
+  ],
+  "resources/audio/procedural/step_mud.res": [
+   "A",
+   "fa2cf6ab5b89bd58312591e9e505400c2a55cea8"
+  ],
+  "resources/audio/procedural/step_parquet.res": [
+   "A",
+   "7ef7bf4ecc6bee3001cb036da2b0473b8d0e1c38"
+  ],
+  "resources/audio/procedural/step_puddle.res": [
+   "A",
+   "0d66ee51526d537e48eda238d1049ee9693db067"
+  ],
+  "resources/audio/procedural/step_sand.res": [
+   "A",
+   "3599c7bf6b875a45fed34a8f73f457dbd6640903"
+  ],
+  "resources/audio/procedural/step_snow.res": [
+   "A",
+   "a70e41dc146d6e2eb5ae5ada9253b2bed1873ec5"
+  ],
+  "resources/audio/procedural/step_stairs.res": [
+   "A",
+   "e3b79e5065a03e778746e2a821ab1549e2d3adfc"
+  ],
+  "resources/audio/procedural/step_stone.res": [
+   "A",
+   "5e8d267fd143df9fbc080c93198c845ec6d6f5de"
+  ],
+  "resources/audio/procedural/step_wet_cobble.res": [
+   "A",
+   "c6e654719dafb7cba20a98b13a58f41a2945822c"
+  ],
+  "resources/audio/procedural/step_wood.res": [
+   "A",
+   "c4e5cd20c6793e04b647602bdc67674e2c69ce83"
+  ],
+  "resources/audio/procedural/street_broom.res": [
+   "A",
+   "1873bed96c6d2b8ebc5d4691f69bd965061b1cf8"
+  ],
+  "resources/audio/procedural/street_fiddle.res": [
+   "A",
+   "f3d9aa559124989be740c935448e976d065df9fb"
+  ],
+  "resources/audio/procedural/swing.res": [
+   "A",
+   "71f719ff5ece51236e2805ebe4481c771bd27b96"
+  ],
+  "resources/audio/procedural/transmission.res": [
+   "A",
+   "c25aa88afde1721598bbda44c2c63f9b9c1089a5"
+  ],
+  "resources/audio/procedural/valves.res": [
+   "A",
+   "0c61db023732a89044c2507884e751c9c68c6162"
+  ],
+  "resources/audio/procedural/victoria_crank.res": [
+   "A",
+   "4a44b35edcf9b35cde0d1c78845e265c90e6d83d"
+  ],
+  "resources/audio/procedural/victoria_high.res": [
+   "A",
+   "daa4c6ddc40c3784410a7211423153f09b33be49"
+  ],
+  "resources/audio/procedural/victoria_idle.res": [
+   "A",
+   "541d1d5b6197664f33890a71a5e2fdd8e7626e01"
+  ],
+  "resources/audio/procedural/victoria_low.res": [
+   "A",
+   "18e853ee2e263b66e78ad3bc837682aa16e6f32f"
+  ],
+  "resources/audio/procedural/victoria_mid.res": [
+   "A",
+   "225547a829662c47f4bd527a9813cfbbc1fe3683"
+  ],
+  "resources/audio/procedural/victoria_stall.res": [
+   "A",
+   "96891eabd74c8c4ea2d5af760cd92784c52036f5"
+  ],
+  "resources/audio/procedural/victoria_stop.res": [
+   "A",
+   "901094dcfd88c8eeed400d5e4c05ccccabb5d229"
+  ],
+  "resources/audio/procedural/wheel.res": [
+   "A",
+   "e436dbbc169f270af2eb9ef5815443fc19c373c5"
+  ],
+  "resources/audio/procedural/wheel_soft.res": [
+   "A",
+   "42fdd60e0954b35cad7e7b61b5a100ceb53d367d"
+  ],
+  "resources/audio/procedural/wheel_wet.res": [
+   "A",
+   "da15870510109af82d0e2ba95c82497e45369dfa"
+  ],
+  "resources/audio/procedural/wheel_wood.res": [
+   "A",
+   "eec53db6419b421a3424e2b17886d1f171273b5f"
+  ],
+  "scripts/audio/audio_library.gd": [
+   "M",
+   "c40ba2cf938febeb00b26a21877ba4f5802adbc2"
+  ],
+  "scripts/city/citizen_schedule.gd": [
+   "M",
+   "9d3fde0f33a7cdf54346ccee777f6e27999c17a3"
+  ],
+  "scripts/city/pedestrian_graph.gd": [
+   "M",
+   "6d485158051c51ee4fd23b94741591ded1b5c675"
+  ],
+  "scripts/player/character_head.gd": [
+   "M",
+   "3e97e7f147648cf2f696cc6544eede0b35a0fd13"
+  ],
+  "scripts/player/hero_animation.gd": [
+   "M",
+   "13c8d4a19f3bf79f3815cdbec43bb22382f62abf"
+  ],
+  "scripts/player/hero_rig.gd": [
+   "M",
+   "1e8cce3686330d72442d8de7a2d97adf97e03ffd"
+  ],
+  "scripts/player/historical_character_visual.gd": [
+   "M",
+   "b9007def017f53f454ec7c88db7f8e76082855ff"
+  ],
+  "scripts/systems/traffic_agent.gd": [
+   "M",
+   "0241fccb99b1cad2454374d38a9384215083f3fb"
+  ],
+  "scripts/tools/bake_procedural_audio.gd": [
+   "A",
+   "a1194609e403566bee4556756071a46e01bf75f8"
+  ],
+  "scripts/tools/bake_procedural_audio.gd.uid": [
+   "A",
+   "16a296840997b9eb70cdcd0a1833d768dd15f1d7"
+  ],
+  "scripts/tools/benchmark_city_simulation.gd": [
+   "M",
+   "a3860528e41344fa2d47489daf4a75a1d2479087"
+  ],
+  "scripts/tools/benchmark_mobility.gd": [
+   "A",
+   "624173657f17baf90527afbdb84504a4a20cae37"
+  ],
+  "scripts/tools/benchmark_portrait_atlas.gd": [
+   "A",
+   "6359750626ead4ac51cdddf56c582bf4f5d2b7fc"
+  ],
+  "scripts/tools/benchmark_systems.gd": [
+   "A",
+   "78ad229a8128c38411da1f4386cda96a17627abd"
+  ],
+  "scripts/tools/benchmark_systems.gd.uid": [
+   "A",
+   "e30cb9eb03b78c3be79cc5cf585f297cff48bd4a"
+  ],
+  "scripts/tools/benchmark_weather_work.gd": [
+   "A",
+   "92c0d1069407c537df8e8182a681fc9554634fdd"
+  ],
+  "scripts/tools/benchmark_world_streaming.gd": [
+   "A",
+   "01bc7b1d64a1600b9997903a012db7ace8e177c1"
+  ],
+  "scripts/tools/test_city_stream_buffers.gd": [
+   "A",
+   "7544dce205d53b5b342f0d7c491435d53251e2e9"
+  ],
+  "scripts/tools/test_mobility_equivalence.gd": [
+   "A",
+   "6566e4ec177b659bee7c2c90a7d86b6753f0b545"
+  ],
+  "scripts/ui/district_map_plan.gd": [
+   "M",
+   "ec4fb72d393b27e7c621dab5c7e925bc08d054f2"
+  ],
+  "scripts/ui/pause_city_map.gd": [
+   "M",
+   "58bf1f7746a32b1809d4ab50e88a1752da5e094d"
+  ],
+  "scripts/ui/vehicle_instrument.gd": [
+   "M",
+   "f42f0332720dc0579543f21fbdd423380eddb97f"
+  ],
+  "scripts/vehicles/district_riding.gd": [
+   "M",
+   "79a7c0c1a22c7a1cbdafbc04494f6ede586a2e64"
+  ],
+  "scripts/vehicles/penny_farthing.gd": [
+   "M",
+   "f5147229eef9756771767cc71597574bfeefe0a7"
+  ],
+  "scripts/vehicles/riding_horse.gd": [
+   "M",
+   "f6873914f7955175546be2374c6addad20124f44"
+  ],
+  "scripts/world/authentic_street_life.gd": [
+   "M",
+   "ba8beee8af1d3034b49d4ffc9d52a7ae85975091"
+  ],
+  "scripts/world/city_render_chunks.gd": [
+   "M",
+   "6b9ff989a59c467df8fef6d4e8aecdc5f6f35b22"
+  ],
+  "scripts/world/district_atmosphere.gd": [
+   "M",
+   "b06dc9cc156010c62aaca5f60f76d81a7e8e3b01"
+  ],
+  "scripts/world/district_facades.gd": [
+   "M",
+   "9f5ca5316b06c229b49c08e4b44b252273c6e16b"
+  ],
+  "scripts/world/district_interiors.gd": [
+   "M",
+   "aab9d2c6cd4f9f719347ddb4b57b24d4fad8d8af"
+  ],
+  "scripts/world/rain_contact_field.gd": [
+   "M",
+   "f3a6db699c9a4bc08539d7686ee5d19689f21120"
+  ]
+ }
+}

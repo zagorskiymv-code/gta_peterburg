@@ -1,0 +1,52 @@
+{
+ "baseline": {
+  "assembly_us": [
+   669843,
+   780098,
+   942945,
+   615251,
+   605555,
+   616086
+  ],
+  "engine": "4.7.2-stable (official)",
+  "ids": 32,
+  "memory_delta_bytes": [
+   12071524,
+   12070880,
+   12070904,
+   12070928,
+   12070880,
+   12070952
+  ],
+  "order": "alternating ascending / descending",
+  "sha256": "cd3658a5950d46053918ccccc17911eb432d5c22a36883bc59b2baaa5ebee2c8",
+  "surfaces": 248,
+  "surfaces_with_lods": 248,
+  "vertices": 184512
+ },
+ "candidate": {
+  "assembly_us": [
+   405927,
+   407339,
+   435683,
+   479511,
+   440222,
+   393417
+  ],
+  "engine": "4.7.2-stable (official)",
+  "ids": 32,
+  "memory_delta_bytes": [
+   12071800,
+   12070880,
+   12070904,
+   12070928,
+   12070880,
+   12070952
+  ],
+  "order": "alternating ascending / descending",
+  "sha256": "cd3658a5950d46053918ccccc17911eb432d5c22a36883bc59b2baaa5ebee2c8",
+  "surfaces": 248,
+  "surfaces_with_lods": 248,
+  "vertices": 184512
+ }
+}
