@@ -1,0 +1,1450 @@
+{
+  "baseline": "61586d17fc588f06d7c7a0f7b1a9c0f9a24d4159",
+  "scope": "Same isolated pair as streaming.json. These diagnostics are separate from its ABBAAB summary.",
+  "configure": {
+    "method": "Parent child_entered_tree delta from CityRenderChunks through the next sibling PerformanceOverlay. Includes construction and addition of that overlay. ABBA; each process has empty HLOD cache followed by two warm reconstructions.",
+    "command": "Write probe_source to a separate .gd file and use godot --headless --fixed-fps 60 --script <file.gd> -- --proxy-cache=<new empty folder>. Linux taskset allowed CPUs 3-8 on each run.",
+    "probe_source": "extends SceneTree\nconst District = preload(\"res://scenes/world/petersburg_district.tscn\")\nconst Preferences = preload(\"res://scripts/ui/game_preferences.gd\")\nvar start: int\nvar marks := []\nfunc _initialize() -> void:\n\tgo.call_deferred()\nfunc _timing(child: Node) -> void:\n\tif child.name == &\"CityRenderChunks\":\n\t\tstart = Time.get_ticks_usec()\n\telif child.name == &\"PerformanceOverlay\":\n\t\tmarks.append(Time.get_ticks_usec() - start)\nfunc go() -> void:\n\tfor i in 3:\n\t\tseed(1660)\n\t\tvar city := District.instantiate()\n\t\tcity.set_meta(&\"performance_preferences\", Preferences.new())\n\t\tcity.set_meta(&\"performance_benchmark\", true)\n\t\tcity.child_entered_tree.connect(_timing)\n\t\troot.add_child(city)\n\t\tcurrent_scene = city\n\t\tcity.free()\n\t\tawait process_frame\n\tprint(\"CONFIGURE \", JSON.stringify(marks))\n\tquit(int(marks.size() != 3))\n",
+    "samples_us": {
+      "baseline1": [
+        414844,
+        412573,
+        386074
+      ],
+      "candidate1": [
+        425289,
+        336936,
+        348366
+      ],
+      "candidate2": [
+        435477,
+        422284,
+        340594
+      ],
+      "baseline2": [
+        811073,
+        484539,
+        489647
+      ]
+    },
+    "medians_us": {
+      "baseline": {
+        "cold": 612958.5,
+        "warm": 448556.0
+      },
+      "candidate": {
+        "cold": 430383.0,
+        "warm": 344480.0
+      }
+    }
+  },
+  "stress": {
+    "method": [
+      "Same runtime, command and measurements as streaming.json. Only the deinitialization wait after the last recorded sample replaced the simulated 0.1 s timer with a 550 ms wall-clock audio drain (15 ms sleep + process_frame loop); the committed benchmark and all existing project tests remain unchanged.",
+      "wait4 child totals include engine start, instrumented probes, teardown and the drain. User/system are CPU seconds, wall_seconds is elapsed and maxrss_kib is Linux peak RSS. They are not frame times or GPU counters.",
+      "Both revisions intermittently report renderer dummy RID errors under forced concurrent mesh loads despite passing script assertions. Treat the affected processes as failed, not performance wins. The normal game never schedules _process on the dummy renderer; the graphical path was not timed here.",
+      "The initial fast-exit warning in streaming.json also occurred during diagnostics of the baseline. A verbose closed-scene replay identified one AudioStreamPlaybackWAV and its AudioStreamWAV at exit. No runtime quality or scheduling changes were made to mask any warning."
+    ],
+    "audio_exit": [
+      "WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+      "Leaked instance: AudioStreamPlaybackWAV:9223375207547285482 - Reference count: 1",
+      "Leaked instance: AudioStreamWAV:9223373237969277709 - Reference count: 1"
+    ],
+    "runs": [
+      {
+        "order": 0,
+        "code": 0,
+        "role": "baseline",
+        "wall_seconds": 21.8882786449999,
+        "user_seconds": 19.701847,
+        "system_seconds": 1.445198,
+        "maxrss_kib": 394664,
+        "diagnostics": [],
+        "engine_report": {
+          "cycles": [
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 64925,
+              "close_us": 247907,
+              "closed_bytes": 184741020,
+              "court_obstacles_us": 53088,
+              "cycle": 0,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 6264290,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                6314,
+                5059,
+                5619,
+                5253
+              ],
+              "publications": 45,
+              "ready_bytes": 340589173,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                9938,
+                16353,
+                22112,
+                18687,
+                12855,
+                13239
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                38880,
+                40419,
+                67626,
+                52064,
+                41531,
+                35326
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 98402,
+              "close_us": 330571,
+              "closed_bytes": 184731276,
+              "court_obstacles_us": 115352,
+              "cycle": 1,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 1923857,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                9600,
+                10253,
+                8542,
+                11479
+              ],
+              "publications": 45,
+              "ready_bytes": 341346733,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                16757,
+                17698,
+                15338,
+                19208,
+                18064,
+                16637
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                57088,
+                56380,
+                56780,
+                56558,
+                56126,
+                99982
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 95009,
+              "close_us": 323190,
+              "closed_bytes": 184739640,
+              "court_obstacles_us": 71568,
+              "cycle": 2,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 2479763,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                9120,
+                9484,
+                8574,
+                9815
+              ],
+              "publications": 45,
+              "ready_bytes": 341358369,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                17480,
+                17038,
+                17902,
+                17760,
+                15778,
+                19753
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                56453,
+                57539,
+                54481,
+                56974,
+                59241,
+                55700
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            }
+          ],
+          "display": "headless",
+          "engine": "4.7.2-stable (official)",
+          "failures": 0
+        }
+      },
+      {
+        "order": 1,
+        "code": 0,
+        "role": "candidate",
+        "wall_seconds": 17.723154646000012,
+        "user_seconds": 16.320764,
+        "system_seconds": 0.895913,
+        "maxrss_kib": 398312,
+        "diagnostics": [
+          "ERROR: Attempting to initialize the wrong RID",
+          "ERROR: Parameter \"mem\" is null.",
+          "ERROR: Attempting to use an uninitialized RID",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: unimplemented base type encountered in renderer scene cull",
+          "ERROR: 1 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit."
+        ],
+        "engine_report": {
+          "cycles": [
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 65951,
+              "close_us": 303740,
+              "closed_bytes": 184788540,
+              "court_obstacles_us": 43350,
+              "cycle": 0,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 5004189,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                1512,
+                1338,
+                1392,
+                1647
+              ],
+              "publications": 45,
+              "ready_bytes": 340515377,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                7853,
+                8108,
+                8193,
+                8638,
+                8357,
+                8471
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                2271,
+                2210,
+                2188,
+                1951,
+                2218,
+                2113
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 64935,
+              "close_us": 320463,
+              "closed_bytes": 184778836,
+              "court_obstacles_us": 46914,
+              "cycle": 1,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 2280368,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                1434,
+                1357,
+                1428,
+                1407
+              ],
+              "publications": 45,
+              "ready_bytes": 340986117,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                8107,
+                9189,
+                10076,
+                9803,
+                9552,
+                8090
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                2017,
+                1886,
+                2174,
+                2150,
+                2185,
+                2180
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 67733,
+              "close_us": 316837,
+              "closed_bytes": 184786924,
+              "court_obstacles_us": 43847,
+              "cycle": 2,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 2220793,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                1524,
+                1431,
+                1667,
+                1761
+              ],
+              "publications": 45,
+              "ready_bytes": 340997793,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                10506,
+                9483,
+                9386,
+                8576,
+                9013,
+                7857
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                2364,
+                1997,
+                2310,
+                2116,
+                2329,
+                2201
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            }
+          ],
+          "display": "headless",
+          "engine": "4.7.2-stable (official)",
+          "failures": 0
+        },
+        "trace": [
+          "ERROR: Attempting to initialize the wrong RID",
+          "   at: get_or_null (./core/templates/rid_owner.h:240)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:590)",
+          "ERROR: Parameter \"mem\" is null.",
+          "   at: initialize_rid (./core/templates/rid_owner.h:284)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:590)",
+          "ERROR: Attempting to use an uninitialized RID",
+          "   at: get_or_null (./core/templates/rid_owner.h:247)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:590)",
+          "ERROR: Parameter \"m\" is null.",
+          "   at: mesh_set_blend_shape_count (servers/rendering/dummy/storage/mesh_storage.h:74)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:590)",
+          "ERROR: Parameter \"m\" is null.",
+          "   at: mesh_add_surface (servers/rendering/dummy/storage/mesh_storage.h:81)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:590)",
+          "ERROR: Parameter \"m\" is null.",
+          "   at: mesh_set_blend_shape_mode (servers/rendering/dummy/storage/mesh_storage.h:110)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:590)",
+          "ERROR: unimplemented base type encountered in renderer scene cull",
+          "   at: instance_set_base (servers/rendering/renderer_scene_cull.cpp:705)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:590)",
+          "ERROR: 1 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit."
+        ]
+      },
+      {
+        "order": 2,
+        "code": 0,
+        "role": "candidate",
+        "wall_seconds": 17.351942661000066,
+        "user_seconds": 16.037203,
+        "system_seconds": 0.89155,
+        "maxrss_kib": 398844,
+        "diagnostics": [],
+        "engine_report": {
+          "cycles": [
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 59341,
+              "close_us": 290488,
+              "closed_bytes": 184788540,
+              "court_obstacles_us": 34769,
+              "cycle": 0,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 4942627,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                1071,
+                940,
+                763,
+                761
+              ],
+              "publications": 45,
+              "ready_bytes": 340515377,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                6009,
+                6658,
+                7457,
+                6312,
+                5672,
+                4951
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                1256,
+                1278,
+                1294,
+                1302,
+                2039,
+                1263
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 47466,
+              "close_us": 278325,
+              "closed_bytes": 184778796,
+              "court_obstacles_us": 40638,
+              "cycle": 1,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 2031916,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                1528,
+                850,
+                863,
+                867
+              ],
+              "publications": 45,
+              "ready_bytes": 340986117,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                7198,
+                8370,
+                6870,
+                6282,
+                9369,
+                6404
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                1132,
+                1121,
+                1281,
+                1068,
+                1216,
+                1640
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 48143,
+              "close_us": 256755,
+              "closed_bytes": 184786884,
+              "court_obstacles_us": 47297,
+              "cycle": 2,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 2272010,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                778,
+                866,
+                850,
+                921
+              ],
+              "publications": 45,
+              "ready_bytes": 340997753,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                17240,
+                6321,
+                5509,
+                5930,
+                5444,
+                5792
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                1540,
+                1397,
+                1346,
+                1290,
+                1352,
+                1663
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            }
+          ],
+          "display": "headless",
+          "engine": "4.7.2-stable (official)",
+          "failures": 0
+        }
+      },
+      {
+        "order": 3,
+        "code": 0,
+        "role": "baseline",
+        "wall_seconds": 21.28657794200012,
+        "user_seconds": 19.396649,
+        "system_seconds": 0.925496,
+        "maxrss_kib": 397564,
+        "diagnostics": [],
+        "engine_report": {
+          "cycles": [
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 115661,
+              "close_us": 336659,
+              "closed_bytes": 184741020,
+              "court_obstacles_us": 197204,
+              "cycle": 0,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 5033213,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                10986,
+                10924,
+                9808,
+                10547
+              ],
+              "publications": 45,
+              "ready_bytes": 340589173,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                17919,
+                19190,
+                21296,
+                18297,
+                31079,
+                49504
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                99989,
+                65169,
+                67779,
+                76264,
+                106624,
+                80989
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 112440,
+              "close_us": 475895,
+              "closed_bytes": 184731276,
+              "court_obstacles_us": 98701,
+              "cycle": 1,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 2808476,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                36248,
+                11558,
+                11652,
+                10328
+              ],
+              "publications": 45,
+              "ready_bytes": 341346733,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                18732,
+                22031,
+                23656,
+                19806,
+                18161,
+                18703
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                88269,
+                72167,
+                68993,
+                67831,
+                72891,
+                79508
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 138913,
+              "close_us": 425772,
+              "closed_bytes": 184739364,
+              "court_obstacles_us": 109260,
+              "cycle": 2,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 3219254,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                9759,
+                12284,
+                14387,
+                11999
+              ],
+              "publications": 45,
+              "ready_bytes": 341358369,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                24815,
+                20238,
+                20800,
+                23180,
+                22668,
+                19248
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                69824,
+                74801,
+                70024,
+                72752,
+                67845,
+                73347
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            }
+          ],
+          "display": "headless",
+          "engine": "4.7.2-stable (official)",
+          "failures": 0
+        }
+      },
+      {
+        "order": 4,
+        "code": 0,
+        "role": "baseline",
+        "wall_seconds": 24.705150689999982,
+        "user_seconds": 21.55124,
+        "system_seconds": 1.231087,
+        "maxrss_kib": 394856,
+        "diagnostics": [
+          "ERROR: Attempting to initialize the wrong RID",
+          "ERROR: Parameter \"mem\" is null.",
+          "ERROR: Attempting to use an uninitialized RID",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: unimplemented base type encountered in renderer scene cull",
+          "ERROR: 1 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit."
+        ],
+        "engine_report": {
+          "cycles": [
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 156012,
+              "close_us": 398216,
+              "closed_bytes": 184741060,
+              "court_obstacles_us": 77709,
+              "cycle": 0,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 6635339,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                13232,
+                16168,
+                12146,
+                10756
+              ],
+              "publications": 45,
+              "ready_bytes": 340589173,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                21287,
+                16011,
+                19315,
+                15826,
+                19858,
+                15081
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                62374,
+                64579,
+                133954,
+                95695,
+                79457,
+                90278
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 152967,
+              "close_us": 476317,
+              "closed_bytes": 184731316,
+              "court_obstacles_us": 88290,
+              "cycle": 1,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 2919628,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                14752,
+                10370,
+                14153,
+                11451
+              ],
+              "publications": 45,
+              "ready_bytes": 341346773,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                19002,
+                23756,
+                22507,
+                18582,
+                20935,
+                24219
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                69100,
+                78204,
+                75048,
+                75848,
+                67488,
+                73969
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 135700,
+              "close_us": 413880,
+              "closed_bytes": 184739680,
+              "court_obstacles_us": 207377,
+              "cycle": 2,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 3292971,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                10218,
+                10702,
+                12029,
+                10577
+              ],
+              "publications": 45,
+              "ready_bytes": 341358409,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                20047,
+                28840,
+                21894,
+                24114,
+                18936,
+                37740
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                82504,
+                81027,
+                73894,
+                118899,
+                65974,
+                155712
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            }
+          ],
+          "display": "headless",
+          "engine": "4.7.2-stable (official)",
+          "failures": 0
+        },
+        "trace": [
+          "ERROR: Attempting to initialize the wrong RID",
+          "   at: get_or_null (./core/templates/rid_owner.h:240)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:514)",
+          "ERROR: Parameter \"mem\" is null.",
+          "   at: initialize_rid (./core/templates/rid_owner.h:284)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:514)",
+          "ERROR: Attempting to use an uninitialized RID",
+          "   at: get_or_null (./core/templates/rid_owner.h:247)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:514)",
+          "ERROR: Parameter \"m\" is null.",
+          "   at: mesh_set_blend_shape_count (servers/rendering/dummy/storage/mesh_storage.h:74)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:514)",
+          "ERROR: Parameter \"m\" is null.",
+          "   at: mesh_add_surface (servers/rendering/dummy/storage/mesh_storage.h:81)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:514)",
+          "ERROR: Parameter \"m\" is null.",
+          "   at: mesh_set_blend_shape_mode (servers/rendering/dummy/storage/mesh_storage.h:110)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:514)",
+          "ERROR: unimplemented base type encountered in renderer scene cull",
+          "   at: instance_set_base (servers/rendering/renderer_scene_cull.cpp:705)",
+          "       [0] _process (res://scripts/world/city_render_chunks.gd:514)",
+          "ERROR: 1 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit."
+        ]
+      },
+      {
+        "order": 5,
+        "code": 0,
+        "role": "candidate",
+        "wall_seconds": 20.420045067000046,
+        "user_seconds": 17.133469,
+        "system_seconds": 1.345659,
+        "maxrss_kib": 395752,
+        "diagnostics": [],
+        "engine_report": {
+          "cycles": [
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 89681,
+              "close_us": 371087,
+              "closed_bytes": 184788540,
+              "court_obstacles_us": 51077,
+              "cycle": 0,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 6091048,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                3659,
+                1587,
+                1563,
+                1522
+              ],
+              "publications": 45,
+              "ready_bytes": 340515377,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                8741,
+                12853,
+                9109,
+                9365,
+                11740,
+                8162
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                3585,
+                2857,
+                3048,
+                3649,
+                2792,
+                6560
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 77467,
+              "close_us": 436289,
+              "closed_bytes": 184778796,
+              "court_obstacles_us": 58367,
+              "cycle": 1,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 2998442,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                1356,
+                1416,
+                1614,
+                1417
+              ],
+              "publications": 45,
+              "ready_bytes": 340986117,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                14863,
+                9601,
+                11886,
+                12221,
+                9734,
+                13334
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                3119,
+                3058,
+                2465,
+                3164,
+                2416,
+                2212
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            },
+            {
+              "batch_sha256": null,
+              "batch_transforms": 102119,
+              "chunks": 45,
+              "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+              "classify_us": 107393,
+              "close_us": 587731,
+              "closed_bytes": 184787160,
+              "court_obstacles_us": 48199,
+              "cycle": 2,
+              "door_boundaries": 528,
+              "hidden": 2731,
+              "instantiate_ready_us": 2775467,
+              "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+              "paths": 112,
+              "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+              "portal_1000_ticks_us": [
+                1749,
+                2257,
+                1567,
+                1864
+              ],
+              "publications": 45,
+              "ready_bytes": 340997753,
+              "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+              "relink_all_us": [
+                13658,
+                8313,
+                8485,
+                8004,
+                8154,
+                9648
+              ],
+              "room_round_trips": 10,
+              "route_queries": 1224,
+              "scan_us": [
+                2338,
+                2676,
+                2680,
+                2940,
+                2658,
+                3235
+              ],
+              "scans_per_trial": 1368,
+              "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+              "sources": 3931
+            }
+          ],
+          "display": "headless",
+          "engine": "4.7.2-stable (official)",
+          "failures": 0
+        }
+      }
+    ]
+  },
+  "separate_thread_diagnostic": {
+    "command_extra": "--render-thread separate (same committed probe and arguments, CPUs 3-8, one fresh process each)",
+    "runs": [
+      {
+        "cycles": [
+          {
+            "batch_sha256": null,
+            "batch_transforms": 102119,
+            "chunks": 45,
+            "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+            "classify_us": 125019,
+            "close_us": 488565,
+            "closed_bytes": 185987400,
+            "court_obstacles_us": 88153,
+            "cycle": 0,
+            "door_boundaries": 528,
+            "hidden": 2731,
+            "instantiate_ready_us": 8646015,
+            "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+            "paths": 112,
+            "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+            "portal_1000_ticks_us": [
+              10134,
+              10569,
+              9147,
+              9427
+            ],
+            "publications": 45,
+            "ready_bytes": 341303409,
+            "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+            "relink_all_us": [
+              33411,
+              29823,
+              39385,
+              30555,
+              28817,
+              27580
+            ],
+            "room_round_trips": 10,
+            "route_queries": 1224,
+            "scan_us": [
+              79442,
+              215996,
+              64259,
+              59994,
+              70857,
+              69998
+            ],
+            "scans_per_trial": 1368,
+            "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+            "sources": 3931
+          },
+          {
+            "batch_sha256": null,
+            "batch_transforms": 102119,
+            "chunks": 45,
+            "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+            "classify_us": 118847,
+            "close_us": 401560,
+            "closed_bytes": 186343404,
+            "court_obstacles_us": 132981,
+            "cycle": 1,
+            "door_boundaries": 528,
+            "hidden": 2731,
+            "instantiate_ready_us": 4766034,
+            "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+            "paths": 112,
+            "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+            "portal_1000_ticks_us": [
+              10391,
+              12147,
+              9336,
+              11157
+            ],
+            "publications": 45,
+            "ready_bytes": 342026465,
+            "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+            "relink_all_us": [
+              34828,
+              22664,
+              37379,
+              40733,
+              32784,
+              35292
+            ],
+            "room_round_trips": 10,
+            "route_queries": 1224,
+            "scan_us": [
+              64771,
+              65374,
+              65507,
+              62474,
+              77001,
+              61876
+            ],
+            "scans_per_trial": 1368,
+            "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+            "sources": 3931
+          },
+          {
+            "batch_sha256": null,
+            "batch_transforms": 102119,
+            "chunks": 45,
+            "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+            "classify_us": 110136,
+            "close_us": 646003,
+            "closed_bytes": 186351768,
+            "court_obstacles_us": 85654,
+            "cycle": 2,
+            "door_boundaries": 528,
+            "hidden": 2731,
+            "instantiate_ready_us": 4490105,
+            "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+            "paths": 112,
+            "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+            "portal_1000_ticks_us": [
+              11254,
+              9833,
+              11782,
+              12368
+            ],
+            "publications": 45,
+            "ready_bytes": 342971221,
+            "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+            "relink_all_us": [
+              38561,
+              32428,
+              62274,
+              36620,
+              33935,
+              34677
+            ],
+            "room_round_trips": 10,
+            "route_queries": 1224,
+            "scan_us": [
+              72342,
+              65641,
+              73404,
+              67934,
+              71499,
+              65979
+            ],
+            "scans_per_trial": 1368,
+            "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+            "sources": 3931
+          }
+        ],
+        "display": "headless",
+        "engine": "4.7.2-stable (official)",
+        "failures": 0,
+        "role": "baseline",
+        "diagnostics": [
+          "WARNING: The separate rendering thread feature is experimental. Feel free to try it since it will eventually become a stable feature.",
+          "ERROR: Initializing already initialized RID",
+          "ERROR: Parameter \"mem\" is null.",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: unimplemented base type encountered in renderer scene cull",
+          "ERROR: 1 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit."
+        ]
+      },
+      {
+        "cycles": [
+          {
+            "batch_sha256": null,
+            "batch_transforms": 102119,
+            "chunks": 45,
+            "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+            "classify_us": 167937,
+            "close_us": 859422,
+            "closed_bytes": 187184716,
+            "court_obstacles_us": 103695,
+            "cycle": 0,
+            "door_boundaries": 528,
+            "hidden": 2731,
+            "instantiate_ready_us": 10449599,
+            "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+            "paths": 112,
+            "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+            "portal_1000_ticks_us": [
+              2224,
+              1904,
+              5782,
+              9900
+            ],
+            "publications": 45,
+            "ready_bytes": 341194573,
+            "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+            "relink_all_us": [
+              17123,
+              15029,
+              10189,
+              14939,
+              20438,
+              17843
+            ],
+            "room_round_trips": 10,
+            "route_queries": 1224,
+            "scan_us": [
+              7078,
+              2499,
+              5936,
+              10801,
+              2599,
+              6852
+            ],
+            "scans_per_trial": 1368,
+            "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+            "sources": 3931
+          },
+          {
+            "batch_sha256": null,
+            "batch_transforms": 102119,
+            "chunks": 45,
+            "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+            "classify_us": 139366,
+            "close_us": 516208,
+            "closed_bytes": 185831056,
+            "court_obstacles_us": 142088,
+            "cycle": 1,
+            "door_boundaries": 528,
+            "hidden": 2731,
+            "instantiate_ready_us": 18801228,
+            "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+            "paths": 112,
+            "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+            "portal_1000_ticks_us": [
+              4355,
+              1190,
+              970,
+              788
+            ],
+            "publications": 45,
+            "ready_bytes": 342035229,
+            "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+            "relink_all_us": [
+              17028,
+              11410,
+              18095,
+              25441,
+              14419,
+              12010
+            ],
+            "room_round_trips": 10,
+            "route_queries": 1224,
+            "scan_us": [
+              1416,
+              5489,
+              2475,
+              5584,
+              1250,
+              1165
+            ],
+            "scans_per_trial": 1368,
+            "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+            "sources": 3931
+          },
+          {
+            "batch_sha256": null,
+            "batch_transforms": 102119,
+            "chunks": 45,
+            "classification_sha256": "ff795da966e76174214292b05895156223596ae1ee76daa7c68ce6e9e214ddab",
+            "classify_us": 82228,
+            "close_us": 356488,
+            "closed_bytes": 188502088,
+            "court_obstacles_us": 142735,
+            "cycle": 2,
+            "door_boundaries": 528,
+            "hidden": 2731,
+            "instantiate_ready_us": 6663444,
+            "load_sha256": "b88c6381b92b98f09b5fb322246bd18bfda14ae6583eeab333689dd8ae499949",
+            "paths": 112,
+            "placement_sha256": "520295febb7821dd3c632e9d53ad44e64631222693b1b47dbba3c4082d2f3f5c",
+            "portal_1000_ticks_us": [
+              1722,
+              1663,
+              1971,
+              1675
+            ],
+            "publications": 45,
+            "ready_bytes": 342053929,
+            "release_sha256": "9c15045429f60fe09dc5c44dfc5debfcadd4e8add88e042e174996065d156c69",
+            "relink_all_us": [
+              13175,
+              10412,
+              9723,
+              13705,
+              11835,
+              8755
+            ],
+            "room_round_trips": 10,
+            "route_queries": 1224,
+            "scan_us": [
+              2828,
+              4246,
+              2836,
+              2772,
+              4123,
+              2291
+            ],
+            "scans_per_trial": 1368,
+            "source_sha256": "5c754ea5e26b948706c884ae64547f777628e60344c09e0aa77307fddf50880a",
+            "sources": 3931
+          }
+        ],
+        "display": "headless",
+        "engine": "4.7.2-stable (official)",
+        "failures": 0,
+        "role": "candidate",
+        "diagnostics": [
+          "WARNING: The separate rendering thread feature is experimental. Feel free to try it since it will eventually become a stable feature.",
+          "ERROR: Parameter \"material\" is null.",
+          "ERROR: Initializing already initialized RID",
+          "ERROR: Parameter \"mem\" is null.",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: unimplemented base type encountered in renderer scene cull",
+          "ERROR: Parameter \"material\" is null.",
+          "ERROR: Parameter \"material\" is null.",
+          "ERROR: Parameter \"material\" is null.",
+          "ERROR: Parameter \"material\" is null.",
+          "ERROR: Parameter \"material\" is null.",
+          "ERROR: Parameter \"material\" is null.",
+          "ERROR: Parameter \"material\" is null.",
+          "ERROR: Parameter \"material\" is null.",
+          "ERROR: Parameter \"material\" is null.",
+          "ERROR: Parameter \"material\" is null.",
+          "ERROR: 2 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.",
+          "ERROR: 1 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit."
+        ]
+      }
+    ],
+    "verdict": "Engine diagnostics in both runs. This experimental flag is NOT a fix or a change to project defaults."
+  },
+  "startup_preflight": {
+    "scope": "Temporary call-level wall-clock stamps around unoptimized district setup, before source edits; us. Shared machine; do not compare with total benchmark timings.",
+    "phases": [
+      "collect",
+      "tile init",
+      "cache key",
+      "proxy shell",
+      "group gathering",
+      "per-material MM batching including transform packing",
+      "dependencies"
+    ],
+    "baseline_us": [
+      {
+        "classify": 121384,
+        "tile": 2926,
+        "path": 16933,
+        "shell": 88669,
+        "gather": 37672,
+        "batch": 226023,
+        "link": 12212,
+        "configure": 521068
+      },
+      {
+        "classify": 66730,
+        "tile": 2854,
+        "path": 12070,
+        "shell": 17523,
+        "gather": 27558,
+        "batch": 128864,
+        "link": 7962,
+        "configure": 284579
+      },
+      {
+        "classify": 65858,
+        "tile": 1944,
+        "path": 11523,
+        "shell": 15605,
+        "gather": 23036,
+        "batch": 116558,
+        "link": 7657,
+        "configure": 253113
+      }
+    ]
+  }
+}
