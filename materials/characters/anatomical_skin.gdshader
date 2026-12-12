@@ -1,6 +1,5 @@
 shader_type spatial;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
-render_mode sss_mode_skin;
 #else
 render_mode diffuse_lambert_wrap;
 #endif
@@ -54,6 +53,5 @@ void fragment() {
 	AO = 1. - .065 * creases * detail;
 #if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 	// Honour the project's SSS quality switch; don't turn it on globally.
-	SSS_STRENGTH = detail * .095;
 #endif
 }
