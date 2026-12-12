@@ -48,11 +48,15 @@ func crank_angle() -> float:
 
 
 func roll(distance: float, delta := 0.016667) -> void:
-	var before := floori(crank_angle() / PI)
+	var before := 0
 	var speed := absf(distance) / maxf(delta, 0.001)
-	for i in _wheels.size():
-		_wheels[i].rotate_x(-distance / RADII[i])
-	_pedals.rotate_x(-distance / RADII[0])
+	# A parked bike must still release its loops, but writing identity rotations
+	# needlessly dirties both wheel subtrees and the pedals every physics tick.
+	if distance != 0.0:
+		before = floori(crank_angle() / PI)
+		for i in _wheels.size():
+			_wheels[i].rotate_x(-distance / RADII[i])
+		_pedals.rotate_x(-distance / RADII[0])
 	if GameAudio.instance.audible(global_position, 30.0):
 		_surface_probe_delay -= delta
 		if speed > 0.15 and _surface_probe_delay <= 0.0:

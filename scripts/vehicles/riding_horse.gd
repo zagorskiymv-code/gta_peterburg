@@ -14,6 +14,8 @@ var mount_allowed := true
 var held_for_handover := false
 var bike_model: Node3D
 var _collider: CollisionShape3D
+var _support_ray: PhysicsRayQueryParameters3D
+var _turn_probe: PhysicsShapeQueryParameters3D
 var _step_hit := KinematicCollision3D.new()
 const STEP_HEIGHT := 0.34
 const HORSE_WALK_SPEED := 4.6
@@ -90,8 +92,7 @@ func _physics_process(delta: float) -> void:
 		_walk_remaining -= delta
 		var motion := -global_basis.z * 0.65
 		var ahead := global_position - global_basis.z * 1.62
-		var ray := PhysicsRayQueryParameters3D.create(ahead + Vector3.UP * 0.23,
-				ahead - Vector3.UP * 0.23, 1, [get_rid()])
+		var ray := _floor_ray(ahead, 0.23, 0.23)
 		var support := get_world_3d().direct_space_state.intersect_ray(ray)
 		if _walk_remaining <= 0.0 or support.is_empty() or support.normal.y < 0.76 or test_move(global_transform, motion):
 			_delay = 1.5
@@ -130,14 +131,24 @@ func _physics_process(delta: float) -> void:
 		bike_model.roll(travel * signf(_speed), delta)
 
 
+func _floor_ray(at: Vector3, above: float, below: float) -> PhysicsRayQueryParameters3D:
+	# Allocate only for a moving horse, not each parked bicycle.
+	if not _support_ray:
+		_support_ray = PhysicsRayQueryParameters3D.new()
+		_support_ray.collision_mask = 1
+		_support_ray.exclude = [get_rid()]
+	_support_ray.from = at + Vector3.UP * above
+	_support_ray.to = at - Vector3.UP * below
+	return _support_ray
+
+
 func _delivery_support(travel: float) -> bool:
 	var space := get_world_3d().direct_space_state
 	# Keep the leading hooves on supported ground, including when backing up.
 	var leading := -1.49 if travel > 0.0 else 1.26
 	for side in [-0.26, 0.26]:
 		var at := to_global(Vector3(side, 0, leading - travel))
-		var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.65, at - Vector3.UP * 0.44,
-				1, [get_rid()])
+		var query := _floor_ray(at, 0.65, 0.44)
 		var ground := space.intersect_ray(query)
 		if ground.is_empty() or ground.normal.y < 0.67:
 			return false
@@ -169,11 +180,14 @@ func _turn(angle: float) -> bool:
 	if absf(angle) < 0.001:
 		return true
 	var rotated := Transform3D(Basis(Vector3.UP, rotation.y + angle), global_position)
-	var query := PhysicsShapeQueryParameters3D.new()
+	if not _turn_probe:
+		_turn_probe = PhysicsShapeQueryParameters3D.new()
+		_turn_probe.exclude = [get_rid()]
+	var query := _turn_probe
+	query.motion = Vector3.ZERO # The last turn may have tested a step-down cast.
 	query.shape = _collider.shape
 	query.transform = (rotated * _collider.transform).translated(Vector3.UP * 0.018)
 	query.collision_mask = collision_mask
-	query.exclude = [get_rid()]
 	var space := get_world_3d().direct_space_state
 	if space.intersect_shape(query, 1).is_empty():
 		global_transform = rotated
