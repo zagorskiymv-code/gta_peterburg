@@ -238,3 +238,62 @@ anatomical_skin.gdshader slots=270 materials=34 meshes=108 formats=2 blend=96 sk
 anatomical_fibres.gdshader slots=192 materials=36 meshes=73 formats=1 blend=0 skinned=0 cast=3 array_triangles_no_lod=178944
 anatomical_eyes.gdshader slots=96 materials=6 meshes=32 formats=1 blend=0 skinned=0 cast=0 array_triangles_no_lod=101760
 facial_whiskers.gdshader slots=67 materials=16 meshes=36 formats=1 blend=0 skinned=0 cast=2 array_triangles_no_lod=33600
+
+=== Additional route compatibility checks, fixed 60 Hz ===
+original / palace_routes
+PALACE BRIDGE + BYPASS + COLONNADE: 0 failures
+final / palace_routes
+PALACE BRIDGE + BYPASS + COLONNADE: 0 failures
+original / reconstructed_routes
+WARNING: Пролог: место у ящиков занято
+RECONSTRUCTION ROUTES: 0 failures
+final / reconstructed_routes
+WARNING: Пролог: место у ящиков занято
+RECONSTRUCTION ROUTES: 0 failures
+
+=== SSS isolation | 48959577833 | scene and renderer parameters shared ===
+engine 4.7.2-stable (official)
+gpu llvmpipe (LLVM 20.1.2, 256 bits)
+cpu AMD EPYC 9V45 96-Core Processor
+driver vulkan
+logical_processors 4
+renderer forward_plus
+screen_size (640, 360)
+preset 4
+seed 1660
+npc_simulation_distance 15.0
+scale_3d 0.800000011920929
+shadow_quality 1
+shadow_distance_scale 1.0
+mode render
+startup unspecified
+warmup 60
+frames 120
+name crowd
+camera (-23.9, 1.78, -219.0)
+look (-19.2, 1.34, -225.0)
+observer (-24.63999, 0.15, -218.0553)
+street_citizens 96
+in_frustum ['BindersClerk', 'ConversationGentleman', 'ConversationLady', 'EastForecourtGentleman', 'EastForecourtPatrol', 'EasternStroller', 'ForecourtWestSentry', 'PalaceEastCompanion', 'PalaceEastVisitor', 'PalaceLateralLady', 'WestForecourtPatrol', 'WestPromenadeLady', 'WesternStroller', 'WinterPalaceEastSentry', 'WinterPalaceWestSentry']
+=== before (5.0, SSS) ===
+city.json sha256: a2f0ad6f306bec68ab821b26676bad887bc9b0faf6e47176c93f4686ee5cbc46
+result.json sha256: 603d7f6325cd3b62afc1473676828f4862ca2936f2f0656b12825e357ca5f1fb
+first_frame_s=77.319 load_s=5.601 max_RSS_MiB=5334.10 static_MiB=460.57 video_MiB=293.17
+surface_passes=121 specialization=54 measured_pipeline_compiles={'canvas': 0, 'draw': 0, 'mesh': 0, 'specialization': 0, 'surface': 0}
+mean_ms=124.577 p95_ms=166.829 p99_ms=183.293 mean_draws=1026.083 primitives=556921.500
+exit_code= 0 timeout_after_report= False
+ticks_ms: 119.339,167.926,117.963,165.109,119.576,126.802,119.120,123.373,116.166,116.892,111.593,169.528,109.863,132.948,129.355,126.159,129.069,117.205,111.376,113.205,134.357,113.935,115.310,118.154,121.264,118.342,119.862,119.743,115.078,150.371,113.878,120.142,120.807,114.253,112.932,114.336,109.336,117.449,164.011,118.668,124.328,114.053,114.601,116.078,110.094,116.808,112.796,168.788,119.137,121.675,111.883,121.262,121.209,132.620,131.921,119.646,136.933,131.361,112.863,113.862,106.156,120.472,118.486,178.291,204.409,123.230,113.934,114.363,107.110,110.142,118.713,113.179,114.988,165.980,120.249,114.779,113.208,112.541,112.849,114.274,124.059,124.428,166.829,124.816,111.053,118.165,114.417,114.479,115.249,113.041,111.038,164.267,110.463,112.433,110.881,120.690,120.331,116.925,110.139,121.077,159.011,121.851,149.744,132.637,118.504,113.497,136.419,152.782,183.293,131.349,147.366,128.990,123.940,113.654,110.702,111.988,106.724,130.620,112.612,114.767
+=== after (control only, no SSS declaration or output) ===
+city.json sha256: 7d396a683b808dfaa7527f8e89799bc1beb460b5da67ed7f734e1c7626beb684
+result.json sha256: e170e8ab225e6c710f15fda293609e500d75632cda814a855fe89beabdf82ff0
+first_frame_s=56.364 load_s=5.525 max_RSS_MiB=3408.06 static_MiB=438.28 video_MiB=285.27
+surface_passes=74 specialization=54 measured_pipeline_compiles={'canvas': 0, 'draw': 0, 'mesh': 0, 'specialization': 0, 'surface': 0}
+mean_ms=118.636 p95_ms=142.551 p99_ms=160.168 mean_draws=1026.083 primitives=556921.500
+exit_code= 0 timeout_after_report= False
+ticks_ms: 117.484,157.784,109.051,112.121,135.395,113.163,113.083,115.856,114.090,111.858,113.605,117.754,107.269,134.102,119.401,116.432,116.119,119.782,110.801,114.267,109.850,116.152,141.470,117.288,124.895,122.999,114.717,122.031,114.141,122.052,122.113,132.191,116.439,117.163,118.435,113.301,109.391,113.835,115.527,114.934,140.495,119.135,111.188,114.165,110.367,120.199,116.768,121.157,118.314,134.246,116.458,113.291,107.611,119.464,112.754,113.396,115.116,114.024,164.084,125.332,107.212,113.095,113.362,156.670,116.151,120.504,131.564,119.290,110.801,120.497,111.422,114.121,115.447,111.481,117.166,147.879,107.312,113.324,110.572,118.172,112.458,110.109,113.198,114.038,108.010,142.551,109.254,111.104,123.042,137.527,107.191,113.910,111.005,160.168,112.086,116.780,121.865,115.687,115.291,113.146,105.525,123.114,139.869,115.950,116.700,113.229,109.671,112.441,110.733,112.992,112.363,156.067,120.924,115.416,116.545,111.828,106.263,111.547,110.999,113.727
+
+=== Final cbb10bf | exact two-line Forward+ change | imported with isolated profile ===
+Shader sha256 e84492e78229e15306d7b7a46aa1741f0c8fd143375d801092b153db731191a1
+Initial local post-import abort after editor layout (134); fresh checkout + isolated data/config/cache: import exit 0.
+CHARACTER REALISM LAB: 15 roles, 10 moves, 4 surfaces, 0 failures
+HUMAN ANATOMY: checks=2791 failures=0 identities=1017 meshes=32 builds=8 lineup=9 min_face_rms_mm=1.76796354841675 min_blink_mm=10.1165538653731 min_speech_mm=5.24960877373815 skin_samples=191830 stature_m=(1.656254, 1.812668)
