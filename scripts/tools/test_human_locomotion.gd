@@ -107,7 +107,7 @@ func _gait(running: bool) -> void:
 	_expect(yaw_span > 3.0 and yaw_span < 17.0, "Pelvis counter-rotation is not articulated")
 
 
-func _directional_step(travel: Vector3) -> void:
+func _directional_step(travel: Vector3, speed := 0.90) -> void:
 	# Same aligned-facing path used by citizens and the player in directed movement.
 	actor.respawn_at(Vector3(0, 0, 0))
 	visual.rotation.y = 0.0
@@ -115,20 +115,20 @@ func _directional_step(travel: Vector3) -> void:
 	var highest_projection := -INF
 	var minimum_span := INF
 	for i in 3 * hz:
-		var motion := travel * 0.90 * dt
+		var motion := travel * speed * dt
 		actor.position += motion
-		visual.animate(dt, motion, Vector3.FORWARD, true, Vector3.UP, 0.0, false, 1.0, true, true)
+		visual.animate(dt, motion, Vector3.FORWARD, true, Vector3.UP, 0.0, speed > 2.0, 1.0, true, true)
 		if i < hz:
 			continue
 		var separation := visual.ankles[1].global_position - visual.ankles[0].global_position
 		minimum_span = minf(minimum_span, separation.x)
 		for side in 2:
-			var cycle := fposmod(visual.phase + side * 0.5, 1.0)
-			if cycle < 0.04:
+			# Sample touchdown, not a narrow phase bin that can be skipped at 30 Hz.
+			if not visual._foot_placement.contacts[side].is_empty():
 				var rel := visual.ankles[side].global_position - actor.global_position
 				rel.x -= (-1.0 if side == 0 else 1.0) * Visual.WALK_HALF_WIDTH
 				highest_projection = maxf(highest_projection, rel.dot(travel))
-	print("DIRECTION axis=%s lead_mm=%.2f width_mm=%.2f" % [travel, highest_projection * 1000, minimum_span * 1000])
+	print("DIRECTION v=%.2f axis=%s lead_mm=%.2f width_mm=%.2f" % [speed, travel, highest_projection * 1000, minimum_span * 1000])
 	_expect(highest_projection > 0.055, "Boot must lead along actual velocity, not fixed -Z")
 	_expect(minimum_span >= 0.065, "Crossed ankles on short step")
 
@@ -313,6 +313,8 @@ func _run() -> void:
 	_pivot()
 	_directional_step(Vector3.RIGHT)
 	_directional_step(Vector3.BACK)
+	_directional_step(Vector3.RIGHT, 2.45)
+	_directional_step((Vector3.BACK + Vector3.LEFT).normalized(), 2.85)
 	_profile_gaits()
 	# Let the mixer release its pooled step voices on accelerated test runs.
 	actor.queue_free()

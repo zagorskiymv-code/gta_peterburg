@@ -621,7 +621,10 @@ func _foot_track(index: int, swing: float, movement: float) -> Vector2:
 	var half_width := lerpf(WALK_HALF_WIDTH, RUN_HALF_WIDTH, run_blend) + 0.014 * passing * passing
 	if gait_profile:
 		half_width *= gait_profile.width
-	half_width += 0.122 * absf(_balance.direction.x)
+	# Keep the fixed stance boot clear of its returning partner when actual
+	# lateral speed exceeds the cadence cap (a fast, facing-locked sidestep).
+	var clearance := clampf((previous_speed - 1.28) * 0.10, 0.0, 0.14)
+	half_width += (0.122 + clearance) * absf(_balance.direction.x)
 	var toe_out := lerpf(WALK_TOE_OUT, RUN_TOE_OUT, run_blend)
 	var width := lerpf(STANDING_HALF_WIDTH, half_width, movement)
 	var yaw := lerpf(STANDING_TOE_OUT, toe_out, movement) * (1.0 - airborne_blend)
