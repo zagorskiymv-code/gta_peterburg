@@ -4,15 +4,17 @@ const MAX_HEIGHT := 0.19
 const MARGIN := 0.005
 
 
-static func try_step(body: CharacterBody3D, motion: Vector3, radius: float, collision: KinematicCollision3D) -> bool:
-	var rise := height_at(body, motion, radius, collision)
+static func try_step(body: CharacterBody3D, motion: Vector3, radius: float, collision: KinematicCollision3D,
+		query: PhysicsRayQueryParameters3D = null) -> bool:
+	var rise := height_at(body, motion, radius, collision, query)
 	if rise == 0.0:
 		return false
 	body.global_position.y += rise + MARGIN
 	return true
 
 
-static func height_at(body: CharacterBody3D, motion: Vector3, radius: float, collision: KinematicCollision3D) -> float:
+static func height_at(body: CharacterBody3D, motion: Vector3, radius: float, collision: KinematicCollision3D,
+		query: PhysicsRayQueryParameters3D = null) -> float:
 	if motion.length_squared() < 0.0000001:
 		return 0.0
 	# Probe slightly ahead even when the edge has nearly stopped the capsule.
@@ -33,7 +35,10 @@ static func height_at(body: CharacterBody3D, motion: Vector3, radius: float, col
 
 	# Look past the rounded nose for the tread rather than the riser.
 	var nose := body.global_position + probe + forward * radius
-	var query := PhysicsRayQueryParameters3D.create(nose + lift, nose - Vector3.UP * MARGIN, 1)
+	if query == null:
+		query = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 1)
+	query.from = nose + lift
+	query.to = nose - Vector3.UP * MARGIN
 	var hit := body.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty() or hit.normal.y < floor_cosine:
 		return 0.0

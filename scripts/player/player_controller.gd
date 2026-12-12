@@ -60,6 +60,11 @@ var camera_pitch := 0.0
 var camera_pitch_limit := MAX_CAMERA_PITCH
 var _interior_camera_clearance := INF
 var _step_collision := KinematicCollision3D.new()
+var _tread_probe := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 1)
+var _walk_camera := 0.65
+var _camera_drift := Vector3.ZERO
+var _camera_pullback := 0.0
+var _push_time := 0.0
 var _shoulder_query := PhysicsShapeQueryParameters3D.new()
 var _shoulder_clearance := 1.0
 var _switch_recovery := 0.0
@@ -71,6 +76,7 @@ var _rifle_eye_set := false
 
 
 func _ready() -> void:
+	add_to_group(&"pedestrian_camera")
 	_fist_combo = melee.combo.duplicate()
 	melee.reach_bonus = PLAYER_REACH_BONUS
 	equipment.configure(inventory, character_visual)
@@ -165,6 +171,15 @@ func _physics_process(delta: float) -> void:
 			and (-character_visual.global_basis.z).dot(target.normalized()) < 0.20:
 		target = Vector3.ZERO
 		acceleration = GROUND_BRAKING
+	# Load the pushing leg without delaying the first movement tick. Retain the
+	# existing braking authority through a pivot and all aerial controls.
+	if grounded and acceleration == GROUND_ACCELERATION and not target.is_zero_approx():
+		_push_time = minf(_push_time + delta, 0.12)
+		acceleration *= lerpf(0.76, 1.0, smoothstep(0.0, 0.12, _push_time))
+	else:
+		_push_time = 0.0
+	if grounded and target.is_zero_approx() and direction.is_zero_approx():
+		acceleration *= lerpf(0.62, 1.0, smoothstep(0.0, 0.58, horizontal.length()))
 	horizontal = horizontal.move_toward(target, acceleration * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
@@ -226,6 +241,7 @@ func _physics_process(delta: float) -> void:
 				var ready: Vector3 = facing if point_weapon else -character_visual.global_basis.z
 				equipment.align_knife(ready.normalized(), firearm.aim)
 	melee.resolve(self, character_visual, null, tip, blade_base)
+	_advance_walk_camera(delta, travel, grounded)
 	_update_shoulder_clearance()
 	_sample_rifle_eye(rifle_action, reload_pose)
 	_update_camera_pivot()
@@ -300,7 +316,41 @@ func _notification(what: int) -> void:
 
 
 func _try_step_up(motion: Vector3) -> bool:
-	return CharacterStep.try_step(self, motion, _capsule_radius, _step_collision)
+	return CharacterStep.try_step(self, motion, _capsule_radius, _step_collision, _tread_probe)
+
+
+func set_walk_camera(value: float) -> void:
+	_walk_camera = clampf(value, 0.0, 1.0)
+	if _walk_camera == 0.0:
+		_reset_walk_camera()
+		_update_camera_pivot()
+
+
+func _reset_walk_camera() -> void:
+	_camera_drift = Vector3.ZERO
+	_camera_pullback = 0.0
+
+
+func _advance_walk_camera(delta: float, travel: Vector3, was_grounded: bool) -> void:
+	# Filter the pivot *before* the spring-arm sweep: no unchecked rotation,
+	# oscillation, FOV kick or displacement of the camera beyond the collision.
+	if _walk_camera == 0.0 or passenger_view or not _camera.is_current() or travel.length_squared() > 1.0:
+		_reset_walk_camera()
+		return
+	var horizontal := travel.slide(Vector3.UP) / delta
+	var target := -horizontal.limit_length(SPRINT_SPEED) * 0.022
+	var follow := 1.0 - exp(-delta * 9.0)
+	var vertical := _camera_drift.y
+	if was_grounded and is_on_floor():
+		vertical -= clampf(travel.y, -0.17, 0.17)
+	elif not was_grounded and is_on_floor():
+		vertical -= 0.058 * character_visual._landing_strength
+	_camera_drift = _camera_drift.lerp(target, follow)
+	_camera_drift.y = clampf(vertical, -0.16, 0.16) * exp(-delta * 13.0)
+	var pullback := smoothstep(0.45, SPRINT_SPEED, horizontal.length()) * 0.24
+	_camera_pullback = lerpf(_camera_pullback, pullback, follow)
+	if _camera_pullback < 0.0001:
+		_camera_pullback = 0.0
 
 
 func set_camera_pitch_limit(degrees: float = MAX_CAMERA_PITCH) -> void:
@@ -372,8 +422,13 @@ func _update_shoulder_clearance() -> void:
 
 func _update_camera_pivot() -> void:
 	var upward_view := smoothstep(deg_to_rad(44.0), deg_to_rad(66.0), camera_pitch)
+	var weight := _walk_camera
+	if is_finite(_interior_camera_clearance) or passenger_view or not is_physics_processing() \
+			or _shoulder_aim() > 0.0 or _rifle_view > 0.0:
+		weight = 0.0
 	camera_pivot.position = _camera_anchor() + _shoulder_offset() * _shoulder_clearance
-	var distance := lerpf(_camera_distance, AIM_DISTANCE, _shoulder_aim())
+	camera_pivot.position += (global_basis.inverse() * _camera_drift) * weight
+	var distance := lerpf(_camera_distance + _camera_pullback * weight, AIM_DISTANCE, _shoulder_aim())
 	spring_arm.spring_length = minf(lerpf(distance, 0.45, upward_view), _interior_camera_clearance)
 	var fov := lerpf(_camera_fov, AIM_FOV, _shoulder_aim())
 	var kick: float = equipment.equipped.recoil * firearm.recoil * 0.32 if equipment.equipped else 0.0
@@ -423,6 +478,8 @@ func _on_damage_taken(_amount: int, reason: StringName, source: Node, direction:
 
 
 func respawn_at(destination: Vector3) -> void:
+	_push_time = 0.0
+	_reset_walk_camera()
 	leave_combat_context()
 	global_position = destination
 	velocity = Vector3.ZERO

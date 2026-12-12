@@ -38,6 +38,7 @@ var fog_density := 1.0
 var reflections := true
 var driving_mode := 1
 var camera_shake := 0.55
+var walk_camera := 0.65
 
 
 func load_values(path: String = PATH) -> void:
@@ -74,6 +75,7 @@ func load_values(path: String = PATH) -> void:
 		reflections = bool(config.get_value("graphics", "reflections", true))
 
 		driving_mode = clampi(int(config.get_value("driving", "mode", 1)), 0, 2)
+		walk_camera = clampf(float(config.get_value("camera", "walk_motion", 0.65)), 0.0, 1.0)
 		camera_shake = clampf(float(config.get_value("driving", "camera_shake", 0.55)), 0.0, 1.0)
 
 
@@ -103,6 +105,7 @@ func apply(window: Window) -> void:
 	if GameAudio.instance:
 		GameAudio.instance.set_quality(spatial_quality)
 	apply_graphics(window)
+	window.get_tree().call_group(&"pedestrian_camera", &"set_walk_camera", walk_camera)
 	window.get_tree().call_group(&"district_driving", &"set_driving_preferences", driving_mode, camera_shake)
 
 
@@ -210,4 +213,5 @@ func save_values(path: String = PATH) -> Error:
 	config.set_value("graphics", "reflections", reflections)
 	config.set_value("driving", "mode", driving_mode)
 	config.set_value("driving", "camera_shake", camera_shake)
+	config.set_value("camera", "walk_motion", walk_camera)
 	return config.save(path)
