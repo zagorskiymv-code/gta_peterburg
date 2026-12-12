@@ -60,6 +60,14 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 	var coat_tint := coat if coat.a > 0.0 else Color(preset[3])
 	var accent_tint := vest if vest.a > 0.0 else Color(preset[4])
 	var trousers_tint := trousers if trousers.a > 0.0 else Color(preset[5])
+	_portrait(visual, outfit, portrait_seed)
+	# A young office worker may study at the university. This is a costume
+	# variant, not a new job: don't change enrollment, address or timetable.
+	var student := outfit == Outfit.CLERK and portrait_seed != 0 and visual.appearance.age == 22 and hat_override < 0
+	if student:
+		coat_tint = Color("#253a35")
+		accent_tint = Color("#294575")
+		trousers_tint = Color("#343a42")
 	_accessory = null
 	_condition = posmod(hash(Vector2i(portrait_seed, 731)), 2) if portrait_seed != 0 else 0
 	if outfit in [Outfit.WORKER, Outfit.VENDOR, Outfit.ELDER]:
@@ -77,9 +85,8 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 	for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		if mesh.material_override in replacements:
 			mesh.material_override = replacements[mesh.material_override]
-	_portrait(visual, outfit, portrait_seed)
 	var style: Hat = preset[2] if hat_override < 0 else hat_override
-	_headwear(visual.head, style, outfit)
+	_headwear(visual.head, Hat.FORAGE_CAP if student else style, outfit)
 
 	if outfit in [Outfit.LADY_IN_DRESS, Outfit.LADY_IN_CAPE, Outfit.TOWNSWOMAN]:
 		_dress(visual, outfit)
@@ -87,6 +94,8 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 		_uniform(visual, outfit == Outfit.SENTRY)
 	else:
 		_civilian(visual, outfit)
+		if student:
+			_university_coat(visual)
 
 	# Fit the cut and all its trim to the same measured body, before skinning.
 	var skirt := outfit in [Outfit.LADY_IN_DRESS, Outfit.LADY_IN_CAPE, Outfit.TOWNSWOMAN]
@@ -149,7 +158,7 @@ func _headwear(head: Node3D, style: Hat, outfit: Outfit) -> void:
 				var cockade := _cylinder(head, "Cockade", Vector3(0, .255, -.101), .008, .012, .012, _brass)
 				cockade.rotation.x = PI * .5
 				# The sentry wears a visorless lower-rank forage cap.
-				brim.visible = outfit == Outfit.PATROLMAN
+				brim.visible = outfit in [Outfit.PATROLMAN, Outfit.CLERK]
 			brim.position.z = -0.082
 			brim.scale = Vector3(0.181, 0.022, 0.143)
 		Hat.LADIES_HAT, Hat.BONNET:
@@ -296,6 +305,23 @@ func _civilian(visual: Visual, outfit: Outfit) -> void:
 			_gloves(visual)
 		Outfit.ELDER:
 			_cylinder(upper, "WoolScarf", Vector3(0, 0.484, 0), 0.095, 0.088, 0.107, _accent)
+
+
+func _university_coat(visual: Visual) -> void:
+	var upper := visual.upper_body
+	_hide_parts(upper, ["CoatHem", "BackVent", "CoatShoulders", "LeftLapel", "RightLapel", "Cravat",
+			"LeftCollar", "RightCollar", "Waistcoat", "ShirtFront", "WaistcoatButton0",
+			"WaistcoatButton1", "WaistcoatButton2", "WaistcoatButton3"])
+	upper.get_node("CoatTorso").mesh = Patterns.fitted(Patterns.Cut.TUNIC)
+	_cylinder(upper, "UniversityCollar", Vector3(0, .505, 0), .08, .069, .081, _accent, .9)
+	var silver := Materials.get_material(Color("#a8a8a1"), Materials.Finish.METAL)
+	_buttons(upper, "student", [Vector3(0, .168, -.134), Vector3(0, .239, -.139),
+			Vector3(0, .31, -.146), Vector3(0, .381, -.141), Vector3(0, .452, -.124)], .008, silver)
+	var tails := G.mesh_part(visual.body, "CoatSkirts", Vector3(0, .092, .012),
+			Patterns.coat_panels(false, false), _cloth)
+	tails.rotation.x = PI * .5
+	tails.scale.z = .46
+	visual.head.get_node("Cockade").material_override = silver
 
 
 func _vendor_apron(upper: Node3D) -> void:

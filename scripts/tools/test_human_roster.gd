@@ -30,11 +30,18 @@ func _run() -> void:
 		var looks := {}
 		var shells := {}
 		var materials := {}
+		var students := 0
 		var all_vertices := 0
 		var stored_vertices := 0
 		var actors := get_nodes_in_group(&"street_citizens")
 		for npc: Citizen in actors:
 			var character := npc.visual.appearance
+			if npc.visual.upper_body.has_node("UniversityCollar"):
+				_check(character.age == 22 and npc.visual._portrait_root.has_node("ColoredCapBand")
+						and npc.visual.body.has_node("CoatSkirts"), "University outfit incomplete")
+				students += 1
+				if load_index == 0:
+					print("STUDENT: ", npc.name, " seed=", character.seed_value)
 			var appearance := [character.face_id, character.build_id, character.skin,
 					character.hair, character.iris, character.age]
 			var key := current_scene.get_path_to(npc)
@@ -57,6 +64,7 @@ func _run() -> void:
 					npc.visual.scale, npc.coat_color]
 			if load_index:
 				_check(previous.get(key, []) == roster[key], "Unstable casting at %s" % key)
+		_check(students > 0, "No young clerks in academic dress")
 		_check(actors.size() == 96 and roster.size() == actors.size(), "AP4 street roster changed")
 		_check(faces.size() == 32 and bodies.size() == 8, "Not all sculpts and builds reach the district")
 		_check(looks.size() == actors.size(), "Duplicate street identity (before clothes)")

@@ -107,7 +107,7 @@ func _panel() -> void:
 	row.add_child(label)
 	_identity = SpinBox.new()
 	_identity.min_value = 1
-	_identity.max_value = 999999
+	_identity.max_value = 4294967295
 	_identity.value = 1899
 	_identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(_identity)
@@ -297,7 +297,7 @@ func _frame() -> void:
 	var extent := 2.6
 	if view == 3:
 		focus = visual.call("head_hit_center")
-		extent = 0.61
+		extent = 0.68 if _role.selected in [1, 13] else 0.61
 	elif view == 4:
 		focus.y -= 0.7
 		extent = 0.99
@@ -384,6 +384,8 @@ func _update_stats() -> void:
 		var person = visual.get("appearance")
 		_numbers.text += "\nЛицо %02d   ·   тип %d   ·   %d лет" % [
 				person.face_id + 1, person.build_id + 1, person.age]
+		if visual.get("upper_body").has_node("UniversityCollar"):
+			_numbers.text += "\nСтуденческий сюртук"
 
 
 func _key_for_capture() -> String:
