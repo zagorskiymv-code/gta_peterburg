@@ -9,6 +9,7 @@ const WOOL_ALBEDO := preload("res://resources/textures/characters/wool_albedo.jp
 const WOOL_NORMAL := preload("res://resources/textures/characters/wool_normal.jpg")
 const WOOL_CHANNELS := preload("res://resources/textures/characters/wool_ao_roughness.jpg")
 const SKIN = preload("res://materials/characters/anatomical_skin.gdshader")
+const EYES = preload("res://materials/characters/anatomical_eyes.gdshader")
 const FIBRES = preload("res://materials/characters/anatomical_fibres.gdshader")
 const SKIN_MAP := preload("res://resources/characters/hero/skin_albedo.png")
 const EYE_MAP := preload("res://resources/characters/hero/eyes_albedo.png")
@@ -79,7 +80,14 @@ static func anatomical_skin(tint: Color, age: int) -> Material:
 
 
 static func anatomical_eyes(iris: Color) -> Material:
-	return _cutout("iris", iris, EYE_MAP)
+	var key := "iris/%s" % iris.to_html(false)
+	if not _materials.has(key):
+		var eye := ShaderMaterial.new()
+		eye.shader = EYES
+		eye.set_shader_parameter(&"atlas", EYE_MAP)
+		eye.set_shader_parameter(&"tint", iris)
+		_materials[key] = eye
+	return _materials[key]
 
 
 static func anatomical_hair(tint: Color, brows := false) -> Material:
@@ -93,7 +101,6 @@ static func _cutout(kind: String, tint: Color, atlas: Texture2D) -> Material:
 		fibre.shader = FIBRES
 		fibre.set_shader_parameter(&"atlas", atlas)
 		fibre.set_shader_parameter(&"tint", tint)
-		fibre.set_shader_parameter(&"iris", kind == "iris")
 		fibre.set_shader_parameter(&"brows", kind == "brows")
 		_materials[key] = fibre
 	return _materials[key]
