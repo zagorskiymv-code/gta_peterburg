@@ -49,7 +49,8 @@ var relative_mass: float
 
 static func create(profile: int, complexion: Color, hair_color: Color, portrait_seed: int,
 		outfit: int) -> HumanAppearance:
-	var person := HumanAppearance.new()
+	# A launch after a pull can precede the editor scan that registers HumanAppearance.
+	var person := new()
 	person.seed_value = portrait_seed
 	person.feminine = outfit in [Role.LADY_IN_DRESS, Role.LADY_IN_CAPE, Role.TOWNSWOMAN]
 	# Preserve authored story contacts when their seed is deliberately omitted.
