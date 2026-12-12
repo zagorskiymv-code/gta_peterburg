@@ -1,0 +1,84 @@
+name: GP3 paired Forward+ and optical QA
+on:
+  push:
+    branches: [ 'qa/gp3-reference-61586d1-v1' ]
+permissions: {}
+jobs:
+  paired:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        suite: [ streets,cars,world,roundtrip,ap4,life,motion,fleet,portraits,protected ]
+    timeout-minutes: 36
+    env:
+      BASE: "61586d17fc588f06d7c7a0f7b1a9c0f9a24d4159"
+      CAND: "61586d17fc588f06d7c7a0f7b1a9c0f9a24d4159"
+      TREE: "4056ea3a5a9674b0864133497244567626af1549"
+      GIT_TERMINAL_PROMPT: "0"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      LP_NUM_THREADS: "2"
+      SUITE: ${{ matrix.suite }}
+    steps:
+      - name: Check source trees, get public instruments
+        run: |
+          set -euo pipefail
+          git init -q repo
+          git -C repo remote add origin https://github.com/zagorskiymv-code/gta_peterburg.git
+          git -C repo fetch -q --no-tags --depth=3 origin "$GITHUB_SHA" "$BASE"
+          test "$(git -C repo rev-parse "$GITHUB_SHA^")" = "$CAND"
+          test "$(git -C repo rev-parse "$CAND^{tree}")" = "$TREE"
+          test "$(git -C repo rev-parse "$BASE^{tree}")" = "4056ea3a5a9674b0864133497244567626af1549"
+          for file in run.py protected_gpu.gd routes.json; do
+            git -C repo show "$GITHUB_SHA:.github/gp3-review/$file" > "$RUNNER_TEMP/$file"
+          done
+          for rev in before; do
+            ref="$BASE"; if [ "$rev" = "after" ]; then ref="$CAND"; fi
+            git -C repo worktree add -q --detach "$RUNNER_TEMP/$rev" "$ref"
+            git -C repo show "$BASE:scripts/tools/benchmark_city_simulation.gd" > "$RUNNER_TEMP/$rev/scripts/tools/benchmark_city_simulation.gd"
+          done
+      - name: Verify Godot 4.7.2 and software Vulkan on Linux
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/engine" "$RUNNER_TEMP/results"
+          curl --fail --location --silent --show-error --retry 3 --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -p "$RUNNER_TEMP/godot.zip" Godot_v4.7.2-stable_linux.x86_64 > "$RUNNER_TEMP/engine/godot"
+          chmod 755 "$RUNNER_TEMP/engine/godot"
+          "$RUNNER_TEMP/engine/godot" --version
+          test -x /usr/bin/xvfb-run || { sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends xvfb xauth; }
+          if ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1; then sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends mesa-vulkan-drivers; fi
+          echo "$RUNNER_TEMP/engine" >> "$GITHUB_PATH"
+          (lscpu | grep -E '^CPU\(s\):|Model name:'; free -m; cat /etc/os-release; dpkg-query --show mesa-vulkan-drivers) | tee "$RUNNER_TEMP/results/hardware.txt"
+      - name: Matched runs, independent cold imports and caches, warm repeats
+        run: |
+          set -euo pipefail
+          export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+          cd "$RUNNER_TEMP"
+          code=0
+          for rev in before; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/$rev-profile/data" XDG_CONFIG_HOME="$RUNNER_TEMP/$rev-profile/config" XDG_CACHE_HOME="$RUNNER_TEMP/$rev-profile/cache"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+            godot --headless --editor --path "$rev" --import > "import-$rev.log" 2>&1 || { tail -100 "import-$rev.log"; exit 1; }
+            xvfb-run -a -s '-screen 0 960x540x24 +extension GLX +render -noreset' python3 run.py "$SUITE" "$rev" || code=1
+            if [ "$SUITE" = 'protected' ]; then
+              for test in test_rain_contact_pixels test_distant_gas_pixels; do
+                file="results/$SUITE/$rev/$test.log"
+                timeout 140 xvfb-run -a -s '-screen 0 640x360x24 +extension GLX +render -noreset' godot --path "$rev" --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --resolution 640x360 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script "res://scripts/tools/$test.gd" -- "--out=$RUNNER_TEMP/results/$SUITE/$rev/optics" 2>&1 | tee "$file" || code=1
+              done
+            fi
+          done
+          if [ "$SUITE" = 'protected' ] && [ -e results/protected/after/protected.json ]; then
+            diff -u results/protected/{before,after}/protected.json || code=1
+          fi
+          exit "$code"
+      - name: Archive raw JSON, original PNG and runtime logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gp3-${{ matrix.suite }}
+          path: ${{ runner.temp }}/results
+          retention-days: 7
+          if-no-files-found: error

@@ -1,0 +1,6 @@
+[
+  {"name":"14_turn","eye":[3.0,2.05,-72],"look":[2.5,2.4,-122],"hero":[3,0.1,-72],"fov":67,"yaw":360,"minute":1260,"profile":true},
+  {"name":"15_quay_wet","eye":[-85.2,3,-20],"look":[-96,2,18],"hero":[-85.2,0.18,-20],"fov":69,"minute":1160,"wet":true,"track":[0,0,9],"profile":true},
+  {"name":"16_walk","eye":[122,1.72,-33],"look":[122,2.4,-61],"hero":[122,0.2,-34],"minute":780,"track":[0,0,-1.90],"fov":65,"profile":true},
+  {"name":"17_drive_past","eye":[-1.2,2.17,-33],"look":[2,2,-100],"hero":[-1.2,0.15,-33],"fov":68,"minute":800,"track":[0,0,-54],"profile":true}
+]
