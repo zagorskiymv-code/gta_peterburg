@@ -17,18 +17,30 @@ var _dial_limit := 25
 var _status := ""
 var _warning := ""
 var _fuel := 1.0
+var _gear := 0
+var _percent := -1
+var _running := false
+var _brake := false
 
 
 func show_condition(gear: int, fuel: float, health: float, running: bool, brake: bool) -> void:
-	var position := "R" if gear < 0 else ("N" if gear == 0 else str(gear))
-	var status := "%s  ·  %s%s" % [position, ("%d%%" % roundi(health * 100.0)) if running else "ВЫКЛ.", "  ·  ТОРМОЗ" if brake else ""]
+	# The dial needle is continuous but its caption only displays whole
+	# percentages. Evaluate warning thresholds on the original floats.
+	var percent := roundi(health * 100.0) if running else -1
 	var warning := "НЕИСПРАВНОСТЬ" if health < 0.45 else "МАЛО ТОПЛИВА" if fuel < 0.12 else ""
-	if _status != status or _warning != warning or absf(_fuel - fuel) > 0.005:
-		_status = status
+	gear = maxi(gear, -1)
+	var changed := _status.is_empty() or _gear != gear or _percent != percent or _running != running or _brake != brake
+	if changed:
+		_gear = gear
+		_percent = percent
+		_running = running
+		_brake = brake
+		var position := "R" if gear < 0 else ("N" if gear == 0 else str(gear))
+		_status = "%s  ·  %s%s" % [position, ("%d%%" % percent) if running else "ВЫКЛ.", "  ·  ТОРМОЗ" if brake else ""]
+	if changed or _warning != warning or absf(_fuel - fuel) > 0.005:
 		_warning = warning
 		_fuel = fuel
 		queue_redraw()
-
 
 
 func show_speed(title: String, actual_speed: float, delta: float, top_speed: float) -> void:

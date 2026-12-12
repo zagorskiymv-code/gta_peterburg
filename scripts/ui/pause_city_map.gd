@@ -54,19 +54,19 @@ func reset_view() -> void:
 	_plan.scale = Vector2.ONE * _fit_zoom
 	_plan.queue_redraw()
 	_plan.position = size * 0.5 - DISTRICT.get_center() * Plan.SCALE * _fit_zoom
+	_place_marker()
 	queue_redraw()
 
 
-func _process(_delta: float) -> void:
-	if not _plan or not is_visible_in_tree():
-		return
+# The pause map is stationary between player updates, resize, zoom and drag.
+func _place_marker() -> void:
 	_marker.position = _plan.position + _marker_world * _plan.scale
 
 
 func show_player(position: Vector3, facing: Vector3) -> void:
 	_marker_world = Plan.project(position)
 	_marker.rotation = atan2(facing.x, -facing.z)
-	_marker.position = _plan.position + _marker_world * _plan.scale
+	_place_marker()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -81,7 +81,9 @@ func _gui_input(event: InputEvent) -> void:
 			_plan.position = event.position - (event.position - _plan.position) * (zoom / current)
 			_plan.scale = Vector2.ONE * zoom
 			_plan.queue_redraw()
+			_place_marker()
 			accept_event()
 	elif event is InputEventMouseMotion and _dragging:
 		_plan.position += event.relative
+		_place_marker()
 		accept_event()
