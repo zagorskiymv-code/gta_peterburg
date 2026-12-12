@@ -136,24 +136,36 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		set_grip(.16, .19)
 
 	var tails: MeshInstance3D = visual.upper_body.get_node("CoatHem")
+	# Keep dress weights on child joints, separate from procedural leg IK.
+	# Only a wardrobe with a hem gets these. No extra surface or skeleton.
+	var drape := thighs
+	if visual._cloth:
+		drape = [_joint("LeftDrape", thighs[0], visual.legs[0]),
+				_joint("RightDrape", thighs[1], visual.legs[1])]
+		visual._cloth.bind(self, drape[0], drape[1])
+		for trim: Node in visual.upper_body.get_children():
+			if trim is MeshInstance3D and (trim.name in [&"TailoredButtons",
+					&"LeftPocketWelt", &"RightPocketWelt", &"LeftBackButton", &"RightBackButton"]
+					or trim.name.begins_with("WaistcoatButton") or trim.name.begins_with("WorkSuspender")):
+				_add_part(trim, chest, hips, Vector2(.99, 1.14))
 	if tails.visible:
 		var tails_bind := global_transform.affine_inverse() * tails.global_transform
 		tails_bind.basis = tails_bind.basis.scaled_local(Vector3(1.13, 1.0, 1.19))
-		_add_geometry(tails.mesh, tails_bind, tails.material_override, hips, thighs[0], Vector2(0.78, 0.94), thighs[1])
+		_add_geometry(tails.mesh, tails_bind, tails.material_override, hips, drape[0], Vector2(0.78, 0.94), drape[1])
 		_hidden_parts.append(tails)
 	for garment_name: String in ["CoatSkirts", "GoredSkirt"]:
 		var garment := visual.body.get_node_or_null(garment_name) as MeshInstance3D
 		if garment != null and garment.visible:
 			var garment_bind := global_transform.affine_inverse() * garment.global_transform
-			_add_geometry(garment.mesh, garment_bind, garment.material_override, hips, thighs[0],
-					Vector2(0.26, 0.90), thighs[1], 0.22 if garment_name == "GoredSkirt" else 0.45)
+			_add_geometry(garment.mesh, garment_bind, garment.material_override, hips, drape[0],
+					Vector2(0.29, 0.92), drape[1], 0.31 if garment_name == "GoredSkirt" else 0.58)
 			_hidden_parts.append(garment)
 	for part_name: String in ["GatheredApron", "ApronPocket"]:
 		var apron := visual.upper_body.get_node_or_null(part_name) as MeshInstance3D
 		if apron != null and apron.visible:
 			var apron_bind := global_transform.affine_inverse() * apron.global_transform
-			_add_geometry(apron.mesh, apron_bind, apron.material_override, chest, thighs[0],
-					Vector2(0.68, 0.99), thighs[1], 0.84)
+			_add_geometry(apron.mesh, apron_bind, apron.material_override, chest, drape[0],
+					Vector2(0.68, 0.99), drape[1], 0.84)
 			_hidden_parts.append(apron)
 
 	var hand_skin: Material = visual.elbows[0].get_node("Hand").material_override

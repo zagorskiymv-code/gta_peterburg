@@ -161,6 +161,7 @@ void fragment() {
 				vec2 hide_uv = mix(grain_uv, UV2, has_bind_cloth_uv) * 4.0;
 				vec3 dye = texture(tanned_leather_albedo, hide_uv).rgb;
 				float grain_value = dot(dye, vec3(.299, .587, .114));
+				if (OUTPUT_IS_SRGB) grain_value *= .45;
 				albedo *= mix(.74, 1.24, smoothstep(.16, .37, grain_value));
 				rough += .07 + (grain_value - .24) * .28;
 			}
@@ -181,7 +182,13 @@ void fragment() {
 			vec2 fabric_channels = texture(wool_ao_roughness, cloth_uv).rg;
 			float dye = sin(p.y * 19.0 + p.z * 13.0) * sin(p.x * 17.0 - p.y * 7.0);
 			float weave = dot(textile, vec3(.299, .587, .114));
-			albedo *= mix(.62, 1.52, smoothstep(.057, .32, weave)) * (1.02 + dye * .16);
+			// These PBR maps contain no garment dye. Normalize each to its own
+			// measured reflectance; GL Compatibility returns sRGB, not linear.
+			bool plain = finish == 5 || finish == 10;
+			float neutral = OUTPUT_IS_SRGB ? (plain ? .400 : .461) : (plain ? .133 : .180);
+			float relief_scale = OUTPUT_IS_SRGB ? 1.20 : 1.48;
+			float mottling = clamp((weave - neutral) * relief_scale, -.19, .17);
+			albedo *= (.95 + mottling) * (1. + dye * (plain ? .025 : .046));
 			rough = mix(rough, fabric_channels.g, 0.68);
 			occlusion = mix(1.0, fabric_channels.r, 0.54);
 			vec2 relief = (texture(wool_normal, cloth_uv).xy * 2.0 - 1.0) * 0.45;

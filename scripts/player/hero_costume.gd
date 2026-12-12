@@ -60,7 +60,7 @@ static func skin_material() -> Material:
 
 static func shirt_material() -> Material:
 	if _shirt == null:
-		_shirt = _cotton(Color("#ebe5d7"))
+		_shirt = _cotton(Color("#d6cebc"))
 	return _shirt
 
 
@@ -159,7 +159,20 @@ static func body_panels() -> Array[Dictionary]:
 			placket.append(Vector3(0, row.x, -row.z - 0.003))
 	_body.append(_panel(_ribbon(placket, Vector3.RIGHT, 0.015), shirt_material()))
 	var collar := _collar()
-	_body.append(_panel(collar, _cotton(Color("#f4ede0"))))
+	_body.append(_panel(collar, _cotton(Color("#e1d7c8"))))
+	# Double-stitched back yoke, following the shoulder blades across the
+	# centre back. Both narrow welts share the same surface as the collar.
+	var yoke := SurfaceTool.new()
+	yoke.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shoulder: Vector4 = SHIRT_ROWS[9]
+	for i in 22:
+		var a := _shirt_point(shoulder, PI - 1.23 + i * 2.46 / 22.0)
+		var b := _shirt_point(shoulder, PI - 1.23 + (i+1) * 2.46 / 22.0)
+		for inset: float in [.002, .008]:
+			var rise := Vector3(.0, inset, .0013 + inset * .21)
+			var edge := Vector3(.0, .002, .001)
+			_quad(yoke, a+rise, b+rise, b+rise+edge, a+rise+edge)
+	_body.append(_panel(yoke.commit(), _cotton(Color("#e1d7c8"))))
 	var tape := _leather(Color("#322c29"))
 	for side: float in [-1.0, 1.0]:
 		_body.append(_panel(_ribbon(_strap(side), Vector3.RIGHT, 0.021), tape))
@@ -209,7 +222,9 @@ static func rolled_sleeve(index: int) -> ArrayMesh:
 		var row := PackedVector3Array()
 		for column in 32:
 			var angle := TAU * float(column) / 32.0
-			var fold := sin(section.x * 91.0 + angle * 3.0) * sin(angle * 2.0 + side) * 0.0025
+			var rolled := smoothstep(-.285, -.256, section.x) * (1. - smoothstep(-.231, -.185, section.x))
+			var fold := sin(section.x * 91.0 + angle * 3.0) * sin(angle * 2.0 + side) * .0025
+			fold += rolled * .0032 * cos(6.0 * angle + section.x * 137.)
 			row.append(Vector3(cos(angle) * (section.y + fold) - side * maxf(section.x, 0.0) * 0.63,
 					section.x + sin(angle * 2.0) * 0.0032,
 					sin(angle) * (section.z + fold) + section.w))
@@ -226,7 +241,8 @@ static func boot_panels(index: int) -> Array:
 	var side := -1.0 if index == 0 else 1.0
 	var upper := _boot_shape(side, [
 		Vector4(-0.089, 0.061, 0.118, -0.046), Vector4(-0.079, 0.062, 0.117, -0.046),
-		Vector4(-0.065, 0.059, 0.113, -0.046), Vector4(-0.050, 0.055, 0.099, -0.041),
+		Vector4(-0.065, 0.059, 0.113, -0.046), Vector4(-0.057, 0.057, 0.107, -0.044),
+		Vector4(-0.054, 0.058, 0.107, -0.044), Vector4(-0.050, 0.055, 0.099, -0.041),
 		Vector4(-0.033, 0.051, 0.075, -0.023), Vector4(-0.011, 0.049, 0.060, -0.009),
 		Vector4(0.016, 0.053, 0.058, 0.0), Vector4(0.046, 0.055, 0.058, 0.0),
 		Vector4(0.076, 0.054, 0.055, 0.002),
@@ -244,6 +260,9 @@ static func boot_panels(index: int) -> Array:
 		var b := Vector3(0.014, y + 0.004, z + 0.002)
 		var width := Vector3(0, 0.0018, -0.0017)
 		_quad(laces, b + width, a + width, a - width, b - width)
+		var c := Vector3(-a.x, a.y, a.z - .0018)
+		var d := Vector3(-b.x, b.y, b.z - .0018)
+		_quad(laces, c + width, d + width, d - width, c - width)
 	_boots[index] = [
 		_panel(upper, _leather(Color("#332820"))),
 		_panel(welt, Materials.get_material(Color("#201b18"), Materials.Finish.LEATHER)),

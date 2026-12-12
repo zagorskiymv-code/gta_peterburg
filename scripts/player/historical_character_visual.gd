@@ -71,6 +71,8 @@ var _eyes: MeshInstance3D
 var _portrait_tier := 0
 var _portrait_root: Node3D
 var _blink_frame := 0
+const Cloth = preload("res://scripts/player/cloth_drape.gd")
+var _cloth: Cloth
 var _sleeve_rigs: Array[Skeleton3D] = []
 var _rein_grips: Array[Marker3D] = [null, null]
 # Only occupied traffic vehicles opt in. All other poses stay on the normal rig path.
@@ -280,6 +282,8 @@ func pose_attention(delta: float, look_yaw: float, talking: bool) -> void:
 
 
 func reset_locomotion() -> void:
+	if _cloth:
+		_cloth.reset()
 	pose = Pose.IDLE
 	phase = 0.0
 	movement_blend = 0.0
@@ -563,6 +567,8 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 				weapon_pose[3], weapon_pose[4], weapon_pose[5], weapon_pose[6], weapon_pose[7])
 	if _firearm_hit and _damage_weight > 0.0:
 		_apply_firearm_flinch()
+	if _cloth:
+		_cloth.advance(self, delta, speed)
 	if sync_pose:
 		_sync_hero_rig()
 
@@ -1014,6 +1020,8 @@ func pose_unconscious_at_wheel() -> void:
 
 
 func _apply_seated(steering: float) -> void:
+	if _cloth:
+		_cloth.reset()
 	_reset_idle_offsets()
 	rotation = Vector3.ZERO
 	body.position.y = 0.025
