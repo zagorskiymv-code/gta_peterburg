@@ -94,6 +94,8 @@ func _snap(title: String, actor: Node3D) -> void:
 
 func _portrait(actor: Node3D) -> void:
 	var visual := actor.get_node("CharacterVisual") as Node3D
+	# Keep the same moment of the blink cycle in both review builds.
+	visual.set("_blink_time", 0.0)
 	var aim: Vector3 = visual.head.to_global(Vector3(0, 0.17, -0.07))
 	var eye: Vector3 = visual.head.to_global(Vector3(0, 0.17, -0.12))
 	_look(eye + visual.global_basis * Vector3(0.22, 0.001, -0.53), aim, 34.0)
