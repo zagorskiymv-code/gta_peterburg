@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
+const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const BENCH := preload("res://scenes/world/props/wooden_bench.tscn")
 const LAMP := preload("res://scenes/world/props/gas_lamp.tscn")
@@ -22,7 +23,7 @@ const CROSSWALK_Z := 24.0
 var granite := Geometry.solid_material(Color("#9a9284"))
 var iron := Geometry.solid_material(Color("#494742"))
 var wood := Geometry.solid_material(Color("#786550"))
-var inlay := Geometry.solid_material(Color("#cab99d"))
+var inlay := Surfaces.make(Color("#a79d8a"), Surfaces.Finish.QUAY_STONE)
 var unit_box := BoxMesh.new()
 
 
@@ -86,10 +87,7 @@ func _water_steps(parent: Node3D) -> void:
 
 func _courtyard_walk(parent: Node3D, stone: Material) -> void:
 	var paths := Geometry.group(parent, "CourtyardWalkToCanal")
-	# The arch route crosses the quay, West Street and the lane. An inlay on
-	# a road is paint/stone detail, not another raised collision surface.
-	Geometry.box(paths, "QuayArchCrossing", Vector3(-82.5, 0.0255, 1.295),
-			Vector3(8, 0.001, 2.55), inlay)
+	_crossing(paths, "QuayArchCrossing", -82.5, 1.295, 0.025)
 	_slab(paths, "QuayArchApproach", Rect2(-78.5, 0.02, 18, 2.55), 0.06, stone)
 	_slab(paths, "MerchantArchFloor", Rect2(-54, 7.22, 11.4, 2.55), 0.061, stone)
 	_slab(paths, "CourtyardExitWalk", Rect2(-43.8, 24.0, 11.8, 1.0), 0.07, stone)
@@ -103,11 +101,17 @@ func _courtyard_walk(parent: Node3D, stone: Material) -> void:
 	_footpath_ramp(paths, "FootbridgeApproachRamp", Vector2(46.32, 47.2), Vector2(0.026, 0.127), stone)
 	_footpath_ramp(paths, "EastFootbridgeRamp", Vector2(62.8, 64.3), Vector2(0.127, 0.044), stone)
 	_slab(paths, "EastFootbridgeApproach", Rect2(64.3, 38.8, 3.75, 2.5), 0.044, stone)
-	# Granite setts mark the crossing without raising or redirecting the carriageway.
-	for i in 7:
-		var x := -3.4 + i * 1.13
-		Geometry.box(paths, "CrossingSetts", Vector3(x, 0.012, CROSSWALK_Z),
-				Vector3(0.65, 0.024, 2.36), inlay)
+	_crossing(paths, "CrossingSetts", 0.0, CROSSWALK_Z, 0.0)
+
+
+func _crossing(paths: Node3D, label: String, x: float, z: float, grade: float) -> void:
+	# Two inset courses of wettable granite frame the foot route. Snap to
+	# the stone joint grid; no modern painted bars, raised kerb or extra body.
+	const COURSE := 0.43
+	for side: int in [-1, 1]:
+		var row := (floorf((z + side * 1.05) / COURSE) + 0.5) * COURSE
+		Geometry.box(paths, label, Vector3(x, grade + 0.001, row),
+				Vector3(8, 0.002, COURSE), inlay)
 
 
 func _footpath_ramp(parent: Node3D, label: String, run: Vector2, height: Vector2, material: Material) -> void:

@@ -34,10 +34,12 @@ func south(root: Node3D, paving: Material) -> void:
 		["SouthTenementReturn",-12.8,57.05,90,14.5,10.0,4,F.Kind.TENEMENT,"#b8b399"],
 	]:
 		f.add_building(group,lot[0],Vector2(lot[1],lot[2]),lot[3],Vector2(lot[4],lot[5]),lot[6],lot[7],Color(lot[8]))
-	_slab(group,"WorkshopCourtyard",Vector2(-39.5,31.4),Vector2(18.1,4.7),paving,0.017)
+	# Stop the workshop apron at the south edge of WestLaneLink and
+	# LaneToMain (z=31). Keep the lamp on the apron, clear of both lanes.
+	_slab(group,"WorkshopCourtyard",Vector2(-39.5,32.375),Vector2(18.1,2.75),paving,0.017)
 	_slab(group,"MerchantServiceLane",Vector2(21.25,46.0),Vector2(3.3,40),paving,0.018)
 	_slab(group,"CanalLoadingLane",Vector2(40.6,24),Vector2(2.4,55),paving,0.019)
-	_prop(group,LAMP,Vector3(-40,0.017,30.4))
+	_prop(group,LAMP,Vector3(-40,0.017,31.5))
 	_crates(group,Vector3(39.25,0.02,54.5))
 	_billboard(group, Vector3(-10.5, 0.02, -34.9))
 	_cart(group, Vector3(-43, 0.018, 32.3))

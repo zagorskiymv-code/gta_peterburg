@@ -12,8 +12,8 @@ const Paving := preload("res://materials/period_street.gdshader")
 const SPECS := {
 	&"avenue": [2, Vector2(.18,.12), "77644d"],
 	&"trade": [2, Vector2(.16,.11), "786653"],
-	&"residential": [0, Vector2(.25,.19), "85796b"],
-	&"alley": [0, Vector2(.21,.16), "7a7164"],
+	&"residential": [4, Vector2(.25,.19), "85796b"],
+	&"alley": [4, Vector2(.21,.16), "7a7164"],
 	&"canal": [1, Vector2(.25,.15), "857f76"],
 	&"embankment": [1, Vector2(.29,.17), "88827a"],
 	&"artisan": [0, Vector2(.27,.20), "867763"],
