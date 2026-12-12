@@ -198,6 +198,25 @@ func _attention() -> void:
 	var listener := _person("Listener", 41, Vector3.RIGHT * 1.7)
 	for frame in 10:
 		await physics_frame
+	# A transient partner is not necessarily a timed line of dialogue.
+	# Check consecutive physics ticks *before* a gesture has a duration.
+	speaker._partner = listener
+	listener._partner = speaker
+	speaker._attention_time = 3.0
+	listener._attention_time = 3.0
+	var observed := false
+	for frame in 13:
+		await physics_frame
+		observed = observed or (speaker.state == Citizen.State.TALK and speaker._conversation_duration == 0.0)
+		for actor in [speaker, listener]:
+			var rig := actor.visual.get_node("HumanoidSkeleton") as Skeleton3D
+			_expect(actor.visual.upper_body.transform.is_finite() and actor.visual.head.transform.is_finite(),
+					"Untimed attention preserves finite driver transforms")
+			for joint in rig.get_bone_count():
+				var pose := rig.get_bone_pose(joint)
+				_expect(pose.is_finite() and absf(pose.basis.determinant()) > 0.001,
+						"Untimed attention preserves a usable pose")
+	_expect(observed, "Exercised untimed mutual attention")
 	speaker._begin_conversation(listener, 4.0, true)
 	listener._begin_conversation(speaker, 4.0, false)
 	var voice := 0.0

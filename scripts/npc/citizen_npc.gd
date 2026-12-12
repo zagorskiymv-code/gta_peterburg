@@ -791,6 +791,7 @@ func _begin_conversation(partner: CharacterBody3D, duration: float, initiator: b
 
 
 func _end_talk() -> void:
+	_conversation_duration = 0.0
 	if not is_instance_valid(_partner):
 		_partner = null
 		return
@@ -801,6 +802,7 @@ func _end_talk() -> void:
 	_idle_check = _rng.randf_range(0.8, 2.0)
 	if other._partner == self:
 		other._partner = null
+		other._conversation_duration = 0.0
 		other._attention_time = 0.0
 		other._talk_cooldown = other._rng.randf_range(9.0, 15.0)
 		other._idle_check = other._rng.randf_range(0.8, 2.0)
@@ -822,6 +824,11 @@ func _animate_attention(delta: float) -> void:
 			visual.pose_inspect(passed, _city_gesture_duration)
 		return
 	if state == State.TALK and is_instance_valid(_partner):
+		# A short attention link can exist without a scripted exchange.
+		# Follow its partner but never sample a zero-length speech cycle.
+		if _conversation_duration <= 0.0:
+			visual.pose_attention(delta, _bearing(_partner.global_position), false)
+			return
 		var elapsed := _conversation_duration - _attention_time
 		var turn_length := _conversation_duration * 0.5
 		var first_turn := elapsed < turn_length
