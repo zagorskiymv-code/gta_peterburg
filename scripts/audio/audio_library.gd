@@ -60,7 +60,41 @@ const FAUNA := {
 }
 
 
+# Only the samples are baked, never routing, priority, cooldown or mix data.
+# Each small resource is pulled in on its own event's first use; _events owns
+# the resulting streams for precisely as long as before. No runtime DSP job,
+# wait on a worker, or eager loading of the entire collection.
+const BAKED := "res://resources/audio/procedural/"
 var _events: Dictionary[StringName, Event] = {}
+var _use_bakes: bool
+
+
+func _init(use_bakes := true) -> void:
+	_use_bakes = use_bakes
+
+
+static func bank_paths(key: StringName) -> PackedStringArray:
+	# Bound each compressed page, including the four long bell takes.
+	if key == &"bell":
+		return PackedStringArray([BAKED + "bell_1.res", BAKED + "bell_2.res"])
+	return PackedStringArray([BAKED + String(key).replace("/", "_") + ".res"])
+
+
+func _restore(event: Event, key: StringName, expected: int) -> bool:
+	if not _use_bakes:
+		return false
+	for path in bank_paths(key):
+		if not ResourceLoader.exists(path):
+			break
+		var bank := ResourceLoader.load(path) as Event
+		if not bank:
+			break
+		event.variants.append_array(bank.variants)
+	if event.variants.size() == expected and not event.variants.has(null):
+		return true
+	# Missing or incomplete assets must not silence a cue, even in an export.
+	event.variants.clear()
+	return false
 
 
 static func material_at(collider: Node, wetness: float) -> StringName:
@@ -114,7 +148,8 @@ func get_event(key: StringName) -> Event:
 		event.max_voices = 6 if event.looping else 2
 		event.gain_variation_db = 0.0
 		event.pitch_variation = 0.0
-		event.variants.append(Samples.combustion(race, ENGINE_PULSES[key], transition))
+		if not _restore(event, key, 1):
+			event.variants.append(Samples.combustion(race, ENGINE_PULSES[key], transition))
 	elif key in BEDS or key in LOOPS:
 		event.looping = true
 		event.priority = 6
@@ -126,26 +161,30 @@ func get_event(key: StringName) -> Event:
 			track.loop = true
 			event.variants.append(track)
 		else:
-			var spec: Array = LOOPS[key]
-			event.variants.append(Samples.render(hash(key), 2.0, spec[0], 0.0, spec[1], spec[2], true, spec[3]))
+			if not _restore(event, key, 1):
+				var spec: Array = LOOPS[key]
+				event.variants.append(Samples.render(hash(key), 2.0, spec[0], 0.0, spec[1], spec[2], true, spec[3]))
 			if key == &"rain_metal":
 				event.category = &"Weather"
 				event.max_distance = 24.0
 				event.unit_size = 3.8
 	elif String(key).begins_with("step/") or String(key).begins_with("hoof/"):
 		var hoof := String(key).begins_with("hoof/")
-		var spec: Vector4 = MATERIALS.get(StringName(String(key).get_slice("/", 1)), MATERIALS[&"cobble"])
+		var surface := StringName(String(key).get_slice("/", 1))
+		var spec: Vector4 = MATERIALS.get(surface, MATERIALS[&"cobble"])
+		var known_surface := MATERIALS.has(surface) and String(key).count("/") == 1
 		event.category = &"Animals" if hoof else &"Footsteps"
 		event.max_distance = 33.0 if hoof else 23.0
 		event.volume_db = -12.0 if hoof else -16.0
 		event.max_voices = 8
-		for i in 8:
-			if key == &"step/gravel" and i == 0:
-				event.variants.append(load("res://resources/audio/footsteps/gravel_recording.wav"))
-				continue
-			event.variants.append(Samples.render(hash(key) + i, 0.18 + i * 0.006,
-					spec.x * (0.89 + 0.033 * i) * (0.69 if hoof else 1.0),
-					spec.y * (0.87 + i * 0.04), spec.z * (0.77 if hoof else 1.0), spec.w))
+		if not known_surface or not _restore(event, key, 8):
+			for i in 8:
+				if key == &"step/gravel" and i == 0:
+					event.variants.append(load("res://resources/audio/footsteps/gravel_recording.wav"))
+					continue
+				event.variants.append(Samples.render(hash(key) + i, 0.18 + i * 0.006,
+						spec.x * (0.89 + 0.033 * i) * (0.69 if hoof else 1.0),
+						spec.y * (0.87 + i * 0.04), spec.z * (0.77 if hoof else 1.0), spec.w))
 	elif key in FAUNA:
 		var spec: Array = FAUNA[key]
 		event.category = &"Animals"
@@ -162,7 +201,8 @@ func get_event(key: StringName) -> Event:
 		event.max_distance = 23.0
 		event.max_voices = 1
 		event.cooldown = 6.0
-		event.variants.append(Samples.bowed_tune())
+		if not _restore(event, key, 1):
+			event.variants.append(Samples.bowed_tune())
 	elif key in FOLEY:
 		var spec: Array = FOLEY[key]
 		event.cooldown = 0.045
@@ -175,9 +215,10 @@ func get_event(key: StringName) -> Event:
 		if key == &"bell":
 			event.max_distance = 145.0
 			event.unit_size = 12.0
-		for i in 4:
-			event.variants.append(Samples.render(hash(key) + i, spec[4],
-					spec[0] * (0.94 + i * 0.04), spec[1], spec[2], spec[3]))
+		if not _restore(event, key, 4):
+			for i in 4:
+				event.variants.append(Samples.render(hash(key) + i, spec[4],
+						spec[0] * (0.94 + i * 0.04), spec[1], spec[2], spec[3]))
 	else:
 		return null
 	_events[key] = event
