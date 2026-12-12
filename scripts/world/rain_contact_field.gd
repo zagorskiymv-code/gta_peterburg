@@ -16,6 +16,10 @@ const PROBES := [4, 8, 12, 16]
 var amount := 500
 var _probe_budget := 8
 var _per_tile := 20
+var _columns: int
+var _rows: int
+var _last_intensity := -1.0
+var _last_ceiling := INF
 var _clock := 0.0
 var _active := false
 var _focus := Vector3.ZERO
@@ -25,6 +29,7 @@ var _cells: Array[Vector2i] = []
 var _counts := PackedInt32Array()
 var _pending: Array[int] = []
 var _water_boxes: Array[AABB] = []
+var _highest_water := -INF
 var _arch_tiles: Dictionary = {}
 var _ignored_actors: Array[RID] = []
 var _roof_meshes: Dictionary[Mesh, TriangleMesh] = {}
@@ -55,11 +60,13 @@ func set_quality(quality: int) -> void:
 		return
 	amount = BUDGETS[q]
 	_per_tile = amount / SLOTS
+	_columns = ceili(sqrt(float(_per_tile)))
+	_rows = ceili(float(_per_tile) / _columns)
 	_probe_budget = PROBES[q]
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D
 	batch.use_custom_data = true
-	batch.mesh = _rain_mesh()
+	batch.mesh = multimesh.mesh if multimesh else _rain_mesh()
 	batch.instance_count = amount
 	multimesh = batch
 	_positions.resize(amount)
@@ -85,8 +92,13 @@ func update_field(camera: Camera3D, intensity: float, delta: float = 0.0) -> voi
 		set_physics_process(true)
 	_clock = fmod(_clock + delta, 4096.0)
 	_material.set_shader_parameter(&"rain_clock", _clock)
-	_material.set_shader_parameter(&"strength", intensity)
-	_material.set_shader_parameter(&"ceiling_y", _focus.y + 9.0)
+	if intensity != _last_intensity:
+		_last_intensity = intensity
+		_material.set_shader_parameter(&"strength", intensity)
+	var ceiling := _focus.y + 9.0
+	if ceiling != _last_ceiling:
+		_last_ceiling = ceiling
+		_material.set_shader_parameter(&"ceiling_y", ceiling)
 
 func _reset_field() -> void:
 	_center = BAD_CELL
@@ -120,10 +132,8 @@ func _physics_process(_delta: float) -> void:
 		var seed_value := hash(Vector3i(cell.x, cell.y, local_idx))
 		var jitter := Vector2(float(seed_value & 65535), float((seed_value >> 16) & 65535)) / 65536.0
 		# Stratified rather than random clumps; hash only shifts within a stratum.
-		var cols := ceili(sqrt(float(_per_tile)))
-		var rows := ceili(float(_per_tile) / cols)
-		var xz := Vector2(cell) * TILE + Vector2((local_idx % cols + jitter.x) / cols,
-				(floori(float(local_idx) / cols) + jitter.y) / rows) * TILE
+		var xz := Vector2(cell) * TILE + Vector2((local_idx % _columns + jitter.x) / _columns,
+				(floori(float(local_idx) / _columns) + jitter.y) / _rows) * TILE
 		# A transient actor can cover this column as we first discover it. On
 		# the next budgeted probe, sample past it rather than caching its roof.
 		if _sample(space, index, xz, float(seed_value % 4093) / 4093.0):
@@ -204,13 +214,16 @@ func _sample(space: PhysicsDirectSpaceState3D, index: int, xz: Vector2, phase: f
 				p = roof_hit.position
 				n = roof_hit.normal
 				kind = SOLID
-	for water_box in _water_boxes:
-		if xz.x < water_box.position.x or xz.x > water_box.end.x or xz.y < water_box.position.z or xz.y > water_box.end.z:
-			continue
-		if water_box.end.y >= p.y and water_box.end.y <= _query.from.y:
-			p.y = water_box.end.y
-			n = Vector3.UP
-			kind = WATER
+	# The actual top of every registered water plane is below most solid
+	# contacts. Equal-height hits still need the original water tie-break.
+	if p.y <= _highest_water:
+		for water_box in _water_boxes:
+			if xz.x < water_box.position.x or xz.x > water_box.end.x or xz.y < water_box.position.z or xz.y > water_box.end.z:
+				continue
+			if water_box.end.y >= p.y and water_box.end.y <= _query.from.y:
+				p.y = water_box.end.y
+				n = Vector3.UP
+				kind = WATER
 	_positions[index] = p
 	_normals[index] = n
 	_kinds[index] = kind
@@ -256,6 +269,7 @@ func _index_surfaces() -> void:
 		var size: Vector3 = collider.shape.size
 		var bounds: AABB = collider.global_transform * AABB(-0.5 * size, size)
 		_water_boxes.append(bounds)
+		_highest_water = maxf(_highest_water, bounds.end.y)
 
 func stats() -> Dictionary:
 	return {"active": _active, "amount": amount, "probe_limit": _probe_budget,
@@ -283,4 +297,7 @@ func _rain_mesh() -> ArrayMesh:
 			st.set_normal(Vector3.UP)
 			# Nondegenerate source quad: shader computes its animated pose.
 			st.add_vertex(Vector3(uv.x, 0, uv.y))
+	# Keep the five quads and corner order. Share only corners with identical
+	# position, UV and UV2 (piece/droplet id) inside a quad.
+	st.index()
 	return st.commit()
