@@ -4,6 +4,7 @@ const GameAudio = preload("res://scripts/audio/audio_manager.gd")
 
 enum Pose { IDLE, WALK, RUN, JUMP, FALL, LAND }
 
+const Appearance = preload("res://scripts/player/human_appearance.gd")
 const Detail = preload("res://scripts/player/character_detail.gd")
 const HeroAnimation = preload("res://scripts/player/hero_animation.gd")
 const HeroRig = preload("res://scripts/player/hero_rig.gd")
@@ -64,7 +65,11 @@ var feet: Array[Vector2] = [Vector2.ZERO, Vector2.ZERO]
 var _idle_time := 0.0
 var _blink_time := 0.0
 var _blink_period := 3.6
+var appearance: Appearance = Appearance.create(0, Color("#c48c6f"), Color("#504033"), 0, 0)
+var body_mass_scale := 1.0
 var _portrait: MeshInstance3D
+var _eyes: MeshInstance3D
+var _portrait_tier := 0
 var _portrait_root: Node3D
 var _blink_frame := 0
 var _sleeve_rigs: Array[Skeleton3D] = []
@@ -101,9 +106,12 @@ func _ready() -> void:
 	Detail.apply(self)
 	for arm in arms:
 		_sleeve_rigs.append(arm.get_node("SleeveRig"))
-	_portrait = head.get_node("PortraitDetails")
 	if redesigned_hero:
 		_portrait = HeroCostume.fit(self, hero_wears_hat)
+		_eyes = head.get_node("IrisAndSclera")
+	else:
+		_portrait = head.get_node("Skull")
+		_eyes = head.get_node("PortraitDetails")
 	_portrait_root = head
 	if get_parent() is CharacterBody3D:
 		add_to_group(&"humanoid_hit_visual")
@@ -130,15 +138,50 @@ func enable_skeletal_visual() -> void:
 	_sync_hero_rig()
 
 
-func configure_portrait(profile: int, skin: Color, hair: Color) -> void:
-	Detail.configure_face(_portrait_root, profile, skin, hair)
-	var skin_material := Materials.get_material(skin, Materials.Finish.SKIN)
+func configure_portrait(profile: int, skin: Color, hair: Color, portrait_seed := 0,
+		outfit := 0) -> void:
+	appearance = Appearance.create(profile, skin, hair, portrait_seed, outfit)
+	Detail.configure_face(_portrait_root, appearance)
+	var skin_material := Materials.anatomical_skin(appearance.skin, appearance.age)
 	for elbow in elbows:
-		for part in ["Hand", "Thumb"]:
+		for part in ["Hand", "Thumb", "AnatomicalHand"]:
 			elbow.get_node(part).material_override = skin_material
 	if _hero_rig:
 		_hero_rig.set_hand_material(skin_material)
+	_blink_period = 3.1 + posmod(appearance.seed_value, 151) * .01
+	_blink_time = fposmod(float(posmod(appearance.seed_value, 809)) * .113, _blink_period)
 	_blink_frame = 0
+
+
+func apply_stature() -> void:
+	appearance.fit(self)
+	body_mass_scale = appearance.relative_mass
+
+
+func set_portrait_lod(tier: int) -> void:
+	_portrait_tier = clampi(tier, 0, 3)
+	# The mesh's baked index LOD remains screen-size driven even for a static
+	# driver. Keep the same shape at every distance; drop only fine motion.
+	if _portrait_tier >= 2:
+		_eyes.position = Vector3.ZERO
+		_portrait.set_blend_shape_value(0, 0.)
+		_blink_frame = 0
+		if not redesigned_hero:
+			_portrait.set_blend_shape_value(1, 0.)
+
+
+func pose_expression(gaze: Vector2, speech: float) -> void:
+	if _portrait_tier >= 2 or not _hidden_head_parts.is_empty():
+		return
+	# Tiny conjugate movements within the sockets, never a head-sized pivot.
+	var xy := gaze.limit_length(1.)
+	_eyes.position = Vector3(xy.x * .0019, xy.y * .00115, 0.)
+	if not redesigned_hero:
+		var mouth := clampf(speech, 0., 1.)
+		if _portrait_tier == 1:
+			mouth = snappedf(mouth, .25)
+		if absf(_portrait.get_blend_shape_value(1) - mouth) > .005:
+			_portrait.set_blend_shape_value(1, mouth)
 
 
 func rein_grip(index: int) -> Marker3D:
@@ -690,14 +733,10 @@ func _set_blink(time: float) -> void:
 	var elapsed := time - (_blink_period - .17)
 	var closure := smoothstep(0.0, .065, elapsed) * (1.0 - smoothstep(.075, .17, elapsed))
 	var frame := roundi(closure * 4.0)
-	if _blink_frame == frame:
+	if _portrait_tier >= 2 or _blink_frame == frame:
 		return
 	_blink_frame = frame
-	if redesigned_hero:
-		_portrait.set_blend_shape_value(0, float(frame) / 4.0)
-		return
-	var frames: Array = _portrait.get_meta(&"eye_frames")
-	_portrait.mesh = frames[frame]
+	_portrait.set_blend_shape_value(0, float(frame) / 4.0)
 
 
 func _pose_leg(index: int, foot: Vector2, foot_basis: Basis, lateral := 0.0) -> void:

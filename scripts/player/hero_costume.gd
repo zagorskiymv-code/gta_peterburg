@@ -15,15 +15,6 @@ const ARMS := [
 	preload("res://resources/characters/hero/left_arm.res"),
 	preload("res://resources/characters/hero/right_arm.res"),
 ]
-const SKIN_MAP := preload("res://resources/characters/hero/skin_albedo.png")
-const HAIR_MAP := preload("res://resources/characters/hero/hair_albedo.png")
-const EYE_MAP := preload("res://resources/characters/hero/eyes_albedo.png")
-const BROW_MAP := preload("res://resources/characters/hero/eyebrows_albedo.png")
-const WEAVE_MAP := preload("res://resources/characters/hero/shirt_weave_albedo.png")
-const WEAVE_NORMAL := preload("res://resources/characters/hero/shirt_weave_normal.png")
-const WEAVE_CHANNELS := preload("res://resources/characters/hero/shirt_weave_ao_roughness.png")
-const LEATHER_MAP := preload("res://resources/characters/hero/boot_leather_albedo.png")
-
 # Height from the hips, half width, depth in front, depth behind.
 const SHIRT_ROWS := [
 	Vector4(0.09, 0.139, 0.094, 0.100), Vector4(0.12, 0.152, 0.103, 0.106),
@@ -35,9 +26,8 @@ const SHIRT_ROWS := [
 	Vector4(0.507, 0.119, 0.078, 0.067), Vector4(0.529, 0.062, 0.064, 0.054),
 ]
 
-static var _skin: StandardMaterial3D
-static var _shirt: ShaderMaterial
-static var _leather_materials: Dictionary[Color, ShaderMaterial] = {}
+static var _skin: Material
+static var _shirt: Material
 static var _body: Array[Dictionary] = []
 static var _sleeves: Array[ArrayMesh] = [null, null]
 static var _boots: Array = [[], []]
@@ -53,18 +43,18 @@ static func fit(visual: Node3D, hat: bool) -> MeshInstance3D:
 		var part := visual.head.get_node(path) as MeshInstance3D
 		part.visible = hat
 		part.position.y += 0.053
-	var eyes := _textured(EYE_MAP, 0.43, 0.24, true)
-	var hair := _textured(HAIR_MAP, 0.83, 0.20, true)
-	var brows := _textured(BROW_MAP, 0.9, 0.10, true)
+	var eyes := Materials.anatomical_eyes(Color("#53758a"))
+	var hair := Materials.anatomical_hair(Color("#504033"))
+	var brows := Materials.anatomical_hair(Color("#362622"), true)
 	_attach(visual.head, "IrisAndSclera", EYES, eyes)
 	_attach(visual.head, "CombedHair", HAIR, hair)
 	_attach(visual.head, "Eyebrows", BROWS, brows).position.z = -0.0008
 	return _attach(visual.head, "AnatomicalFace", FACE, skin_material())
 
 
-static func skin_material() -> StandardMaterial3D:
+static func skin_material() -> Material:
 	if _skin == null:
-		_skin = _textured(SKIN_MAP, 0.78, 0.21)
+		_skin = Materials.anatomical_skin(Color("#c48c6f"), 32)
 	return _skin
 
 
@@ -386,32 +376,9 @@ static func _attach(parent: Node3D, label: String, mesh: ArrayMesh, material: Ma
 	return part
 
 
-static func _cotton(tint: Color) -> ShaderMaterial:
-	var material := Materials.get_material(tint, Materials.Finish.COTTON).duplicate() as ShaderMaterial
-	material.set_shader_parameter(&"wool_albedo", WEAVE_MAP)
-	material.set_shader_parameter(&"wool_normal", WEAVE_NORMAL)
-	material.set_shader_parameter(&"wool_ao_roughness", WEAVE_CHANNELS)
-	return material
+static func _cotton(tint: Color) -> Material:
+	return Materials.get_material(tint, Materials.Finish.COTTON)
 
 
-static func _leather(tint: Color) -> ShaderMaterial:
-	if _leather_materials.has(tint):
-		return _leather_materials[tint]
-	var material := Materials.get_material(tint, Materials.Finish.LEATHER).duplicate() as ShaderMaterial
-	material.set_shader_parameter(&"tanned_leather_albedo", LEATHER_MAP)
-	material.set_shader_parameter(&"use_tanned_leather", true)
-	_leather_materials[tint] = material
-	return material
-
-
-static func _textured(texture: Texture2D, roughness: float, specular: float, cutout := false) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_texture = texture
-	material.roughness = roughness
-	material.metallic_specular = specular
-	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	if cutout:
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		material.alpha_scissor_threshold = 0.40
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return material
+static func _leather(tint: Color) -> Material:
+	return Materials.get_material(tint, Materials.Finish.LEATHER)

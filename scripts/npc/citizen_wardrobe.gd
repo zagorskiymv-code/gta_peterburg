@@ -96,31 +96,14 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 	else:
 		_civilian(visual, outfit)
 
-	var build := Vector2.ONE
-	match outfit:
-		Outfit.MERCHANT, Outfit.OVERCOAT:
-			build = Vector2(1.13, 1.12)
-		Outfit.WORKER, Outfit.SENTRY, Outfit.COACHMAN:
-			build = Vector2(1.07, 1.04)
-		Outfit.CLERK, Outfit.ELDER:
-			build = Vector2(.92, .96)
-		Outfit.LADY_IN_DRESS, Outfit.TOWNSWOMAN:
-			build = Vector2(.95, 1.02)
-	visual.scale = Vector3(build.x, 1.0, build.y) * float(preset[1])
+	visual.scale = Vector3.ONE * float(preset[1])
+	visual.apply_stature()
 	return preset[0]
 
 
 func _portrait(visual: Visual, outfit: Outfit, portrait_seed: int) -> void:
 	var portrait: Array = PORTRAITS[outfit]
-	var face: int = portrait[0]
-	if portrait_seed != 0 and PORTRAIT_VARIANTS.has(outfit):
-		var variants: Array = PORTRAIT_VARIANTS[outfit]
-		face = variants[posmod(portrait_seed, variants.size())]
-	var complexion := Color(portrait[1])
-	var hair := Color(portrait[2])
-	visual.configure_portrait(face, complexion, hair)
-	if outfit in [Outfit.CLERK, Outfit.WORKER, Outfit.VENDOR]:
-		visual.head.get_node("Moustache").hide()
+	visual.configure_portrait(portrait[0], Color(portrait[1]), Color(portrait[2]), portrait_seed, outfit)
 
 
 func _headwear(head: Node3D, style: Hat, outfit: Outfit) -> void:
