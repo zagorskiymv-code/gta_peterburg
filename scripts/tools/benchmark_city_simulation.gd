@@ -114,6 +114,8 @@ func _run() -> void:
 	_clock = current_scene.get_node("Lighting")
 	_interior_setup()
 	if _human_review:
+		# Lock the civil clock while measuring; leave stock timescales alone.
+		_clock.set("day_duration", 1.0e12)
 		var observer := Camera3D.new()
 		observer.fov = _camera.fov
 		scene.add_child(observer)
