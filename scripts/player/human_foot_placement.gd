@@ -258,4 +258,7 @@ func _edge_clearance(visual: Node3D, ankle: Transform3D, index: int, loaded: boo
 		support[index] = nearest.position
 		if not contacts[index].is_empty():
 			contacts[index] = nearest
+		# Only a loaded boot can close a small residual vertical gap on the
+		# downhill side of a tread. Never pull the swing foot towards the floor.
+		return clearance
 	return maxf(clearance, 0.0)

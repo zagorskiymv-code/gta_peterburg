@@ -536,7 +536,12 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 
 	var full_stride := lerpf(HeroAnimation.WALK_STRIDE, HeroAnimation.RUN_STRIDE, run_blend)
 	var world_scale := global_basis.z.length()
-	var shortened_stride := speed / (lerpf(0.95, 1.5, run_blend) * world_scale)
+	# Below the full-stride cap a profile's shorter step still increases
+	# cadence. Otherwise the stride_scale division and multiplication cancel.
+	var cadence := lerpf(0.95, 1.5, run_blend)
+	if gait_profile:
+		cadence /= gait_profile.stride
+	var shortened_stride := speed / (cadence * world_scale)
 	var stride := clampf(shortened_stride / stride_scale, 0.35, full_stride)
 	var lateral := absf(_balance.direction.x)
 	# Side steps land wider and sooner. Shorten the returning leg rather than
