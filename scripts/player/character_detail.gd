@@ -5,14 +5,15 @@ const Materials = preload("res://scripts/player/character_materials.gd")
 const Head = preload("res://scripts/player/character_head.gd")
 
 static var _meshes: Dictionary = {}
-static var _faces: Dictionary = {}
+const Appearance = preload("res://scripts/player/human_appearance.gd")
+const Whiskers = preload("res://materials/characters/facial_whiskers.gdshader")
+static var _beards: Dictionary[Color, ShaderMaterial] = {}
 
 
 static func apply(visual: Node3D) -> void:
 	var upper: Node3D = visual.get_node("Body/UpperBody")
 	var head: Node3D = upper.get_node("Head")
-	var player_skin := Color("#ad785e")
-	var hair := Color("#413026")
+	var player_skin := Materials.anatomical_skin(visual.appearance.skin, visual.appearance.age)
 	var leather := Materials.get_material(Color("#32271f"), Materials.Finish.LEATHER)
 	var felt := Materials.get_material(Color("#292729"), Materials.Finish.FELT)
 	var wool: Dictionary = {}
@@ -34,10 +35,10 @@ static func apply(visual: Node3D) -> void:
 					tint = Color("#ddd6c5")
 					finish = Materials.Finish.COTTON
 				"Skin":
-					tint = player_skin
+					tint = visual.appearance.skin
 					finish = Materials.Finish.SKIN
 				"Hair":
-					tint = hair
+					tint = visual.appearance.hair
 					finish = Materials.Finish.HAIR
 				"Leather":
 					tint = Color("#32271f")
@@ -51,12 +52,9 @@ static func apply(visual: Node3D) -> void:
 	# The node names remain available to the animation, wardrobe and reins.
 	for name in ["Jaw", "Nose", "LeftEye", "RightEye"]:
 		head.get_node(name).hide()
-	var neck: MeshInstance3D = head.get_node("Neck")
-	neck.scale = Vector3(.098, .143, .085)
-	neck.mesh = _cached_profile("neck", [
-		Vector4(-.50,.49,.48,.03), Vector4(-.28,.47,.46,.02),
-		Vector4(.05,.45,.45,.025), Vector4(.25,.46,.46,.022),
-		Vector4(.46,.49,.49,.003), Vector4(.50,.46,.45,0)])
+	for name in ["LeftEar", "RightEar"]:
+		# Pinna, helix, tragus and lobe are now continuous with the face.
+		head.get_node(name).hide()
 	for name in ["BowlerCrown", "BowlerBrim"]:
 		head.get_node(name).material_override = felt
 	var crown: MeshInstance3D = head.get_node("BowlerCrown")
@@ -163,7 +161,7 @@ static func apply(visual: Node3D) -> void:
 		cuff.mesh = _cached_profile("cuffs", [
 			Vector4(-.5,.47,.47,0),Vector4(-.39,.50,.5,0),Vector4(.39,.50,.5,0),Vector4(.50,.45,.45,0)])
 		cuff.scale = Vector3(.106,.041,.109)
-		_hands(elbow, mirror, player_skin)
+		_hands(elbow, 0 if mirror < 0 else 1, player_skin)
 
 		var leg: Node3D = visual.get_node("Body/" + side + "LegPivot")
 		var thigh: MeshInstance3D = leg.get_node("Thigh")
@@ -182,7 +180,8 @@ static func apply(visual: Node3D) -> void:
 		_shoe(knee.get_node("Ankle"), leather)
 
 	_add_detail_ranges(visual)
-	configure_face(head, 0, player_skin, hair)
+	if not visual.redesigned_hero:
+		configure_face(head, visual.appearance)
 
 
 static func _fit_sleeve(arm: Node3D, elbow: Node3D, side: float) -> void:
@@ -260,140 +259,57 @@ static func _add_detail_ranges(visual: Node3D) -> void:
 			detail.visibility_range_end_margin = 2.0
 
 
-static func configure_face(head: Node3D, character: int, skin: Color, hair_color: Color) -> void:
-	if not _faces.has(character):
-		_faces[character] = {
-			"Skull": Head.make_skull(character), "Hair": Head.hair(character),
-			"LeftEar": Head.ear(character, -1.0), "RightEar": Head.ear(character, 1.0),
-			"Moustache": Head.moustache(character), "Eyebrows": Head.eyebrows(character), "Eyes": {},
-		}
-	var face: Dictionary = _faces[character]
-	var skin_material := Materials.get_material(skin, Materials.Finish.SKIN)
-	var face_material := Materials.get_material(skin, Materials.Finish.FACE, character)
-	var hair_material := Materials.get_material(hair_color, Materials.Finish.HAIR)
-	for part_name in ["Skull", "Hair", "LeftEar", "RightEar", "Moustache"]:
-		var part: MeshInstance3D = head.get_node(part_name)
-		part.mesh = face[part_name]
-		part.position = Vector3(0, .120, -.104) if part_name == "Moustache" else Vector3.ZERO
-		part.scale = Vector3.ONE
-		part.material_override = hair_material if part_name in ["Hair", "Moustache"] else skin_material
-		if part_name == "Skull":
-			part.material_override = face_material
-	var eyebrows := head.get_node_or_null("Eyebrows") as MeshInstance3D
-	var brow_material := Materials.get_material(hair_color.lightened(.025), Materials.Finish.HAIR)
-	if eyebrows == null:
-		eyebrows = _part(head, "Eyebrows", face["Eyebrows"], brow_material)
-		eyebrows.visibility_range_end = 12.0
-		eyebrows.visibility_range_end_margin = 2.0
-	else:
-		eyebrows.mesh = face["Eyebrows"]
-		eyebrows.material_override = brow_material
-	head.get_node("Neck").material_override = skin_material
-	var beard := head.get_node_or_null("Beard") as MeshInstance3D
-	if character in [5, 10]:
-		if not face.has("Beard"):
-			face["Beard"] = Head.beard(character, .018 if character == 10 else .009)
-		if beard == null:
-			beard = _part(head, "Beard", face["Beard"], hair_material)
-		beard.mesh = face["Beard"]
-		beard.material_override = hair_material
-		beard.show()
-	elif beard != null:
-		beard.hide()
-	var eye_key := skin.to_html(false)
-	var eye_frames: Dictionary = face["Eyes"]
-	if not eye_frames.has(eye_key):
-		var iris_colors := [Color("#524338"), Color("#524338"), Color("#485559"),
-			Color("#504936"), Color("#4c4a38"), Color("#4c5547"),
-			Color("#63726a"), Color("#665041"), Color("#59666e"), Color("#6a5241"),
-			Color("#554741"), Color("#5d6656"), Color("#617078"), Color("#514239")]
-		var eyes := Materials.get_material(iris_colors[character], Materials.Finish.EYE)
-		var frames: Array[ArrayMesh] = []
-		for frame in 5:
-			frames.append(Head.eyes(character, eyes, skin_material, frame / 4.0))
-		eye_frames[eye_key] = frames
-	var near := head.get_node_or_null("PortraitDetails") as MeshInstance3D
-	if near == null:
-		near = _part(head, "PortraitDetails", eye_frames[eye_key][0], null)
-		near.visibility_range_end = 17.0
-		near.visibility_range_end_margin = 2.0
-	else:
-		near.mesh = eye_frames[eye_key][0]
-	near.set_meta(&"eye_frames", eye_frames[eye_key])
+static func configure_face(head: Node3D, person: Appearance) -> void:
+	var parts := Head.portrait(person.face_id)
+	var skin := Materials.anatomical_skin(person.skin, person.age)
+	var hair := Materials.anatomical_hair(person.hair)
+	var strands := Materials.get_material(person.hair, Materials.Finish.HAIR)
+	if person.moustache or person.beard:
+		if not _beards.has(person.hair):
+			var material := ShaderMaterial.new()
+			material.shader = Whiskers
+			material.set_shader_parameter(&"pigment", person.hair)
+			material.set_shader_parameter(&"fibres", Materials.HAIR)
+			_beards[person.hair] = material
+		strands = _beards[person.hair]
+	_fit_part(head, "Skull", parts.face, skin)
+	_fit_part(head, "Hair", parts.hat_hair, hair)
+	_fit_part(head, "Neck", parts.neck, skin)
+	_fit_part(head, "Eyebrows", parts.eyebrows, Materials.anatomical_hair(person.hair, true), 12.)
+	_fit_part(head, "PortraitDetails", parts.eyes, Materials.anatomical_eyes(person.iris), 19.)
+	for label: String in ["Beard", "Moustache", "Chignon"]:
+		var enabled := person.beard if label == "Beard" else (person.moustache if label == "Moustache" else person.feminine)
+		if enabled:
+			_fit_part(head, label, parts[label], strands, 15. if label == "Moustache" else 0.)
+		elif head.has_node(label):
+			head.get_node(label).hide()
 
 
-static func _hands(elbow: Node3D, side: float, skin: Color) -> void:
+static func _fit_part(head: Node3D, label: String, mesh: Mesh, material: Material,
+		distance := 0.) -> void:
+	var part := head.get_node_or_null(label) as MeshInstance3D
+	if part == null:
+		part = _part(head, label, mesh, material)
+	else:
+		part.mesh = mesh
+		part.material_override = material
+		part.transform = Transform3D.IDENTITY
+		part.show()
+	part.visibility_range_end = distance
+	part.visibility_range_end_margin = minf(1.5, distance * .10)
+
+
+static func _hands(elbow: Node3D, index: int, skin: Material) -> void:
+	# Hand remains the grip marker at the original pivot. The driving test
+	# ground also uses this visual without building the full gameplay rig.
 	var hand: MeshInstance3D = elbow.get_node("Hand")
-	if not _meshes.has("articulated palm"):
-		_meshes["articulated palm"] = _palm()
-	hand.mesh = _meshes["articulated palm"]
-	hand.scale = Vector3.ONE
+	hand.hide()
+	hand.material_override = skin
 	var thumb: MeshInstance3D = elbow.get_node("Thumb")
-	thumb.mesh = _cached_profile("thumb taper", [
-		Vector4(-.50,.17,.19,-.15), Vector4(-.39,.40,.39,-.10),
-		Vector4(-.14,.43,.41,-.045), Vector4(.18,.49,.49,0),
-		Vector4(.39,.44,.42,.08), Vector4(.50,.31,.29,.08)])
-	thumb.position.x = -side*.022
-	thumb.rotation.z = -side*.31
-	thumb.scale = Vector3(.022,.048,.025)
-	for part: MeshInstance3D in [hand, thumb]:
-		part.material_override = Materials.get_material(skin, Materials.Finish.SKIN)
-
-
-static func _palm() -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var roots: Array[PackedVector3Array] = []
-	var lengths := [.027,.033,.031,.024]
-	var knuckles := [.000,-.002,-.001,.002]
-	for digit in 4:
-		var center := (digit-1.5)*.014
-		var previous := PackedVector3Array()
-		for i in 4:
-			var progress := i/3.0
-			var ring := PackedVector3Array()
-			for j in 6:
-				var angle := TAU*j/6.0
-				var taper: float = [1.0,.90,.73,.27][i]
-				ring.append(Vector3(center+cos(angle)*.007*taper+center*.14*progress,
-					-.013+knuckles[digit]-lengths[digit]*progress,
-					sin(angle)*.010*taper-.012*progress*progress))
-			if i == 0:
-				roots.append(ring)
-			else:
-				for j in 6:
-					var k := (j+1)%6
-					_cloth_quad(tool, ring[j], ring[k], previous[k], previous[j], false)
-			previous = ring
-		for j in range(1,5):
-			for point in [previous[0],previous[j+1],previous[j]]:
-				tool.add_vertex(point)
-	# The ring around the palm shares its border with all four finger roots.
-	var edge := PackedVector3Array()
-	for digit in range(3,-1,-1):
-		for j in range(0,3):
-			edge.append(roots[digit][j])
-	edge.append(roots[0][3])
-	for digit in 4:
-		for j in [4,5,0]:
-			if digit != 3 or j != 0:
-				edge.append(roots[digit][j])
-	var lower := edge
-	for i in [1,2,3]:
-		var upper := PackedVector3Array()
-		for point in edge:
-			var angle := atan2(point.z/.011,point.x/.029)
-			var width: float = [.029,.026,.021][i-1]
-			var depth: float = [.013,.014,.012][i-1]
-			var height: float = [.002,.023,.042][i-1]
-			upper.append(Vector3(cos(angle)*width,height,sin(angle)*depth))
-		for j in edge.size():
-			var k := (j+1)%edge.size()
-			_cloth_quad(tool,lower[j],lower[k],upper[k],upper[j],false)
-		lower = upper
-	tool.generate_normals()
-	tool.index()
-	return tool.commit()
+	thumb.hide()
+	thumb.material_override = skin
+	var wrist := _part(elbow, "AnatomicalHand", Head.HANDS[index], skin)
+	wrist.skeleton = NodePath("")
 
 
 static func _shoe(ankle: Node3D, leather: Material) -> void:

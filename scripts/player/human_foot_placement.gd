@@ -4,12 +4,29 @@ const ANKLE_HEIGHT := 0.108
 const HEEL := Vector3(0.0, -0.105, 0.0575)
 const TOE := Vector3(0.0, -0.105, -0.1695)
 const STEP_TIME := 0.24
+const Step = preload("res://scripts/world/character_step.gd")
+const NONE := {}
+const ENDS := [HEEL, TOE]
 
 var settling: bool:
 	get:
 		return _step_index != -1 or _step_progress > 0.0
 
-var contacts: Array[Dictionary] = [{}, {}]
+# Reuse the two slots across poses. contacts are impulses; support is sustained.
+var contacts: Array[Dictionary] = [NONE, NONE]
+var support: Array[Vector3] = [Vector3.INF, Vector3.INF]
+var targets: Array[Vector3] = [Vector3.INF, Vector3.INF]
+var pressure := 0.0
+var stride_factor := 1.0
+var _goal: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _grounded: Array[bool] = [false, false]
+var _hits: Array[Dictionary] = [NONE, NONE]
+var _platform: Array[AnimatableBody3D] = [null, null]
+var _relative: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _prediction := Vector2(INF, INF)
+var _swing := Vector2.ZERO
+var _compact_time := 0.0
+var _turn_duration := STEP_TIME
 var _plants: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _planted := [false, false]
 var _swung := [false, false]
@@ -25,7 +42,17 @@ var _step_from := Transform3D.IDENTITY
 
 
 func reset() -> void:
-	contacts = [{}, {}]
+	if not _initialized:
+		return
+	contacts.fill(NONE)
+	targets.fill(Vector3.INF)
+	support.fill(Vector3.INF)
+	_hits.fill(NONE)
+	_platform.fill(null)
+	_prediction = Vector2(INF, INF)
+	pressure = 0.0
+	stride_factor = 1.0
+	_compact_time = 0.0
 	_planted.fill(false)
 	_swung.fill(false)
 	_initialized = false
@@ -35,61 +62,84 @@ func reset() -> void:
 
 
 func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector3],
-		yaws: Vector2, swing: Vector2, moving: bool) -> void:
-	contacts[0] = {}
-	contacts[1] = {}
+		yaws: Vector2, swing: Vector2, moving: bool, forecasts: Array[Vector3] = []) -> void:
+	contacts.fill(NONE)
+	support.fill(Vector3.INF)
+	_swing = swing if moving else Vector2.ZERO
 	var world := visual.global_transform
 	if _last_position.distance_squared_to(world.origin) > 1.0:
 		reset()
 	_last_position = world.origin
 	var space := visual.get_world_3d().direct_space_state
 	var orientation := world.basis.orthonormalized()
-	var targets: Array[Transform3D] = []
-	var grounded: Array[bool] = []
-	var hits: Array[Dictionary] = []
-	var up := (world.basis.inverse().transposed() * normal).normalized()
+	var floor_up := (world.basis.inverse().transposed() * normal).normalized()
+	var scale_z := world.basis.z.length()
+	_compact_time = maxf(0.0, _compact_time - delta)
 	for index in 2:
+		# Keep a plant still in world space (deck space for moving bridges).
+		# No new physics query just to rediscover a static contact every tick.
+		if moving and _planted[index] and swing[index] <= 0.0:
+			if is_instance_valid(_platform[index]):
+				_plants[index] = _platform[index].global_transform * _relative[index]
+			var anchor := _plants[index]
+			var neutral := world * Vector3(offsets[index].x, 0.0, 0.0)
+			var reach := 0.65 * scale_z
+			if is_instance_valid(_hits[index].get("collider")) and (
+					(neutral - anchor.origin).slide(Vector3.UP).length_squared() < reach * reach):
+				_goal[index] = anchor
+				continue
+			_planted[index] = false
 		var offset := offsets[index]
-		if not moving:
-			offset.z = 0.0
 		offset.y = -(normal.x * offset.x + normal.z * offset.z) / maxf(normal.y, 0.55)
 		var point := world * offset
-		_ground_ray.from = point + Vector3.UP * 0.28
-		_ground_ray.to = point - Vector3.UP * 0.30
-		var hit := space.intersect_ray(_ground_ray)
-		var valid: bool = not hit.is_empty() and hit.normal.y >= 0.67
-		var forward := orientation * Vector3.FORWARD.rotated(Vector3.UP, yaws[index])
-		if valid:
+		var hit := _probe(space, point)
+		var up := floor_up
+		if not hit.is_empty():
 			point = hit.position
 			up = hit.normal
+		var forward := orientation * Vector3.FORWARD.rotated(Vector3.UP, yaws[index])
 		var right := forward.cross(up).normalized()
-		targets.append(Transform3D(Basis(right, up, right.cross(up)), point))
-		var static_floor: bool = valid and hit.collider is StaticBody3D and not hit.collider is AnimatableBody3D
-		grounded.append(static_floor)
-		hits.append(hit)
+		_goal[index] = Transform3D(Basis(right, up, right.cross(up)), point)
+		_grounded[index] = not hit.is_empty() and hit.collider is StaticBody3D
+		_hits[index] = hit
+		if moving and swing[index] > 0.0 and not forecasts.is_empty():
+			# One lookahead per swing, not a ray fan per crowd member per tick.
+			if not is_finite(_prediction[index]):
+				var future := _probe(space, world * forecasts[index])
+				_prediction[index] = future.position.y if not future.is_empty() else point.y
+				if future.is_empty() or absf(_prediction[index] - point.y) > 0.055:
+					_compact_time = 0.42
+			var rise := clampf(_prediction[index] - point.y, 0.0, Step.MAX_HEIGHT)
+			var anticipation := smoothstep(0.06, 0.60, swing[index]) * (1.0 - smoothstep(0.77, 1.0, swing[index]))
+			_goal[index].origin.y += anticipation * rise
+		else:
+			_prediction[index] = INF
+			if moving and _grounded[index]:
+				_fit_plant(space, index, scale_z)
+	stride_factor = lerpf(stride_factor, 0.78 if _compact_time > 0.0 else 1.0, 1.0 - exp(-delta * 9.0))
 
 	if not _initialized:
-		_soles.assign(targets)
+		_soles.assign(_goal)
 		_initialized = true
 
 	if moving:
 		_step_index = -1
 		_step_progress = 0.0
 		for index in 2:
-			var target := targets[index]
+			var target := _goal[index]
 			var plant := _plants[index]
-			var neutral := world * Vector3(offsets[index].x, 0.0, 0.0)
-			var max_reach := 0.65 * world.basis.z.length()
-			var reachable := neutral.slide(Vector3.UP).distance_squared_to(plant.origin.slide(Vector3.UP)) < max_reach * max_reach
 			if swing[index] > 0.0:
 				_swung[index] = true
-			if _planted[index] and (swing[index] > 0.0 or not reachable):
+			if _planted[index] and swing[index] > 0.0:
 				_release_offsets[index] = (plant.origin - target.origin).slide(Vector3.UP)
 				_planted[index] = false
-			if swing[index] <= 0.0 and not _planted[index] and grounded[index]:
+			if swing[index] <= 0.0 and not _planted[index] and _grounded[index]:
 				if _swung[index]:
-					contacts[index] = hits[index]
+					contacts[index] = _hits[index]
 				_swung[index] = false
+				_platform[index] = _hits[index].collider as AnimatableBody3D
+				if _platform[index]:
+					_relative[index] = _platform[index].global_transform.affine_inverse() * target
 				_plants[index] = target
 				_planted[index] = true
 				_release_offsets[index] = Vector3.ZERO
@@ -103,14 +153,50 @@ func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector
 	else:
 		_planted.fill(false)
 		_swung.fill(false)
-		_settle(delta, targets, grounded)
+		_settle(delta, _goal, _grounded)
+	var load := 0.0
+	if _step_index != -1:
+		load = (1.0 if _step_index == 0 else -1.0) * sin(PI * _step_progress)
+	pressure = lerpf(pressure, load, 1.0 - exp(-delta * 18.0))
+
+
+func _probe(space: PhysicsDirectSpaceState3D, point: Vector3) -> Dictionary:
+	_ground_ray.from = point + Vector3.UP * 0.28
+	_ground_ray.to = point - Vector3.UP * 0.30
+	var hit := space.intersect_ray(_ground_ray)
+	return hit if not hit.is_empty() and hit.normal.y >= 0.67 else NONE
+
+
+func _fit_plant(space: PhysicsDirectSpaceState3D, index: int, scale_z: float) -> void:
+	# On setts or uneven grades the end probes define a better pitch than a
+	# single facet normal. A tall discontinuity is a tread, not a steep ramp.
+	var sole := _goal[index]
+	var heel_point := sole.origin + sole.basis.z * HEEL.z * scale_z
+	var toe_point := sole.origin + sole.basis.z * TOE.z * scale_z
+	var heel := _probe(space, heel_point)
+	var toe := _probe(space, toe_point)
+	if heel.is_empty() or toe.is_empty():
+		return
+	var dh: float = heel.position.y - heel_point.y
+	var dt: float = toe.position.y - toe_point.y
+	if absf(dh - dt) < 0.0005:
+		return
+	if absf(dh - dt) <= 0.06:
+		var back: Vector3 = (heel.position - toe.position).normalized()
+		var up := back.cross(sole.basis.x).normalized()
+		sole.basis = Basis(up.cross(back), up, back)
+		sole.origin.y += maxf(0.0, lerpf(dh, dt, HEEL.z / (HEEL.z - TOE.z)))
+	else:
+		sole.origin.y += maxf(0.0, maxf(dh, dt))
+		_compact_time = 0.42
+	_goal[index] = sole
 
 
 func _settle(delta: float, targets: Array[Transform3D], grounded: Array[bool]) -> void:
 	if _step_index == -1:
 		var largest_error := 0.028
 		for index in 2:
-			if not grounded[index]:
+			if not grounded[index] or _hits[index].get("collider") is AnimatableBody3D:
 				_soles[index] = targets[index]
 				continue
 			var distance := _soles[index].origin.distance_to(targets[index].origin)
@@ -123,8 +209,9 @@ func _settle(delta: float, targets: Array[Transform3D], grounded: Array[bool]) -
 		if _step_index != -1:
 			_step_from = _soles[_step_index]
 			_step_lift = minf(0.085, 0.022 + largest_error * 0.35)
+			_turn_duration = lerpf(STEP_TIME, 0.155, smoothstep(0.12, 0.44, largest_error))
 	if _step_index != -1:
-		_step_progress = minf(_step_progress + delta / STEP_TIME, 1.0)
+		_step_progress = minf(_step_progress + delta / _turn_duration, 1.0)
 		_soles[_step_index] = _step_from.interpolate_with(targets[_step_index],
 				smoothstep(0.0, 1.0, _step_progress))
 		_soles[_step_index].origin.y += sin(PI * _step_progress) * _step_lift
@@ -141,20 +228,37 @@ func ankle_pose(index: int, visual: Node3D, lift: float, pitch: float, check_edg
 	var offset := Vector3.UP * (ANKLE_HEIGHT + lift) + pivot - tilt * pivot
 	var local_point := visual.to_local(contact.origin) + basis * offset
 	var ankle := Transform3D(basis * tilt, local_point)
-	if check_edges:
-		ankle.origin.y += _edge_clearance(visual, ankle) / visual.global_basis.y.length()
+	var loaded := _swing[index] <= 0.0 and _step_index != index and lift < 0.015
+	if check_edges or not contacts[index].is_empty():
+		ankle.origin.y += _edge_clearance(visual, ankle, index, loaded) / visual.global_basis.y.length()
+	elif loaded and _grounded[index]:
+		support[index] = visual.to_global(ankle * pivot)
+	targets[index] = visual.to_global(ankle.origin)
+	if not support[index].is_finite():
+		contacts[index] = NONE
 	return ankle
 
 
-func _edge_clearance(visual: Node3D, ankle: Transform3D) -> float:
+func _edge_clearance(visual: Node3D, ankle: Transform3D, index: int, loaded: bool) -> float:
 	# The heel and toe can straddle a curb even when the ankle probe lands below it.
 	var space := visual.get_world_3d().direct_space_state
-	var clearance := 0.0
-	for sole_end in [HEEL, TOE]:
+	var clearance := -INF
+	var nearest := NONE
+	for sole_end: Vector3 in ENDS:
 		var point := visual.to_global(ankle * sole_end)
 		_ground_ray.from = point + Vector3.UP * 0.20
-		_ground_ray.to = point - Vector3.UP * 0.008
+		_ground_ray.to = point - Vector3.UP * 0.045
 		var hit := space.intersect_ray(_ground_ray)
 		if not hit.is_empty() and hit.normal.y >= 0.67:
-			clearance = maxf(clearance, hit.position.y - point.y + 0.003)
-	return clearance
+			var needed: float = hit.position.y - point.y + 0.003
+			if needed > clearance:
+				clearance = needed
+				nearest = hit
+	if loaded and clearance > -0.015:
+		support[index] = nearest.position
+		if not contacts[index].is_empty():
+			contacts[index] = nearest
+		# Only a loaded boot can close a small residual vertical gap on the
+		# downhill side of a tread. Never pull the swing foot towards the floor.
+		return clearance
+	return maxf(clearance, 0.0)

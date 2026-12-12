@@ -388,6 +388,9 @@ func _build_settings(page: Control) -> void:
 		_settings.contact_effects = index
 		_save_settings())
 	page.add_child(effects)
+	_slider(page, "Инерция камеры при ходьбе и беге", 0.0, 1.0, _settings.walk_camera, func(value: float) -> void:
+		_settings.walk_camera = value
+		_save_settings())
 	var driving := OptionButton.new()
 	driving.add_theme_font_override("font", _font)
 	for option in ["Вождение — аркада", "Вождение — реализм", "Вождение — симуляция"]:

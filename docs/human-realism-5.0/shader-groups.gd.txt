@@ -1,0 +1,50 @@
+extends SceneTree
+# Count types in the full roster. Not a renderer, not draw calls or hardware VRAM.
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	seed(1660)
+	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	await scene_changed
+	for tick in 90:
+		await physics_frame
+	var shaders := {}
+	var actors := get_nodes_in_group(&"street_citizens")
+	for actor in actors:
+		for node in actor.find_children("*", "MeshInstance3D", true, false):
+			var item := node as MeshInstance3D
+			if not item.is_visible_in_tree() or not item.mesh:
+				continue
+			var array := item.mesh as ArrayMesh
+			for index in item.mesh.get_surface_count():
+				var mat := item.get_active_material(index)
+				var key := "default"
+				if mat:
+					key = mat.get_class()
+				if mat is ShaderMaterial and mat.shader != null:
+					key = mat.shader.resource_path.get_file()
+				if not shaders.has(key):
+					shaders[key] = {"slots":0,"materials":{},"meshes":{},"formats":{},"indices":0,"shadow":0,"skin":0,"blend":0}
+				var row: Dictionary = shaders[key]
+				row.slots += 1
+				row.materials[mat] = true
+				row.meshes[item.mesh] = true
+				if item.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+					row.shadow += 1
+				if item.skin != null:
+					row.skin += 1
+				if item.get_blend_shape_count() > 0:
+					row.blend += 1
+				if array:
+					row.formats[array.surface_get_format(index)] = true
+					row.indices += array.surface_get_array_index_len(index)
+				else:
+					row.formats[item.mesh.get_class()] = true
+	print("Roster nodes globally visible in scene tree, not viewport-frustum culled: ", actors.size())
+	for name in shaders:
+		var row: Dictionary = shaders[name]
+		print("%s slots=%d materials=%d meshes=%d formats=%d blend=%d skinned=%d cast=%d array_triangles_no_lod=%d" %
+				[name,row.slots,row.materials.size(),row.meshes.size(),row.formats.size(),row.blend,row.skin,row.shadow,row.indices/3])
+	quit()

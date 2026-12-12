@@ -1,299 +1,270 @@
 extends RefCounted
 
-# y, half-width, front depth and rear depth. Landmark rows describe the jaw,
-# the zygomatic arch and the frontal bone independently of the eye openings.
-const CRANIUM := [
-	Vector4(.063,.031,.063,.040),Vector4(.073,.048,.079,.046),
-	Vector4(.088,.058,.088,.055),Vector4(.105,.065,.093,.066),
-	Vector4(.125,.073,.092,.078),Vector4(.147,.080,.091,.091),
-	Vector4(.172,.081,.089,.101),Vector4(.191,.079,.095,.103),
-	Vector4(.218,.077,.089,.096),Vector4(.239,.065,.077,.075),
-	Vector4(.256,.043,.053,.052),Vector4(.270,.006,.015,.014),
-]
-# y, bridge/tip projection, bridge width and extra projection of the alae.
-const NOSE := [
-	Vector4(.129,0,.010,0),Vector4(.136,.010,.016,.009),
-	Vector4(.143,.024,.016,.007),Vector4(.149,.029,.015,.005),
-	Vector4(.157,.026,.013,.001),Vector4(.169,.017,.011,0),
-	Vector4(.181,.011,.009,0),Vector4(.196,0,.012,0),
-]
-const ROWS := [
-	.063,.070,.078,.087,.096,.103,.108,.112,.117,.123,
-	.130,.134,.137,.140,.143,.146,.149,.153,.157,.161,.165,.170,.174,
-	.178,.182,.187,.193,.201,.213,.226,.241,.256,.270,
-]
-const SHAPES := [
-	Vector4(1,1,1,0), Vector4(1.06,1.17,1.02,-1),
-	Vector4(.95,.91,1.09,1), Vector4(1.02,1.08,.94,-.5),
-	Vector4(.96,.87,.87,.8), Vector4(.99,1.02,1.14,-.8),
-	Vector4(1.02,1.10,1.06,1.5), Vector4(.94,.88,.94,-1.8),
-	Vector4(.94,.92,.78,-.2), Vector4(1.03,.86,.92,1.4),
-	Vector4(1.02,1.23,1.21,-.5), Vector4(1.04,1.00,.97,.2),
-	Vector4(.94,.85,1.03,1.6), Vector4(1.08,1.10,1.12,-1.7),
-]
+## The same UV topology and fitting coordinates drive face, ears, lids, neck,
+## eyes, brows and hair. Geometric variation is independent of tint and outfit.
+const BASE: ArrayMesh = preload("res://resources/characters/anatomy/portrait.res")
+const HANDS := [preload("res://resources/characters/anatomy/left_hand.res"),
+		preload("res://resources/characters/anatomy/right_hand.res")]
 
-
-# Cheek and chin fullness, mouth width and nose shape are independent of skull width.
+# Malar breadth, jaw breadth, chin length (mm), nose projection (mm).
+# First 24 heads are male; the last eight are female.
+const PLANES := [
+	Vector4(1.00, .99, 0, 0), Vector4(1.06, 1.12, -3, -3),
+	Vector4(.94, .92, 6, 3), Vector4(1.01, 1.09, 4, -4),
+	Vector4(.97, .89, -4, 5), Vector4(.95, 1.01, 5, 9),
+	Vector4(1.04, 1.14, 2, 3), Vector4(.94, .96, -5, -6),
+	Vector4(.98, .82, 1, -6), Vector4(1.03, .90, 4, -2),
+	Vector4(1.05, 1.15, 0, 7), Vector4(1.08, 1.03, -6, 1),
+	Vector4(.93, .84, 8, -4), Vector4(1.07, 1.11, -7, 6),
+	Vector4(1.02, 1.04, 7, 8), Vector4(.97, 1.13, 3, 1),
+	Vector4(1.05, .87, -2, 6), Vector4(.93, .90, -7, -3),
+	Vector4(1.00, 1.05, -6, -7), Vector4(1.03, .98, 7, -7),
+	Vector4(.94, .95, 1, -1), Vector4(1.08, .96, -4, -5),
+	Vector4(.98, 1.10, -5, 7), Vector4(.95, .85, 5, 7),
+	Vector4(.94, .78, -6, -8), Vector4(1.01, .84, -3, -4),
+	Vector4(.93, .89, 2, -5), Vector4(.98, .81, 3, 1),
+	Vector4(.99, .93, -5, -6), Vector4(.92, .80, 4, -3),
+	Vector4(1.04, .91, 0, 2), Vector4(.95, .85, -8, -1),
+]
+# Alar width, mouth width, orbital separation (mm per side), ear flare (mm).
 const FEATURES := [
-	Vector4(1.05,1.05,1.00,1.0), Vector4(1.26,1.23,1.15,1.18),
-	Vector4(.90,.91,.94,.98), Vector4(.89,1.05,1.08,1.04),
-	Vector4(1.06,.74,.96,.90), Vector4(.69,.78,.88,1.05),
-	Vector4(.88,1.16,1.10,.99), Vector4(.77,.86,.95,.90),
-	Vector4(1.15,.82,.91,1.03), Vector4(1.17,.73,1.06,.91),
-	Vector4(1.16,1.26,1.20,1.13), Vector4(.97,1.08,1.12,1.18),
-	Vector4(.87,.86,.91,1.02), Vector4(1.17,1.10,1.10,1.12),
+	Vector4(.99, 1., 0, 0), Vector4(1.19, 1.12, 1, -2),
+	Vector4(.86, .91, -1, 2), Vector4(1.02, 1.10, -2, 5),
+	Vector4(.91, .9, 2, 0), Vector4(1.04, .92, -2, 6),
+	Vector4(.92, 1.13, 1, -2), Vector4(.96, .88, 2, -1),
+	Vector4(.87, 1.12, 0, 3), Vector4(.94, 1.01, 3, -1),
+	Vector4(1.14, 1.12, -1, 4), Vector4(1.15, 1.07, 1, 2),
+	Vector4(.87, .85, 2, 3), Vector4(1.10, .96, -2, -3),
+	Vector4(.98, 1.06, 1, 1), Vector4(1.19, 1.15, -1, 4),
+	Vector4(.85, .97, -2, -2), Vector4(1.12, .91, -1, 5),
+	Vector4(.89, 1.10, 2, -1), Vector4(1.12, .82, 1, 4),
+	Vector4(1.09, 1.13, -2, 1), Vector4(1.11, 1.04, 2, 4),
+	Vector4(.89, 1.06, 1, 0), Vector4(.94, .93, -1, 6),
+	Vector4(.83, .88, 1, -2), Vector4(.91, .98, -2, 1),
+	Vector4(.95, 1.02, 2, -1), Vector4(.81, .96, 0, -3),
+	Vector4(1.03, 1.04, -1, 2), Vector4(.84, .85, 1, 0),
+	Vector4(.96, .90, 2, -1), Vector4(.93, 1.07, -1, -3),
 ]
 
-
-static func make_skull(profile: int) -> ArrayMesh:
-	var rows: Array[PackedVector3Array] = []
-	for y: float in ROWS:
-		var row := PackedVector3Array()
-		for column in 96:
-			row.append(head_point(y, _angle(column), profile))
-		rows.append(row)
-	return mesh_rings(rows, true, true)
+static var _library: Dictionary[int, Dictionary] = {}
 
 
-static func _angle(column: int) -> float:
-	# Two thirds of the samples are on the face and one third on the occiput.
-	if column <= 64:
-		return -PI/2.0 + PI*column/64.0
-	return PI/2.0 + PI*(column-64)/32.0
+static func portrait(index: int) -> Dictionary:
+	if not _library.has(index):
+		var parts := {}
+		for i in BASE.get_surface_count():
+			var key := BASE.surface_get_name(i)
+			parts[key] = _shape(i, key, index)
+		parts["hat_hair"] = _shape(BASE.surface_find_by_name("hair"), "hat_hair", index)
+		if index >= 24:
+			parts["Chignon"] = _chignon(index)
+		else:
+			parts["Moustache"] = _whiskers(index)
+			parts["Beard"] = _beard(index)
+		_library[index] = parts
+	return _library[index]
 
 
-static func _section(control: Array, y: float) -> Vector4:
-	for i in range(1, control.size()):
-		var after: Vector4 = control[i]
-		if y <= after.x:
-			var before: Vector4 = control[i-1]
-			return before.lerp(after, clampf((y-before.x)/(after.x-before.x),0,1))
-	return control.back()
+static func _sculpt(point: Vector3, id: int) -> Vector3:
+	var shape: Vector4 = PLANES[id]
+	var features: Vector4 = FEATURES[id]
+	var x := absf(point.x)
+	var y := point.y
+	var front := smoothstep(.046, .119, -point.z)
+	var jaw := (1.0 - smoothstep(.101, .159, y)) * smoothstep(.018, .081, y)
+	var malar := smoothstep(.089, .156, y) * (1.0 - smoothstep(.198, .271, y))
+	var nose := (1.0 - smoothstep(.009, .026, x)) * smoothstep(.127, .142, y) * (1.0 - smoothstep(.148, .187, y)) * front
+	var lips := (1.0 - smoothstep(.018, .044, x)) * smoothstep(.095, .113, y) * (1.0 - smoothstep(.122, .137, y)) * front
+	var eye := smoothstep(.007, .020, x) * (1.0 - smoothstep(.046, .064, x)) * smoothstep(.152, .177, y) * (1.0 - smoothstep(.196, .218, y)) * front
+	var ear := smoothstep(.066, .084, x) * (1.0 - front)
+	var chin := smoothstep(.044, .082, y) * (1.0 - smoothstep(.09, .134, y)) * front
+	var female := id >= 24
+	var out := point
+	out.x *= 1.0 + (shape.x - 1.0) * malar + (shape.y - 1.0) * jaw + (features.x - 1.0) * nose + (features.y - 1.0) * lips
+	out.x += signf(point.x) * .001 * (features.z * eye + features.w * ear)
+	out.x *= lerpf(.70 if female else .77, 1., smoothstep(.032, .102, y))
+	out.y = y * .949 - .007 - chin * shape.z * .001
+	# Meet the stock collar without stretching the chin into a long spur.
+	out.z += .033 * smoothstep(.010, .082, y)
+	# The neck also carries the mandibular underside. Tuck the tendons
+	# behind the collar, keeping the jaw distinct from the throat.
+	out.z += .019 * (1. - smoothstep(.014, .061, y)) * smoothstep(.010, .052, -point.z)
+	out.y += (.005 if female else .003) * smoothstep(.025, .058, y) * (1. - smoothstep(.067, .095, y)) * front
+	out.z -= .001 * (nose * shape.w + chin * shape.z * .38 + front * malar * (shape.x - 1.) * 49.)
+	if female:
+		# Retract brow and mandibular angle; round the cheeks, lift the
+		# corners of the eyes and retain individual lip and nose variants.
+		var cheek := smoothstep(.012, .040, x) * (1. - smoothstep(.05, .070, x)) * front
+		cheek *= smoothstep(.110, .146, y) * (1. - smoothstep(.155, .175, y))
+		var brow := smoothstep(.177, .196, y) * (1. - smoothstep(.201, .221, y)) * front
+		out.z += .0065 * brow + .004 * chin + .0035 * nose - .005 * cheek - .0038 * lips
+		out.x += signf(point.x) * .003 * cheek
+		out.x -= point.x * .095 * nose
+		out.y += .006 * chin + .0025 * jaw + .0017 * lips
+		out.y += ((y - .185) * .20 + (x - .032) * .10) * eye
+		out.y += .002 * smoothstep(.006, .020, x) * lips
+		out.y += (y - .116) * .29 * lips
+		out.y += .0018 * nose
+	# The original hero has a taller, bare forehead. Keep the common
+	# headwear seating plane clear on the shorter district rig.
+	var temple := smoothstep(.202, .246, out.y)
+	out.z += .018 * smoothstep(.062, .093, -out.z) * temple
+	out.z -= .009 * smoothstep(.07, .093, out.z) * temple
+	return out
 
 
-static func head_point(y: float, angle: float, profile: int) -> Vector3:
-	var section := _section(CRANIUM, y)
-	var variant: Vector4 = SHAPES[profile]
-	var jaw := 1.0 - smoothstep(.100,.154,y)
-	var width := section.y * lerpf(variant.x, variant.y, jaw)
-	var x := sin(angle) * width
-	var front := cos(angle)
-	var z := -front * (section.z if front >= 0.0 else section.w)
-	if front > 0.0:
-		z += _facial_section(x, y, front, variant, FEATURES[profile])
-	return Vector3(x,y,z)
-
-
-static func face_at(x: float, y: float, profile: int) -> Vector3:
-	var section := _section(CRANIUM,y)
-	var variant: Vector4 = SHAPES[profile]
-	var width := section.y * lerpf(variant.x,variant.y,1.0-smoothstep(.100,.154,y))
-	return head_point(y, asin(clampf(x/width,-.999,.999)), profile)
-
-
-static func _facial_section(x: float, y: float, front: float, variant: Vector4, features: Vector4) -> float:
-	var nose := _section(NOSE,y)
-	var offset_x := x - (.0008 + variant.w * .0007) * (1.0-smoothstep(.144,.19,y))
-	var bridge := nose.y * exp(-pow(offset_x / (nose.z * features.w + .002), 2.0))
-	var ala := nose.w * exp(-pow((absf(offset_x)-.010)/.007,2.0))
-	var orbital_x := 1.0-smoothstep(.006,.027,absf(absf(x)-(.037+variant.w*.0012)))
-	var orbital_y := smoothstep(.150,.174,y)*(1.0-smoothstep(.181,.198,y))
-	var socket := .0065*orbital_x*orbital_y
-	var muzzle := .0045*(1.0-smoothstep(.010,.029,absf(x))) * smoothstep(.093,.111,y)*(1.0-smoothstep(.120,.134,y))
-	var lip_span := 1.0-smoothstep(.009,.026,absf(x)/features.z)
-	var lips := .0024 * lip_span * exp(-pow((y-.112)/.006,2.0))
-	var cheek := .0030 * exp(-pow((absf(x)-.054)/.017,2.0) -pow((y-.152)/.021,2.0))
-	var chin := .007 * features.y * exp(-pow(x/.027,2.0) - pow((y-.084)/.015,2.0))
-	var brow := .0035 * exp(-pow((absf(x)-.038)/.023,2.0) - pow((y-.191)/.008,2.0))
-	return smoothstep(.27,.77,front) * (socket-(bridge+ala)*variant.z-muzzle-lips-cheek*features.x-chin-brow)
-
-
-static func ear(profile: int, side: float) -> ArrayMesh:
-	var rows: Array[PackedVector3Array] = []
-	var root := head_point(.154, side*PI*.52, profile)
-	# The first section is buried in the skull. Beyond the helix, the
-	# sections return toward the concha to form a shallow outer bowl.
-	for section: Vector2 in [Vector2(1.0,-.011),Vector2(1.0,.001),
-			Vector2(.94,.009),Vector2(.72,.012),Vector2(.52,.0095),Vector2(.32,.007),Vector2(.08,.006)]:
-		var ring := PackedVector3Array()
-		for i in 16:
-			var angle := side*TAU*i/16.0
-			var vertical := sin(angle)
-			var y := .154 + section.x*.024*vertical
-			var z := root.z + section.x*(cos(angle)*.012 + vertical*.006)
-			var fold := .0022 * sin(angle*2.0+.5) * smoothstep(.25,.8,section.x)
-			var x := root.x + side*(section.y + section.x*vertical*.003 + fold)
-			ring.append(Vector3(x,y,z))
-		rows.append(ring)
-	return mesh_rings(rows,false,true)
-
-
-static func hair(profile: int) -> ArrayMesh:
-	var rows: Array[PackedVector3Array] = []
-	for level in 11:
-		var row := PackedVector3Array()
-		var height := maxf(0.0,(level-1)/9.0)
-		for column in 96:
-			var angle := wrapf(_angle(column),-PI,PI)
-			var front := cos(angle)
-			var line := lerpf(.158,.222,smoothstep(-.60,.76,front))
-			line += .005*cos(3.0*angle)*smoothstep(.25,1.0,front)
-			line -= .005*smoothstep(.45,1.0,-front)
-			line -= .024 * (1.0-smoothstep(.025,.24,absf(absf(angle)-1.10)))
-			line += .005*sin(angle)*smoothstep(-.1,1.0,front)
-			if profile in [5, 10, 13]:
-				line += .012*smoothstep(.3,1.0,front)
-			if profile in [4, 8, 9]:
-				line -= .010*(1.0-smoothstep(-.8,.1,front))
-			var y := lerpf(line,.270,height)
-			var point := head_point(y - (.0012 if level == 0 else 0.0), angle, profile)
-			var part_angle: float = -.46 + .34*height + .34*SHAPES[profile].w
-			var part := exp(-pow((angle-part_angle)/.11,2.0))*smoothstep(.05,.5,front)
-			var wave := .0015*cos(11.0*angle + 5.0*height + profile*.66)
-			var crown := (.0045 + .0025*sin(angle+.5))*smoothstep(.0,.42,height)
-			var bulk := -.003 if level == 0 else lerpf(.0017,.0028,smoothstep(.0,.15,height))
-			bulk += (crown + wave - part*.003)*sin(height*PI*.89)
-			point += Vector3(sin(angle)*bulk, .008*smoothstep(.06,.92,height), -front*bulk)
-			row.append(point)
-		rows.append(row)
-	return mesh_rings(rows,true,true)
-
-
-static func eyebrows(profile: int) -> ArrayMesh:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for side: float in [-1.0,1.0]:
-		for i in 12:
-			for uv: Vector2 in [Vector2(0,-1),Vector2(1,-1),Vector2(1,1),
-					Vector2(0,-1),Vector2(1,1),Vector2(0,1)]:
-				var t := (i + (uv.x if side > 0.0 else 1.0-uv.x))/12.0
-				var x: float = side*(.022 + .030*t + SHAPES[profile].w*.0012)
-				var y := .189 + .004*sin(PI*t) - .003*t
-				y += uv.y*(.0002 + .0015*pow(sin(PI*t),.65))
-				var point := face_at(x,y,profile)
-				point.z -= .0011
-				surface.add_vertex(point)
-	surface.generate_normals()
-	surface.index()
-	return surface.commit()
-
-
-static func moustache(profile: int) -> ArrayMesh:
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var origin := Vector3(0,.120,-.104)
-	for side: float in [-1.0,1.0]:
-		var points := PackedVector3Array()
-		for i in 17:
-			var t := i/16.0
-			var a := Vector2(0,.121)
-			var b := Vector2(.010,.122)
-			var c := Vector2(.025,.116)
-			var d := Vector2(.032,.120)
-			var center := a.lerp(b,t).lerp(b.lerp(c,t),t).lerp(b.lerp(c,t).lerp(c.lerp(d,t),t),t)
-			var fullness := 1.7 if profile == 10 else (1.3 if profile in [1, 5, 6, 11] else .95)
-			var width := .00035 + fullness * .00265*sin(PI * pow(t,.72))
-			center.y += SHAPES[profile].w * .002 * t*t
-			for edge: float in [-1.0,0.0,1.0]:
-				var point := face_at(center.x*side,center.y+width*edge,profile)
-				point.z -= .0015 + (.0012 if edge == 0.0 else 0.0)
-				points.append(point-origin)
-		for i in 16:
-			for edge in 2:
-				var a := points[i*3+edge]
-				var b := points[(i+1)*3+edge]
-				var c := points[(i+1)*3+edge+1]
-				var d := points[i*3+edge+1]
-				var order := [a,b,c,a,c,d] if side > 0.0 else [a,c,b,a,d,c]
-				for point: Vector3 in order:
-					surface.add_vertex(point)
-	surface.generate_normals()
-	surface.index()
-	return surface.commit()
-
-
-static func beard(profile: int, length: float) -> ArrayMesh:
-	var rows: Array[PackedVector3Array] = []
-	for row_index in 13:
-		var t := row_index / 12.0
-		var row := PackedVector3Array()
-		for column in 33:
-			var u := column / 16.0 - 1.0
-			var jaw_y := .068 + .077 * pow(absf(u), 2.2)
-			var edge_y := .104 + .047 * pow(absf(u), 1.9) + .0013 * sin(u*68.0)
-			var angle := u * 1.44 * lerpf(.94, 1.0, t)
-			var point := head_point(lerpf(jaw_y,edge_y,t), angle, profile)
-			var thickness := sin(t*PI) * (1.0 - pow(absf(u), 4.0))
-			var locks := .0015 * sin(u*52.0+t*9.0)
-			point += Vector3(sin(angle)*.006*thickness,
-					-length*(1.0-t)*(1.0-pow(absf(u), 1.75)) + locks*thickness,
-					-cos(angle)*(.0014+(.017+locks)*thickness))
-			row.append(point)
-		rows.append(row)
-	return mesh_rings(rows,true,false,false)
-
-
-static func eyes(profile: int, eye_material: Material, lid_material: Material, blink: float) -> ArrayMesh:
+static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
+	var array := BASE.surface_get_arrays(surface)
+	var points: PackedVector3Array = array[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = array[Mesh.ARRAY_NORMAL]
 	var mesh := ArrayMesh.new()
-	var eye := SurfaceTool.new()
-	eye.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var lids := SurfaceTool.new()
-	lids.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for side: float in [-1.0,1.0]:
-		var center := Vector2(side*(.037 + SHAPES[profile].w*.0012),.176+side*.00065)
-		for step in 16:
-			var u := -1.0 + 2.0*step/16.0
-			var v := -1.0 + 2.0*(step+1)/16.0
-			if blink < 1.0:
-				for band in 4:
-					_eye_quad(eye, center, u, v, -1.0 + band*.5, -.5 + band*.5, profile, false, blink)
-			_eye_quad(lids, center, u, v, 1.0, 2.0, profile, true, blink)
-			_eye_quad(lids, center, u, v, -2.0, -1.0, profile, true, blink)
-	if blink < 1.0:
-		_commit_eye_surface(mesh,eye,eye_material)
-	_commit_eye_surface(mesh,lids,lid_material)
+	var morphs: Array[Array] = []
+	var blink := PackedVector3Array()
+	var talk := PackedVector3Array()
+	for i in points.size():
+		var p := points[i]
+		var v := _sculpt(p, id)
+		if key in ["hair", "hat_hair"]:
+			var swept := smoothstep(.041, .115, -p.z) * smoothstep(.19, .221, p.y)
+			var wave := sin(p.x * 101. + p.y * 17. + id)
+			if id >= 24:
+				# Women's side rolls sweep around the ear into the low
+				# braided knot. No cropped male hairline on the temples.
+				var roll := smoothstep(.032, .065, absf(p.x))
+				var back := smoothstep(-.070, .04, p.z)
+				v.y -= (.020 + .018 * roll) * back
+				v.z += .015 * back + .009 * swept
+				v.x += signf(p.x) * roll * (.010 + wave * .002)
+				v.y += .011 * swept * (1. - roll)
+				v.y -= .012 * roll * (1. - back)
+				v.z -= .005 * roll
+			else:
+				v.y += (.003 * wave + .004 * (id % 4)) * swept
+				v.x += ((id % 3) - 1.) * .008 * swept
+			if key == "hat_hair":
+				# Turn the forelock under the felt band, preserving temple
+				# and ear locks rather than sinking the entire head or hat.
+				# Merge short frontal locks into the covered crown, so
+				# individual tips never appear detached on the forehead.
+				var fringe := (1. - smoothstep(.033, .061, absf(v.x))) * smoothstep(.045, .081, -v.z)
+				v.y += maxf(.239 - v.y, 0.) * fringe
+				v.z += .016 * fringe
+				var tucked := smoothstep(.196, .234, v.y)
+				v.z = lerpf(v.z, clampf(v.z, -.074, .076), tucked)
+				v.x = lerpf(v.x, clampf(v.x, -.074, .074), tucked)
+				v.y -= maxf(v.y - .227, 0.) * .68
+		elif key == "eyebrows":
+			v.z -= .001
+			v.y += ((id % 5) - 2.) * .00075
+			if id >= 24:
+				var distance := absf(p.x)
+				var u := clampf((distance - .013) / .048, 0., 1.)
+				var arch := sin(PI * pow(u, 1. + .09 * (id % 4)))
+				# Relax glabella; the outer tail ends just above the eye.
+				v.y += (.0015 + .00065 * (id % 4)) * arch + .0072 - .011 * u
+				v.y -= (p.y - .195) * .38
+				v.z -= .003
+		elif key == "eyes":
+			v.z -= .0006
+		elif key == "face":
+			var x := absf(p.x)
+			var lid := smoothstep(.015, .025, x) * (1.0 - smoothstep(.044, .055, x))
+			lid *= smoothstep(.172, .179, p.y) * (1.0 - smoothstep(.192, .201, p.y)) * smoothstep(.090, .114, -p.z)
+			var crease := .183 + .12 * (x - .031)
+			blink.append(Vector3(0, (crease - p.y) * .96 * lid, -.0025 * lid))
+			var speech := smoothstep(.101, .135, -p.z) * (1. - smoothstep(.016, .040, x))
+			var lower := smoothstep(.088, .106, p.y) * (1. - smoothstep(.113, .118, p.y))
+			var upper := smoothstep(.114, .119, p.y) * (1. - smoothstep(.120, .129, p.y))
+			talk.append(Vector3(-p.x * .065, -.0052 * lower + .0014 * upper, -.001 * upper) * speech)
+		points[i] = v
+		# Inverse transpose of the dominant nonuniform scale; preserve UV seam
+		# normals from the authored source, including both sides of the neck cut.
+		var width: float = lerpf(PLANES[id].y, PLANES[id].x, smoothstep(.093, .164, p.y))
+		normals[i] = (normals[i] / Vector3(width, .949, 1.)).normalized()
+	array[Mesh.ARRAY_VERTEX] = points
+	array[Mesh.ARRAY_NORMAL] = normals
+	if key == "face":
+		mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+		mesh.add_blend_shape("Blink")
+		mesh.add_blend_shape("Speech")
+		for delta: PackedVector3Array in [blink, talk]:
+			for i in points.size():
+				delta[i] += points[i]
+			var morph := []
+			morph.resize(Mesh.ARRAY_MAX)
+			morph[Mesh.ARRAY_VERTEX] = delta
+			morph[Mesh.ARRAY_NORMAL] = normals
+			morphs.append(morph)
+	var lod_key := "hair" if key == "hat_hair" else key
+	var lods: Dictionary = BASE.get_meta(lod_key + "_indices")
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, array, morphs, lods)
 	return mesh
 
 
-static func _commit_eye_surface(mesh: ArrayMesh, tool: SurfaceTool, material: Material) -> void:
-	tool.generate_normals()
-	tool.index()
-	var arrays := tool.commit_to_arrays()
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var source: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var indices := PackedInt32Array()
-	for i in range(0,source.size(),3):
-		var a := source[i]
-		var b := source[i+1]
-		var c := source[i+2]
-		if (vertices[b]-vertices[a]).cross(vertices[c]-vertices[a]).length_squared() > 1e-20:
-			indices.append_array(PackedInt32Array([a,b,c]))
-	arrays[Mesh.ARRAY_INDEX] = indices
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-	mesh.surface_set_material(mesh.get_surface_count()-1,material)
+static func _whiskers(id: int) -> ArrayMesh:
+	var rows: Array[PackedVector3Array] = []
+	for row in 5:
+		var points := PackedVector3Array()
+		for i in 41:
+			var t := (i - 20) * .05
+			var u := absf(t)
+			var fullness := (1. - u * u * u) * (.0033 + .0005 * (id % 4))
+			var y := .124 - .011 * u + (.002 + (id % 3) * .004) * pow(u, 6.) + .00065 * sin(i * 3.1)
+			var z := -.143 + .019 * u * u - .002 * sin(PI * row / 4.)
+			points.append(_sculpt(Vector3(.034 * t, y + (row - 2.) * fullness * .55, z), id))
+		rows.append(points)
+	return _fibres(rows)
 
 
-static func _eye_quad(surface: SurfaceTool, center: Vector2, u: float, v: float,
-		lower: float, upper: float, profile: int, lid: bool, blink: float) -> void:
-	for coordinate: Vector2 in [Vector2(u,lower),Vector2(v,lower),Vector2(v,upper),
-			Vector2(u,lower),Vector2(v,upper),Vector2(u,upper)]:
-		var x := coordinate.x * .0127
-		var r := sqrt(maxf(1.0-coordinate.x*coordinate.x,0))
-		var side_y := (coordinate.y if not lid else clampf(coordinate.y,-1.0,1.0))
-		var y := side_y * r * (.0037 if side_y > 0.0 else .0025)
-		var outer := absf(coordinate.y) > 1.0
-		if outer:
-			y += signf(coordinate.y)*.0032*r
-		var at := face_at(center.x+x,center.y+y+signf(center.x)*x*.05,profile)
-		if not outer:
-			var dome := sqrt(maxf(.012*.012 - (x*.85)*(x*.85) - y*y,0))
-			at.z = minf(at.z-.0003, face_at(center.x,center.y,profile).z + .0099-dome)
-			if lid:
-				at.z -= .00045
-		surface.set_uv(Vector2(.5+(x-.00035)/.024,.5+(y-.00025)/.024))
-		if not outer:
-			at.y = lerpf(at.y, center.y - .0014 + signf(center.x)*x*.05, blink * .995)
-		surface.add_vertex(at)
+static func _beard(id: int) -> ArrayMesh:
+	var rows: Array[PackedVector3Array] = []
+	for row in 13:
+		var points := PackedVector3Array()
+		var t := row / 12.
+		for i in 41:
+			var u := (i - 20.) / 20.
+			var side := absf(u)
+			var low := .066 + .069 * pow(side, 2.4)
+			var high := .113 + .041 * side * side - .008 * exp(-pow((side-.14)/.11, 2.))
+			high += .001 * sin(i * 5.7)
+			var wave := sin(u * 61. + t * 5.) * .0016
+			var y := lerpf(low, high, t)
+			var z := -.135 + .047 * side * side + .025 * pow(side, 7.)
+			var point := _sculpt(Vector3(u * .065, y, z), id)
+			point.y -= (.010 + (id % 3) * .006) * (1. - side * side) * (1. - t)
+			point.y += wave * (1. - t)
+			point.z -= (.012 + wave) * sin(t * PI) + .006 * t
+			point.z += .042 * pow(1. - t, 4.)
+			points.append(point)
+		rows.append(points)
+	return _fibres(rows)
+
+
+static func _fibres(rows: Array[PackedVector3Array]) -> ArrayMesh:
+	var data := mesh_rings(rows, false, false, false).surface_get_arrays(0)
+	var uv := PackedVector2Array()
+	var count := rows[0].size()
+	for row in rows.size():
+		for i in count:
+			uv.append(Vector2(2. * i / (count - 1.) - 1., row / (rows.size() - 1.)))
+	data[Mesh.ARRAY_TEX_UV] = uv
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], ring_lods(rows.size(), count, false, false))
+	return mesh
+
+
+static func _chignon(id: int) -> ArrayMesh:
+	var rows: Array[PackedVector3Array] = []
+	for row in 13:
+		var ring := PackedVector3Array()
+		var t := row / 12.
+		for i in 32:
+			var a := i * TAU / 32.
+			var knot := sin(PI * lerpf(.04, .96, t)) * (.044 + .003 * cos(a * 8. + t * 7.))
+			ring.append(Vector3(sin(a) * knot, .088 + t * .086 + .004 * (id % 3),
+					.085 - cos(a) * knot * .76 + sin(t * PI) * .011))
+		rows.append(ring)
+	return mesh_rings(rows, true, true)
 
 
 static func mesh_rings(rows: Array[PackedVector3Array], use_lod := false,
@@ -336,12 +307,11 @@ static func mesh_rings(rows: Array[PackedVector3Array], use_lod := false,
 static func ring_lods(height: int, width: int, caps: bool, closed: bool) -> Dictionary:
 	var lods := {}
 	var columns := width if closed else width-1
-	var is_skull := width == 96 and height == ROWS.size()
-	var ring_counts := [18,10,6] if is_skull else [
+	var ring_counts := [
 		maxi(3, ceili(height*.72)), maxi(3, ceili(height*.52)), 3]
-	var column_counts := [24,12,8] if is_skull else [
+	var column_counts := [
 		maxi(8,columns >> 1), maxi(6,columns >> 2), maxi(5,columns >> 3)]
-	var errors := [.012,.029,.065] if is_skull else [.008,.022,.052]
+	var errors := [.008,.022,.052]
 	for i in errors.size():
 		var rings: int = mini(ring_counts[i],height)
 		var segments: int = mini(column_counts[i],columns)

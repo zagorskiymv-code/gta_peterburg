@@ -17,6 +17,10 @@ const TROUSER_SECTIONS := [
 	Vector4(-0.035, 0.098, 0.104, 0.013), Vector4(0.030, 0.093, 0.101, 0.009),
 ]
 
+# Shared, material-independent shells. Each actor keeps its own skin, pose
+# and material slots. This is populated only while binding, never per frame.
+const SHELL_LIMIT := 80
+static var _tailored_shells: Dictionary = {}
 static var _trouser_meshes: Array[ArrayMesh] = []
 static var _tucked_trouser_meshes: Array[ArrayMesh] = []
 
@@ -25,11 +29,15 @@ var _offsets: Array[Vector3] = []
 var _moving_bones: Array[int] = []
 var _steering_bones: Array[int] = []
 var _mesh_surfaces: Dictionary = {}
+var _cuts: Array[Array] = []
+var _fittings: Array = []
+var _swatches: Array[Material] = []
 var _hidden_parts: Array[MeshInstance3D] = []
 var _costume: MeshInstance3D
 var _hand_surface := -1
 var _hand_bones: Array[int] = []
 var _finger_bones: Array[int] = []
+var _citizen_fingers: Array[int] = []
 var _right_hand_equipment: BoneAttachment3D
 var _stowed_equipment: Dictionary[int, Node3D] = {}
 var _weapon_belt: BoneAttachment3D
@@ -76,8 +84,8 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		var hand := _joint(side + "Hand", lower_arm, elbow, hand_part.position)
 		_hand_bones.append(hand)
 		_add_part(arm.get_node("UpperSleeve"), upper_arm, lower_arm)
-		for part_name: String in ["Cuff", "ShirtCuff", "Hand", "Thumb"]:
-			_add_part(elbow.get_node(part_name), hand if part_name in ["Hand", "Thumb"] else lower_arm)
+		for part_name: String in ["Cuff", "ShirtCuff"]:
+			_add_part(elbow.get_node(part_name), lower_arm)
 
 		var leg: Node3D = visual.legs[i]
 		var knee: Node3D = visual.knees[i]
@@ -120,38 +128,70 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		_add_geometry(HeroCostume.TROUSERS, Transform3D.IDENTITY, HeroCostume.trouser_material(),
 				hips, -1, Vector2.ZERO, -1, 1.0, trouser_bones)
 
+	else:
+		# Same wrist hierarchy as the hero, but below a closed cuff. Keep the
+		# two finger groups separate from the hero's costume-specific sockets.
+		for i in 2:
+			var finger := _joint("LeftFingers" if i == 0 else "RightFingers",
+					_hand_bones[i], visual.elbows[i], Vector3(.010 if i == 0 else -.010, -.299, -.017))
+			_citizen_fingers.append(finger)
+			var wrist: MeshInstance3D = visual.elbows[i].get_node("AnatomicalHand")
+			var material: Material = visual.elbows[i].get_node("Hand").material_override
+			_add_geometry(wrist.mesh, get_bone_global_rest(forearms[i]), material, forearms[i],
+					-1, Vector2.ZERO, -1, 1., PackedInt32Array([forearms[i], _hand_bones[i], finger]))
+			_hidden_parts.append(wrist)
+		set_grip(.16, .19)
+
 	var tails: MeshInstance3D = visual.upper_body.get_node("CoatHem")
+	# Keep dress weights on child joints, separate from procedural leg IK.
+	# Only a wardrobe with a hem gets these. No extra surface or skeleton.
+	var drape := thighs
+	if visual._cloth:
+		# An ankle-length walking skirt follows the shin (the trailing
+		# foot may still be behind the body with its thigh already forward).
+		var long_gore: bool = visual.body.has_node("GoredSkirt")
+		var anchors := shins if long_gore else thighs
+		var pivots: Array = visual.knees if long_gore else visual.legs
+		drape = [_joint("LeftDrape", anchors[0], pivots[0]),
+				_joint("RightDrape", anchors[1], pivots[1])]
+		visual._cloth.bind(self, drape[0], drape[1])
+		for trim: Node in visual.upper_body.get_children():
+			if trim is MeshInstance3D and (trim.name in [&"TailoredButtons",
+					&"LeftPocketWelt", &"RightPocketWelt", &"LeftBackButton", &"RightBackButton"]
+					or trim.name.begins_with("WaistcoatButton") or trim.name.begins_with("WorkSuspender")):
+				_add_part(trim, chest, hips, Vector2(.99, 1.14))
 	if tails.visible:
 		var tails_bind := global_transform.affine_inverse() * tails.global_transform
 		tails_bind.basis = tails_bind.basis.scaled_local(Vector3(1.13, 1.0, 1.19))
-		_add_geometry(tails.mesh, tails_bind, tails.material_override, hips, thighs[0], Vector2(0.78, 0.94), thighs[1])
+		_add_geometry(tails.mesh, tails_bind, tails.material_override, hips, drape[0], Vector2(0.78, 0.94), drape[1])
 		_hidden_parts.append(tails)
 	for garment_name: String in ["CoatSkirts", "GoredSkirt"]:
 		var garment := visual.body.get_node_or_null(garment_name) as MeshInstance3D
 		if garment != null and garment.visible:
 			var garment_bind := global_transform.affine_inverse() * garment.global_transform
-			_add_geometry(garment.mesh, garment_bind, garment.material_override, hips, thighs[0],
-					Vector2(0.26, 0.90), thighs[1], 0.22 if garment_name == "GoredSkirt" else 0.45)
+			var skirt := garment_name == "GoredSkirt"
+			var rise := Vector2(.27, .79) if skirt else Vector2(.62, .985)
+			_add_geometry(garment.mesh, garment_bind, garment.material_override, hips, drape[0],
+					rise, drape[1], .44 if skirt else .92)
 			_hidden_parts.append(garment)
 	for part_name: String in ["GatheredApron", "ApronPocket"]:
 		var apron := visual.upper_body.get_node_or_null(part_name) as MeshInstance3D
 		if apron != null and apron.visible:
 			var apron_bind := global_transform.affine_inverse() * apron.global_transform
-			_add_geometry(apron.mesh, apron_bind, apron.material_override, chest, thighs[0],
-					Vector2(0.68, 0.99), thighs[1], 0.84)
+			_add_geometry(apron.mesh, apron_bind, apron.material_override, chest, drape[0],
+					Vector2(0.68, 0.99), drape[1], 0.84)
 			_hidden_parts.append(apron)
 
 	var hand_skin: Material = visual.elbows[0].get_node("Hand").material_override
-	var mesh := ArrayMesh.new()
-	for material: Material in _mesh_surfaces:
-		var surface: SurfaceTool = _mesh_surfaces[material][0]
-		surface.set_material(material)
-		if material == hand_skin:
-			_hand_surface = mesh.get_surface_count()
-		surface.commit(mesh)
 	_costume = MeshInstance3D.new()
 	_costume.name = "TailoredCostume"
-	_costume.mesh = mesh
+	_costume.mesh = _assemble()
+	for index in _swatches.size():
+		_costume.set_surface_override_material(index, _swatches[index])
+		if _swatches[index] == hand_skin:
+			_hand_surface = index
+	_swatches.clear()
+	_cuts.clear()
 	_costume.skin = create_skin_from_rest_transforms()
 	_costume.skeleton = NodePath("..")
 	# Seated and airborne limbs can extend beyond the standing bind pose.
@@ -187,9 +227,10 @@ func set_hand_material(material: Material) -> void:
 
 
 func set_grip(left: float, right: float) -> void:
-	if _finger_bones.size() == 2:
-		set_bone_pose_rotation(_finger_bones[0], Quaternion(Vector3.BACK, left * 1.57))
-		set_bone_pose_rotation(_finger_bones[1], Quaternion(Vector3.BACK, -right * 1.57))
+	var digits := _citizen_fingers if _finger_bones.is_empty() else _finger_bones
+	if digits.size() == 2:
+		set_bone_pose_rotation(digits[0], Quaternion(Vector3.BACK, left * 1.57))
+		set_bone_pose_rotation(digits[1], Quaternion(Vector3.BACK, -right * 1.57))
 
 
 func fist_position(index: int) -> Vector3:
@@ -296,6 +337,41 @@ func _add_part(part: MeshInstance3D, primary: int, secondary := -1, blend_range 
 func _add_geometry(mesh: Mesh, bind: Transform3D, material: Material, primary: int,
 		secondary: int, blend_range: Vector2, right_secondary := -1, blend_strength := 1.0,
 		bone_map := PackedInt32Array()) -> void:
+	var slot := _swatches.find(material)
+	if slot == -1:
+		slot = _swatches.size()
+		_swatches.append(material)
+	# Round only the cache key to 0.1 mm. Reconstructing a local transform
+	# via global coordinates at the edge of the city incurs several microns
+	# of roundoff. Keep the actual bind at full precision.
+	var grid := Vector3.ONE * .0001
+	_fittings.append([mesh.get_instance_id(), bind.origin.snapped(grid),
+			bind.basis.x.snapped(grid), bind.basis.y.snapped(grid), bind.basis.z.snapped(grid),
+			slot, primary, secondary, blend_range, right_secondary, blend_strength, bone_map])
+	_cuts.append([mesh, bind, slot, primary, secondary, blend_range, right_secondary, blend_strength, bone_map])
+
+
+func _assemble() -> ArrayMesh:
+	# Key on every contributing mesh, bind, material partition and weight,
+	# not outfit names. This includes the bespoke Baranov alterations.
+	var pattern := _fittings
+	_fittings = []
+	if _tailored_shells.has(pattern):
+		return _tailored_shells[pattern]
+	for cut in _cuts:
+		_stitch(cut[0], cut[1], _swatches[cut[2]], cut[3], cut[4], cut[5], cut[6], cut[7], cut[8])
+	var mesh := ArrayMesh.new()
+	for swatch in _swatches:
+		var surface: SurfaceTool = _mesh_surfaces[swatch][0]
+		surface.commit(mesh)
+	if _tailored_shells.size() < SHELL_LIMIT:
+		_tailored_shells[pattern] = mesh
+	return mesh
+
+
+func _stitch(mesh: Mesh, bind: Transform3D, material: Material, primary: int,
+		secondary: int, blend_range: Vector2, right_secondary: int, blend_strength: float,
+		bone_map: PackedInt32Array) -> void:
 	if not _mesh_surfaces.has(material):
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
