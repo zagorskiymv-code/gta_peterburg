@@ -1,0 +1,35 @@
+Previously published upstream files only: 13d66670256706efc7d32383e308108065831700 -> 35b9ff1d320a979684e820a9498acb32699f4e7e
+Not changes introduced by Authentic Petersburg 4.0. Git name-status; both upstream commits are retained.
+
+A	materials/rifle_finish.gdshader
+A	materials/rifle_finish.gdshader.uid
+A	materials/rifle_muzzle_flame.gdshader
+A	materials/rifle_muzzle_flame.gdshader.uid
+M	scenes/player/player.tscn
+M	scripts/audio/audio_library.gd
+M	scripts/audio/audio_manager.gd
+M	scripts/audio/audio_samples.gd
+M	scripts/combat/firearm_controller.gd
+M	scripts/combat/weapon_effects.gd
+M	scripts/items/equipment_controller.gd
+M	scripts/items/period_weapon_model.gd
+M	scripts/player/historical_character_visual.gd
+M	scripts/player/player_controller.gd
+M	scripts/player/weapon_pose.gd
+M	scripts/tools/audio_test_lab.gd
+M	scripts/tools/test_armory.gd
+M	scripts/tools/test_citizen_combat.gd
+M	scripts/tools/test_city_driving.gd
+M	scripts/tools/test_health.gd
+M	scripts/tools/test_palace_routes.gd
+M	scripts/ui/district_hud.gd
+M	scripts/vehicles/benz_victoria.gd
+M	scripts/vehicles/district_driving.gd
+M	scripts/vehicles/district_riding.gd
+M	scripts/vehicles/traffic_victoria.gd
+M	scripts/vehicles/vehicle_audio.gd
+M	scripts/vehicles/vehicle_powertrain.gd
+M	scripts/world/district_interiors.gd
+M	scripts/world/landmarks/isaac_colonnade.gd
+M	scripts/world/new_holland_opening.gd
+M	scripts/world/singer_sleep.gd

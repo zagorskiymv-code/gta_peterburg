@@ -5,6 +5,22 @@ const S:=preload("res://scripts/tools/protection/ensemble_fingerprint.gd")
 const G:=preload("res://scripts/tools/protection/ensemble_geometry.gd")
 const P:=preload("res://resources/architecture/protected_zone_surveys.gd")
 const REF:="res://docs/evidence/ap4/protected-main-13d6667.json"
+# Original frozen physics/material/light/source fixture must never be rewritten
+# by updating the edition of the camera API. The upstream-only 35b9ff1d and AP4
+# worlds independently produce exactly the same snapshot (see evidence).
+const CONTRACT_JSON_SHA256:="3bdcdf8dc7467c186a73f6a3254b5c840f26368b07c07c27d1f1be03c7de2007"
+const COLONNADE:="scripts/world/landmarks/isaac_colonnade.gd"
+const CONTRACT_CAMERA:="58d0dba81ec54217df5d241cf435161788e21d50d783b8a4f545daffdb094b88"
+const UPSTREAM_CAMERA:="81780c7c2097f96323557aa3d1e9de8e64789a86ca61d44cbb784b0d3293aa33"
+
+static func _source_ok(path: String, frozen: String, current: String, original_mode: bool) -> bool:
+	if path==COLONNADE:
+		# ec59b041, inherited by 35b9ff1d, switched to player.get_game_camera().
+		# Default release check REQUIRES that exact upstream source; it does not
+		# accept reverting the user's work, any third hash or another path.
+		return frozen==CONTRACT_CAMERA and current==(CONTRACT_CAMERA if original_mode else UPSTREAM_CAMERA)
+	return frozen==current
+
 func _initialize() -> void: go.call_deferred()
 func go() -> void:
 	seed(1899)
@@ -12,6 +28,15 @@ func go() -> void:
 	scene.set_meta(&"performance_preferences",preload("res://scripts/ui/game_preferences.gd").new())
 	root.add_child(scene)
 	current_scene=scene
+	# --fixed-fps fixes simulation steps, NOT the time shown by the HUD: the
+	# day clock uses wall time and can restore a previous session. At 16:05
+	# the HUD lazily rasterises a 16-point “5” into the font also used by
+	# protected shop signs. Hold only the clock LABEL at the scene's initial
+	# 16:00 before its first draw; no world clock, actor, light, protected
+	# resource, glyph cache or expected hash is edited or prewarmed.
+	var label_update:=Callable(scene.get_node("DistrictHUD"),"_update_game_clock")
+	scene.get_node("Lighting").minute_changed.disconnect(label_update)
+	label_update.call(16*60)
 	for i in 2: await physics_frame
 	var world:=current_scene as Node3D
 	var failed:=[]
@@ -59,6 +84,13 @@ func go() -> void:
 			save.close()
 		else: failed.append("cannot write explicit baseline")
 	else:
+		var original_mode:=args.size()==1 and args[0]=="--original-13d6667"
+		if not args.is_empty() and not original_mode: failed.append("unknown verification mode")
+		if FileAccess.get_sha256(REF)!=CONTRACT_JSON_SHA256: failed.append("original fixture changed")
+		if _source_ok(COLONNADE,CONTRACT_CAMERA,"a third hash",original_mode) or _source_ok("some/other.gd",CONTRACT_CAMERA,UPSTREAM_CAMERA,original_mode):
+			failed.append("source transition escaped its exact pin or path")
+		if _source_ok(COLONNADE,CONTRACT_CAMERA,UPSTREAM_CAMERA if original_mode else CONTRACT_CAMERA,original_mode):
+			failed.append("wrong upstream edition accepted")
 		var old=JSON.parse_string(FileAccess.get_file_as_string(REF))
 		if not old is Dictionary:
 			failed.append("missing reference")
@@ -66,12 +98,15 @@ func go() -> void:
 			for section in ["owners","source_sha256","furnishings","lighting"]:
 				for key in old[section]:
 					if not a[section].has(key): failed.append(section+":"+key)
-					elif section in ["source_sha256","lighting"]:
+					elif section=="source_sha256":
+						if not _source_ok(str(key),str(old[section][key]),str(a[section][key]),original_mode): failed.append(section+":"+key)
+					elif section=="lighting":
 						if str(a[section][key])!=str(old[section][key]): failed.append(section+":"+key)
 					elif a[section][key].get("sha256")!=old[section][key].get("sha256") or int(a[section][key].get("count",-1))!=int(old[section][key].get("count",-1)): failed.append(section+":"+key)
 				for key in a[section]:
 					if not old[section].has(key): failed.append("extra "+section+":"+key)
 			if a.ground.cells!=old.ground.cells or a.ground.body_hits!=old.ground.body_hits or a.ground.schema!=old.ground.schema: failed.append("ground sample/body count or schema")
+			if a.ground.tile_sha256.size()!=old.ground.tile_sha256.size(): failed.append("ground tile count")
 			for key in old.ground.tile_sha256:
 				if a.ground.tile_sha256.get(key)!=old.ground.tile_sha256[key]: failed.append("ground 16m tile:"+key)
 	print("PROTECTED ENSEMBLES: owners=",a.owners.size(),", files=",a.source_sha256.size(),", metre cells=",a.ground.cells,", failures=",failed)

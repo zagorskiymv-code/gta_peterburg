@@ -20,4 +20,3 @@ func _initialize() -> void:
 	if Chunks._inscribed_convex_box(notch,9).basis.determinant()!=0: failed+=1
 	print("AP4 POLYGON OCCLUSION: %d corners in 6 oriented convex footprints; concave rejected; %d failures" % [tested,failed])
 	quit(int(failed>0))
-

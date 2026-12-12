@@ -1,0 +1,707 @@
+{
+  "version": "Godot 4.7.2.stable.official.ed1daf0bf, headless, dummy audio, fixed 60 simulation ticks; separate profiles per test/machine",
+  "time_unit": "elapsed_s = wall time for whole test, NOT frame time or gameplay performance.",
+  "historical": "13d66670256706efc7d32383e308108065831700",
+  "release_base": "35b9ff1d320a979684e820a9498acb32699f4e7e",
+  "measured_public_source": "32b433c7db12762f012b15982ff3389db2e9ed0b",
+  "measured_git_tree": "de91e39c5656ea2e4d75f64a8a3effc0650c7972",
+  "notes": [
+    "null = suite not run on that edition, not a pass. Results are real subprocess exit codes.",
+    "AP4-only suites did not exist in historical main. After the upstream camera change, the protected-ensemble source gate was re-run standalone on the exact gameplay and committed dual-contract test, without changing the original geometry oracle.",
+    "Godot allocation numbers in diagnostic paths normalized only for human comparison, never in assertions.",
+    "These tests do not measure GPU performance."
+  ],
+  "suites": {
+    "test_ap4_architecture_lab": {
+      "historical": null,
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 9.0,
+        "summary": "AP4 ARCHITECTURE LAB: 250 old addresses (192 doors), 21 surveyed blocks, 32 courts, 32 built profiles; 727 checks; 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_ap4_polygon_occlusion": {
+      "historical": null,
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 0.9,
+        "summary": "AP4 POLYGON OCCLUSION: 48 corners in 6 oriented convex footprints; concave rejected; 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_ap4_protected_views": {
+      "historical": null,
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 10.2,
+        "summary": "PROTECTED VIEWS: other groups=9; colonnade player controls=2; view markers=6; failures=[]",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 13.5,
+        "summary": "PROTECTED VIEWS: other groups=9; colonnade player controls=2; view markers=6; failures=[]",
+        "diagnostics": []
+      }
+    },
+    "test_ap4_walkthrough": {
+      "historical": null,
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 352.8,
+        "summary": "AP4 HERO ROUND TRIPS: 32 / 32 courts; 800.8 m measured; 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_authentic_city": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 20.1,
+        "summary": "AUTHENTIC CITY: 250 buildings, 6 styles, 0 failures",
+        "diagnostics": []
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 10.1,
+        "summary": "AUTHENTIC CITY: 250 buildings, 6 styles, 0 failures",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 11.0,
+        "summary": "AUTHENTIC CITY: 254 buildings, 8 styles, 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_authentic_street_life": {
+      "historical": null,
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 9.7,
+        "summary": "AP4_STREET_LIFE {\"active_crossings\":{\"DistrictCitizenPopulation/CourtyardLanes/ArtisansErrand\":\"WorkshopOctagonalCourt/court_01\",\"DistrictCitizenPopulation/CourtyardLanes/NevaYardCarrier\":\"NevaHexagonalCourt/court_04\"},\"batches\":69,\"checks\":4170,\"courts\":32,\"door_connections\":62,\"failures\":0,\"gates\":49,\"gutter_m\":747.25,\"homes\":{\"DistrictCitizenPopulation/CourtyardLanes/CompositorsRunner\":\"ResidentialCourts/CompositorsCourt/Range2@-600,263\",\"DistrictCitizenPopulation/CourtyardLanes/EastGardenPorter\":\"ResidentialCourts/EastGardenStreetCourt/Range2@0,415\",\"DistrictCitizenPopulation/CourtyardLanes/NorthernQuayClerk\":\"Infill/AdditionalFrontages/NorthernCornerTenement@4940,-13740\",\"DistrictCitizenPopulation/CourtyardLanes/SouthCourtCaretaker\":\"Buildings/SouthCornerHouse@1400,5490\",\"DistrictCitizenPopulation/CourtyardLanes/WestCourtShopper\":\"ResidentialCourts/WestBoundaryCourt/Range3@-420,0\"},\"instances\":992,\"motifs\":[\"hitch\",\"bench\",\"crates\",\"pump\",\"coal\",\"barrels\",\"wood\",\"buckets\",\"timber\",\"workbench\",\"planter\"],\"new_edges\":361,\"physical_multigate\":13,\"plaques\":15,\"profiles\":{\"alley\":3,\"artisan\":4,\"canal\":4,\"embankment\":1,\"industrial\":2,\"residential\":6,\"service\":2,\"trade\":6,\"walk\":33},\"props\":56,\"protected_originals\":5,\"streets\":61,\"types\":[\"through\",\"trapezoid\",\"service\",\"linked\",\"merchant\",\"narrow_well\",\"large_rectangular\",\"artisan\",\"garden\",\"intimate\",\"irregular\",\"winged\"]}",
+        "diagnostics": []
+      }
+    },
+    "test_bridge_wheel_contact": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 33.6,
+        "summary": "BRIDGE WHEEL CONTACT: 0 failures",
+        "diagnostics": []
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 34.3,
+        "summary": "BRIDGE WHEEL CONTACT: 0 failures",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 41.1,
+        "summary": "BRIDGE WHEEL CONTACT: 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_cadastral_city": {
+      "historical": null,
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 17.8,
+        "summary": "AP4 CADASTRE blocks=21 courts=32 portals=38 compound=7 cross_wings=11 archetypes={ &\"through\": true, &\"trapezoid\": true, &\"service\": true, &\"linked\": true, &\"merchant\": true, &\"narrow_well\": true, &\"large_rectangular\": true, &\"artisan\": true, &\"garden\": true, &\"intimate\": true, &\"irregular\": true, &\"winged\": true } checks=1425 failures=0",
+        "diagnostics": []
+      }
+    },
+    "test_city_driving": {
+      "historical": null,
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 39.0,
+        "summary": "CITY DRIVING: 0 failures",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 49.6,
+        "summary": "CITY DRIVING: 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_city_render_and_sleep": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 13.7,
+        "summary": "CITY RENDER AND SLEEP: 0 failures",
+        "diagnostics": []
+      },
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 18.0,
+        "summary": "CITY RENDER AND SLEEP: 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_courtyard_address_book": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 14.9,
+        "summary": "COURTYARD ADDRESSES: 18 old IDs, 69 doors, 452 tests, 0 failures",
+        "diagnostics": []
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 11.0,
+        "summary": "COURTYARD ADDRESSES: 18 old IDs, 69 doors, 452 tests, 0 failures",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 11.4,
+        "summary": "COURTYARD ADDRESSES: 18 old IDs, 69 doors, 452 tests, 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_courtyard_gate_batches": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 10.7,
+        "summary": "COURTYARD GATE BATCHES: 15 vaulted gates, 608 original casement pieces in 45 material groups, real_transform_check=false, 0 failures",
+        "diagnostics": []
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 11.4,
+        "summary": "COURTYARD GATE BATCHES: 15 vaulted gates, 608 original casement pieces in 45 material groups, real_transform_check=false, 0 failures",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 8.0,
+        "summary": "COURTYARD GATE BATCHES: 15 vaulted gates, 608 original casement pieces in 45 material groups, real_transform_check=false, 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_courtyard_render_chunks": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 11.0,
+        "summary": "COURTYARD HLOD: 95 / 95 plot wings, 22 resident chunk dependencies, 380 occluder corner checks, 0 failures",
+        "diagnostics": []
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 10.3,
+        "summary": "COURTYARD HLOD: 95 / 95 plot wings, 22 resident chunk dependencies, 380 occluder corner checks, 0 failures",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 9.8,
+        "summary": "COURTYARD HLOD: 95 / 95 plot wings, 22 resident chunk dependencies, 380 occluder corner checks, 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_courtyard_street_access": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 36.2,
+        "summary": "COURTYARD STREET ACCESS: 19/19 public routes",
+        "diagnostics": []
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 28.9,
+        "summary": "COURTYARD STREET ACCESS: 19/19 public routes",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 31.7,
+        "summary": "COURTYARD STREET ACCESS: 19/19 public routes",
+        "diagnostics": []
+      }
+    },
+    "test_courtyard_world_audit": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 10.5,
+        "summary": "COURTYARD WORLD AUDIT 1474 checks, 0 failures",
+        "diagnostics": []
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 9.2,
+        "summary": "COURTYARD WORLD AUDIT 1474 checks, 0 failures",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 15.3,
+        "summary": "COURTYARD WORLD AUDIT 1534 checks, 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_district_citizens": {
+      "historical": {
+        "exit": 1,
+        "elapsed_s": 287.2,
+        "summary": "DISTRICT CITIZENS (180 seconds): 10 failures",
+        "diagnostics": [
+          "AvenueWalker01 blocked at (8.65, 0.0, -36.0) by /root/PetersburgDistrict/Square/PavedSquareCollision",
+          "AvenueWalker01 blocked at (8.65, 0.0, -43.0) by /root/PetersburgDistrict/Square/PavedSquareCollision",
+          "AvenueWalker02 blocked at (9.0, 0.0, -51.0) by /root/PetersburgDistrict/Square/PavedSquareCollision",
+          "AvenueWalker02 blocked at (9.0, 0.0, -44.5) by /root/PetersburgDistrict/Square/PavedSquareCollision",
+          "SingerClerk blocked at (-9.344444, 0.0, -92.55556) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision",
+          "SingerClerk blocked at (-9.563829, 0.0, -92.57447) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision",
+          "QuayWorker blocked at (45.5, 0.0, 71.48936) by /root/PetersburgDistrict/QuayAndCourtyardRoutes/SouthernCanalBridge/CarriagewayCollision",
+          "QuayWorker blocked at (45.5, 0.0, 71.48936) by /root/PetersburgDistrict/QuayAndCourtyardRoutes/SouthernCanalBridge/CarriagewayCollision",
+          "QuayWorker repeats stop 0: { 0: 1, 1: 1 }",
+          "QuayWorker repeats stop 1: { 0: 1, 1: 1 }"
+        ]
+      },
+      "release_base": {
+        "exit": 1,
+        "elapsed_s": 299.0,
+        "summary": "DISTRICT CITIZENS (180 seconds): 10 failures",
+        "diagnostics": [
+          "AvenueWalker01 blocked at (8.65, 0.0, -36.0) by /root/PetersburgDistrict/Square/PavedSquareCollision",
+          "AvenueWalker01 blocked at (8.65, 0.0, -43.0) by /root/PetersburgDistrict/Square/PavedSquareCollision",
+          "AvenueWalker02 blocked at (9.0, 0.0, -51.0) by /root/PetersburgDistrict/Square/PavedSquareCollision",
+          "AvenueWalker02 blocked at (9.0, 0.0, -44.5) by /root/PetersburgDistrict/Square/PavedSquareCollision",
+          "SingerClerk blocked at (-9.344444, 0.0, -92.55556) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision",
+          "SingerClerk blocked at (-9.563829, 0.0, -92.57447) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision",
+          "QuayWorker blocked at (45.5, 0.0, 71.48936) by /root/PetersburgDistrict/QuayAndCourtyardRoutes/SouthernCanalBridge/CarriagewayCollision",
+          "QuayWorker blocked at (45.5, 0.0, 71.48936) by /root/PetersburgDistrict/QuayAndCourtyardRoutes/SouthernCanalBridge/CarriagewayCollision",
+          "QuayWorker repeats stop 0: { 0: 1, 1: 1 }",
+          "QuayWorker repeats stop 1: { 0: 1, 1: 1 }"
+        ]
+      },
+      "release_candidate": {
+        "exit": 1,
+        "elapsed_s": 304.2,
+        "summary": "DISTRICT CITIZENS (180 seconds): 2 failures",
+        "diagnostics": [
+          "SingerClerk blocked at (-9.344444, 0.0, -92.55556) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision",
+          "SingerClerk blocked at (-9.563829, 0.0, -92.57447) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision"
+        ]
+      }
+    },
+    "test_east_prison": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 3.6,
+        "summary": "EAST PRISON: 0 failures",
+        "diagnostics": []
+      },
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 1.9,
+        "summary": "EAST PRISON: 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_eastern_street_journey": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 47.7,
+        "summary": "EAST INTEGRATION: lamps 9/9 of 132, night/day=true/true; visible active guards yard/inside=3/2",
+        "diagnostics": []
+      },
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 44.1,
+        "summary": "EAST INTEGRATION: lamps 9/9 of 132, night/day=true/true; visible active guards yard/inside=3/2",
+        "diagnostics": []
+      }
+    },
+    "test_frontage_compositions": {
+      "historical": null,
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 0.8,
+        "summary": "FRONTAGE COMPOSITIONS: 32 configurations, 8 families, 4 aperture types, 203 checks, 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_health": {
+      "historical": {
+        "exit": 1,
+        "elapsed_s": 17.1,
+        "summary": "HEALTH: 1 failures",
+        "diagnostics": [
+          "WARNING: Пролог: место у ящиков занято",
+          "ERROR: Player death fails the active mission"
+        ]
+      },
+      "release_base": {
+        "exit": 1,
+        "elapsed_s": 23.3,
+        "summary": "HEALTH: 1 failures",
+        "diagnostics": [
+          "WARNING: Пролог: место у ящиков занято",
+          "ERROR: Player death fails the active mission"
+        ]
+      },
+      "release_candidate": {
+        "exit": 1,
+        "elapsed_s": 18.0,
+        "summary": "HEALTH: 1 failures",
+        "diagnostics": [
+          "WARNING: Пролог: место у ящиков занято",
+          "ERROR: Player death fails the active mission"
+        ]
+      }
+    },
+    "test_immersive_world": {
+      "historical": {
+        "exit": 1,
+        "elapsed_s": 10.2,
+        "summary": "IMMERSIVE WORLD: 1 failures",
+        "diagnostics": [
+          "ERROR: Pedestrian graph reaches civic entrance 3"
+        ]
+      },
+      "release_base": {
+        "exit": 1,
+        "elapsed_s": 10.6,
+        "summary": "IMMERSIVE WORLD: 1 failures",
+        "diagnostics": [
+          "ERROR: Pedestrian graph reaches civic entrance 3"
+        ]
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 8.3,
+        "summary": "IMMERSIVE WORLD: 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_living_petersburg": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 20.9,
+        "summary": "LIVING PETERSBURG: 0 failures",
+        "diagnostics": []
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 13.0,
+        "summary": "LIVING PETERSBURG: 0 failures",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 14.7,
+        "summary": "LIVING PETERSBURG: 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_palace_east_quarter": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 22.3,
+        "summary": "PALACE EAST QUARTER: 4 courts, 9 street lamps, 1816 tyre samples, graph 12 waypoints; car x=115.0; 3641 checks, 0 failures",
+        "diagnostics": []
+      },
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 15.2,
+        "summary": "PALACE EAST QUARTER: 4 courts, 9 street lamps, 1816 tyre samples, graph 12 waypoints; car x=115.0; 3641 checks, 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_palace_routes": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 365.7,
+        "summary": "PALACE BRIDGE + BYPASS + COLONNADE: 0 failures",
+        "diagnostics": []
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 333.5,
+        "summary": "PALACE BRIDGE + BYPASS + COLONNADE: 0 failures",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 1,
+        "elapsed_s": 320.1,
+        "summary": "PALACE BRIDGE + BYPASS + COLONNADE: 2 failures",
+        "diagnostics": [
+          "ERROR: Bypass blocked at (-84.59999, 0.0, -135.5376); player at (-84.59988, 0.038, -133.7729)",
+          "ERROR: Bypass reconnects before the bridge"
+        ]
+      }
+    },
+    "test_performance_streaming": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 8.1,
+        "summary": "PERFORMANCE STREAMING: 0 failures",
+        "diagnostics": [
+          "ERROR: Attempting to initialize the wrong RID",
+          "ERROR: Parameter \"mem\" is null.",
+          "ERROR: Attempting to use an uninitialized RID",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: Attempting to use an uninitialized RID",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: Attempting to use an uninitialized RID",
+          "ERROR: Parameter \"m\" is null.",
+          "ERROR: unimplemented base type encountered in renderer scene cull",
+          "ERROR: 1 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit."
+        ]
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 10.2,
+        "summary": "PERFORMANCE STREAMING: 0 failures",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 12.8,
+        "summary": "PERFORMANCE STREAMING: 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_perimeter_court_geometry": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 0.6,
+        "summary": "PERIMETER COURT GEOMETRY: 13 plots, 235 checks, 0 failures",
+        "diagnostics": []
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 0.5,
+        "summary": "PERIMETER COURT GEOMETRY: 13 plots, 235 checks, 0 failures",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 0.5,
+        "summary": "PERIMETER COURT GEOMETRY: 13 plots, 235 checks, 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_protected_ensembles": {
+      "historical": null,
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 15.7,
+        "summary": "PROTECTED ENSEMBLES: owners=99, files=22, metre cells=26147, failures=[]",
+        "diagnostics": []
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 11.9,
+        "summary": "PROTECTED ENSEMBLES: owners=99, files=22, metre cells=26147, failures=[]",
+        "diagnostics": []
+      }
+    },
+    "test_protected_zone_policy": {
+      "historical": null,
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 0.5,
+        "summary": "PROTECTED ZONE POLICY: 27 measured land/view polygons; failures=[]",
+        "diagnostics": []
+      }
+    },
+    "test_reconstructed_routes": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 354.3,
+        "summary": "RECONSTRUCTION ROUTES: 0 failures",
+        "diagnostics": [
+          "WARNING: Пролог: место у ящиков занято"
+        ]
+      },
+      "release_base": {
+        "exit": 0,
+        "elapsed_s": 366.6,
+        "summary": "RECONSTRUCTION ROUTES: 0 failures",
+        "diagnostics": [
+          "WARNING: Пролог: место у ящиков занято"
+        ]
+      },
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 287.9,
+        "summary": "RECONSTRUCTION ROUTES: 0 failures",
+        "diagnostics": [
+          "WARNING: Пролог: место у ящиков занято"
+        ]
+      }
+    },
+    "test_traffic_smooth_detours": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 4.1,
+        "summary": "TRAFFIC SMOOTH DETOURS: 0 failures",
+        "diagnostics": []
+      },
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 2.1,
+        "summary": "TRAFFIC SMOOTH DETOURS: 0 failures",
+        "diagnostics": []
+      }
+    },
+    "test_vehicle_road_seams": {
+      "historical": {
+        "exit": 0,
+        "elapsed_s": 39.3,
+        "summary": "VEHICLE ROAD SEAMS: 0 failures",
+        "diagnostics": []
+      },
+      "release_base": null,
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 26.8,
+        "summary": "VEHICLE ROAD SEAMS: 0 failures",
+        "diagnostics": []
+      }
+    },
+    "validate_city_layout": {
+      "historical": {
+        "exit": 1,
+        "elapsed_s": 9.3,
+        "summary": "Checked 183 structural volumes, 105 facades, 319 props. Findings: 16.",
+        "diagnostics": [
+          "FACADE: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral",
+          "STRUCTURE: /root/PetersburgDistrict/Streets/MainStreetBlock/Buildings/EastNorth/FacadeCollision/CollisionShape3D + /root/PetersburgDistrict/Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/MainStreetNorthWing/MasonryCollision/@CollisionShape3D",
+          "STRUCTURE: /root/PetersburgDistrict/Buildings/MainStreetSixthHouse/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/MainStreetSouthWing/MasonryCollision/@CollisionShape3D",
+          "STRUCTURE: /root/PetersburgDistrict/Buildings/WestCrossStreetShops/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacSouthCourtyard/IsaacCourtSouthArch/MasonryPierCollision2/@CollisionShape3D",
+          "STRUCTURE: /root/PetersburgDistrict/Buildings/WestCrossStreetTenement/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacSouthCourtyard/IsaacCourtSouthArch/MasonryPierCollision/@CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacWestGarden/Linden3/TrunkCollision/@CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacWestGarden/Linden6/TrunkCollision/@CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacWestGarden/WoodenBench/BenchBody/CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Landmarks/SquareDetails/GasLamp/PostBody",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Landmarks/SquareDetails/GasLamp2/PostBody",
+          "PROP: /root/PetersburgDistrict/Infill/ConnectedWellCourtyards/NorthEndWing/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Landmarks/PalaceSquare/GasLamp2/PostBody",
+          "STRUCTURE: /root/PetersburgDistrict/Infill/UrbanBlocks/InnerCanalCourtyardHouse/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/MorskayaCourtyards/VoznesenskySouthRange/MasonryCollision/@CollisionShape3D",
+          "STRUCTURE: /root/PetersburgDistrict/Infill/UrbanBlocks/WesternResidentialBlock/WestStreetMerchant/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/WesternResidentialBlock/MerchantCourtArch/MasonryPierCollision2/@CollisionShape3D",
+          "STRUCTURE: /root/PetersburgDistrict/Infill/UrbanBlocks/WesternResidentialBlock/WestStreetMerchantReturn/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/WesternResidentialBlock/MerchantCourtArch/MasonryPierCollision/@CollisionShape3D",
+          "NEVSKY: missing route, bridge or square",
+          "BACKGROUND: decorative buildings should not create physics bodies"
+        ]
+      },
+      "release_base": {
+        "exit": 1,
+        "elapsed_s": 17.2,
+        "summary": "Checked 183 structural volumes, 105 facades, 319 props. Findings: 16.",
+        "diagnostics": [
+          "FACADE: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral",
+          "STRUCTURE: /root/PetersburgDistrict/Streets/MainStreetBlock/Buildings/EastNorth/FacadeCollision/CollisionShape3D + /root/PetersburgDistrict/Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/MainStreetNorthWing/MasonryCollision/@CollisionShape3D",
+          "STRUCTURE: /root/PetersburgDistrict/Buildings/MainStreetSixthHouse/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/MainStreetSouthWing/MasonryCollision/@CollisionShape3D",
+          "STRUCTURE: /root/PetersburgDistrict/Buildings/WestCrossStreetShops/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacSouthCourtyard/IsaacCourtSouthArch/MasonryPierCollision2/@CollisionShape3D",
+          "STRUCTURE: /root/PetersburgDistrict/Buildings/WestCrossStreetTenement/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacSouthCourtyard/IsaacCourtSouthArch/MasonryPierCollision/@CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacWestGarden/Linden3/TrunkCollision/@CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacWestGarden/Linden6/TrunkCollision/@CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacWestGarden/WoodenBench/BenchBody/CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Landmarks/SquareDetails/GasLamp/PostBody",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Landmarks/SquareDetails/GasLamp2/PostBody",
+          "PROP: /root/PetersburgDistrict/Infill/ConnectedWellCourtyards/NorthEndWing/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Landmarks/PalaceSquare/GasLamp2/PostBody",
+          "STRUCTURE: /root/PetersburgDistrict/Infill/UrbanBlocks/InnerCanalCourtyardHouse/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/MorskayaCourtyards/VoznesenskySouthRange/MasonryCollision/@CollisionShape3D",
+          "STRUCTURE: /root/PetersburgDistrict/Infill/UrbanBlocks/WesternResidentialBlock/WestStreetMerchant/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/WesternResidentialBlock/MerchantCourtArch/MasonryPierCollision2/@CollisionShape3D",
+          "STRUCTURE: /root/PetersburgDistrict/Infill/UrbanBlocks/WesternResidentialBlock/WestStreetMerchantReturn/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/WesternResidentialBlock/MerchantCourtArch/MasonryPierCollision/@CollisionShape3D",
+          "NEVSKY: missing route, bridge or square",
+          "BACKGROUND: decorative buildings should not create physics bodies"
+        ]
+      },
+      "release_candidate": {
+        "exit": 1,
+        "elapsed_s": 10.3,
+        "summary": "Checked 207 structural volumes, 105 facades, 319 props. Findings: 11.",
+        "diagnostics": [
+          "FACADE: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral",
+          "STRUCTURE: /root/PetersburgDistrict/Buildings/WestCrossStreetShops/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacSouthCourtyard/IsaacCourtSouthArch/MasonryPierCollision2/@CollisionShape3D",
+          "STRUCTURE: /root/PetersburgDistrict/Buildings/WestCrossStreetTenement/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacSouthCourtyard/IsaacCourtSouthArch/MasonryPierCollision/@CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacWestGarden/Linden3/TrunkCollision/@CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacWestGarden/Linden6/TrunkCollision/@CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Infill/UrbanBlocks/IsaacWestGarden/WoodenBench/BenchBody/CollisionShape3D",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Landmarks/SquareDetails/GasLamp/PostBody",
+          "PROP: /root/PetersburgDistrict/Landmarks/SaintIsaacsCathedral/MasonryCollision/Shape + /root/PetersburgDistrict/Landmarks/SquareDetails/GasLamp2/PostBody",
+          "PROP: /root/PetersburgDistrict/Infill/ConnectedWellCourtyards/NorthEndWing/MasonryCollision/@CollisionShape3D + /root/PetersburgDistrict/Landmarks/PalaceSquare/GasLamp2/PostBody",
+          "NEVSKY: missing route, bridge or square",
+          "BACKGROUND: decorative buildings should not create physics bodies"
+        ]
+      }
+    }
+  },
+  "old_save_from_release_base_loaded_in_separate_candidate_processes": {
+    "seed": "PETERSBURG WALK (seed): 0 failures",
+    "visit": "PETERSBURG WALK (visit): 0 failures",
+    "reload": "PETERSBURG WALK (reload): 0 failures",
+    "complete": "PETERSBURG WALK (complete): 0 failures"
+  },
+  "separate_isaac_bypass_controls": {
+    "test_ap4_palace_matched": {
+      "release_base": {
+        "exit": 0,
+        "stdout_sha256": "9b8be7ea5724baba80c3f69868f4ad3df66b2080240e19e094b2f7282b867775",
+        "lines": [
+          "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+          "",
+          "MATCHED PALACE START seed=0x1899 minute=960 walking_bodies=94 cars=6 carriages=4",
+          "PALACE BRIDGE + BYPASS + COLONNADE: 0 failures"
+        ]
+      },
+      "release_candidate": {
+        "exit": 0,
+        "stdout_sha256": "e09aa0f915408d1566f24b0a485fa4092d9c79d49daf31ace0d8e76396b13758",
+        "lines": [
+          "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+          "",
+          "MATCHED PALACE START seed=0x1899 minute=960 walking_bodies=96 cars=6 carriages=4",
+          "PALACE BRIDGE + BYPASS + COLONNADE: 0 failures"
+        ]
+      }
+    },
+    "test_isaac_bypass_clearance": {
+      "release_base": {
+        "exit": 0,
+        "stdout_sha256": "945d1e74682d6d29e83ad6f1c2c86155b1ee93603ee2338ba24ad53a79e00f2b",
+        "lines": [
+          "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+          "",
+          "ISAAC BYPASS CLEARANCE: 2055/2055 support+capsule; live contact=DistrictTraffic/CarriageFleet/Carriage02; blocked_z=-133.769; resumed_z=-139.339; failures=0"
+        ]
+      },
+      "release_candidate": {
+        "exit": 0,
+        "stdout_sha256": "945d1e74682d6d29e83ad6f1c2c86155b1ee93603ee2338ba24ad53a79e00f2b",
+        "lines": [
+          "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+          "",
+          "ISAAC BYPASS CLEARANCE: 2055/2055 support+capsule; live contact=DistrictTraffic/CarriageFleet/Carriage02; blocked_z=-133.769; resumed_z=-139.339; failures=0"
+        ]
+      }
+    },
+    "unmodified_test_repeated_clean_profile": {
+      "release_candidate": {
+        "exit": 0,
+        "elapsed_s": 266.8,
+        "stdout_sha256": "2672d23a11eab570fd4acca7a983c6b0433e590349dc55f715fff931f5ff0c3d",
+        "lines": [
+          "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+          "",
+          "PALACE BRIDGE + BYPASS + COLONNADE: 0 failures"
+        ]
+      }
+    }
+  }
+}

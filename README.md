@@ -40,3 +40,5 @@ godot --path . res://scenes/tools/city_simulation_lab.tscn
 [Дворы-колодцы, контакт колёс с мостом и проверка маршрутов](docs/courtyard-blocks-and-bridge.md)
 
 [Дождь на мостовой, новые жители и жилые улицы: кадры и замеры](docs/city-life-and-rain.md)
+
+[Authentic Petersburg 4.0: жилые кварталы, карта охвата, кадры и измерения](docs/authentic-petersburg-4.0.md)

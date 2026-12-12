@@ -7,11 +7,11 @@ REQUIRED = """test_perimeter_court_geometry test_courtyard_world_audit test_cour
 test_courtyard_address_book test_courtyard_render_chunks test_courtyard_gate_batches test_authentic_city
 test_reconstructed_routes test_district_citizens test_immersive_world test_performance_streaming
 test_palace_routes validate_city_layout""".split()
-AP4 = """test_ap4_polygon_occlusion test_protected_zone_policy test_protected_ensembles
+AP4 = """test_ap4_polygon_occlusion test_protected_zone_policy test_protected_ensembles test_ap4_protected_views
 test_frontage_compositions test_cadastral_city test_authentic_street_life test_ap4_architecture_lab
 test_ap4_walkthrough test_east_prison test_palace_east_quarter test_eastern_street_journey
 test_vehicle_road_seams test_bridge_wheel_contact test_traffic_smooth_detours test_living_petersburg
-test_city_render_and_sleep""".split()
+test_city_render_and_sleep test_health test_city_driving test_isaac_bypass_clearance test_ap4_palace_matched""".split()
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -44,4 +44,3 @@ def main():
     return int(any(r['exit_code'] or r['script_errors'] for r in rows))
 
 if __name__=="__main__": raise SystemExit(main())
-
