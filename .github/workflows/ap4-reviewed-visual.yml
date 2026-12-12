@@ -1,0 +1,106 @@
+name: Authentic Petersburg 4 paired renderer QA
+on:
+  push:
+    branches:
+      - qa/ap4-final-de91e39-v1
+permissions: {}
+jobs:
+  compare:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [compat, forward]
+    timeout-minutes: 28
+    env:
+      GIT_TERMINAL_PROMPT: "0"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      LP_NUM_THREADS: "2"
+      BASE: "35b9ff1d320a979684e820a9498acb32699f4e7e"
+      CAND: "32b433c7db12762f012b15982ff3389db2e9ed0b"
+      TREE: "de91e39c5656ea2e4d75f64a8a3effc0650c7972"
+    steps:
+      - name: Freeze exact source commits and shared reviewer instruments
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q repo
+          git -C repo remote add origin https://github.com/zagorskiymv-code/gta_peterburg.git
+          git -C repo fetch -q --no-tags --depth=4 origin "$GITHUB_SHA" "$CAND" "$BASE"
+          test "$(git -C repo rev-parse "$GITHUB_SHA^")" = "$CAND"
+          test "$(git -C repo rev-parse "$CAND^{tree}")" = "$TREE"
+          git -C repo worktree add -q --detach "$RUNNER_TEMP/before" "$BASE"
+          git -C repo worktree add -q --detach "$RUNNER_TEMP/after" "$CAND"
+          for file in probe.gd views.json compare.py protected_gpu.gd render_supervisor.py; do git -C repo show "$GITHUB_SHA:.github/ap4-review/$file" > "$RUNNER_TEMP/$file"; done
+      - name: Install verified Godot and confirm software GLX
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/engine" "$RUNNER_TEMP/results"
+          curl --fail --location --silent --show-error --retry 3 --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -p "$RUNNER_TEMP/godot.zip" Godot_v4.7.2-stable_linux.x86_64 > "$RUNNER_TEMP/engine/godot"
+          chmod 755 "$RUNNER_TEMP/engine/godot"
+          "$RUNNER_TEMP/engine/godot" --version
+          test -x /usr/bin/xvfb-run || { sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends xvfb xauth; }
+          test -x /usr/bin/glxinfo || { sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends mesa-utils; }
+          /usr/bin/xvfb-run -a -s '-screen 0 768x432x24 +extension GLX +render -noreset' glxinfo -B
+          if ! python3 -c 'from PIL import Image'; then sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends python3-pil; /usr/bin/python3 -c 'from PIL import Image'; ln -s /usr/bin/python3 "$RUNNER_TEMP/engine/python3"; fi
+          echo "$RUNNER_TEMP/engine" >> "$GITHUB_PATH"
+      - name: Initialize isolated imports and software Vulkan
+        shell: bash
+        run: |
+          set -euo pipefail
+          for rev in before after; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/profile-$rev/data" XDG_CONFIG_HOME="$RUNNER_TEMP/profile-$rev/config" XDG_CACHE_HOME="$RUNNER_TEMP/profile-$rev/cache"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+            game="$RUNNER_TEMP/$rev"
+            cp "$RUNNER_TEMP/probe.gd" "$game/scripts/tools/_review_ap4.gd"
+            godot --headless --editor --path "$game" --import > "$RUNNER_TEMP/import-$rev.log" 2>&1 || { tail -100 "$RUNNER_TEMP/import-$rev.log"; exit 1; }
+          done
+          if ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1; then sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends mesa-vulkan-drivers; fi
+          lscpu | grep -E '^CPU\(s\):|Model name:'; free -m; cat /etc/os-release
+      - name: Matched Compatibility render, timing and original screenshots
+        if: matrix.mode == 'compat'
+        id: compatibility
+        run: |
+          set -euo pipefail
+          for rev in before after; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/profile-$rev/data" XDG_CONFIG_HOME="$RUNNER_TEMP/profile-$rev/config" XDG_CACHE_HOME="$RUNNER_TEMP/profile-$rev/cache"
+            out="$RUNNER_TEMP/results/compat/$rev"; mkdir -p "$out"
+            xvfb-run -a -s '-screen 0 768x432x24 +extension GLX +render -noreset' python3 "$RUNNER_TEMP/render_supervisor.py" "$out" gl_compatibility 650 godot --path "$RUNNER_TEMP/$rev" --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --resolution 768x432 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://scripts/tools/_review_ap4.gd -- --out="$out" --views="$RUNNER_TEMP/views.json" --frames=54 --repeats=2 --warm=24 --sweep-presets=1
+          done
+          python3 "$RUNNER_TEMP/compare.py" "$RUNNER_TEMP/results" compat
+      - name: Compare all protected MultiMesh buffers and transforms in real GL
+        if: matrix.mode == 'compat'
+        run: |
+          set -euo pipefail
+          for rev in before after; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/protection-$rev/data" XDG_CONFIG_HOME="$RUNNER_TEMP/protection-$rev/config" XDG_CACHE_HOME="$RUNNER_TEMP/protection-$rev/cache"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+            cp "$RUNNER_TEMP/protected_gpu.gd" "$RUNNER_TEMP/$rev/scripts/tools/_review_ap4_protected.gd"
+            xvfb-run -a -s '-screen 0 640x360x24 +extension GLX +render -noreset' timeout 130 godot --path "$RUNNER_TEMP/$rev" --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --resolution 640x360 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://scripts/tools/_review_ap4_protected.gd -- "$RUNNER_TEMP/results/compat/$rev/protected-gpu.json"
+          done
+          sha256sum "$RUNNER_TEMP/results/compat/"*/protected-gpu.json
+          diff -u "$RUNNER_TEMP/results/compat/before/protected-gpu.json" "$RUNNER_TEMP/results/compat/after/protected-gpu.json"
+          cat "$RUNNER_TEMP/results/compat/after/protected-gpu.json"
+      - name: Matched Forward+ Vulkan software render
+        if: matrix.mode == 'forward'
+        run: |
+          set -euo pipefail
+          export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+          for rev in before after; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/profile-$rev/data" XDG_CONFIG_HOME="$RUNNER_TEMP/profile-$rev/config" XDG_CACHE_HOME="$RUNNER_TEMP/profile-$rev/cache"
+            out="$RUNNER_TEMP/results/forward/$rev"; mkdir -p "$out"
+            xvfb-run -a -s '-screen 0 448x252x24 +extension GLX +render -noreset' python3 "$RUNNER_TEMP/render_supervisor.py" "$out" forward_plus 700 godot --path "$RUNNER_TEMP/$rev" --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --resolution 448x252 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://scripts/tools/_review_ap4.gd -- --out="$out" --views="$RUNNER_TEMP/views.json" --frames=54 --repeats=2 --warm=18 --sweep-presets=1 --filter=02_linden_gate_day,04_linden_gate_rain
+          done
+          python3 "$RUNNER_TEMP/compare.py" "$RUNNER_TEMP/results" forward
+      - name: Archive original PNGs, raw timestamp samples and paired review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # first-party GitHub Actions v4.6.2
+        with:
+          name: authentic-petersburg-4-${{ matrix.mode }}
+          path: ${{ runner.temp }}/results
+          retention-days: 7
+          if-no-files-found: error
