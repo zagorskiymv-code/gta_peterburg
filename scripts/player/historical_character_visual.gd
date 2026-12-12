@@ -72,7 +72,15 @@ var _rein_grips: Array[Marker3D] = [null, null]
 # Only occupied traffic vehicles opt in. All other poses stay on the normal rig path.
 var cache_driver_pose := false
 var _driver_steering := INF
+const GaitProfile = preload("res://scripts/npc/gait_profile.gd")
+var gait_profile: GaitProfile
+var character_lod := 0
 var _attention_yaw := 0.0
+var _presence_clock := 0.0
+var _presence_offset := 0.0
+var _cuff_countdown := 0.0
+var _cuff_index := 0
+var _eye_offset := Vector2.ZERO
 var _hero_rig: HeroRig
 var _hero_motion: HeroAnimation
 var shoe_gain_db := 0.0
@@ -164,20 +172,60 @@ func is_damage_reacting() -> bool:
 	return _damage_elapsed < DAMAGE_REACTION_TIME
 
 
+func seed_presence(offset: float) -> void:
+	_presence_offset = offset
+	_presence_clock = 19.0 * offset
+	_cuff_countdown = 4.1 + 7.3 * offset
+	_cuff_index = int(offset >= 0.5)
+	_blink_time = _blink_period * offset
+	phase = offset
+	set_idle_phase(offset * TAU)
+
+
+func _focus(delta: float, yaw: float, pitch: float, speech: float) -> void:
+	var response := gait_profile.response if gait_profile else 1.0
+	var limit := clampf(yaw, -0.68, 0.68)
+	var lag := limit - _attention_yaw
+	_attention_yaw = move_toward(_attention_yaw, limit, delta * 2.5 * response)
+	# Absolute neck targets: the skeletal solver already eased last frame's
+	# head, so accumulating another yaw here would feed back at high frame rates.
+	head.rotation.y = _attention_yaw - upper_body.rotation.y * 0.44
+	head.rotation.x = pitch - upper_body.rotation.x * 0.32
+	if character_lod < 2:
+		var glance := sin(_presence_clock * 3.73) * sin(_presence_clock * 1.67)
+		var target := Vector2(clampf(-lag * 2.2 + 0.17 * glance, -1.0, 1.0),
+				clampf(pitch * 2.4 + 0.05 * cos(_presence_clock * 2.1), -1.0, 1.0))
+		_eye_offset = _eye_offset.lerp(target, 1.0 - exp(-delta * 28.0))
+
+
 func pose_attention(delta: float, look_yaw: float, talking: bool) -> void:
-	var target_yaw := look_yaw
-	if talking:
-		target_yaw = sin(breath * 1.8) * 0.055
-		head.rotation.x = sin(breath * 2.1) * 0.085
-		if _hero_motion:
-			var gesture := smoothstep(0.2, 0.95, sin(breath * 1.65))
-			var arm := _hero_motion.left_arm
-			arms[0].rotation.x = lerpf(arms[0].rotation.x, arm.x - 0.24 * gesture, minf(delta * 11.0, 1.0))
-			_bend_elbow(0, lerpf(elbows[0].rotation.x, arm.y + 0.51 * gesture, minf(delta * 11.0, 1.0)))
-	elif look_yaw == 0.0:
-		head.rotation.x = move_toward(head.rotation.x, 0.0, delta * 0.9)
-	_attention_yaw = move_toward(_attention_yaw, target_yaw, delta * 0.95)
-	head.rotation.y += _attention_yaw
+	_presence_clock += delta
+	var pitch := 0.0
+	if character_lod < 2:
+		var quiet := (1.0 - movement_blend) * (1.0 - airborne_blend)
+		var shift := sin(_presence_clock * 0.83) * quiet
+		upper_body.rotation.z -= shift * 0.021
+		upper_body.rotation.x += 0.009 * quiet * sin(breath)
+		upper_body.rotation.y += shift * 0.027
+		pitch = quiet * (0.013 * sin(_presence_clock * 1.19) - 0.009)
+		if talking:
+			pitch += 0.055 * sin(_presence_clock * 4.3)
+		elif character_lod == 0 and gait_profile and gait_profile.kind != GaitProfile.Kind.PARADE:
+			if quiet > 0.91:
+				_cuff_countdown -= delta
+			if _cuff_countdown < 0.0:
+				_cuff_index = 1 - _cuff_index
+				_cuff_countdown = 9.5 + 4.5 * (1.0 + sin(_presence_clock + _presence_offset))
+			if _cuff_countdown < 1.48:
+				# Ease the hand up the coat front, then release the cloth.
+				var touch := smoothstep(0.0, 0.52, _cuff_countdown) * (1.0 - smoothstep(0.86, 1.48, _cuff_countdown)) * quiet
+				var side := -1.0 if _cuff_index == 0 else 1.0
+				var arm := arms[_cuff_index]
+				arm.rotation.x = lerpf(arm.rotation.x, 0.18, touch)
+				arm.rotation.z = lerpf(arm.rotation.z, -side * 0.125, touch)
+				_bend_elbow(_cuff_index, lerpf(elbows[_cuff_index].rotation.x, 1.74, touch))
+				pitch -= 0.105 * touch
+	_focus(delta, look_yaw, pitch, 0.0)
 	_sync_hero_rig()
 
 
@@ -871,15 +919,27 @@ func pose_opening(rise: float, look: float) -> void:
 	_sync_hero_rig()
 
 
-func pose_conversation(time: float, duration: float, speaking: bool) -> void:
-	_set_blink(fposmod(time + _blink_time, _blink_period))
-	var blend := smoothstep(0.0, 0.36, minf(time, duration - time))
-	var gesture := (0.55 + 0.22 * sin(time * 5.0)) * blend if speaking else 0.0
-	head.rotation.x = sin(time * (4.2 if speaking else 2.2)) * blend * 0.085
-	upper_body.rotation.y = sin(time * 2.7) * gesture * 0.12
-	arms[1].rotation.x = -gesture * 0.58
-	arms[1].rotation.z = -gesture * 0.31
-	_bend_elbow(1, gesture * 0.86)
+func pose_conversation(time: float, duration: float, speaking: bool, look_yaw := 0.0, delta := 0.0) -> void:
+	# Mission conversations pause physics. Crowd conversations have already
+	# advanced the blink and IK clocks in animate(); sync the final pose once.
+	if delta <= 0.0:
+		_set_blink(fposmod(time + _blink_time, _blink_period))
+		delta = get_process_delta_time()
+	_presence_clock += delta
+	var blend := smoothstep(0.0, 0.34, minf(time, duration - time))
+	var beat := time * (4.25 + 0.91 * _presence_offset)
+	var impulse := smoothstep(0.15, 0.92, sin(beat + _presence_offset))
+	var gesture := (0.34 + impulse * 0.42) * blend if speaking else 0.0
+	var nod := sin(beat * (1.0 if speaking else 0.66)) * blend * (0.071 if speaking else 0.042)
+	var index := 0 if _presence_offset > 0.72 else 1
+	var side := -1.0 if index == 0 else 1.0
+	upper_body.rotation.y = side * (sin(beat * 0.55) * gesture * 0.11)
+	upper_body.rotation.x = -0.029 * blend - 0.026 * gesture
+	arms[index].rotation.x = 0.39 * gesture
+	arms[index].rotation.z = side * (0.072 + gesture * 0.14)
+	_bend_elbow(index, 0.11 + gesture * 1.18)
+	var speech := blend * smoothstep(0.08, 0.94, absf(sin(beat * 2.8) + 0.27 * sin(beat * 1.17))) if speaking else 0.0
+	_focus(delta, look_yaw, nod, speech)
 	_sync_hero_rig()
 
 
