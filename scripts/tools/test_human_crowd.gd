@@ -31,6 +31,8 @@ func _run() -> void:
 	await _arena()
 	await _obstacle()
 	await _arena()
+	await _parallel()
+	await _arena()
 	await _vehicle()
 	await _arena()
 	await _attention()
@@ -144,6 +146,21 @@ func _obstacle() -> void:
 			break
 	print("FURNITURE min %.3f m end %s" % [clearance, walker.position])
 	_expect(walker._last_stop == 1 and clearance > 0.51, "Go around a post and rejoin the route")
+
+
+func _parallel() -> void:
+	# Nevsky's neighbouring pavements are only 0.75 m apart. The standing
+	# resident must not reserve an entire parallel through lane.
+	var stationary := _person("Window", 11, Vector3(0.75, 0, -0.93))
+	stationary.citizen_type = Citizen.CitizenType.SOLDIER
+	var shopper := _person("Shopper", 12, Vector3.ZERO, Vector3.FORWARD * 5)
+	var closest := INF
+	for frame in 300:
+		await physics_frame
+		closest = minf(closest, (shopper.position - stationary.position).slide(Vector3.UP).length())
+		if shopper._last_stop == 1:
+			break
+	_expect(shopper._last_stop == 1 and closest >= 0.74, "Parallel through lane stays open")
 
 
 func _vehicle() -> void:

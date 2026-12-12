@@ -3,6 +3,9 @@ extends RefCounted
 ## Local velocity planner. Physics broadphase only, on a staggered clock:
 ## no scene-wide character scan, spawn, teleport, navigation or path rewriting.
 const PERSONAL_SPACE := 0.87
+# Two 32 cm capsule radii plus 6 cm. Personal space is a comfort
+# preference, not a wall between already non-intersecting parallel lanes.
+const PASSING_GAP := 0.70
 const MAX_NEIGHBOURS := 12
 const FORECAST := 1.15
 const FOOTWAY_DROP := 0.068
@@ -111,6 +114,9 @@ func _scan(actor: CharacterBody3D, heading: Vector3, distance: float, speed: flo
 		if absf(lateral) >= PERSONAL_SPACE and miss >= PERSONAL_SPACE:
 			continue
 		var following := other_motion.dot(heading)
+		if absf(lateral) >= PASSING_GAP and miss >= PASSING_GAP and absf(other_motion.dot(side)) < 0.28:
+			_scale = minf(_scale, lerpf(0.82, 1.0, smoothstep(PASSING_GAP, PERSONAL_SPACE, miss)))
+			continue
 		if pedestrian == _passing and _width > 0.0:
 			_scale = minf(_scale, 0.84)
 			if depth < 0.7 and absf(lateral) < 0.66:
