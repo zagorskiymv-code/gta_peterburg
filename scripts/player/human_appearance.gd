@@ -73,7 +73,9 @@ static func create(profile: int, complexion: Color, hair_color: Color, portrait_
 	person.height_scale = 1.0 if story else STATURE[build].x * (1.0 + (posmod(pick >> 10, 3) - 1) * .009)
 	person.relative_mass = STATURE[build].z * person.height_scale
 	person.age = [22, 34, 46, 58][posmod(pick >> 13, 4)]
-	if outfit == Role.ELDER:
+	if person.feminine:
+		person.age = [22, 34, 34, 46][posmod(pick >> 13, 4)]
+	elif outfit == Role.ELDER:
 		person.age = 68 if pick & 64 else 76
 	elif story and profile == 10:
 		person.age = 58
@@ -82,6 +84,8 @@ static func create(profile: int, complexion: Color, hair_color: Color, portrait_
 	person.iris = IRIS[posmod(pick >> 16, IRIS.size())]
 	person.skin = complexion if story else SKIN[posmod(pick >> 20, SKIN.size())]
 	person.hair = hair_color if story else HAIR[posmod(pick >> 24, HAIR.size())]
+	if person.feminine and not story:
+		person.skin = [Color("#cf987a"), Color("#cf9e89"), Color("#dfa78c"), Color("#bc8a73")][posmod(pick >> 20, 4)]
 	if person.age >= 58 and not story:
 		person.hair = person.hair.lerp(Color("#b3aaa0"), .40 if person.age == 58 else .74)
 	person.beard = not person.feminine and (outfit == Role.ELDER or (story and profile == 10)
@@ -98,6 +102,9 @@ func fit(visual: Node3D) -> void:
 	var cut: Vector4 = BODIES[build_id]
 	var stature: Vector4 = STATURE[build_id]
 	visual.scale *= height_scale
+	if not visual.head.get_node("BowlerBrim").visible and not visual.head.has_node("CapCrown"):
+		var head = preload("res://scripts/player/character_head.gd")
+		visual.head.get_node("Hair").mesh = head.portrait(face_id).hair
 	visual.head.position.z -= stature.w + (.010 if age > 60 else 0.0)
 	for child in visual.upper_body.get_children():
 		if not child is MeshInstance3D:

@@ -3,6 +3,7 @@ extends RefCounted
 ## The same UV topology and fitting coordinates drive face, ears, lids, neck,
 ## eyes, brows and hair. Geometric variation is independent of tint and outfit.
 const BASE: ArrayMesh = preload("res://resources/characters/anatomy/portrait.res")
+const EYE_SOURCE: ArrayMesh = preload("res://resources/characters/hero/eyes.res")
 const HANDS := [preload("res://resources/characters/anatomy/left_hand.res"),
 		preload("res://resources/characters/anatomy/right_hand.res")]
 
@@ -55,6 +56,7 @@ static func portrait(index: int) -> Dictionary:
 		for i in BASE.get_surface_count():
 			var key := BASE.surface_get_name(i)
 			parts[key] = _shape(i, key, index)
+		parts["hat_hair"] = _shape(BASE.surface_find_by_name("hair"), "hat_hair", index)
 		if index >= 24:
 			parts["Chignon"] = _chignon(index)
 		else:
@@ -83,18 +85,35 @@ static func _sculpt(point: Vector3, id: int) -> Vector3:
 	out.x += signf(point.x) * .001 * (features.z * eye + features.w * ear)
 	out.x *= lerpf(.70 if female else .77, 1., smoothstep(.032, .102, y))
 	out.y = y * .949 - .007 - chin * shape.z * .001
-	out.z += .033 * smoothstep(.007, .108, y)
+	# Meet the stock collar without stretching the chin into a long spur.
+	out.z += .033 * smoothstep(.010, .082, y)
 	out.z -= .001 * (nose * shape.w + chin * shape.z * .38 + front * malar * (shape.x - 1.) * 49.)
 	if female:
-		# Draw in the glabella and masseter; retain lip volume and cheek relief.
-		out.z += .004 * front * smoothstep(.175, .199, y) * (1. - smoothstep(.208, .23, y))
-		out.z += .003 * chin - .0016 * lips
-		out.y += (y - .185) * .14 * eye
+		# Retract brow and mandibular angle; round the cheeks, lift the
+		# corners of the eyes and retain individual lip and nose variants.
+		var cheek := smoothstep(.012, .040, x) * (1. - smoothstep(.05, .070, x)) * front
+		cheek *= smoothstep(.110, .146, y) * (1. - smoothstep(.155, .175, y))
+		var brow := smoothstep(.177, .196, y) * (1. - smoothstep(.201, .221, y)) * front
+		out.z += .0065 * brow + .004 * chin + .0035 * nose - .005 * cheek - .0038 * lips
+		out.x += signf(point.x) * .003 * cheek
+		out.x -= point.x * .095 * nose
+		out.y += .006 * chin + .0025 * jaw + .0017 * lips
+		out.y += ((y - .185) * .20 + (x - .032) * .10) * eye
+		out.y += .002 * smoothstep(.006, .020, x) * lips
+		out.y += (y - .116) * .29 * lips
+		out.y += .0018 * nose
+	# The original hero has a taller, bare forehead. Keep the common
+	# headwear seating plane clear on the shorter district rig.
+	var temple := smoothstep(.202, .246, out.y)
+	out.z += .018 * smoothstep(.062, .093, -out.z) * temple
+	out.z -= .009 * smoothstep(.07, .093, out.z) * temple
 	return out
 
 
 static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
-	var array := BASE.surface_get_arrays(surface)
+	# The pigmented iris is a recessed surface *behind* a transparent
+	# corneal layer. Simplifying these together folds the sclera over it.
+	var array := EYE_SOURCE.surface_get_arrays(0) if key == "eyes" else BASE.surface_get_arrays(surface)
 	var points: PackedVector3Array = array[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = array[Mesh.ARRAY_NORMAL]
 	var mesh := ArrayMesh.new()
@@ -104,19 +123,40 @@ static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
 	for i in points.size():
 		var p := points[i]
 		var v := _sculpt(p, id)
-		if key == "hair":
-			# Raise the forelock or comb it to the side. The covered crown
-			# remains inside the same hat; the nape meets a pinned braid.
-			var line := smoothstep(.053, .127, -p.z) * smoothstep(.19, .221, p.y)
+		if key in ["hair", "hat_hair"]:
+			var swept := smoothstep(.041, .115, -p.z) * smoothstep(.19, .221, p.y)
 			var wave := sin(p.x * 101. + p.y * 17. + id)
-			v.y += (.003 * wave + .004 * (id % 4)) * line
-			v.x += ((id % 3) - 1.) * .008 * line
 			if id >= 24:
-				v.z += .009 * smoothstep(.015, .060, p.z)
-				v.y -= .014 * smoothstep(.015, .060, p.z)
+				# Women's side rolls sweep around the ear into the low
+				# braided knot. No cropped male hairline on the temples.
+				var roll := smoothstep(.032, .065, absf(p.x))
+				var back := smoothstep(-.070, .04, p.z)
+				v.y -= (.020 + .018 * roll) * back
+				v.z += .015 * back + .009 * swept
+				v.x += signf(p.x) * roll * (.010 + wave * .002)
+				v.y += .011 * swept * (1. - roll)
+				v.y -= .012 * roll * (1. - back)
+				v.z -= .005 * roll
+			else:
+				v.y += (.003 * wave + .004 * (id % 4)) * swept
+				v.x += ((id % 3) - 1.) * .008 * swept
+			if key == "hat_hair":
+				# Turn the forelock under the felt band, preserving temple
+				# and ear locks rather than sinking the entire head or hat.
+				var tucked := smoothstep(.196, .234, v.y)
+				v.z = lerpf(v.z, clampf(v.z, -.074, .076), tucked)
+				v.x = lerpf(v.x, clampf(v.x, -.074, .074), tucked)
+				v.y -= maxf(v.y - .227, 0.) * .68
 		elif key == "eyebrows":
 			v.z -= .001
 			v.y += ((id % 5) - 2.) * .00075
+			if id >= 24:
+				var distance := absf(p.x)
+				var arch := sin(PI * clampf((distance - .013) / .048, 0., 1.))
+				v.y += .004 * arch + .0015 - (p.y - .195) * .38
+				v.z -= .002
+		elif key == "eyes":
+			v.z -= .0006
 		elif key == "face":
 			var x := absf(p.x)
 			var lid := smoothstep(.015, .025, x) * (1.0 - smoothstep(.044, .055, x))
@@ -146,7 +186,9 @@ static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
 			morph[Mesh.ARRAY_VERTEX] = delta
 			morph[Mesh.ARRAY_NORMAL] = normals
 			morphs.append(morph)
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, array, morphs, BASE.get_meta(key + "_indices"))
+	var lod_key := "hair" if key == "hat_hair" else key
+	var lods: Dictionary = {} if key == "eyes" else BASE.get_meta(lod_key + "_indices")
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, array, morphs, lods)
 	return mesh
 
 
@@ -158,11 +200,11 @@ static func _whiskers(id: int) -> ArrayMesh:
 			var t := (i - 20) * .05
 			var u := absf(t)
 			var fullness := (1. - u * u * u) * (.0033 + .0005 * (id % 4))
-			var y := .125 - .007 * u + (.002 + (id % 3) * .004) * pow(u, 6.)
+			var y := .124 - .011 * u + (.002 + (id % 3) * .004) * pow(u, 6.) + .00065 * sin(i * 3.1)
 			var z := -.143 + .019 * u * u - .002 * sin(PI * row / 4.)
 			points.append(_sculpt(Vector3(.034 * t, y + (row - 2.) * fullness * .55, z), id))
 		rows.append(points)
-	return mesh_rings(rows, true, false, false)
+	return _fibres(rows)
 
 
 static func _beard(id: int) -> ArrayMesh:
@@ -173,18 +215,33 @@ static func _beard(id: int) -> ArrayMesh:
 		for i in 41:
 			var u := (i - 20.) / 20.
 			var side := absf(u)
-			var low := .069 + .064 * side * side
-			var high := .106 + .044 * side * side
+			var low := .066 + .069 * pow(side, 2.4)
+			var high := .113 + .041 * side * side - .008 * exp(-pow((side-.14)/.11, 2.))
+			high += .001 * sin(i * 5.7)
 			var wave := sin(u * 61. + t * 5.) * .0016
 			var y := lerpf(low, high, t)
 			var z := -.135 + .047 * side * side + .025 * pow(side, 7.)
 			var point := _sculpt(Vector3(u * .065, y, z), id)
-			point.y -= (.009 + (id % 3) * .008) * (1. - side) * (1. - t)
+			point.y -= (.010 + (id % 3) * .006) * (1. - side * side) * (1. - t)
+			point.y += wave * (1. - t)
 			point.z -= (.012 + wave) * sin(t * PI) + .006 * t
 			point.z += .042 * pow(1. - t, 4.)
 			points.append(point)
 		rows.append(points)
-	return mesh_rings(rows, true, false, false)
+	return _fibres(rows)
+
+
+static func _fibres(rows: Array[PackedVector3Array]) -> ArrayMesh:
+	var data := mesh_rings(rows, false, false, false).surface_get_arrays(0)
+	var uv := PackedVector2Array()
+	var count := rows[0].size()
+	for row in rows.size():
+		for i in count:
+			uv.append(Vector2(2. * i / (count - 1.) - 1., row / (rows.size() - 1.)))
+	data[Mesh.ARRAY_TEX_UV] = uv
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data, [], ring_lods(rows.size(), count, false, false))
+	return mesh
 
 
 static func _chignon(id: int) -> ArrayMesh:

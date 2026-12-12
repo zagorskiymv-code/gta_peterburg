@@ -6,6 +6,8 @@ const Head = preload("res://scripts/player/character_head.gd")
 
 static var _meshes: Dictionary = {}
 const Appearance = preload("res://scripts/player/human_appearance.gd")
+const Whiskers = preload("res://materials/characters/facial_whiskers.gdshader")
+static var _beards: Dictionary[Color, ShaderMaterial] = {}
 
 
 static func apply(visual: Node3D) -> void:
@@ -262,8 +264,16 @@ static func configure_face(head: Node3D, person: Appearance) -> void:
 	var skin := Materials.anatomical_skin(person.skin, person.age)
 	var hair := Materials.anatomical_hair(person.hair)
 	var strands := Materials.get_material(person.hair, Materials.Finish.HAIR)
+	if person.moustache or person.beard:
+		if not _beards.has(person.hair):
+			var material := ShaderMaterial.new()
+			material.shader = Whiskers
+			material.set_shader_parameter(&"pigment", person.hair)
+			material.set_shader_parameter(&"fibres", Materials.HAIR)
+			_beards[person.hair] = material
+		strands = _beards[person.hair]
 	_fit_part(head, "Skull", parts.face, skin)
-	_fit_part(head, "Hair", parts.hair, hair)
+	_fit_part(head, "Hair", parts.hat_hair, hair)
 	_fit_part(head, "Neck", parts.neck, skin)
 	_fit_part(head, "Eyebrows", parts.eyebrows, Materials.anatomical_hair(person.hair, true), 12.)
 	_fit_part(head, "PortraitDetails", parts.eyes, Materials.anatomical_eyes(person.iris), 19.)
