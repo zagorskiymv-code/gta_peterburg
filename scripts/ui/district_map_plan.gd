@@ -5,6 +5,7 @@ const Period = preload("res://scripts/ui/period_theme.gd")
 enum Ink { WATER, LAND, GARDEN, SQUARE, STREET, BUILDING }
 const COLORS := Period.MAP_INKS
 const SCALE := 1.43
+const PERIOD_PAVING := preload("res://materials/period_street.gdshader")
 const COBBLE := preload("res://materials/cobblestone.gdshader")
 const WATER := preload("res://materials/canal_water.gdshader")
 const STRUCTURES := ["Masonry", "Facade", "MarbleBody", "MuseumBody", "BrickHall", "StableFloor", "SingerMasonry", "CurvedWingBay", "StationMasonry"]
@@ -12,6 +13,8 @@ const STRUCTURES := ["Masonry", "Facade", "MarbleBody", "MuseumBody", "BrickHall
 # Mesh classification runs for the entire world once per scene entry.
 # Keep lookups immutable; do not rebuild a list of street names per mesh.
 const STREET_NAMES := {
+	"NorthSidewalkRamp": true, "SouthSidewalkRamp": true, "FrontagePavement": true,
+	"WestWalk": true, "EastWalk": true,
 	"QuarterFootway": true, "MainSouth": true, "Sidewalk": true,
 	"WestSidewalk": true, "EastSidewalk": true, "NevskySidewalks": true,
 	"BypassSidewalks": true, "BridgeFootways": true, "PalaceApproach": true,
@@ -94,6 +97,10 @@ func _ink(mesh: MeshInstance3D) -> int:
 		return Ink.SQUARE
 	if label.ends_with("Ground") or label == "IslandQuay":
 		return Ink.LAND
+	# Period paving also dresses private service yards. Keep the public
+	# carriageways and footways on both maps, not the whole material family.
+	if material and material.shader == PERIOD_PAVING:
+		return -1 if label in ["WorkshopCourtFloor", "CanalServiceCourt"] else Ink.STREET
 	if (material and material.shader == COBBLE) or STREET_NAMES.has(label):
 		return Ink.STREET
 	# Project only public roof outlines of the two batched brick pavilions.

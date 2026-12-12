@@ -20,14 +20,24 @@ func _probe() -> void:
 	var space := (current_scene as Node3D).get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.new()
 	query.collision_mask = 1
+	# StreetProfiles replaces the old shader on 23 of the original road strips.
+	# Use the built survey rather than guessing from a shader or treating every
+	# surface named e.g. CrossStreetFlagstones as the underlying carriageway.
+	var survey: Dictionary = current_scene.get_meta(&"ap4_street_survey", {})
+	var surfaces: Dictionary = survey.get("surfaces", {})
 	var roads := 0
 	var probes := 0
 	var pairs := 0
 	for mesh: MeshInstance3D in current_scene.find_children("*", "MeshInstance3D", true, false):
 		if not mesh.mesh is BoxMesh or "BackgroundCity" in str(mesh.get_path()):
 			continue
+		if not _has_word(str(mesh.name), ROAD_NAMES):
+			continue
+		var profile: StringName = surfaces.get(str(current_scene.get_path_to(mesh)), &"")
+		if profile == &"walk":
+			continue
 		var material := mesh.material_override as ShaderMaterial
-		if not material or material.shader != PAVING or not _has_word(str(mesh.name), ROAD_NAMES):
+		if profile == &"" and (not material or material.shader != PAVING):
 			continue
 		# Current authored rectangular roads are axis-aligned. Use local coordinates
 		# so a future rotation of a road won't put the probe outside its footprint.
