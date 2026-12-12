@@ -242,6 +242,7 @@ func _apply_lod(level: int) -> void:
 	if visual.character_lod == level:
 		return
 	visual.character_lod = level
+	visual.set_portrait_lod(level)
 
 
 func _update_lod(delta: float, distance: float, forced: bool) -> void:

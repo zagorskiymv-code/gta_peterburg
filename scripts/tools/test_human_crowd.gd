@@ -186,16 +186,21 @@ func _attention() -> void:
 	var voice := 0.0
 	var reply := 0.0
 	var nod := 0.0
+	var mouth := 0.0
+	var eye_travel := 0.0
 	for frame in 235:
 		await physics_frame
 		if frame == 5:
 			_expect(absf(speaker.rotation.y) < 0.01 and speaker.visual.head.rotation.y < -0.09,
 					"Gaze leads body on attention change")
+		eye_travel = maxf(eye_travel, speaker.visual._eyes.position.length())
 		if frame < 120:
+			mouth = maxf(mouth, speaker.visual._portrait.get_blend_shape_value(1))
 			voice = maxf(voice, maxf(speaker.visual.elbows[0].rotation.x, speaker.visual.elbows[1].rotation.x))
 			nod = maxf(nod, absf(listener.visual.head.rotation.x))
 		else:
 			reply = maxf(reply, maxf(listener.visual.elbows[0].rotation.x, listener.visual.elbows[1].rotation.x))
+	_expect(mouth > 0.5 and eye_travel > 0.0005 and eye_travel < 0.0021, "Speaker uses eyes and articulation")
 	_expect(voice > 0.60 and reply > 0.60 and nod > 0.025, "Speaker gesture and listener nod alternate")
 	_expect(-speaker.global_basis.z.dot(Vector3.RIGHT) > 0.98, "Body follows gaze")
 
@@ -234,7 +239,8 @@ func _automatic_lod() -> void:
 		observer.position.z = pair[0]
 		for frame in 16:
 			await physics_frame
-		_expect(actor.visual.character_lod == pair[1] and actor.gait_profile == profile
+		_expect(actor.visual.character_lod == pair[1] and actor.visual._portrait_tier == pair[1]
+				and actor.gait_profile == profile
 				and actor.visible and actor._lod_sleeping == (pair[0] == 70),
 				"Automatic LOD with hysteresis, no swaps at %s m" % pair[0])
 

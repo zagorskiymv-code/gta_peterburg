@@ -241,13 +241,14 @@ func _focus(delta: float, yaw: float, pitch: float, speech: float) -> void:
 	_attention_yaw = move_toward(_attention_yaw, limit, delta * 2.5 * response)
 	# Absolute neck targets: the skeletal solver already eased last frame's
 	# head, so accumulating another yaw here would feed back at high frame rates.
-	head.rotation.y = _attention_yaw - upper_body.rotation.y * 0.44
+	head.rotation.y = _attention_yaw + _balance.turn * 0.18 - (upper_body.rotation.y + body.rotation.y) * 0.48
 	head.rotation.x = pitch - upper_body.rotation.x * 0.32
 	if character_lod < 2:
 		var glance := sin(_presence_clock * 3.73) * sin(_presence_clock * 1.67)
 		var target := Vector2(clampf(-lag * 2.2 + 0.17 * glance, -1.0, 1.0),
 				clampf(pitch * 2.4 + 0.05 * cos(_presence_clock * 2.1), -1.0, 1.0))
 		_eye_offset = _eye_offset.lerp(target, 1.0 - exp(-delta * 28.0))
+		pose_expression(_eye_offset, speech)
 
 
 func pose_attention(delta: float, look_yaw: float, talking: bool) -> void:
