@@ -24,3 +24,4 @@ func _ready() -> void:
 		arm.position.x *= 1.12
 	visual.configure_portrait(10, Color("#b37e66"), Color("#4c3429"))
 	visual.enable_skeletal_visual()
+	preload("res://scripts/npc/story_presence.gd").new().attach(self, visual)
