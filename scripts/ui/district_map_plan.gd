@@ -9,6 +9,25 @@ const COBBLE := preload("res://materials/cobblestone.gdshader")
 const WATER := preload("res://materials/canal_water.gdshader")
 const STRUCTURES := ["Masonry", "Facade", "MarbleBody", "MuseumBody", "BrickHall", "StableFloor", "SingerMasonry", "CurvedWingBay", "StationMasonry"]
 
+# Mesh classification runs for the entire world once per scene entry.
+# Keep lookups immutable; do not rebuild a list of street names per mesh.
+const STREET_NAMES := {
+	"QuarterFootway": true, "MainSouth": true, "Sidewalk": true,
+	"WestSidewalk": true, "EastSidewalk": true, "NevskySidewalks": true,
+	"BypassSidewalks": true, "BridgeFootways": true, "PalaceApproach": true,
+	"MillionnayaStreet": true, "WestBlockFootway": true, "LaneWestFootway": true,
+	"LinkStreetFootway": true, "LaneEastFootway": true, "NevskyWestFootway": true,
+	"SouthBlockFootway": true, "MerchantFootway": true, "GardenApproach": true,
+	"NorthQuay": true, "SouthQuay": true, "CrossStreetContinuation": true,
+	"NorthernLaneContinuation": true, "SouthernAxialStreet": true, "OuterQuayContinuation": true,
+	"TimberDeck": true, "IsaacEmbankmentFootway": true, "SouthernEmbankmentFootway": true,
+	"InlandFootway": true, "PalaceGardenExit": true, "PalaceQuayFootway": true,
+	"QuayArchApproach": true, "QuayArchCrossing": true, "MerchantArchFloor": true,
+	"CourtyardExitWalk": true, "WestCrossingApproach": true, "EastCrossingApproach": true,
+	"CanalGardenWalk": true, "WestFootbridgeApproach": true, "WestFootbridgeQuay": true,
+	"StoneRamp": true, "EastFootbridgeApproach": true,
+}
+
 var _layers: Array[ArrayMesh] = []
 var _sites: Array[Vector2] = []
 var _site_names := PackedStringArray(["Исаакий", "Дворцовая пл.", "Конюшня"])
@@ -24,11 +43,12 @@ func build(world: Node3D, font: Font) -> void:
 	for mesh: MeshInstance3D in world.find_children("*", "MeshInstance3D", true, false):
 		var layer := _ink(mesh)
 		if layer != -1:
-			var footprint: PackedVector2Array = mesh.get_parent().get_meta(&"plan_polygon", PackedVector2Array())
-			if layer == Ink.BUILDING and not footprint.is_empty():
-				_project_footprint(footprint, mesh.global_transform, layers)
-			else:
-				_project(mesh.mesh, mesh.global_transform, layers, layer)
+			if layer == Ink.BUILDING:
+				var footprint: PackedVector2Array = mesh.get_parent().get_meta(&"plan_polygon", PackedVector2Array())
+				if not footprint.is_empty():
+					_project_footprint(footprint, mesh.global_transform, layers)
+					continue
+			_project(mesh.mesh, mesh.global_transform, layers, layer)
 	# The rows across the river and just beyond the district use instancing.
 	var near := world.get_node_or_null("BackgroundCity/Near")
 	if near:
@@ -40,12 +60,16 @@ func build(world: Node3D, font: Font) -> void:
 	for index in layers.size():
 		if layers[index].is_empty():
 			continue
-		var surface := SurfaceTool.new()
-		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-		surface.set_color(COLORS[index])
-		for vertex in layers[index]:
-			surface.add_vertex(vertex)
-		_layers.append(surface.commit())
+		var colors := PackedColorArray()
+		colors.resize(layers[index].size())
+		colors.fill(COLORS[index])
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = layers[index]
+		arrays[Mesh.ARRAY_COLOR] = colors
+		var surface := ArrayMesh.new()
+		surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_layers.append(surface)
 	for path in ["Landmarks/SaintIsaacsCathedral", "Landmarks/PalaceSquare", "PalaceStables"]:
 		var landmark := world.get_node(path) as Node3D
 		_sites.append(project(landmark.global_position))
@@ -70,14 +94,7 @@ func _ink(mesh: MeshInstance3D) -> int:
 		return Ink.SQUARE
 	if label.ends_with("Ground") or label == "IslandQuay":
 		return Ink.LAND
-	if (material and material.shader == COBBLE) or label in ["QuarterFootway", "MainSouth", "Sidewalk", "WestSidewalk",
-			"EastSidewalk", "NevskySidewalks", "BypassSidewalks", "BridgeFootways", "PalaceApproach",
-			"MillionnayaStreet", "WestBlockFootway", "LaneWestFootway", "LinkStreetFootway",
-			"LaneEastFootway", "NevskyWestFootway", "SouthBlockFootway", "MerchantFootway", "GardenApproach", "NorthQuay", "SouthQuay", "CrossStreetContinuation",
-			"NorthernLaneContinuation", "SouthernAxialStreet", "OuterQuayContinuation", "TimberDeck",
-			"IsaacEmbankmentFootway", "SouthernEmbankmentFootway", "InlandFootway", "PalaceGardenExit", "PalaceQuayFootway",
-			"QuayArchApproach", "QuayArchCrossing", "MerchantArchFloor", "CourtyardExitWalk", "WestCrossingApproach", "EastCrossingApproach",
-			"CanalGardenWalk", "WestFootbridgeApproach", "WestFootbridgeQuay", "StoneRamp", "EastFootbridgeApproach"]:
+	if (material and material.shader == COBBLE) or STREET_NAMES.has(label):
 		return Ink.STREET
 	# Project only public roof outlines of the two batched brick pavilions.
 	if label == "HippedRoof" and mesh.get_parent().name in [&"EastCrossRoofs", &"WestCrossRoofs"]:
@@ -106,8 +123,9 @@ func _project(mesh: Mesh, pose: Transform3D, layers: Array[PackedVector3Array], 
 			flat.append(project(pose * bounds.get_endpoint(index)))
 		var hull := Geometry2D.convex_hull(flat)
 		for i in range(1, hull.size() - 2):
-			for point in [hull[0], hull[i], hull[i + 1]]:
-				output.append(Vector3(point.x, point.y, 0))
+			output.append(Vector3(hull[0].x, hull[0].y, 0))
+			output.append(Vector3(hull[i].x, hull[i].y, 0))
+			output.append(Vector3(hull[i + 1].x, hull[i + 1].y, 0))
 	else:
 		var faces := mesh.get_faces()
 		for index in range(0, faces.size(), 3):
@@ -116,8 +134,9 @@ func _project(mesh: Mesh, pose: Transform3D, layers: Array[PackedVector3Array], 
 			var c := project(pose * faces[index + 2])
 			if absf((b - a).cross(c - a)) < 0.01:
 				continue
-			for point in [a, b, c]:
-				output.append(Vector3(point.x, point.y, 0))
+			output.append(Vector3(a.x, a.y, 0))
+			output.append(Vector3(b.x, b.y, 0))
+			output.append(Vector3(c.x, c.y, 0))
 	layers[ink] = output
 
 

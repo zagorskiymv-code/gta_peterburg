@@ -48,6 +48,14 @@ const FEATURES := [
 
 static var _library: Dictionary[int, Dictionary] = {}
 
+# Immutable source-space falloffs: the same five vertex sets feed all 32
+# portraits (and both hair variants). Keep doubles until assigning Vector3
+# components: quantizing these factors changes the final normal/position.
+enum Weight { FRONT, JAW, MALAR, NOSE, LIPS, EYE, EAR, CHIN, COLLAR, WIDTH, THROAT, COUNT }
+static var _masks: Dictionary[int, PackedFloat64Array] = {}
+static var _blink := PackedVector3Array()
+static var _talk := PackedVector3Array()
+
 
 static func portrait(index: int) -> Dictionary:
 	if not _library.has(index):
@@ -62,12 +70,15 @@ static func portrait(index: int) -> Dictionary:
 			parts["Moustache"] = _whiskers(index)
 			parts["Beard"] = _beard(index)
 		_library[index] = parts
+		if _library.size() == PLANES.size():
+			# Every subsequent request is an atlas hit; release build-only data.
+			_masks.clear()
+			_blink.clear()
+			_talk.clear()
 	return _library[index]
 
 
-static func _sculpt(point: Vector3, id: int) -> Vector3:
-	var shape: Vector4 = PLANES[id]
-	var features: Vector4 = FEATURES[id]
+static func _append_weights(weights: PackedFloat64Array, point: Vector3) -> void:
 	var x := absf(point.x)
 	var y := point.y
 	var front := smoothstep(.046, .119, -point.z)
@@ -78,17 +89,45 @@ static func _sculpt(point: Vector3, id: int) -> Vector3:
 	var eye := smoothstep(.007, .020, x) * (1.0 - smoothstep(.046, .064, x)) * smoothstep(.152, .177, y) * (1.0 - smoothstep(.196, .218, y)) * front
 	var ear := smoothstep(.066, .084, x) * (1.0 - front)
 	var chin := smoothstep(.044, .082, y) * (1.0 - smoothstep(.09, .134, y)) * front
+	weights.append(front)
+	weights.append(jaw)
+	weights.append(malar)
+	weights.append(nose)
+	weights.append(lips)
+	weights.append(eye)
+	weights.append(ear)
+	weights.append(chin)
+	weights.append(smoothstep(.032, .102, y))
+	weights.append(smoothstep(.093, .164, y))
+	# Preserve both source-precision Vector3 writes at the neck seam.
+	var throat := point
+	throat.z += .033 * smoothstep(.010, .082, y)
+	throat.z += .019 * (1. - smoothstep(.014, .061, y)) * smoothstep(.010, .052, -point.z)
+	weights.append(throat.z)
+
+
+static func _sculpt(point: Vector3, id: int, weights: PackedFloat64Array, at: int) -> Vector3:
+	if at == weights.size():
+		_append_weights(weights, point)
+	var shape: Vector4 = PLANES[id]
+	var features: Vector4 = FEATURES[id]
+	var x := absf(point.x)
+	var y := point.y
+	var front := weights[at + Weight.FRONT]
+	var jaw := weights[at + Weight.JAW]
+	var malar := weights[at + Weight.MALAR]
+	var nose := weights[at + Weight.NOSE]
+	var lips := weights[at + Weight.LIPS]
+	var eye := weights[at + Weight.EYE]
+	var ear := weights[at + Weight.EAR]
+	var chin := weights[at + Weight.CHIN]
 	var female := id >= 24
 	var out := point
 	out.x *= 1.0 + (shape.x - 1.0) * malar + (shape.y - 1.0) * jaw + (features.x - 1.0) * nose + (features.y - 1.0) * lips
 	out.x += signf(point.x) * .001 * (features.z * eye + features.w * ear)
-	out.x *= lerpf(.70 if female else .77, 1., smoothstep(.032, .102, y))
+	out.x *= lerpf(.70 if female else .77, 1., weights[at + Weight.COLLAR])
 	out.y = y * .949 - .007 - chin * shape.z * .001
-	# Meet the stock collar without stretching the chin into a long spur.
-	out.z += .033 * smoothstep(.010, .082, y)
-	# The neck also carries the mandibular underside. Tuck the tendons
-	# behind the collar, keeping the jaw distinct from the throat.
-	out.z += .019 * (1. - smoothstep(.014, .061, y)) * smoothstep(.010, .052, -point.z)
+	out.z = weights[at + Weight.THROAT]
 	out.y += (.005 if female else .003) * smoothstep(.025, .058, y) * (1. - smoothstep(.067, .095, y)) * front
 	out.z -= .001 * (nose * shape.w + chin * shape.z * .38 + front * malar * (shape.x - 1.) * 49.)
 	if female:
@@ -107,9 +146,10 @@ static func _sculpt(point: Vector3, id: int) -> Vector3:
 		out.y += .0018 * nose
 	# The original hero has a taller, bare forehead. Keep the common
 	# headwear seating plane clear on the shorter district rig.
-	var temple := smoothstep(.202, .246, out.y)
-	out.z += .018 * smoothstep(.062, .093, -out.z) * temple
-	out.z -= .009 * smoothstep(.07, .093, out.z) * temple
+	if out.y > .202:
+		var temple := smoothstep(.202, .246, out.y)
+		out.z += .018 * smoothstep(.062, .093, -out.z) * temple
+		out.z -= .009 * smoothstep(.07, .093, out.z) * temple
 	return out
 
 
@@ -119,12 +159,15 @@ static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
 	var normals: PackedVector3Array = array[Mesh.ARRAY_NORMAL]
 	var mesh := ArrayMesh.new()
 	var morphs: Array[Array] = []
-	var blink := PackedVector3Array()
-	var talk := PackedVector3Array()
+	var weights: PackedFloat64Array = _masks.get(surface, PackedFloat64Array())
+	var build_expression := key == "face" and _blink.is_empty()
+	var hair := key == "hair" or key == "hat_hair"
+	var plane: Vector4 = PLANES[id]
 	for i in points.size():
 		var p := points[i]
-		var v := _sculpt(p, id)
-		if key in ["hair", "hat_hair"]:
+		var at := i * Weight.COUNT
+		var v := _sculpt(p, id, weights, at)
+		if hair:
 			var swept := smoothstep(.041, .115, -p.z) * smoothstep(.19, .221, p.y)
 			var wave := sin(p.x * 101. + p.y * 17. + id)
 			if id >= 24:
@@ -166,28 +209,30 @@ static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
 				v.z -= .003
 		elif key == "eyes":
 			v.z -= .0006
-		elif key == "face":
+		elif build_expression:
 			var x := absf(p.x)
 			var lid := smoothstep(.015, .025, x) * (1.0 - smoothstep(.044, .055, x))
 			lid *= smoothstep(.172, .179, p.y) * (1.0 - smoothstep(.192, .201, p.y)) * smoothstep(.090, .114, -p.z)
 			var crease := .183 + .12 * (x - .031)
-			blink.append(Vector3(0, (crease - p.y) * .96 * lid, -.0025 * lid))
+			_blink.append(Vector3(0, (crease - p.y) * .96 * lid, -.0025 * lid))
 			var speech := smoothstep(.101, .135, -p.z) * (1. - smoothstep(.016, .040, x))
 			var lower := smoothstep(.088, .106, p.y) * (1. - smoothstep(.113, .118, p.y))
 			var upper := smoothstep(.114, .119, p.y) * (1. - smoothstep(.120, .129, p.y))
-			talk.append(Vector3(-p.x * .065, -.0052 * lower + .0014 * upper, -.001 * upper) * speech)
+			_talk.append(Vector3(-p.x * .065, -.0052 * lower + .0014 * upper, -.001 * upper) * speech)
 		points[i] = v
 		# Inverse transpose of the dominant nonuniform scale; preserve UV seam
 		# normals from the authored source, including both sides of the neck cut.
-		var width: float = lerpf(PLANES[id].y, PLANES[id].x, smoothstep(.093, .164, p.y))
+		var width := lerpf(plane.y, plane.x, weights[at + Weight.WIDTH])
 		normals[i] = (normals[i] / Vector3(width, .949, 1.)).normalized()
+	_masks[surface] = weights
 	array[Mesh.ARRAY_VERTEX] = points
 	array[Mesh.ARRAY_NORMAL] = normals
 	if key == "face":
 		mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
 		mesh.add_blend_shape("Blink")
 		mesh.add_blend_shape("Speech")
-		for delta: PackedVector3Array in [blink, talk]:
+		for source: PackedVector3Array in [_blink, _talk]:
+			var delta := source.duplicate()
 			for i in points.size():
 				delta[i] += points[i]
 			var morph := []
@@ -202,6 +247,8 @@ static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
 
 
 static func _whiskers(id: int) -> ArrayMesh:
+	# Curl and fullness change the underlying points. Do not reuse across ids.
+	var weights := PackedFloat64Array()
 	var rows: Array[PackedVector3Array] = []
 	for row in 5:
 		var points := PackedVector3Array()
@@ -211,12 +258,15 @@ static func _whiskers(id: int) -> ArrayMesh:
 			var fullness := (1. - u * u * u) * (.0033 + .0005 * (id % 4))
 			var y := .124 - .011 * u + (.002 + (id % 3) * .004) * pow(u, 6.) + .00065 * sin(i * 3.1)
 			var z := -.143 + .019 * u * u - .002 * sin(PI * row / 4.)
-			points.append(_sculpt(Vector3(.034 * t, y + (row - 2.) * fullness * .55, z), id))
+			points.append(_sculpt(Vector3(.034 * t, y + (row - 2.) * fullness * .55, z), id, weights, weights.size()))
 		rows.append(points)
 	return _fibres(rows)
 
 
 static func _beard(id: int) -> ArrayMesh:
+	# Beard shape is personalised *after* sculpting the common lattice.
+	const BEARD := -1
+	var weights: PackedFloat64Array = _masks.get(BEARD, PackedFloat64Array())
 	var rows: Array[PackedVector3Array] = []
 	for row in 13:
 		var points := PackedVector3Array()
@@ -230,13 +280,14 @@ static func _beard(id: int) -> ArrayMesh:
 			var wave := sin(u * 61. + t * 5.) * .0016
 			var y := lerpf(low, high, t)
 			var z := -.135 + .047 * side * side + .025 * pow(side, 7.)
-			var point := _sculpt(Vector3(u * .065, y, z), id)
+			var point := _sculpt(Vector3(u * .065, y, z), id, weights, (row * 41 + i) * Weight.COUNT)
 			point.y -= (.010 + (id % 3) * .006) * (1. - side * side) * (1. - t)
 			point.y += wave * (1. - t)
 			point.z -= (.012 + wave) * sin(t * PI) + .006 * t
 			point.z += .042 * pow(1. - t, 4.)
 			points.append(point)
 		rows.append(points)
+	_masks[BEARD] = weights
 	return _fibres(rows)
 
 

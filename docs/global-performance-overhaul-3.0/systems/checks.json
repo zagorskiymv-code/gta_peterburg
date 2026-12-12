@@ -1,0 +1,87 @@
+{
+  "b": "61586d17fc588f06d7c7a0f7b1a9c0f9a24d4159",
+  "c": "21eed08048cd38a1b546c400cd324e98e01a8fd2",
+  "scope": "Isolated systems branch only, not integrated PR; headless, shared host, not FPS, not a physical GPU result.",
+  "engine": "Godot 4.7.2.stable.official.ed1daf0bf",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "pcm": [
+    "PROCEDURAL AUDIO: 78 keys / 354 variants / 0 failures"
+  ],
+  "bank_count": 79,
+  "bank_file_bytes": 5172926,
+  "provenance": "78 original recipes from scripts/audio/audio_library.gd and audio_samples.gd. 353 synthesized takes; the existing gravel_recording.wav remains an external reference for one more. No new third-party samples. Rebuild by adding -- --write to bake_procedural_audio.gd; omit it to check every PCM byte and loop.",
+  "command_check": "godot --headless --path . -s res://scripts/tools/bake_procedural_audio.gd",
+  "candidate_audio_realtime": [
+    "IMMERSIVE AUDIO: PASS"
+  ],
+  "candidate_fixed_60": {
+    "costume_drape": [
+      "COSTUME DRAPE: 13 outfits, 5460 samples, max 0.1334 rad, min walking hem 0.1374 m, 0 failures"
+    ],
+    "traffic_driver_pose": [
+      "TRAFFIC DRIVER POSE: 0 failures"
+    ],
+    "human_anatomy": [
+      "HUMAN ANATOMY: checks=2791 failures=0 identities=1017 meshes=32 builds=8 lineup=9 min_face_rms_mm=1.76796354841675 min_blink_mm=10.1165538653731 min_speech_mm=5.24960877373815 skin_samples=191830 stature_m=(1.656254, 1.812668)"
+    ],
+    "human_locomotion": [
+      "GAIT hz=60 run=false speed=1.280 slip_mm=0.000 contact_mm=3.000 samples=139 strikes=4 flight=0 knee_deg=61.69 peak_rad_s=16.62 pelvis_deg=7.57",
+      "GAIT hz=60 run=true speed=4.050 slip_mm=0.002 contact_mm=3.000 samples=65 strikes=7 flight=41 knee_deg=104.18 peak_rad_s=13.26 pelvis_deg=10.41",
+      "CAMERA limited_length=0.8000000119",
+      "TERRAIN stairs=true rise=0.452 min_gap_mm=3.00 loaded_error_mm=3.00 supports=172 aligned=0 stride=0.782",
+      "TERRAIN stairs=false rise=0.269 min_gap_mm=3.00 loaded_error_mm=3.00 supports=227 aligned=74 stride=0.780",
+      "IMPACT recovery_mm=133.40 camera_dip_mm=26.99",
+      "PIVOT steps=5 max_rad_s=4.50 weight=0.831",
+      "DIRECTION v=0.90 axis=(1.0, 0.0, 0.0) lead_mm=255.14 width_mm=140.00",
+      "DIRECTION v=0.90 axis=(0.0, 0.0, 1.0) lead_mm=205.06 width_mm=132.34",
+      "DIRECTION v=2.45 axis=(1.0, 0.0, 0.0) lead_mm=319.72 width_mm=142.61",
+      "DIRECTION v=2.85 axis=(-0.707107, 0.0, 0.707107) lead_mm=218.16 width_mm=161.29",
+      "PROFILE slow_walk_cadence=0.919..1.050 cycles/s",
+      "HUMAN LOCOMOTION 60 Hz: 0 failures"
+    ],
+    "human_footwork": [
+      "HUMAN FOOTWORK: 0 failures",
+      "WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+      "   at: cleanup (core/object/object.cpp:2536)",
+      "ERROR: 2 resources still in use at exit (run with --verbose for details).",
+      "   at: clear (core/io/resource.cpp:822)"
+    ]
+  },
+  "footwork_quit_diagnostic": {
+    "baseline-fixed": [
+      "HUMAN FOOTWORK: 0 failures",
+      "WARNING: 6 ObjectDB instances were leaked at exit (run with `--verbose` for details)."
+    ],
+    "candidate-fixed": [
+      "HUMAN FOOTWORK: 0 failures",
+      "WARNING: 5 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+      "ERROR: 2 resources still in use at exit.",
+      "Resource still in use: res://resources/audio/procedural/step_cobble.res::AudioStreamWAV_nx86r (AudioStreamWAV)",
+      "Resource still in use: res://resources/audio/procedural/step_cobble.res::AudioStreamWAV_vs2c0 (AudioStreamWAV)"
+    ],
+    "baseline-realtime": [
+      "HUMAN FOOTWORK: 0 failures"
+    ],
+    "candidate-realtime": [
+      "HUMAN FOOTWORK: 0 failures"
+    ]
+  },
+  "diagnostic_note": "The forced-rate footwork test can quit with residual WAV playbacks on both revisions. The candidate also names two baked subresources at shutdown. Neither revision produced these diagnostics at ordinary wall-clock cadence.",
+  "extra_transition_probe": "Separate temporary QA probe: two complete main-scene loads. Checks all TailoredCostume rest and skin bindings, shared geometry buffers, HUD meshes and sites, resize/zoom/pan marker positions, fuel hysteresis and status changes.",
+  "transitions": {
+    "base": [
+      "Live costume bindings: 107, shared meshes: 57",
+      "Binding + HUD SHA-256: 01d4ed8539016e14df5b22801395ce6cdd292ea0028849ae68894cf7caf4b60a",
+      "Live costume bindings: 107, shared meshes: 57",
+      "Binding + HUD SHA-256: 01d4ed8539016e14df5b22801395ce6cdd292ea0028849ae68894cf7caf4b60a",
+      "SYSTEM TRANSITIONS: 0 failures"
+    ],
+    "candidate": [
+      "Live costume bindings: 107, shared meshes: 57",
+      "Binding + HUD SHA-256: 01d4ed8539016e14df5b22801395ce6cdd292ea0028849ae68894cf7caf4b60a",
+      "Live costume bindings: 107, shared meshes: 57",
+      "Binding + HUD SHA-256: 01d4ed8539016e14df5b22801395ce6cdd292ea0028849ae68894cf7caf4b60a",
+      "SYSTEM TRANSITIONS: 0 failures"
+    ]
+  }
+}

@@ -47,25 +47,38 @@ void sky() {
 	if (AT_CUBEMAP_PASS) {
 		COLOR = mix(horizon.rgb, zenith.rgb, pow(abs(height), 0.48));
 	} else if (AT_HALF_RES_PASS) {
-		vec2 p = EYEDIR.xz * (2.9 / (max(height, 0.0) + 0.21)) + wind;
-		float field = cloud_field(p);
-		float threshold = mix(0.56, 0.25, coverage);
-		float density = smoothstep(threshold, threshold + 0.12, field);
-		float upstream = cloud_field(p + sun_direction.xz * 0.24);
-		float light = clamp(0.56 + (field - upstream) * 4.0 - density * 0.17, 0.0, 1.0);
-		float opacity = density * smoothstep(0.015, 0.17, height);
-		COLOR = mix(cloud_shadow.rgb, cloud_light.rgb, light) * opacity;
+		// Both noise fields have zero weight below the cloud horizon.
+		// The upstream sample lights clouds only where density is nonzero.
+		float opacity = 0.0;
+		vec3 scattered = vec3(0.0);
+		if (height > 0.015) {
+			vec2 p = EYEDIR.xz * (2.9 / (max(height, 0.0) + 0.21)) + wind;
+			float field = cloud_field(p);
+			float threshold = mix(0.56, 0.25, coverage);
+			float density = smoothstep(threshold, threshold + 0.12, field);
+			opacity = density * smoothstep(0.015, 0.17, height);
+			if (opacity > 0.0) {
+				float upstream = cloud_field(p + sun_direction.xz * 0.24);
+				float light = clamp(0.56 + (field - upstream) * 4.0 - density * 0.17, 0.0, 1.0);
+				scattered = mix(cloud_shadow.rgb, cloud_light.rgb, light) * opacity;
+			}
+		}
+		COLOR = scattered;
 		ALPHA = opacity;
 	} else {
 		vec3 sky_color = mix(horizon.rgb, zenith.rgb, pow(max(height, 0.0), 0.48));
 		sky_color *= mix(1.0, 0.66, smoothstep(0.0, 0.8, -height));
-		float sunlight = max(dot(EYEDIR, sun_direction), 0.0);
-		float sun = smoothstep(0.99988, 0.99995, sunlight);
-		sky_color += sun_strength * vec3(1.0, 0.65, 0.36) *
-			(0.28 * pow(sunlight, 26.0) + 0.38 * pow(sunlight, 260.0) + 3.2 * sun);
-		float moonlight = max(dot(EYEDIR, moon_direction), 0.0);
-		sky_color += moon_strength * vec3(0.67, 0.77, 1.0) *
-			(0.18 * pow(moonlight, 155.0) + 1.8 * smoothstep(0.99985, 0.99994, moonlight));
+		if (sun_strength != 0.0) {
+			float sunlight = max(dot(EYEDIR, sun_direction), 0.0);
+			float sun = smoothstep(0.99988, 0.99995, sunlight);
+			sky_color += sun_strength * vec3(1.0, 0.65, 0.36) *
+				(0.28 * pow(sunlight, 26.0) + 0.38 * pow(sunlight, 260.0) + 3.2 * sun);
+		}
+		if (moon_strength != 0.0) {
+			float moonlight = max(dot(EYEDIR, moon_direction), 0.0);
+			sky_color += moon_strength * vec3(0.67, 0.77, 1.0) *
+				(0.18 * pow(moonlight, 155.0) + 1.8 * smoothstep(0.99985, 0.99994, moonlight));
+		}
 		COLOR = sky_color * (1.0 - HALF_RES_COLOR.a) + HALF_RES_COLOR.rgb;
 	}
 }

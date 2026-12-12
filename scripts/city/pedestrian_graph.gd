@@ -43,15 +43,15 @@ func build(citizens: Array[Citizen], space: PhysicsDirectSpaceState3D,
 		var members: PackedInt64Array = _cells.get(cell, PackedInt64Array())
 		members.append(id)
 		_cells[cell] = members
+	# The point set is fixed through this pass. Neighbours are identical for
+	# every point in a given cell, but obstruction checks must stay live.
+	var neighbourhoods: Dictionary[Vector2i, PackedInt64Array] = {}
 	for a in ids:
 		var start := graph.get_point_position(a)
 		var cell := _cell(start)
-		var candidates := PackedInt64Array()
-		for x in range(-1, 2):
-			for z in range(-1, 2):
-				candidates.append_array(_cells.get(cell + Vector2i(x, z), PackedInt64Array()))
-		candidates.sort()
-		for b in candidates:
+		if not neighbourhoods.has(cell):
+			neighbourhoods[cell] = _nearby_ids(cell, 1)
+		for b in neighbourhoods[cell]:
 			if b <= a or graph.are_points_connected(a, b):
 				continue
 			var finish := graph.get_point_position(b)
@@ -77,19 +77,37 @@ func route(from: Vector3, to: Vector3, space: PhysicsDirectSpaceState3D) -> Pack
 	return result
 
 
-func _reachable_point(point: Vector3) -> int:
-	var result := -1
-	var closest := 9.0 * 9.0
-	var center := _cell(point)
+func _nearby_ids(center: Vector2i, radius: int) -> PackedInt64Array:
 	var candidates := PackedInt64Array()
-	for x in range(-2, 3):
-		for z in range(-2, 3):
-			candidates.append_array(_cells.get(center + Vector2i(x, z), PackedInt64Array()))
+	for x in range(-radius, radius + 1):
+		for z in range(-radius, radius + 1):
+			var cell := center + Vector2i(x, z)
+			if _cells.has(cell):
+				candidates.append_array(_cells[cell])
 	candidates.sort()
+	return candidates
+
+
+func _reachable_point(point: Vector3) -> int:
+	# A short, clear nearest connection wins regardless of ID. Test that first
+	# instead of probing every successively closer candidate. Ties still go to
+	# the lower ID; retain the ordered scan if the closest route is obstructed.
+	var candidates := _nearby_ids(_cell(point), 2)
+	var nearest := -1
+	var closest := 9.0 * 9.0
+	for id in candidates:
+		var gap := point.distance_squared_to(graph.get_point_position(id))
+		if gap < closest:
+			closest = gap
+			nearest = id
+	if nearest < 0 or _clear(point, graph.get_point_position(nearest)):
+		return nearest
+	var result := -1
+	closest = 9.0 * 9.0
 	for id in candidates:
 		var vertex := graph.get_point_position(id)
 		var gap := point.distance_squared_to(vertex)
-		if gap < closest and _clear(point, vertex):
+		if gap < closest and id != nearest and _clear(point, vertex):
 			result = id
 			closest = gap
 	return result
@@ -97,7 +115,8 @@ func _reachable_point(point: Vector3) -> int:
 
 func _clear(from: Vector3, to: Vector3) -> bool:
 	var steps := maxi(1, ceili(from.distance_to(to) / 0.45))
-	for index in steps + 1:
+	# An exact vertex query has the same support sample at both ends.
+	for index in (1 if from == to else steps + 1):
 		var sample := from.lerp(to, float(index) / steps)
 		_floor.from = sample + Vector3.UP * 0.26
 		_floor.to = sample - Vector3.UP * 0.23

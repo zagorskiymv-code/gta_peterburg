@@ -1,0 +1,71 @@
+{
+  "b": "61586d17fc588f06d7c7a0f7b1a9c0f9a24d4159",
+  "c": "21eed08048cd38a1b546c400cd324e98e01a8fd2",
+  "scope": "Isolated systems branch only, not integrated PR; headless, shared host, not FPS, not a physical GPU result.",
+  "engine": "Godot 4.7.2.stable.official.ed1daf0bf",
+  "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+  "command": "nice -n 10 taskset -c 7-8 godot --headless --fixed-fps 60 --path . --quit-after 1",
+  "protocol": "Fresh processes in B C C B B C order; isolated XDG_{DATA,CACHE,CONFIG}_HOME; imported project, OS caches not flushed. Linux wait4 rusage for the entire process, including exit. Not time until the world is controllable. Wall includes scheduler waits.",
+  "runs": [
+    {
+      "revision": "b",
+      "wall_s": 9.357262376000108,
+      "user_s": 7.605281,
+      "system_s": 1.4418579999999999,
+      "peak_rss_kib": 408264,
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "revision": "c",
+      "wall_s": 7.614209157999994,
+      "user_s": 6.62179,
+      "system_s": 0.713065,
+      "peak_rss_kib": 408160,
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "revision": "c",
+      "wall_s": 10.652040299999953,
+      "user_s": 7.498312,
+      "system_s": 0.8764,
+      "peak_rss_kib": 408228,
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "revision": "b",
+      "wall_s": 10.33234556299999,
+      "user_s": 9.062917,
+      "system_s": 0.7559159999999999,
+      "peak_rss_kib": 408264,
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "revision": "b",
+      "wall_s": 14.427759054000035,
+      "user_s": 8.612847,
+      "system_s": 1.342408,
+      "peak_rss_kib": 408216,
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    {
+      "revision": "c",
+      "wall_s": 8.858899642999859,
+      "user_s": 6.681809,
+      "system_s": 0.8104629999999999,
+      "peak_rss_kib": 408228,
+      "exit": 0,
+      "errors": 0,
+      "warnings": 0
+    }
+  ]
+}

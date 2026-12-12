@@ -1,0 +1,3999 @@
+{
+ "trees": {
+  "baseline": "4056ea3a5a9674b0864133497244567626af1549",
+  "stage-1": "da672a9576ed82c4d1e5fe17bb03cddf139e3fdc",
+  "stage-2": "c85dcb0fde38154cf88bc2c82e82a7ffd7ba368f",
+  "stage-3": "6c3042effcf71cf0cca62db0e4e9ad594803a51d",
+  "stage-4": "9bf12d5f9980075c8dbf50344cdd2ebc265a8dd0",
+  "candidate": "9bf12d5f9980075c8dbf50344cdd2ebc265a8dd0"
+ },
+ "notes": [
+  "Headless telemetry is NOT measured graphics FPS. Godot driver/renderer are requested config, not active rendering. No ablation. Baseline production from 61586d1 plus shared observation script (not game changes).",
+  "ticks_us = consecutive elapsed microseconds; process_us_rle and physics_us_rle pairs [run length, microseconds] are sampled engine monitors (can span many intervals). All round-trip back to original PackedFloat32 milliseconds.",
+  "headless *_fps per view from the tool is inverse headless duration, never GPU FPS. Headless summary deliberately uses time, not FPS. Percentiles nearest rank; counts strictly greater than threshold in integer us.",
+  "Fresh per-process XDG data for matched sessions. CPU timer normalization uses process CPU seconds user+system, not percentage; OS load and process metrics in raw files. Stage pilots are 4-view smoke checks only."
+ ],
+ "sessions": {
+  "baseline-city": {
+   "frames": 14040,
+   "mean_ms": 7.847265313390313,
+   "median_ms": 7.1975,
+   "p95_ms": 12.544,
+   "p99_ms": 25.522000000000002,
+   "p999_ms": 65.395,
+   "over_16_67": 335,
+   "over_33_33": 73,
+   "over_50": 31,
+   "slowest_1pct_mean_ms": 40.11802127659575,
+   "slowest_01pct_mean_ms": 74.35586666666667,
+   "npc_decision_ms_per_frame": 0.24955683760683764,
+   "npc_move_calls_per_frame": 15.09729344729345,
+   "npc_move_ms_per_frame": 0.5684885327635326,
+   "npc_pose_ms_per_frame": 0.876915028490028,
+   "resources_range": [
+    679,
+    690
+   ],
+   "objects_range": [
+    37395.0,
+    37396.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379806285.0,
+    382180408.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 14040,
+   "load_ms": 5906.623,
+   "first_frame_ms": 6223.756,
+   "cpu_user_and_system_s": 159.38919299999998,
+   "peak_rss_kib": 427796
+  },
+  "baseline-crossed-a3": {
+   "frames": 9360,
+   "mean_ms": 10.929352457264956,
+   "median_ms": 10.5075,
+   "p95_ms": 14.664,
+   "p99_ms": 35.999,
+   "p999_ms": 91.113,
+   "over_16_67": 270,
+   "over_33_33": 102,
+   "over_50": 51,
+   "slowest_1pct_mean_ms": 61.55997872340426,
+   "slowest_01pct_mean_ms": 142.46439999999998,
+   "npc_decision_ms_per_frame": 0.32930042735042736,
+   "npc_move_calls_per_frame": 15.378952991452994,
+   "npc_move_ms_per_frame": 0.7990927350427346,
+   "npc_pose_ms_per_frame": 1.2040417735042732,
+   "resources_range": [
+    681,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379869186.0,
+    381833216.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 9191.947,
+   "first_frame_ms": 9462.238,
+   "cpu_user_and_system_s": 140.82367399999998,
+   "peak_rss_kib": 424552
+  },
+  "baseline-crossed-a4": {
+   "frames": 9360,
+   "mean_ms": 10.588096047008547,
+   "median_ms": 10.3305,
+   "p95_ms": 14.033,
+   "p99_ms": 23.687,
+   "p999_ms": 79.636,
+   "over_16_67": 216,
+   "over_33_33": 66,
+   "over_50": 39,
+   "slowest_1pct_mean_ms": 49.231500000000004,
+   "slowest_01pct_mean_ms": 94.8366,
+   "npc_decision_ms_per_frame": 0.3204017094017094,
+   "npc_move_calls_per_frame": 15.378952991452994,
+   "npc_move_ms_per_frame": 0.7513451923076923,
+   "npc_pose_ms_per_frame": 1.145551388888889,
+   "resources_range": [
+    679,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379806929.0,
+    381835496.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 8603.578,
+   "first_frame_ms": 8850.931,
+   "cpu_user_and_system_s": 135.643892,
+   "peak_rss_kib": 424516
+  },
+  "baseline-matched-a1": {
+   "frames": 9360,
+   "mean_ms": 8.529517841880343,
+   "median_ms": 7.644,
+   "p95_ms": 13.459,
+   "p99_ms": 28.822,
+   "p999_ms": 73.631,
+   "over_16_67": 288,
+   "over_33_33": 74,
+   "over_50": 31,
+   "slowest_1pct_mean_ms": 48.486914893617026,
+   "slowest_01pct_mean_ms": 95.84410000000001,
+   "npc_decision_ms_per_frame": 0.250515170940171,
+   "npc_move_calls_per_frame": 15.378952991452994,
+   "npc_move_ms_per_frame": 0.6168537393162392,
+   "npc_pose_ms_per_frame": 0.9286436965811964,
+   "resources_range": [
+    681,
+    692
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379869958.0,
+    381908847.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 5906.372,
+   "first_frame_ms": 6025.549,
+   "cpu_user_and_system_s": 111.99684699999999,
+   "peak_rss_kib": 424776
+  },
+  "baseline-matched-a2": {
+   "frames": 9360,
+   "mean_ms": 10.601430982905983,
+   "median_ms": 8.8705,
+   "p95_ms": 19.85,
+   "p99_ms": 38.559,
+   "p999_ms": 91.508,
+   "over_16_67": 718,
+   "over_33_33": 128,
+   "over_50": 55,
+   "slowest_1pct_mean_ms": 60.56215957446808,
+   "slowest_01pct_mean_ms": 110.4029,
+   "npc_decision_ms_per_frame": 0.3109292735042734,
+   "npc_move_calls_per_frame": 15.378952991452994,
+   "npc_move_ms_per_frame": 0.7463308760683763,
+   "npc_pose_ms_per_frame": 1.1652762820512816,
+   "resources_range": [
+    679,
+    694
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379789642.0,
+    381953743.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 11053.642,
+   "first_frame_ms": 11422.025,
+   "cpu_user_and_system_s": 148.116441,
+   "peak_rss_kib": 424828
+  },
+  "baseline-soak": {
+   "frames": 32760,
+   "mean_ms": 9.1569018009768,
+   "median_ms": 8.188,
+   "p95_ms": 15.51,
+   "p99_ms": 31.956,
+   "p999_ms": 85.21900000000001,
+   "over_16_67": 1415,
+   "over_33_33": 302,
+   "over_50": 125,
+   "slowest_1pct_mean_ms": 53.503685975609756,
+   "slowest_01pct_mean_ms": 122.85457575757576,
+   "npc_decision_ms_per_frame": 0.2956050061050061,
+   "npc_move_calls_per_frame": 13.61108058608059,
+   "npc_move_ms_per_frame": 0.6516015262515262,
+   "npc_pose_ms_per_frame": 1.0357135836385836,
+   "resources_range": [
+    679,
+    693
+   ],
+   "objects_range": [
+    37395.0,
+    37396.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379803754.0,
+    383676303.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 32760,
+   "load_ms": 5419.607,
+   "first_frame_ms": 5587.625,
+   "cpu_user_and_system_s": 354.149636,
+   "peak_rss_kib": 439312
+  },
+  "baseline-triple-a5": {
+   "frames": 9360,
+   "mean_ms": 9.416820726495727,
+   "median_ms": 7.4345,
+   "p95_ms": 16.397000000000002,
+   "p99_ms": 46.989000000000004,
+   "p999_ms": 123.741,
+   "over_16_67": 452,
+   "over_33_33": 166,
+   "over_50": 87,
+   "slowest_1pct_mean_ms": 88.70594680851063,
+   "slowest_01pct_mean_ms": 196.67520000000002,
+   "npc_decision_ms_per_frame": 0.2834238247863248,
+   "npc_move_calls_per_frame": 15.378952991452994,
+   "npc_move_ms_per_frame": 0.7054510683760682,
+   "npc_pose_ms_per_frame": 1.0336222222222229,
+   "resources_range": [
+    681,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379869398.0,
+    381788540.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 8586.641,
+   "first_frame_ms": 8825.61,
+   "cpu_user_and_system_s": 130.753342,
+   "peak_rss_kib": 424644
+  },
+  "baseline-triple-a6": {
+   "frames": 9360,
+   "mean_ms": 9.393397970085472,
+   "median_ms": 7.986,
+   "p95_ms": 18.817,
+   "p99_ms": 33.905,
+   "p999_ms": 85.653,
+   "over_16_67": 636,
+   "over_33_33": 99,
+   "over_50": 38,
+   "slowest_1pct_mean_ms": 52.077095744680854,
+   "slowest_01pct_mean_ms": 101.7084,
+   "npc_decision_ms_per_frame": 0.2841957264957265,
+   "npc_move_calls_per_frame": 15.378952991452994,
+   "npc_move_ms_per_frame": 0.6972236111111106,
+   "npc_pose_ms_per_frame": 1.038006410256411,
+   "resources_range": [
+    681,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379866598.0,
+    381800695.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 9483.244,
+   "first_frame_ms": 9961.751,
+   "cpu_user_and_system_s": 134.530222,
+   "peak_rss_kib": 424592
+  },
+  "baseline-pilot": {
+   "frames": 480,
+   "mean_ms": 7.771891666666667,
+   "median_ms": 7.3285,
+   "p95_ms": 11.344,
+   "p99_ms": 20.809,
+   "p999_ms": 59.36,
+   "over_16_67": 8,
+   "over_33_33": 2,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 34.9202,
+   "slowest_01pct_mean_ms": 59.36,
+   "npc_decision_ms_per_frame": 0.24634375,
+   "npc_move_calls_per_frame": 17.51875,
+   "npc_move_ms_per_frame": 0.6011333333333335,
+   "npc_pose_ms_per_frame": 1.1845854166666683,
+   "resources_range": [
+    677,
+    681
+   ],
+   "objects_range": [
+    37395.0,
+    37395.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379553769.0,
+    379937958.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 480,
+   "load_ms": 5782.756,
+   "first_frame_ms": 5979.173,
+   "cpu_user_and_system_s": null,
+   "peak_rss_kib": null
+  },
+  "stage-1-pilot": {
+   "frames": 480,
+   "mean_ms": 7.7010812500000005,
+   "median_ms": 7.2595,
+   "p95_ms": 10.675,
+   "p99_ms": 18.328,
+   "p999_ms": 78.546,
+   "over_16_67": 5,
+   "over_33_33": 2,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 35.9596,
+   "slowest_01pct_mean_ms": 78.546,
+   "npc_decision_ms_per_frame": 0.24079791666666678,
+   "npc_move_calls_per_frame": 17.53125,
+   "npc_move_ms_per_frame": 0.6246166666666667,
+   "npc_pose_ms_per_frame": 1.1935187499999993,
+   "resources_range": [
+    706,
+    718
+   ],
+   "objects_range": [
+    37395.0,
+    37395.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379418775.0,
+    379736084.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 480,
+   "load_ms": 6398.474,
+   "first_frame_ms": 6513.221,
+   "cpu_user_and_system_s": 13.274206000000001,
+   "peak_rss_kib": 416112
+  },
+  "stage-2-pilot": {
+   "frames": 480,
+   "mean_ms": 12.491629166666668,
+   "median_ms": 11.9475,
+   "p95_ms": 16.212,
+   "p99_ms": 35.67,
+   "p999_ms": 78.108,
+   "over_16_67": 23,
+   "over_33_33": 5,
+   "over_50": 3,
+   "slowest_1pct_mean_ms": 55.029,
+   "slowest_01pct_mean_ms": 78.108,
+   "npc_decision_ms_per_frame": 0.36405624999999975,
+   "npc_move_calls_per_frame": 17.435416666666676,
+   "npc_move_ms_per_frame": 0.9967208333333326,
+   "npc_pose_ms_per_frame": 1.8124604166666676,
+   "resources_range": [
+    706,
+    718
+   ],
+   "objects_range": [
+    37395.0,
+    37395.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379435764.0,
+    379755921.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 480,
+   "load_ms": 7941.759,
+   "first_frame_ms": 8143.412,
+   "cpu_user_and_system_s": 18.237444,
+   "peak_rss_kib": 416368
+  },
+  "stage-3-pilot": {
+   "frames": 480,
+   "mean_ms": 12.151310416666668,
+   "median_ms": 11.261000000000001,
+   "p95_ms": 18.899,
+   "p99_ms": 31.413,
+   "p999_ms": 70.815,
+   "over_16_67": 35,
+   "over_33_33": 3,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 44.4212,
+   "slowest_01pct_mean_ms": 70.815,
+   "npc_decision_ms_per_frame": 0.34492916666666673,
+   "npc_move_calls_per_frame": 17.28541666666665,
+   "npc_move_ms_per_frame": 0.9175374999999992,
+   "npc_pose_ms_per_frame": 1.7529354166666675,
+   "resources_range": [
+    706,
+    720
+   ],
+   "objects_range": [
+    37395.0,
+    37395.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379115838.0,
+    379511655.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 480,
+   "load_ms": 7982.955,
+   "first_frame_ms": 8159.343,
+   "cpu_user_and_system_s": 17.26646,
+   "peak_rss_kib": 416896
+  },
+  "stage-4-pilot": {
+   "frames": 480,
+   "mean_ms": 14.5726875,
+   "median_ms": 12.146,
+   "p95_ms": 28.418,
+   "p99_ms": 50.488,
+   "p999_ms": 74.628,
+   "over_16_67": 96,
+   "over_33_33": 14,
+   "over_50": 5,
+   "slowest_1pct_mean_ms": 59.2256,
+   "slowest_01pct_mean_ms": 74.628,
+   "npc_decision_ms_per_frame": 0.41258125000000023,
+   "npc_move_calls_per_frame": 17.34166666666665,
+   "npc_move_ms_per_frame": 1.1129020833333332,
+   "npc_pose_ms_per_frame": 2.072739583333333,
+   "resources_range": [
+    706,
+    720
+   ],
+   "objects_range": [
+    37395.0,
+    37395.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379179885.0,
+    379564834.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 480,
+   "load_ms": 8927.754,
+   "first_frame_ms": 9120.388,
+   "cpu_user_and_system_s": 18.494726,
+   "peak_rss_kib": 417176
+  },
+  "candidate-city": {
+   "frames": 14040,
+   "mean_ms": 9.11876396011396,
+   "median_ms": 8.1085,
+   "p95_ms": 14.231,
+   "p99_ms": 26.649,
+   "p999_ms": 77.402,
+   "over_16_67": 374,
+   "over_33_33": 96,
+   "over_50": 50,
+   "slowest_1pct_mean_ms": 47.51885815602837,
+   "slowest_01pct_mean_ms": 85.45606666666667,
+   "npc_decision_ms_per_frame": 0.2962277777777778,
+   "npc_move_calls_per_frame": 15.107264957264965,
+   "npc_move_ms_per_frame": 0.6713426638176637,
+   "npc_pose_ms_per_frame": 0.9994683048433051,
+   "resources_range": [
+    720,
+    755
+   ],
+   "objects_range": [
+    37395.0,
+    37396.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379490610.0,
+    381965219.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 14040,
+   "load_ms": 7332.155,
+   "first_frame_ms": 7628.234,
+   "cpu_user_and_system_s": 181.325479,
+   "peak_rss_kib": 428068
+  },
+  "candidate-crossed-b3": {
+   "frames": 9360,
+   "mean_ms": 10.774550320512821,
+   "median_ms": 10.419,
+   "p95_ms": 14.532,
+   "p99_ms": 27.486,
+   "p999_ms": 86.284,
+   "over_16_67": 253,
+   "over_33_33": 68,
+   "over_50": 32,
+   "slowest_1pct_mean_ms": 50.97417021276596,
+   "slowest_01pct_mean_ms": 120.2287,
+   "npc_decision_ms_per_frame": 0.33511388888888893,
+   "npc_move_calls_per_frame": 15.379059829059829,
+   "npc_move_ms_per_frame": 0.7778020299145298,
+   "npc_pose_ms_per_frame": 1.1504325854700848,
+   "resources_range": [
+    720,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379489322.0,
+    381397564.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 8187.383,
+   "first_frame_ms": 8492.949,
+   "cpu_user_and_system_s": 137.768095,
+   "peak_rss_kib": 424964
+  },
+  "candidate-crossed-b4": {
+   "frames": 9360,
+   "mean_ms": 10.529774572649572,
+   "median_ms": 10.336500000000001,
+   "p95_ms": 14.025,
+   "p99_ms": 23.305,
+   "p999_ms": 66.443,
+   "over_16_67": 218,
+   "over_33_33": 64,
+   "over_50": 33,
+   "slowest_1pct_mean_ms": 44.105808510638305,
+   "slowest_01pct_mean_ms": 75.25789999999999,
+   "npc_decision_ms_per_frame": 0.3213526709401709,
+   "npc_move_calls_per_frame": 15.379059829059829,
+   "npc_move_ms_per_frame": 0.7570446581196586,
+   "npc_pose_ms_per_frame": 1.1265744658119667,
+   "resources_range": [
+    718,
+    747
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379412578.0,
+    381440784.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 7668.886,
+   "first_frame_ms": 7894.32,
+   "cpu_user_and_system_s": 133.555911,
+   "peak_rss_kib": 424844
+  },
+  "candidate-matched-b1": {
+   "frames": 9360,
+   "mean_ms": 9.450979914529915,
+   "median_ms": 7.92,
+   "p95_ms": 16.834,
+   "p99_ms": 40.495,
+   "p999_ms": 97.281,
+   "over_16_67": 481,
+   "over_33_33": 134,
+   "over_50": 58,
+   "slowest_1pct_mean_ms": 64.55472340425531,
+   "slowest_01pct_mean_ms": 124.4619,
+   "npc_decision_ms_per_frame": 0.27453418803418805,
+   "npc_move_calls_per_frame": 15.379059829059829,
+   "npc_move_ms_per_frame": 0.6840782051282055,
+   "npc_pose_ms_per_frame": 0.9879110042735048,
+   "resources_range": [
+    720,
+    751
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379488190.0,
+    381512805.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 8567.402,
+   "first_frame_ms": 8863.279,
+   "cpu_user_and_system_s": 131.098721,
+   "peak_rss_kib": 425052
+  },
+  "candidate-matched-b2": {
+   "frames": 9360,
+   "mean_ms": 10.261111004273504,
+   "median_ms": 8.75,
+   "p95_ms": 18.202,
+   "p99_ms": 35.9,
+   "p999_ms": 76.193,
+   "over_16_67": 624,
+   "over_33_33": 112,
+   "over_50": 37,
+   "slowest_1pct_mean_ms": 52.17170212765958,
+   "slowest_01pct_mean_ms": 90.24680000000001,
+   "npc_decision_ms_per_frame": 0.3139636752136753,
+   "npc_move_calls_per_frame": 15.379059829059829,
+   "npc_move_ms_per_frame": 0.7323700854700856,
+   "npc_pose_ms_per_frame": 1.0997048076923077,
+   "resources_range": [
+    720,
+    747
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379492206.0,
+    381454448.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 9931.978,
+   "first_frame_ms": 10321.65,
+   "cpu_user_and_system_s": 144.43319699999998,
+   "peak_rss_kib": 425076
+  },
+  "candidate-soak": {
+   "frames": 32760,
+   "mean_ms": 10.129277625152625,
+   "median_ms": 9.487,
+   "p95_ms": 16.133,
+   "p99_ms": 33.612,
+   "p999_ms": 80.919,
+   "over_16_67": 1527,
+   "over_33_33": 335,
+   "over_50": 141,
+   "slowest_1pct_mean_ms": 54.16869817073171,
+   "slowest_01pct_mean_ms": 103.49757575757576,
+   "npc_decision_ms_per_frame": 0.33396101953601953,
+   "npc_move_calls_per_frame": 13.588827838827841,
+   "npc_move_ms_per_frame": 0.7344946886446886,
+   "npc_pose_ms_per_frame": 1.1274537545787544,
+   "resources_range": [
+    720,
+    747
+   ],
+   "objects_range": [
+    37395.0,
+    37396.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379507242.0,
+    383306675.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 32760,
+   "load_ms": 4784.614,
+   "first_frame_ms": 4978.261,
+   "cpu_user_and_system_s": 400.67959599999995,
+   "peak_rss_kib": 439736
+  },
+  "candidate-triple-b5": {
+   "frames": 9360,
+   "mean_ms": 11.010530769230769,
+   "median_ms": 8.7135,
+   "p95_ms": 20.096,
+   "p99_ms": 63.178000000000004,
+   "p999_ms": 170.399,
+   "over_16_67": 705,
+   "over_33_33": 229,
+   "over_50": 127,
+   "slowest_1pct_mean_ms": 110.42806382978723,
+   "slowest_01pct_mean_ms": 264.4239,
+   "npc_decision_ms_per_frame": 0.3332842948717949,
+   "npc_move_calls_per_frame": 15.379059829059829,
+   "npc_move_ms_per_frame": 0.8596202991452988,
+   "npc_pose_ms_per_frame": 1.1927259615384613,
+   "resources_range": [
+    720,
+    749
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379495046.0,
+    381458729.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 5596.886,
+   "first_frame_ms": 5779.4,
+   "cpu_user_and_system_s": 147.682355,
+   "peak_rss_kib": 425008
+  },
+  "candidate-triple-b6": {
+   "frames": 9360,
+   "mean_ms": 8.247808119658119,
+   "median_ms": 6.965,
+   "p95_ms": 16.613,
+   "p99_ms": 30.747,
+   "p999_ms": 59.157000000000004,
+   "over_16_67": 466,
+   "over_33_33": 72,
+   "over_50": 22,
+   "slowest_1pct_mean_ms": 42.95364893617021,
+   "slowest_01pct_mean_ms": 77.3237,
+   "npc_decision_ms_per_frame": 0.25376356837606834,
+   "npc_move_calls_per_frame": 15.379059829059829,
+   "npc_move_ms_per_frame": 0.5975688034188033,
+   "npc_pose_ms_per_frame": 0.9075326923076924,
+   "resources_range": [
+    720,
+    751
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379491638.0,
+    381513045.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 9360,
+   "load_ms": 7027.096,
+   "first_frame_ms": 7205.864,
+   "cpu_user_and_system_s": 115.49929800000001,
+   "peak_rss_kib": 424884
+  }
+ },
+ "baseline_triple": {
+  "frames": 18720,
+  "mean_ms": 9.405109348290598,
+  "median_ms": 7.7330000000000005,
+  "p95_ms": 17.61,
+  "p99_ms": 39.209,
+  "p999_ms": 113.437,
+  "over_16_67": 1088,
+  "over_33_33": 265,
+  "over_50": 125,
+  "slowest_1pct_mean_ms": 71.64706382978724,
+  "slowest_01pct_mean_ms": 160.06794736842104,
+  "npc_decision_ms_per_frame": 0.28380977564102566,
+  "npc_move_calls_per_frame": 15.378952991452994,
+  "npc_move_ms_per_frame": 0.7013373397435895,
+  "npc_pose_ms_per_frame": 1.035814316239317,
+  "resources_range": [
+   681,
+   688
+  ],
+  "objects_range": [
+   37396.0,
+   37397.0
+  ],
+  "orphans_range": [
+   0,
+   0
+  ],
+  "peak_godot_memory_bytes_range": [
+   379866598.0,
+   381800695.0
+  ],
+  "street_citizens": [
+   96
+  ],
+  "physics_ticks": 18720
+ },
+ "baseline_triple_sites": {
+  "crowd": {
+   "frames": 1440,
+   "mean_ms": 8.801724305555556,
+   "median_ms": 7.485,
+   "p95_ms": 14.843,
+   "p99_ms": 30.774,
+   "p999_ms": 79.246,
+   "over_16_67": 51,
+   "over_33_33": 13,
+   "over_50": 4,
+   "slowest_1pct_mean_ms": 47.21826666666667,
+   "slowest_01pct_mean_ms": 96.3415,
+   "npc_decision_ms_per_frame": 0.3296319444444442,
+   "npc_move_calls_per_frame": 22.0,
+   "npc_move_ms_per_frame": 0.8340722222222223,
+   "npc_pose_ms_per_frame": 0.968358333333333,
+   "resources_range": [
+    688,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380616356.0,
+    381588227.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "district_sweep": {
+   "frames": 1440,
+   "mean_ms": 8.864031944444445,
+   "median_ms": 7.798,
+   "p95_ms": 16.014,
+   "p99_ms": 30.248,
+   "p999_ms": 92.683,
+   "over_16_67": 61,
+   "over_33_33": 11,
+   "over_50": 3,
+   "slowest_1pct_mean_ms": 45.7116,
+   "slowest_01pct_mean_ms": 92.9075,
+   "npc_decision_ms_per_frame": 0.26765208333333323,
+   "npc_move_calls_per_frame": 16.9652777777778,
+   "npc_move_ms_per_frame": 0.6875131944444445,
+   "npc_pose_ms_per_frame": 0.8536520833333332,
+   "resources_range": [
+    688,
+    688
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    381342112.0,
+    381800695.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "drive": {
+   "frames": 1440,
+   "mean_ms": 12.305535416666668,
+   "median_ms": 10.861,
+   "p95_ms": 23.264,
+   "p99_ms": 47.222,
+   "p999_ms": 98.078,
+   "over_16_67": 151,
+   "over_33_33": 31,
+   "over_50": 13,
+   "slowest_1pct_mean_ms": 67.68726666666666,
+   "slowest_01pct_mean_ms": 99.5065,
+   "npc_decision_ms_per_frame": 0.3954916666666665,
+   "npc_move_calls_per_frame": 18.19583333333335,
+   "npc_move_ms_per_frame": 0.9769965277777765,
+   "npc_pose_ms_per_frame": 1.5895597222222224,
+   "resources_range": [
+    688,
+    688
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    381285476.0,
+    381775827.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "fast_road_camera": {
+   "frames": 1440,
+   "mean_ms": 9.325382638888888,
+   "median_ms": 8.352500000000001,
+   "p95_ms": 15.678,
+   "p99_ms": 30.01,
+   "p999_ms": 46.394,
+   "over_16_67": 65,
+   "over_33_33": 9,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 37.27873333333333,
+   "slowest_01pct_mean_ms": 53.161,
+   "npc_decision_ms_per_frame": 0.37129375,
+   "npc_move_calls_per_frame": 23.1125,
+   "npc_move_ms_per_frame": 0.8829423611111108,
+   "npc_pose_ms_per_frame": 1.3918812500000026,
+   "resources_range": [
+    684,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380426163.0,
+    381657631.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "heavy_rain": {
+   "frames": 1440,
+   "mean_ms": 5.334425,
+   "median_ms": 4.7065,
+   "p95_ms": 9.15,
+   "p99_ms": 17.534,
+   "p999_ms": 34.273,
+   "over_16_67": 20,
+   "over_33_33": 3,
+   "over_50": 0,
+   "slowest_1pct_mean_ms": 23.448133333333335,
+   "slowest_01pct_mean_ms": 35.9295,
+   "npc_decision_ms_per_frame": 0.027970138888888878,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.0491048611111111,
+   "npc_pose_ms_per_frame": 0.06637222222222222,
+   "resources_range": [
+    682,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380325562.0,
+    381574363.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "interior_round_trip": {
+   "frames": 1440,
+   "mean_ms": 8.370103472222223,
+   "median_ms": 7.2315000000000005,
+   "p95_ms": 15.333,
+   "p99_ms": 28.164,
+   "p999_ms": 52.727000000000004,
+   "over_16_67": 52,
+   "over_33_33": 6,
+   "over_50": 2,
+   "slowest_1pct_mean_ms": 38.86026666666667,
+   "slowest_01pct_mean_ms": 83.2085,
+   "npc_decision_ms_per_frame": 0.13791249999999988,
+   "npc_move_calls_per_frame": 7.336111111111116,
+   "npc_move_ms_per_frame": 0.3496055555555555,
+   "npc_pose_ms_per_frame": 0.5597944444444445,
+   "resources_range": [
+    688,
+    688
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    381264276.0,
+    381753407.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "isaac": {
+   "frames": 1440,
+   "mean_ms": 11.119693055555556,
+   "median_ms": 7.6325,
+   "p95_ms": 22.017,
+   "p99_ms": 68.003,
+   "p999_ms": 166.245,
+   "over_16_67": 146,
+   "over_33_33": 41,
+   "over_50": 22,
+   "slowest_1pct_mean_ms": 118.00833333333333,
+   "slowest_01pct_mean_ms": 237.4665,
+   "npc_decision_ms_per_frame": 0.39635624999999997,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.901309722222221,
+   "npc_pose_ms_per_frame": 0.8917451388888907,
+   "resources_range": [
+    681,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380028530.0,
+    381451547.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "neva": {
+   "frames": 1440,
+   "mean_ms": 6.043458333333334,
+   "median_ms": 4.9615,
+   "p95_ms": 11.290000000000001,
+   "p99_ms": 21.126,
+   "p999_ms": 40.581,
+   "over_16_67": 25,
+   "over_33_33": 7,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 31.076533333333334,
+   "slowest_01pct_mean_ms": 47.499,
+   "npc_decision_ms_per_frame": 0.038753472222222224,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.06830972222222212,
+   "npc_pose_ms_per_frame": 0.09218819444444437,
+   "resources_range": [
+    681,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380073326.0,
+    381457583.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "nevsky": {
+   "frames": 1440,
+   "mean_ms": 14.96993611111111,
+   "median_ms": 10.3035,
+   "p95_ms": 34.29,
+   "p99_ms": 95.58500000000001,
+   "p999_ms": 243.762,
+   "over_16_67": 278,
+   "over_33_33": 80,
+   "over_50": 41,
+   "slowest_1pct_mean_ms": 148.98586666666668,
+   "slowest_01pct_mean_ms": 302.774,
+   "npc_decision_ms_per_frame": 0.5055437500000003,
+   "npc_move_calls_per_frame": 21.15694444444445,
+   "npc_move_ms_per_frame": 1.4153881944444429,
+   "npc_pose_ms_per_frame": 2.31073402777778,
+   "resources_range": [
+    681,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379866598.0,
+    381372407.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "night": {
+   "frames": 1440,
+   "mean_ms": 8.120146527777779,
+   "median_ms": 7.13,
+   "p95_ms": 12.808,
+   "p99_ms": 27.104,
+   "p999_ms": 88.134,
+   "over_16_67": 42,
+   "over_33_33": 8,
+   "over_50": 4,
+   "slowest_1pct_mean_ms": 44.135466666666666,
+   "slowest_01pct_mean_ms": 88.60300000000001,
+   "npc_decision_ms_per_frame": 0.2361305555555555,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.5757673611111113,
+   "npc_pose_ms_per_frame": 1.0456999999999996,
+   "resources_range": [
+    682,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380200750.0,
+    381518743.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "palace": {
+   "frames": 1440,
+   "mean_ms": 10.547434027777777,
+   "median_ms": 8.0905,
+   "p95_ms": 19.438,
+   "p99_ms": 63.224000000000004,
+   "p999_ms": 96.21900000000001,
+   "over_16_67": 96,
+   "over_33_33": 38,
+   "over_50": 25,
+   "slowest_1pct_mean_ms": 78.39946666666665,
+   "slowest_01pct_mean_ms": 96.41850000000001,
+   "npc_decision_ms_per_frame": 0.3635381944444445,
+   "npc_move_calls_per_frame": 21.0,
+   "npc_move_ms_per_frame": 0.83045,
+   "npc_pose_ms_per_frame": 1.0401111111111114,
+   "resources_range": [
+    681,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379985754.0,
+    381354383.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "park": {
+   "frames": 1440,
+   "mean_ms": 8.892473611111111,
+   "median_ms": 7.9515,
+   "p95_ms": 12.964,
+   "p99_ms": 28.595,
+   "p999_ms": 83.895,
+   "over_16_67": 37,
+   "over_33_33": 11,
+   "over_50": 6,
+   "slowest_1pct_mean_ms": 50.5852,
+   "slowest_01pct_mean_ms": 101.2245,
+   "npc_decision_ms_per_frame": 0.3005020833333335,
+   "npc_move_calls_per_frame": 19.1597222222222,
+   "npc_move_ms_per_frame": 0.7614319444444445,
+   "npc_pose_ms_per_frame": 1.4121541666666675,
+   "resources_range": [
+    682,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380225614.0,
+    381513767.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "traffic": {
+   "frames": 1440,
+   "mean_ms": 9.572077083333333,
+   "median_ms": 8.056000000000001,
+   "p95_ms": 16.28,
+   "p99_ms": 26.554000000000002,
+   "p999_ms": 82.806,
+   "over_16_67": 64,
+   "over_33_33": 7,
+   "over_50": 3,
+   "slowest_1pct_mean_ms": 43.6394,
+   "slowest_01pct_mean_ms": 99.425,
+   "npc_decision_ms_per_frame": 0.31875069444444476,
+   "npc_move_calls_per_frame": 18.0,
+   "npc_move_ms_per_frame": 0.7844937500000002,
+   "npc_pose_ms_per_frame": 1.243335416666669,
+   "resources_range": [
+    688,
+    688
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380726036.0,
+    381721835.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  }
+ },
+ "baseline_crossed": {
+  "frames": 18720,
+  "mean_ms": 10.758724252136751,
+  "median_ms": 10.408,
+  "p95_ms": 14.368,
+  "p99_ms": 29.317,
+  "p999_ms": 82.632,
+  "over_16_67": 486,
+  "over_33_33": 168,
+  "over_50": 90,
+  "slowest_1pct_mean_ms": 56.06079787234042,
+  "slowest_01pct_mean_ms": 121.27831578947368,
+  "npc_decision_ms_per_frame": 0.32485106837606836,
+  "npc_move_calls_per_frame": 15.378952991452994,
+  "npc_move_ms_per_frame": 0.7752189636752135,
+  "npc_pose_ms_per_frame": 1.1747965811965813,
+  "resources_range": [
+   679,
+   690
+  ],
+  "objects_range": [
+   37396.0,
+   37397.0
+  ],
+  "orphans_range": [
+   0,
+   0
+  ],
+  "peak_godot_memory_bytes_range": [
+   379806929.0,
+   381835496.0
+  ],
+  "street_citizens": [
+   96
+  ],
+  "physics_ticks": 18720
+ },
+ "baseline_crossed_sites": {
+  "crowd": {
+   "frames": 1440,
+   "mean_ms": 11.76215486111111,
+   "median_ms": 10.791,
+   "p95_ms": 14.132,
+   "p99_ms": 47.369,
+   "p999_ms": 80.377,
+   "over_16_67": 45,
+   "over_33_33": 24,
+   "over_50": 11,
+   "slowest_1pct_mean_ms": 58.36653333333334,
+   "slowest_01pct_mean_ms": 80.5665,
+   "npc_decision_ms_per_frame": 0.44744027777777773,
+   "npc_move_calls_per_frame": 22.0,
+   "npc_move_ms_per_frame": 1.0723590277777773,
+   "npc_pose_ms_per_frame": 1.2149625000000026,
+   "resources_range": [
+    688,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380608860.0,
+    381624716.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "district_sweep": {
+   "frames": 1440,
+   "mean_ms": 9.620923611111111,
+   "median_ms": 9.508000000000001,
+   "p95_ms": 13.579,
+   "p99_ms": 22.029,
+   "p999_ms": 100.003,
+   "over_16_67": 28,
+   "over_33_33": 7,
+   "over_50": 5,
+   "slowest_1pct_mean_ms": 49.608533333333334,
+   "slowest_01pct_mean_ms": 128.3705,
+   "npc_decision_ms_per_frame": 0.31659375,
+   "npc_move_calls_per_frame": 16.9652777777778,
+   "npc_move_ms_per_frame": 0.7862270833333335,
+   "npc_pose_ms_per_frame": 1.0209152777777772,
+   "resources_range": [
+    688,
+    690
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    381349923.0,
+    381835496.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "drive": {
+   "frames": 1440,
+   "mean_ms": 13.352461805555555,
+   "median_ms": 11.5915,
+   "p95_ms": 17.156,
+   "p99_ms": 63.623000000000005,
+   "p999_ms": 99.813,
+   "over_16_67": 79,
+   "over_33_33": 38,
+   "over_50": 25,
+   "slowest_1pct_mean_ms": 88.9026,
+   "slowest_01pct_mean_ms": 174.7485,
+   "npc_decision_ms_per_frame": 0.4249243055555555,
+   "npc_move_calls_per_frame": 18.19583333333335,
+   "npc_move_ms_per_frame": 0.9865798611111105,
+   "npc_pose_ms_per_frame": 1.7233027777777776,
+   "resources_range": [
+    688,
+    690
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    381293803.0,
+    381807204.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "fast_road_camera": {
+   "frames": 1440,
+   "mean_ms": 12.360275,
+   "median_ms": 11.8065,
+   "p95_ms": 15.375,
+   "p99_ms": 24.728,
+   "p999_ms": 55.557,
+   "over_16_67": 42,
+   "over_33_33": 9,
+   "over_50": 3,
+   "slowest_1pct_mean_ms": 38.226933333333335,
+   "slowest_01pct_mean_ms": 56.235,
+   "npc_decision_ms_per_frame": 0.4981375,
+   "npc_move_calls_per_frame": 23.1125,
+   "npc_move_ms_per_frame": 1.1820847222222226,
+   "npc_pose_ms_per_frame": 1.8899576388888875,
+   "resources_range": [
+    684,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380380327.0,
+    381692028.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "heavy_rain": {
+   "frames": 1440,
+   "mean_ms": 7.62011875,
+   "median_ms": 7.17,
+   "p95_ms": 9.973,
+   "p99_ms": 17.373,
+   "p999_ms": 49.882,
+   "over_16_67": 19,
+   "over_33_33": 4,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 29.145666666666667,
+   "slowest_01pct_mean_ms": 53.76,
+   "npc_decision_ms_per_frame": 0.032924305555555526,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.06378958333333333,
+   "npc_pose_ms_per_frame": 0.08127847222222223,
+   "resources_range": [
+    684,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380362271.0,
+    381608540.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "interior_round_trip": {
+   "frames": 1440,
+   "mean_ms": 9.007596527777778,
+   "median_ms": 8.1925,
+   "p95_ms": 12.721,
+   "p99_ms": 17.740000000000002,
+   "p999_ms": 84.197,
+   "over_16_67": 17,
+   "over_33_33": 6,
+   "over_50": 6,
+   "slowest_1pct_mean_ms": 43.339,
+   "slowest_01pct_mean_ms": 97.1825,
+   "npc_decision_ms_per_frame": 0.14656458333333325,
+   "npc_move_calls_per_frame": 7.336111111111116,
+   "npc_move_ms_per_frame": 0.36993888888888904,
+   "npc_pose_ms_per_frame": 0.5999486111111112,
+   "resources_range": [
+    688,
+    690
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    381277983.0,
+    381783996.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "isaac": {
+   "frames": 1440,
+   "mean_ms": 10.064353472222223,
+   "median_ms": 9.5085,
+   "p95_ms": 12.456,
+   "p99_ms": 20.181,
+   "p999_ms": 56.85,
+   "over_16_67": 23,
+   "over_33_33": 11,
+   "over_50": 6,
+   "slowest_1pct_mean_ms": 42.1766,
+   "slowest_01pct_mean_ms": 63.6055,
+   "npc_decision_ms_per_frame": 0.3274722222222225,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.7690965277777779,
+   "npc_pose_ms_per_frame": 0.7752729166666668,
+   "resources_range": [
+    679,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379966205.0,
+    381487944.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "neva": {
+   "frames": 1440,
+   "mean_ms": 7.53399375,
+   "median_ms": 7.033,
+   "p95_ms": 9.326,
+   "p99_ms": 18.46,
+   "p999_ms": 46.178000000000004,
+   "over_16_67": 17,
+   "over_33_33": 5,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 34.34573333333333,
+   "slowest_01pct_mean_ms": 76.2555,
+   "npc_decision_ms_per_frame": 0.037734027777777776,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.07167083333333332,
+   "npc_pose_ms_per_frame": 0.10321111111111116,
+   "resources_range": [
+    683,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380109327.0,
+    381493176.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "nevsky": {
+   "frames": 1440,
+   "mean_ms": 12.660867361111112,
+   "median_ms": 11.66,
+   "p95_ms": 16.151,
+   "p99_ms": 38.25,
+   "p999_ms": 91.113,
+   "over_16_67": 66,
+   "over_33_33": 15,
+   "over_50": 10,
+   "slowest_1pct_mean_ms": 61.30506666666667,
+   "slowest_01pct_mean_ms": 95.26650000000001,
+   "npc_decision_ms_per_frame": 0.45962777777777797,
+   "npc_move_calls_per_frame": 21.15694444444445,
+   "npc_move_ms_per_frame": 1.09022222222222,
+   "npc_pose_ms_per_frame": 2.0625402777777775,
+   "resources_range": [
+    679,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379806929.0,
+    381407784.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "night": {
+   "frames": 1440,
+   "mean_ms": 10.738902777777778,
+   "median_ms": 10.3745,
+   "p95_ms": 12.809000000000001,
+   "p99_ms": 16.864,
+   "p999_ms": 46.135,
+   "over_16_67": 16,
+   "over_33_33": 6,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 29.7572,
+   "slowest_01pct_mean_ms": 55.6015,
+   "npc_decision_ms_per_frame": 0.32002777777777747,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.7660534722222223,
+   "npc_pose_ms_per_frame": 1.36117986111111,
+   "resources_range": [
+    684,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380237459.0,
+    381554232.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "palace": {
+   "frames": 1440,
+   "mean_ms": 11.151002083333333,
+   "median_ms": 10.1555,
+   "p95_ms": 14.923,
+   "p99_ms": 34.69,
+   "p999_ms": 68.197,
+   "over_16_67": 57,
+   "over_33_33": 16,
+   "over_50": 6,
+   "slowest_1pct_mean_ms": 54.1274,
+   "slowest_01pct_mean_ms": 107.53750000000001,
+   "npc_decision_ms_per_frame": 0.3886423611111113,
+   "npc_move_calls_per_frame": 21.0,
+   "npc_move_ms_per_frame": 0.9965569444444448,
+   "npc_pose_ms_per_frame": 1.0686722222222222,
+   "resources_range": [
+    679,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379923985.0,
+    381395572.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "park": {
+   "frames": 1440,
+   "mean_ms": 11.823509027777778,
+   "median_ms": 11.065,
+   "p95_ms": 14.612,
+   "p99_ms": 27.968,
+   "p999_ms": 80.569,
+   "over_16_67": 31,
+   "over_33_33": 13,
+   "over_50": 9,
+   "slowest_1pct_mean_ms": 56.623400000000004,
+   "slowest_01pct_mean_ms": 103.465,
+   "npc_decision_ms_per_frame": 0.4279145833333335,
+   "npc_move_calls_per_frame": 19.1597222222222,
+   "npc_move_ms_per_frame": 0.937667361111111,
+   "npc_pose_ms_per_frame": 1.8811548611111124,
+   "resources_range": [
+    684,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380262283.0,
+    381537012.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "traffic": {
+   "frames": 1440,
+   "mean_ms": 12.167256250000001,
+   "median_ms": 11.1895,
+   "p95_ms": 14.802,
+   "p99_ms": 32.158,
+   "p999_ms": 190.928,
+   "over_16_67": 46,
+   "over_33_33": 14,
+   "over_50": 6,
+   "slowest_1pct_mean_ms": 69.3034,
+   "slowest_01pct_mean_ms": 202.5195,
+   "npc_decision_ms_per_frame": 0.39506041666666647,
+   "npc_move_calls_per_frame": 18.0,
+   "npc_move_ms_per_frame": 0.9855999999999995,
+   "npc_pose_ms_per_frame": 1.4899590277777774,
+   "resources_range": [
+    688,
+    690
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380723084.0,
+    381755244.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  }
+ },
+ "baseline_matched": {
+  "frames": 18720,
+  "mean_ms": 9.565474412393163,
+  "median_ms": 8.0155,
+  "p95_ms": 17.157,
+  "p99_ms": 34.917,
+  "p999_ms": 87.107,
+  "over_16_67": 1006,
+  "over_33_33": 202,
+  "over_50": 86,
+  "slowest_1pct_mean_ms": 55.18052659574468,
+  "slowest_01pct_mean_ms": 105.34368421052632,
+  "npc_decision_ms_per_frame": 0.2807222222222222,
+  "npc_move_calls_per_frame": 15.378952991452994,
+  "npc_move_ms_per_frame": 0.6815923076923078,
+  "npc_pose_ms_per_frame": 1.046959989316239,
+  "resources_range": [
+   679,
+   694
+  ],
+  "objects_range": [
+   37396.0,
+   37397.0
+  ],
+  "orphans_range": [
+   0,
+   0
+  ],
+  "peak_godot_memory_bytes_range": [
+   379789642.0,
+   381953743.0
+  ],
+  "street_citizens": [
+   96
+  ],
+  "physics_ticks": 18720
+ },
+ "baseline_sites": {
+  "crowd": {
+   "frames": 1440,
+   "mean_ms": 9.244372916666668,
+   "median_ms": 7.6055,
+   "p95_ms": 15.268,
+   "p99_ms": 28.361,
+   "p999_ms": 77.659,
+   "over_16_67": 57,
+   "over_33_33": 9,
+   "over_50": 5,
+   "slowest_1pct_mean_ms": 46.09713333333333,
+   "slowest_01pct_mean_ms": 80.57300000000001,
+   "npc_decision_ms_per_frame": 0.343198611111111,
+   "npc_move_calls_per_frame": 22.0,
+   "npc_move_ms_per_frame": 0.8558743055555552,
+   "npc_pose_ms_per_frame": 0.984712499999999,
+   "resources_range": [
+    688,
+    694
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380611764.0,
+    381751487.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "district_sweep": {
+   "frames": 1440,
+   "mean_ms": 8.423036111111111,
+   "median_ms": 7.5575,
+   "p95_ms": 13.124,
+   "p99_ms": 27.701,
+   "p999_ms": 70.006,
+   "over_16_67": 48,
+   "over_33_33": 12,
+   "over_50": 4,
+   "slowest_1pct_mean_ms": 44.3256,
+   "slowest_01pct_mean_ms": 70.177,
+   "npc_decision_ms_per_frame": 0.26274236111111127,
+   "npc_move_calls_per_frame": 16.9652777777778,
+   "npc_move_ms_per_frame": 0.679354861111111,
+   "npc_pose_ms_per_frame": 0.8720229166666655,
+   "resources_range": [
+    692,
+    694
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    381439687.0,
+    381953743.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "drive": {
+   "frames": 1440,
+   "mean_ms": 10.80697013888889,
+   "median_ms": 8.416500000000001,
+   "p95_ms": 17.753,
+   "p99_ms": 58.628,
+   "p999_ms": 120.005,
+   "over_16_67": 91,
+   "over_33_33": 22,
+   "over_50": 19,
+   "slowest_1pct_mean_ms": 81.17473333333334,
+   "slowest_01pct_mean_ms": 121.28750000000001,
+   "npc_decision_ms_per_frame": 0.3268180555555555,
+   "npc_move_calls_per_frame": 18.19583333333335,
+   "npc_move_ms_per_frame": 0.779897222222223,
+   "npc_pose_ms_per_frame": 1.401152777777775,
+   "resources_range": [
+    688,
+    694
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    381285428.0,
+    381930115.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "fast_road_camera": {
+   "frames": 1440,
+   "mean_ms": 10.94596736111111,
+   "median_ms": 9.7335,
+   "p95_ms": 16.276,
+   "p99_ms": 32.886,
+   "p999_ms": 92.015,
+   "over_16_67": 61,
+   "over_33_33": 14,
+   "over_50": 7,
+   "slowest_1pct_mean_ms": 57.05726666666667,
+   "slowest_01pct_mean_ms": 127.1285,
+   "npc_decision_ms_per_frame": 0.414004861111111,
+   "npc_move_calls_per_frame": 23.1125,
+   "npc_move_ms_per_frame": 1.0358055555555563,
+   "npc_pose_ms_per_frame": 1.64978888888889,
+   "resources_range": [
+    682,
+    694
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380381630.0,
+    381828627.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "heavy_rain": {
+   "frames": 1440,
+   "mean_ms": 8.154375,
+   "median_ms": 5.151,
+   "p95_ms": 24.077,
+   "p99_ms": 51.572,
+   "p999_ms": 128.845,
+   "over_16_67": 126,
+   "over_33_33": 33,
+   "over_50": 17,
+   "slowest_1pct_mean_ms": 74.12180000000001,
+   "slowest_01pct_mean_ms": 130.1485,
+   "npc_decision_ms_per_frame": 0.03865555555555555,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.07478958333333338,
+   "npc_pose_ms_per_frame": 0.07773680555555562,
+   "resources_range": [
+    682,
+    692
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380322990.0,
+    381676691.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "interior_round_trip": {
+   "frames": 1440,
+   "mean_ms": 7.261821527777778,
+   "median_ms": 6.5535000000000005,
+   "p95_ms": 13.451,
+   "p99_ms": 19.876,
+   "p999_ms": 61.117000000000004,
+   "over_16_67": 28,
+   "over_33_33": 5,
+   "over_50": 2,
+   "slowest_1pct_mean_ms": 32.1542,
+   "slowest_01pct_mean_ms": 62.0135,
+   "npc_decision_ms_per_frame": 0.12310625000000013,
+   "npc_move_calls_per_frame": 7.336111111111116,
+   "npc_move_ms_per_frame": 0.30773263888888874,
+   "npc_pose_ms_per_frame": 0.501652777777778,
+   "resources_range": [
+    688,
+    694
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    381264228.0,
+    381915411.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "isaac": {
+   "frames": 1440,
+   "mean_ms": 10.060765972222221,
+   "median_ms": 9.1115,
+   "p95_ms": 17.02,
+   "p99_ms": 30.433,
+   "p999_ms": 91.627,
+   "over_16_67": 78,
+   "over_33_33": 11,
+   "over_50": 5,
+   "slowest_1pct_mean_ms": 48.956133333333334,
+   "slowest_01pct_mean_ms": 96.318,
+   "npc_decision_ms_per_frame": 0.34538194444444426,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.786086111111111,
+   "npc_pose_ms_per_frame": 0.7878048611111113,
+   "resources_range": [
+    679,
+    692
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379955030.0,
+    381554783.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "neva": {
+   "frames": 1440,
+   "mean_ms": 6.650925,
+   "median_ms": 5.7175,
+   "p95_ms": 10.795,
+   "p99_ms": 21.836000000000002,
+   "p999_ms": 41.902,
+   "over_16_67": 26,
+   "over_33_33": 7,
+   "over_50": 0,
+   "slowest_1pct_mean_ms": 31.827333333333332,
+   "slowest_01pct_mean_ms": 43.3555,
+   "npc_decision_ms_per_frame": 0.0328701388888889,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.06316319444444445,
+   "npc_pose_ms_per_frame": 0.0978006944444444,
+   "resources_range": [
+    679,
+    692
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379991230.0,
+    381565715.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "nevsky": {
+   "frames": 1440,
+   "mean_ms": 12.567869444444446,
+   "median_ms": 10.554,
+   "p95_ms": 22.27,
+   "p99_ms": 49.167,
+   "p999_ms": 102.053,
+   "over_16_67": 157,
+   "over_33_33": 30,
+   "over_50": 14,
+   "slowest_1pct_mean_ms": 77.4016,
+   "slowest_01pct_mean_ms": 104.4175,
+   "npc_decision_ms_per_frame": 0.44795486111111127,
+   "npc_move_calls_per_frame": 21.15694444444445,
+   "npc_move_ms_per_frame": 1.059835416666666,
+   "npc_pose_ms_per_frame": 2.0449368055555524,
+   "resources_range": [
+    679,
+    692
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379789642.0,
+    381480107.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "night": {
+   "frames": 1440,
+   "mean_ms": 8.867752777777778,
+   "median_ms": 7.477,
+   "p95_ms": 14.706,
+   "p99_ms": 20.254,
+   "p999_ms": 53.454,
+   "over_16_67": 35,
+   "over_33_33": 3,
+   "over_50": 2,
+   "slowest_1pct_mean_ms": 31.290866666666666,
+   "slowest_01pct_mean_ms": 71.502,
+   "npc_decision_ms_per_frame": 0.27168680555555547,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.6329305555555558,
+   "npc_pose_ms_per_frame": 1.157844444444446,
+   "resources_range": [
+    682,
+    692
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380198178.0,
+    381621071.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "palace": {
+   "frames": 1440,
+   "mean_ms": 10.521542361111111,
+   "median_ms": 9.9855,
+   "p95_ms": 16.217,
+   "p99_ms": 33.337,
+   "p999_ms": 53.789,
+   "over_16_67": 65,
+   "over_33_33": 15,
+   "over_50": 3,
+   "slowest_1pct_mean_ms": 41.7902,
+   "slowest_01pct_mean_ms": 55.2275,
+   "npc_decision_ms_per_frame": 0.3590527777777778,
+   "npc_move_calls_per_frame": 21.0,
+   "npc_move_ms_per_frame": 0.8766486111111105,
+   "npc_pose_ms_per_frame": 1.0184361111111118,
+   "resources_range": [
+    679,
+    692
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379907326.0,
+    381462235.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "park": {
+   "frames": 1440,
+   "mean_ms": 11.24599861111111,
+   "median_ms": 8.6405,
+   "p95_ms": 27.453,
+   "p99_ms": 43.513,
+   "p999_ms": 70.116,
+   "over_16_67": 152,
+   "over_33_33": 32,
+   "over_50": 7,
+   "slowest_1pct_mean_ms": 54.83586666666667,
+   "slowest_01pct_mean_ms": 81.778,
+   "npc_decision_ms_per_frame": 0.369136111111111,
+   "npc_move_calls_per_frame": 19.1597222222222,
+   "npc_move_ms_per_frame": 0.9060097222222224,
+   "npc_pose_ms_per_frame": 1.7819673611111126,
+   "resources_range": [
+    682,
+    692
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380222878.0,
+    381624911.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "traffic": {
+   "frames": 1440,
+   "mean_ms": 9.59977013888889,
+   "median_ms": 7.8465,
+   "p95_ms": 16.998,
+   "p99_ms": 26.049,
+   "p999_ms": 47.806000000000004,
+   "over_16_67": 82,
+   "over_33_33": 9,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 35.77386666666667,
+   "slowest_01pct_mean_ms": 53.423,
+   "npc_decision_ms_per_frame": 0.3147805555555555,
+   "npc_move_calls_per_frame": 18.0,
+   "npc_move_ms_per_frame": 0.8025722222222232,
+   "npc_pose_ms_per_frame": 1.2346229166666651,
+   "resources_range": [
+    688,
+    694
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380725988.0,
+    381875171.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  }
+ },
+ "candidate_triple": {
+  "frames": 18720,
+  "mean_ms": 9.629169444444443,
+  "median_ms": 7.686,
+  "p95_ms": 18.531,
+  "p99_ms": 43.374,
+  "p999_ms": 124.093,
+  "over_16_67": 1171,
+  "over_33_33": 301,
+  "over_50": 149,
+  "slowest_1pct_mean_ms": 82.12304787234042,
+  "slowest_01pct_mean_ms": 208.12147368421054,
+  "npc_decision_ms_per_frame": 0.29352393162393164,
+  "npc_move_calls_per_frame": 15.379059829059829,
+  "npc_move_ms_per_frame": 0.7285945512820511,
+  "npc_pose_ms_per_frame": 1.0501293269230767,
+  "resources_range": [
+   720,
+   751
+  ],
+  "objects_range": [
+   37396.0,
+   37397.0
+  ],
+  "orphans_range": [
+   0,
+   0
+  ],
+  "peak_godot_memory_bytes_range": [
+   379491638.0,
+   381513045.0
+  ],
+  "street_citizens": [
+   96
+  ],
+  "physics_ticks": 18720
+ },
+ "candidate_triple_sites": {
+  "crowd": {
+   "frames": 1440,
+   "mean_ms": 10.475154166666668,
+   "median_ms": 10.540000000000001,
+   "p95_ms": 16.472,
+   "p99_ms": 25.218,
+   "p999_ms": 43.54,
+   "over_16_67": 65,
+   "over_33_33": 6,
+   "over_50": 0,
+   "slowest_1pct_mean_ms": 33.74526666666667,
+   "slowest_01pct_mean_ms": 45.891,
+   "npc_decision_ms_per_frame": 0.38030763888888897,
+   "npc_move_calls_per_frame": 22.0,
+   "npc_move_ms_per_frame": 0.976118055555555,
+   "npc_pose_ms_per_frame": 1.0813555555555556,
+   "resources_range": [
+    732,
+    749
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380181067.0,
+    381258501.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "district_sweep": {
+   "frames": 1440,
+   "mean_ms": 8.829204166666667,
+   "median_ms": 7.524,
+   "p95_ms": 14.463000000000001,
+   "p99_ms": 28.598,
+   "p999_ms": 136.309,
+   "over_16_67": 51,
+   "over_33_33": 10,
+   "over_50": 7,
+   "slowest_1pct_mean_ms": 73.44153333333334,
+   "slowest_01pct_mean_ms": 186.035,
+   "npc_decision_ms_per_frame": 0.27472986111111125,
+   "npc_move_calls_per_frame": 16.9597222222222,
+   "npc_move_ms_per_frame": 0.7260131944444432,
+   "npc_pose_ms_per_frame": 0.8251263888888888,
+   "resources_range": [
+    745,
+    751
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380951052.0,
+    381513045.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "drive": {
+   "frames": 1440,
+   "mean_ms": 10.802904166666668,
+   "median_ms": 9.087,
+   "p95_ms": 18.007,
+   "p99_ms": 43.784,
+   "p999_ms": 93.113,
+   "over_16_67": 85,
+   "over_33_33": 25,
+   "over_50": 10,
+   "slowest_1pct_mean_ms": 64.547,
+   "slowest_01pct_mean_ms": 104.67750000000001,
+   "npc_decision_ms_per_frame": 0.3511479166666668,
+   "npc_move_calls_per_frame": 18.19583333333335,
+   "npc_move_ms_per_frame": 0.8331076388888901,
+   "npc_pose_ms_per_frame": 1.3267666666666675,
+   "resources_range": [
+    745,
+    751
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380893808.0,
+    381490869.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "fast_road_camera": {
+   "frames": 1440,
+   "mean_ms": 11.359453472222222,
+   "median_ms": 10.209,
+   "p95_ms": 18.751,
+   "p99_ms": 33.660000000000004,
+   "p999_ms": 64.2,
+   "over_16_67": 134,
+   "over_33_33": 16,
+   "over_50": 4,
+   "slowest_1pct_mean_ms": 46.22426666666667,
+   "slowest_01pct_mean_ms": 73.3005,
+   "npc_decision_ms_per_frame": 0.46178333333333355,
+   "npc_move_calls_per_frame": 23.1125,
+   "npc_move_ms_per_frame": 1.0638812499999997,
+   "npc_pose_ms_per_frame": 1.6866013888888876,
+   "resources_range": [
+    728,
+    749
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379989734.0,
+    381327257.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "heavy_rain": {
+   "frames": 1440,
+   "mean_ms": 5.665668055555556,
+   "median_ms": 4.8475,
+   "p95_ms": 10.040000000000001,
+   "p99_ms": 19.782,
+   "p999_ms": 56.14,
+   "over_16_67": 22,
+   "over_33_33": 2,
+   "over_50": 2,
+   "slowest_1pct_mean_ms": 29.352866666666667,
+   "slowest_01pct_mean_ms": 60.506,
+   "npc_decision_ms_per_frame": 0.0264548611111111,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.05193541666666665,
+   "npc_pose_ms_per_frame": 0.06563958333333333,
+   "resources_range": [
+    728,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379929382.0,
+    381173012.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "interior_round_trip": {
+   "frames": 1440,
+   "mean_ms": 7.630650694444444,
+   "median_ms": 6.5345,
+   "p95_ms": 14.175,
+   "p99_ms": 32.786,
+   "p999_ms": 60.102000000000004,
+   "over_16_67": 52,
+   "over_33_33": 13,
+   "over_50": 5,
+   "slowest_1pct_mean_ms": 45.79966666666667,
+   "slowest_01pct_mean_ms": 79.087,
+   "npc_decision_ms_per_frame": 0.13870555555555555,
+   "npc_move_calls_per_frame": 7.34027777777778,
+   "npc_move_ms_per_frame": 0.30509791666666647,
+   "npc_pose_ms_per_frame": 0.48125902777777774,
+   "resources_range": [
+    745,
+    751
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380872608.0,
+    381469229.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "isaac": {
+   "frames": 1440,
+   "mean_ms": 10.090822222222224,
+   "median_ms": 6.7975,
+   "p95_ms": 23.277,
+   "p99_ms": 87.248,
+   "p999_ms": 243.135,
+   "over_16_67": 93,
+   "over_33_33": 53,
+   "over_50": 34,
+   "slowest_1pct_mean_ms": 127.661,
+   "slowest_01pct_mean_ms": 253.2475,
+   "npc_decision_ms_per_frame": 0.3031819444444445,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.7502229166666663,
+   "npc_pose_ms_per_frame": 0.8111395833333335,
+   "resources_range": [
+    720,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379616906.0,
+    381051000.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "neva": {
+   "frames": 1440,
+   "mean_ms": 5.372677777777778,
+   "median_ms": 4.7355,
+   "p95_ms": 8.674,
+   "p99_ms": 15.876,
+   "p999_ms": 45.29,
+   "over_16_67": 11,
+   "over_33_33": 4,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 28.928133333333335,
+   "slowest_01pct_mean_ms": 56.037,
+   "npc_decision_ms_per_frame": 0.0286388888888889,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.05395555555555555,
+   "npc_pose_ms_per_frame": 0.08893541666666677,
+   "resources_range": [
+    720,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379684578.0,
+    381056232.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "nevsky": {
+   "frames": 1440,
+   "mean_ms": 15.077806944444445,
+   "median_ms": 10.65,
+   "p95_ms": 34.525,
+   "p99_ms": 80.336,
+   "p999_ms": 169.098,
+   "over_16_67": 384,
+   "over_33_33": 82,
+   "over_50": 35,
+   "slowest_1pct_mean_ms": 114.57173333333334,
+   "slowest_01pct_mean_ms": 173.1695,
+   "npc_decision_ms_per_frame": 0.5302020833333332,
+   "npc_move_calls_per_frame": 21.1611111111111,
+   "npc_move_ms_per_frame": 1.3152326388888889,
+   "npc_pose_ms_per_frame": 2.5799381944444475,
+   "resources_range": [
+    720,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379491638.0,
+    380970944.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "night": {
+   "frames": 1440,
+   "mean_ms": 8.331400694444445,
+   "median_ms": 7.2325,
+   "p95_ms": 12.931000000000001,
+   "p99_ms": 30.263,
+   "p999_ms": 75.614,
+   "over_16_67": 43,
+   "over_33_33": 12,
+   "over_50": 5,
+   "slowest_1pct_mean_ms": 48.0706,
+   "slowest_01pct_mean_ms": 79.43,
+   "npc_decision_ms_per_frame": 0.26573194444444426,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.6094840277777778,
+   "npc_pose_ms_per_frame": 1.0591569444444433,
+   "resources_range": [
+    728,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379804570.0,
+    381117392.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "palace": {
+   "frames": 1440,
+   "mean_ms": 12.157167361111112,
+   "median_ms": 8.057,
+   "p95_ms": 23.073,
+   "p99_ms": 93.375,
+   "p999_ms": 380.621,
+   "over_16_67": 117,
+   "over_33_33": 49,
+   "over_50": 37,
+   "slowest_1pct_mean_ms": 182.56433333333334,
+   "slowest_01pct_mean_ms": 465.6625,
+   "npc_decision_ms_per_frame": 0.3812618055555555,
+   "npc_move_calls_per_frame": 21.0,
+   "npc_move_ms_per_frame": 1.222476388888888,
+   "npc_pose_ms_per_frame": 1.061416666666666,
+   "resources_range": [
+    720,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379611402.0,
+    380954276.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "park": {
+   "frames": 1440,
+   "mean_ms": 9.430284722222224,
+   "median_ms": 8.0685,
+   "p95_ms": 15.234,
+   "p99_ms": 39.265,
+   "p999_ms": 94.229,
+   "over_16_67": 58,
+   "over_33_33": 20,
+   "over_50": 6,
+   "slowest_1pct_mean_ms": 57.75373333333333,
+   "slowest_01pct_mean_ms": 113.732,
+   "npc_decision_ms_per_frame": 0.3386145833333333,
+   "npc_move_calls_per_frame": 19.15833333333335,
+   "npc_move_ms_per_frame": 0.767591666666666,
+   "npc_pose_ms_per_frame": 1.3581902777777775,
+   "resources_range": [
+    728,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379828706.0,
+    381111532.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "traffic": {
+   "frames": 1440,
+   "mean_ms": 9.956008333333333,
+   "median_ms": 9.085,
+   "p95_ms": 15.774000000000001,
+   "p99_ms": 26.178,
+   "p999_ms": 63.178000000000004,
+   "over_16_67": 56,
+   "over_33_33": 9,
+   "over_50": 3,
+   "slowest_1pct_mean_ms": 40.410066666666665,
+   "slowest_01pct_mean_ms": 66.4475,
+   "npc_decision_ms_per_frame": 0.33505069444444446,
+   "npc_move_calls_per_frame": 18.0,
+   "npc_move_ms_per_frame": 0.7966125,
+   "npc_pose_ms_per_frame": 1.2261555555555534,
+   "resources_range": [
+    734,
+    751
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380318664.0,
+    381439805.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  }
+ },
+ "candidate_crossed": {
+  "frames": 18720,
+  "mean_ms": 10.652162446581197,
+  "median_ms": 10.377,
+  "p95_ms": 14.3,
+  "p99_ms": 26.14,
+  "p999_ms": 73.678,
+  "over_16_67": 471,
+  "over_33_33": 132,
+  "over_50": 65,
+  "slowest_1pct_mean_ms": 47.71512765957447,
+  "slowest_01pct_mean_ms": 100.89,
+  "npc_decision_ms_per_frame": 0.32823327991452994,
+  "npc_move_calls_per_frame": 15.379059829059829,
+  "npc_move_ms_per_frame": 0.7674233440170942,
+  "npc_pose_ms_per_frame": 1.1385035256410259,
+  "resources_range": [
+   718,
+   747
+  ],
+  "objects_range": [
+   37396.0,
+   37397.0
+  ],
+  "orphans_range": [
+   0,
+   0
+  ],
+  "peak_godot_memory_bytes_range": [
+   379412578.0,
+   381440784.0
+  ],
+  "street_citizens": [
+   96
+  ],
+  "physics_ticks": 18720
+ },
+ "candidate_crossed_sites": {
+  "crowd": {
+   "frames": 1440,
+   "mean_ms": 10.819022222222221,
+   "median_ms": 10.4585,
+   "p95_ms": 13.139000000000001,
+   "p99_ms": 18.024,
+   "p999_ms": 55.731,
+   "over_16_67": 22,
+   "over_33_33": 2,
+   "over_50": 2,
+   "slowest_1pct_mean_ms": 26.8454,
+   "slowest_01pct_mean_ms": 60.2145,
+   "npc_decision_ms_per_frame": 0.40599236111111076,
+   "npc_move_calls_per_frame": 22.0,
+   "npc_move_ms_per_frame": 0.9995527777777785,
+   "npc_pose_ms_per_frame": 1.1210722222222225,
+   "resources_range": [
+    732,
+    747
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380175007.0,
+    381235316.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "district_sweep": {
+   "frames": 1440,
+   "mean_ms": 10.719765277777778,
+   "median_ms": 10.4115,
+   "p95_ms": 14.349,
+   "p99_ms": 22.201,
+   "p999_ms": 70.513,
+   "over_16_67": 33,
+   "over_33_33": 5,
+   "over_50": 2,
+   "slowest_1pct_mean_ms": 34.95506666666667,
+   "slowest_01pct_mean_ms": 76.4,
+   "npc_decision_ms_per_frame": 0.3627388888888887,
+   "npc_move_calls_per_frame": 16.9597222222222,
+   "npc_move_ms_per_frame": 0.844548611111111,
+   "npc_pose_ms_per_frame": 1.0260972222222204,
+   "resources_range": [
+    743,
+    747
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380906655.0,
+    381440784.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "drive": {
+   "frames": 1440,
+   "mean_ms": 11.95986388888889,
+   "median_ms": 11.436,
+   "p95_ms": 15.038,
+   "p99_ms": 25.239,
+   "p999_ms": 44.671,
+   "over_16_67": 42,
+   "over_33_33": 7,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 35.727666666666664,
+   "slowest_01pct_mean_ms": 53.5615,
+   "npc_decision_ms_per_frame": 0.401688888888889,
+   "npc_move_calls_per_frame": 18.19583333333335,
+   "npc_move_ms_per_frame": 0.9233861111111112,
+   "npc_pose_ms_per_frame": 1.523922222222225,
+   "resources_range": [
+    743,
+    747
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380854067.0,
+    381413136.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "fast_road_camera": {
+   "frames": 1440,
+   "mean_ms": 12.400341666666668,
+   "median_ms": 11.775500000000001,
+   "p95_ms": 15.941,
+   "p99_ms": 25.393,
+   "p999_ms": 56.9,
+   "over_16_67": 55,
+   "over_33_33": 11,
+   "over_50": 5,
+   "slowest_1pct_mean_ms": 42.87166666666666,
+   "slowest_01pct_mean_ms": 72.73,
+   "npc_decision_ms_per_frame": 0.5043562500000003,
+   "npc_move_calls_per_frame": 23.1125,
+   "npc_move_ms_per_frame": 1.1858041666666674,
+   "npc_pose_ms_per_frame": 1.8874,
+   "resources_range": [
+    728,
+    747
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379988150.0,
+    381307316.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "heavy_rain": {
+   "frames": 1440,
+   "mean_ms": 7.450136805555556,
+   "median_ms": 7.062,
+   "p95_ms": 9.134,
+   "p99_ms": 13.991,
+   "p999_ms": 50.754,
+   "over_16_67": 8,
+   "over_33_33": 5,
+   "over_50": 2,
+   "slowest_1pct_mean_ms": 28.881,
+   "slowest_01pct_mean_ms": 62.216,
+   "npc_decision_ms_per_frame": 0.033498611111111104,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.08441458333333329,
+   "npc_pose_ms_per_frame": 0.0755236111111111,
+   "resources_range": [
+    726,
+    747
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379854138.0,
+    381220608.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "interior_round_trip": {
+   "frames": 1440,
+   "mean_ms": 9.737246527777778,
+   "median_ms": 8.4995,
+   "p95_ms": 13.870000000000001,
+   "p99_ms": 50.517,
+   "p999_ms": 72.851,
+   "over_16_67": 49,
+   "over_33_33": 25,
+   "over_50": 16,
+   "slowest_1pct_mean_ms": 62.443466666666666,
+   "slowest_01pct_mean_ms": 75.863,
+   "npc_decision_ms_per_frame": 0.1683027777777775,
+   "npc_move_calls_per_frame": 7.34027777777778,
+   "npc_move_ms_per_frame": 0.3926152777777777,
+   "npc_pose_ms_per_frame": 0.674099305555556,
+   "resources_range": [
+    743,
+    747
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380832867.0,
+    381393412.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "isaac": {
+   "frames": 1440,
+   "mean_ms": 10.50885763888889,
+   "median_ms": 9.543000000000001,
+   "p95_ms": 14.067,
+   "p99_ms": 33.447,
+   "p999_ms": 78.236,
+   "over_16_67": 49,
+   "over_33_33": 16,
+   "over_50": 6,
+   "slowest_1pct_mean_ms": 54.083533333333335,
+   "slowest_01pct_mean_ms": 112.93350000000001,
+   "npc_decision_ms_per_frame": 0.3642375,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.8245631944444443,
+   "npc_pose_ms_per_frame": 0.8117243055555554,
+   "resources_range": [
+    718,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379577118.0,
+    381049196.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "neva": {
+   "frames": 1440,
+   "mean_ms": 7.118906944444445,
+   "median_ms": 6.7490000000000006,
+   "p95_ms": 8.664,
+   "p99_ms": 13.305,
+   "p999_ms": 44.763,
+   "over_16_67": 10,
+   "over_33_33": 5,
+   "over_50": 1,
+   "slowest_1pct_mean_ms": 28.389533333333333,
+   "slowest_01pct_mean_ms": 59.52,
+   "npc_decision_ms_per_frame": 0.03552638888888888,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.06471319444444446,
+   "npc_pose_ms_per_frame": 0.10543819444444441,
+   "resources_range": [
+    718,
+    747
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379608070.0,
+    381107796.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "nevsky": {
+   "frames": 1440,
+   "mean_ms": 12.239015277777778,
+   "median_ms": 11.3955,
+   "p95_ms": 15.703000000000001,
+   "p99_ms": 28.449,
+   "p999_ms": 81.997,
+   "over_16_67": 57,
+   "over_33_33": 11,
+   "over_50": 6,
+   "slowest_1pct_mean_ms": 47.7466,
+   "slowest_01pct_mean_ms": 93.0705,
+   "npc_decision_ms_per_frame": 0.4412881944444445,
+   "npc_move_calls_per_frame": 21.1611111111111,
+   "npc_move_ms_per_frame": 1.0971458333333348,
+   "npc_pose_ms_per_frame": 1.9101305555555577,
+   "resources_range": [
+    718,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379412578.0,
+    380968760.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "night": {
+   "frames": 1440,
+   "mean_ms": 10.640104166666667,
+   "median_ms": 10.182500000000001,
+   "p95_ms": 13.255,
+   "p99_ms": 21.083000000000002,
+   "p999_ms": 50.31,
+   "over_16_67": 25,
+   "over_33_33": 7,
+   "over_50": 2,
+   "slowest_1pct_mean_ms": 34.03386666666667,
+   "slowest_01pct_mean_ms": 57.123000000000005,
+   "npc_decision_ms_per_frame": 0.33299166666666674,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.761870138888889,
+   "npc_pose_ms_per_frame": 1.3447402777777775,
+   "resources_range": [
+    726,
+    747
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379734094.0,
+    381164988.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "palace": {
+   "frames": 1440,
+   "mean_ms": 10.790875,
+   "median_ms": 10.219,
+   "p95_ms": 13.364,
+   "p99_ms": 22.136,
+   "p999_ms": 69.361,
+   "over_16_67": 35,
+   "over_33_33": 6,
+   "over_50": 4,
+   "slowest_1pct_mean_ms": 39.67446666666667,
+   "slowest_01pct_mean_ms": 80.3085,
+   "npc_decision_ms_per_frame": 0.39454236111111124,
+   "npc_move_calls_per_frame": 21.0,
+   "npc_move_ms_per_frame": 0.8964999999999995,
+   "npc_pose_ms_per_frame": 0.9959284722222207,
+   "resources_range": [
+    718,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379529518.0,
+    380956864.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "park": {
+   "frames": 1440,
+   "mean_ms": 11.839609722222221,
+   "median_ms": 11.135,
+   "p95_ms": 14.645,
+   "p99_ms": 25.45,
+   "p999_ms": 64.481,
+   "over_16_67": 38,
+   "over_33_33": 11,
+   "over_50": 5,
+   "slowest_1pct_mean_ms": 47.9748,
+   "slowest_01pct_mean_ms": 90.209,
+   "npc_decision_ms_per_frame": 0.4102250000000003,
+   "npc_move_calls_per_frame": 19.15833333333335,
+   "npc_move_ms_per_frame": 0.92383125,
+   "npc_pose_ms_per_frame": 1.75603263888889,
+   "resources_range": [
+    726,
+    747
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379754926.0,
+    381162448.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "traffic": {
+   "frames": 1440,
+   "mean_ms": 12.254366666666668,
+   "median_ms": 11.038,
+   "p95_ms": 14.976,
+   "p99_ms": 48.395,
+   "p999_ms": 185.875,
+   "over_16_67": 48,
+   "over_33_33": 21,
+   "over_50": 13,
+   "slowest_1pct_mean_ms": 86.15386666666667,
+   "slowest_01pct_mean_ms": 186.2095,
+   "npc_decision_ms_per_frame": 0.41164375,
+   "npc_move_calls_per_frame": 18.0,
+   "npc_move_ms_per_frame": 0.977558333333334,
+   "npc_pose_ms_per_frame": 1.5684368055555549,
+   "resources_range": [
+    732,
+    747
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380295475.0,
+    381362364.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  }
+ },
+ "candidate_matched": {
+  "frames": 18720,
+  "mean_ms": 9.85604545940171,
+  "median_ms": 8.178,
+  "p95_ms": 17.612000000000002,
+  "p99_ms": 37.902,
+  "p999_ms": 86.596,
+  "over_16_67": 1105,
+  "over_33_33": 246,
+  "over_50": 95,
+  "slowest_1pct_mean_ms": 58.49027659574468,
+  "slowest_01pct_mean_ms": 112.2821052631579,
+  "npc_decision_ms_per_frame": 0.2942489316239317,
+  "npc_move_calls_per_frame": 15.379059829059829,
+  "npc_move_ms_per_frame": 0.7082241452991456,
+  "npc_pose_ms_per_frame": 1.0438079059829062,
+  "resources_range": [
+   720,
+   751
+  ],
+  "objects_range": [
+   37396.0,
+   37397.0
+  ],
+  "orphans_range": [
+   0,
+   0
+  ],
+  "peak_godot_memory_bytes_range": [
+   379488190.0,
+   381512805.0
+  ],
+  "street_citizens": [
+   96
+  ],
+  "physics_ticks": 18720
+ },
+ "candidate_sites": {
+  "crowd": {
+   "frames": 1440,
+   "mean_ms": 9.494444444444445,
+   "median_ms": 8.038,
+   "p95_ms": 15.618,
+   "p99_ms": 23.912,
+   "p999_ms": 51.818,
+   "over_16_67": 53,
+   "over_33_33": 6,
+   "over_50": 3,
+   "slowest_1pct_mean_ms": 34.477466666666665,
+   "slowest_01pct_mean_ms": 55.5285,
+   "npc_decision_ms_per_frame": 0.36098125000000003,
+   "npc_move_calls_per_frame": 22.0,
+   "npc_move_ms_per_frame": 0.8760777777777771,
+   "npc_pose_ms_per_frame": 0.978917361111111,
+   "resources_range": [
+    732,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380176979.0,
+    381199219.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "district_sweep": {
+   "frames": 1440,
+   "mean_ms": 8.685140277777778,
+   "median_ms": 7.621,
+   "p95_ms": 13.349,
+   "p99_ms": 34.382,
+   "p999_ms": 100.357,
+   "over_16_67": 41,
+   "over_33_33": 15,
+   "over_50": 8,
+   "slowest_1pct_mean_ms": 60.29346666666667,
+   "slowest_01pct_mean_ms": 123.5765,
+   "npc_decision_ms_per_frame": 0.2704493055555555,
+   "npc_move_calls_per_frame": 16.9597222222222,
+   "npc_move_ms_per_frame": 0.6395208333333333,
+   "npc_pose_ms_per_frame": 0.7921263888888888,
+   "resources_range": [
+    745,
+    751
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380945992.0,
+    381512805.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "drive": {
+   "frames": 1440,
+   "mean_ms": 10.75330625,
+   "median_ms": 9.038,
+   "p95_ms": 17.689,
+   "p99_ms": 38.238,
+   "p999_ms": 68.171,
+   "over_16_67": 84,
+   "over_33_33": 21,
+   "over_50": 6,
+   "slowest_1pct_mean_ms": 51.38066666666666,
+   "slowest_01pct_mean_ms": 68.8535,
+   "npc_decision_ms_per_frame": 0.33176319444444446,
+   "npc_move_calls_per_frame": 18.19583333333335,
+   "npc_move_ms_per_frame": 0.8404395833333345,
+   "npc_pose_ms_per_frame": 1.33569861111111,
+   "resources_range": [
+    745,
+    751
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380900952.0,
+    381494933.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "fast_road_camera": {
+   "frames": 1440,
+   "mean_ms": 10.854545833333335,
+   "median_ms": 9.301,
+   "p95_ms": 17.554000000000002,
+   "p99_ms": 33.668,
+   "p999_ms": 76.193,
+   "over_16_67": 90,
+   "over_33_33": 15,
+   "over_50": 4,
+   "slowest_1pct_mean_ms": 50.8644,
+   "slowest_01pct_mean_ms": 104.922,
+   "npc_decision_ms_per_frame": 0.443935416666667,
+   "npc_move_calls_per_frame": 23.1125,
+   "npc_move_ms_per_frame": 1.0479611111111107,
+   "npc_pose_ms_per_frame": 1.6296048611111125,
+   "resources_range": [
+    728,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379990178.0,
+    381268087.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "heavy_rain": {
+   "frames": 1440,
+   "mean_ms": 7.053439583333334,
+   "median_ms": 5.7565,
+   "p95_ms": 11.851,
+   "p99_ms": 30.013,
+   "p999_ms": 51.367000000000004,
+   "over_16_67": 35,
+   "over_33_33": 11,
+   "over_50": 3,
+   "slowest_1pct_mean_ms": 41.0856,
+   "slowest_01pct_mean_ms": 55.4685,
+   "npc_decision_ms_per_frame": 0.031872916666666674,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.06655694444444435,
+   "npc_pose_ms_per_frame": 0.08278333333333328,
+   "resources_range": [
+    728,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379927578.0,
+    381184251.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "interior_round_trip": {
+   "frames": 1440,
+   "mean_ms": 7.774691666666667,
+   "median_ms": 6.4965,
+   "p95_ms": 14.982000000000001,
+   "p99_ms": 35.365,
+   "p999_ms": 64.84100000000001,
+   "over_16_67": 57,
+   "over_33_33": 17,
+   "over_50": 3,
+   "slowest_1pct_mean_ms": 45.645,
+   "slowest_01pct_mean_ms": 65.6875,
+   "npc_decision_ms_per_frame": 0.1334222222222224,
+   "npc_move_calls_per_frame": 7.34027777777778,
+   "npc_move_ms_per_frame": 0.33518958333333326,
+   "npc_pose_ms_per_frame": 0.5157708333333333,
+   "resources_range": [
+    745,
+    751
+   ],
+   "objects_range": [
+    37397.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380879688.0,
+    381471085.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "isaac": {
+   "frames": 1440,
+   "mean_ms": 9.780076388888888,
+   "median_ms": 8.8835,
+   "p95_ms": 16.564,
+   "p99_ms": 31.532,
+   "p999_ms": 56.160000000000004,
+   "over_16_67": 71,
+   "over_33_33": 12,
+   "over_50": 6,
+   "slowest_1pct_mean_ms": 46.24593333333333,
+   "slowest_01pct_mean_ms": 67.8495,
+   "npc_decision_ms_per_frame": 0.32418888888888875,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.7672750000000013,
+   "npc_pose_ms_per_frame": 0.7330645833333335,
+   "resources_range": [
+    720,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379650178.0,
+    381062343.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "neva": {
+   "frames": 1440,
+   "mean_ms": 8.990340972222223,
+   "median_ms": 7.053,
+   "p95_ms": 21.503,
+   "p99_ms": 48.739000000000004,
+   "p999_ms": 97.281,
+   "over_16_67": 96,
+   "over_33_33": 34,
+   "over_50": 13,
+   "slowest_1pct_mean_ms": 73.52806666666666,
+   "slowest_01pct_mean_ms": 109.20400000000001,
+   "npc_decision_ms_per_frame": 0.05092569444444445,
+   "npc_move_calls_per_frame": 1.0,
+   "npc_move_ms_per_frame": 0.0827722222222222,
+   "npc_pose_ms_per_frame": 0.143113888888889,
+   "resources_range": [
+    720,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379684414.0,
+    381067575.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "nevsky": {
+   "frames": 1440,
+   "mean_ms": 13.835195833333334,
+   "median_ms": 11.8225,
+   "p95_ms": 27.305,
+   "p99_ms": 70.699,
+   "p999_ms": 151.179,
+   "over_16_67": 252,
+   "over_33_33": 52,
+   "over_50": 25,
+   "slowest_1pct_mean_ms": 103.47266666666667,
+   "slowest_01pct_mean_ms": 172.79500000000002,
+   "npc_decision_ms_per_frame": 0.48867708333333326,
+   "npc_move_calls_per_frame": 21.1611111111111,
+   "npc_move_ms_per_frame": 1.2490381944444438,
+   "npc_pose_ms_per_frame": 2.2502666666666675,
+   "resources_range": [
+    720,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379488190.0,
+    380987923.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "night": {
+   "frames": 1440,
+   "mean_ms": 9.655373611111111,
+   "median_ms": 8.041,
+   "p95_ms": 15.789,
+   "p99_ms": 34.916000000000004,
+   "p999_ms": 77.827,
+   "over_16_67": 63,
+   "over_33_33": 17,
+   "over_50": 6,
+   "slowest_1pct_mean_ms": 51.09780000000001,
+   "slowest_01pct_mean_ms": 83.7255,
+   "npc_decision_ms_per_frame": 0.29989027777777777,
+   "npc_move_calls_per_frame": 15.5,
+   "npc_move_ms_per_frame": 0.7033381944444446,
+   "npc_pose_ms_per_frame": 1.234911805555555,
+   "resources_range": [
+    728,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379802766.0,
+    381128631.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "palace": {
+   "frames": 1440,
+   "mean_ms": 10.635850694444445,
+   "median_ms": 9.8375,
+   "p95_ms": 17.137,
+   "p99_ms": 38.857,
+   "p999_ms": 78.777,
+   "over_16_67": 84,
+   "over_33_33": 21,
+   "over_50": 7,
+   "slowest_1pct_mean_ms": 56.719,
+   "slowest_01pct_mean_ms": 82.6865,
+   "npc_decision_ms_per_frame": 0.3765625,
+   "npc_move_calls_per_frame": 21.0,
+   "npc_move_ms_per_frame": 0.883529861111113,
+   "npc_pose_ms_per_frame": 1.0351423611111124,
+   "resources_range": [
+    720,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379607934.0,
+    380964591.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "park": {
+   "frames": 1440,
+   "mean_ms": 10.895593055555555,
+   "median_ms": 9.0175,
+   "p95_ms": 19.123,
+   "p99_ms": 33.052,
+   "p999_ms": 68.365,
+   "over_16_67": 122,
+   "over_33_33": 14,
+   "over_50": 7,
+   "slowest_1pct_mean_ms": 48.787533333333336,
+   "slowest_01pct_mean_ms": 72.37,
+   "npc_decision_ms_per_frame": 0.37300138888888923,
+   "npc_move_calls_per_frame": 19.15833333333335,
+   "npc_move_ms_per_frame": 0.8872916666666673,
+   "npc_pose_ms_per_frame": 1.613969444444445,
+   "resources_range": [
+    728,
+    745
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    379840102.0,
+    381117111.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  },
+  "traffic": {
+   "frames": 1440,
+   "mean_ms": 9.72059236111111,
+   "median_ms": 8.217,
+   "p95_ms": 15.534,
+   "p99_ms": 28.116,
+   "p999_ms": 64.729,
+   "over_16_67": 57,
+   "over_33_33": 11,
+   "over_50": 4,
+   "slowest_1pct_mean_ms": 43.7776,
+   "slowest_01pct_mean_ms": 69.4495,
+   "npc_decision_ms_per_frame": 0.3395659722222225,
+   "npc_move_calls_per_frame": 18.0,
+   "npc_move_ms_per_frame": 0.827922916666667,
+   "npc_pose_ms_per_frame": 1.22413263888889,
+   "resources_range": [
+    732,
+    751
+   ],
+   "objects_range": [
+    37396.0,
+    37397.0
+   ],
+   "orphans_range": [
+    0,
+    0
+   ],
+   "peak_godot_memory_bytes_range": [
+    380296511.0,
+    381438633.0
+   ],
+   "street_citizens": [
+    96
+   ],
+   "physics_ticks": 1440
+  }
+ }
+}

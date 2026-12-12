@@ -19,6 +19,7 @@ const PASS_OFFSET := 2.36
 const LOOKAHEAD := 14.5
 const PROBE_PERIOD := 0.30
 const PLAN_STEP := 0.72
+const CORRIDOR_LENGTH := 9.0
 # Keep every potentially visible nearby wheel/driver and its dynamic shadow at
 # the normal cadence. The longest city directional shadow range is 170 m;
 # this *signed distance behind the view plane* also leaves room for the body.
@@ -70,6 +71,7 @@ var _profile: Array
 var _height := SENSOR_HEIGHT
 var _shape := BoxShape3D.new()
 var _sensing := PhysicsShapeQueryParameters3D.new()
+var _corridor: PhysicsShapeQueryParameters3D
 
 
 func setup(path: Path3D, profile: Profile, offset := 0.0, loop := false) -> void:
@@ -98,6 +100,9 @@ func setup(path: Path3D, profile: Profile, offset := 0.0, loop := false) -> void
 	_sensing.collision_mask = 1 | 2 | 4 | 8
 	_sensing.exclude = [get_rid()]
 	_sensing.margin = 0.035
+	_corridor = null
+	_lead_ray.collision_mask = 1 | 2 | 4 | 8
+	_lead_ray.exclude = [get_rid()]
 	_apply_pose()
 
 
@@ -269,8 +274,6 @@ func _lead_ahead(lane_heading: Vector3) -> PhysicsBody3D:
 	var space := get_world_3d().direct_space_state
 	var nearest := LOOKAHEAD
 	var selected: PhysicsBody3D
-	_lead_ray.collision_mask = 1 | 2 | 4 | 8
-	_lead_ray.exclude = [get_rid()]
 	for side: float in [0.0, -0.75, 0.75]:
 		var origin := global_position + Vector3.UP * 0.55 + global_basis.x * side
 		_lead_ray.from = origin
@@ -447,6 +450,11 @@ func _roaming_forecast_allowed(camera: Camera3D) -> bool:
 func _clear_distance(horizon: float, start: Transform3D) -> float:
 	if horizon <= 0.0:
 		return 0.0
+	# Never replace the immediate 0.9 m safety sweep. Longer level sweeps
+	# can be proved clear by one fresh superset query, not a cached result.
+	if horizon >= 1.8 and horizon <= CORRIDOR_LENGTH and _shift_length <= 0.0 \
+			and _empty_corridor(horizon, start):
+		return horizon
 	var checked := 0.0
 	while checked < horizon:
 		var next := minf(checked + 0.9, horizon)
@@ -457,6 +465,43 @@ func _clear_distance(horizon: float, start: Transform3D) -> float:
 		checked = next
 		start = finish
 	return horizon
+
+
+func _empty_corridor(horizon: float, start: Transform3D) -> bool:
+	# All stock hulls have half-diagonal < 3.4 m. Only accept near-rigid,
+	# level poses and verify every knot used by _free_step, not just the end.
+	# In the start frame a centre may deviate 8 cm; each horizontal axis may
+	# change by 0.02 (<= 8 cm on the longest hull). The extra 25 cm on each
+	# side covers both, the 3.5 cm sensing margin and numerical tolerance.
+	# With <= 2 mm vertical drift, 9 cm extra height per side covers grade
+	# roundoff as well. Linear translation between knots stays inside the box.
+	var axes := start.basis
+	if not axes.y.is_equal_approx(Vector3.UP) or not axes.is_conformal():
+		return false
+	if not _corridor:
+		var box := BoxShape3D.new()
+		box.size = _shape.size + Vector3(0.50, 0.18, CORRIDOR_LENGTH + 0.50)
+		_corridor = PhysicsShapeQueryParameters3D.new()
+		_corridor.shape = box
+		_corridor.collision_mask = _sensing.collision_mask
+		_corridor.exclude = _sensing.exclude
+	_corridor.transform = start.translated(Vector3.UP * (_height * 0.5 + 0.10) - axes.z * (CORRIDOR_LENGTH * 0.5))
+	if not get_world_3d().direct_space_state.intersect_shape(_corridor, 1).is_empty():
+		return false # May be off-lane or just beyond the horizon. Resolve exactly.
+	var travel := 0.0
+	while travel < horizon:
+		travel = minf(travel + 0.9, horizon)
+		var pose := _pose_at(progress + travel)
+		var offset := pose.origin - start.origin
+		var along := -offset.dot(axes.z)
+		if absf(offset.y) > 0.002 or absf(offset.dot(axes.x)) > 0.08 \
+				or along < -0.08 or along > CORRIDOR_LENGTH + 0.08 \
+				or not pose.basis.y.is_equal_approx(Vector3.UP) \
+				or absf(pose.basis.x.y) > 0.00001 or absf(pose.basis.z.y) > 0.00001 \
+				or axes.x.distance_squared_to(pose.basis.x) > 0.0004 \
+				or axes.z.distance_squared_to(pose.basis.z) > 0.0004:
+			return false
+	return true
 
 
 func _free_step(start: Transform3D, finish: Transform3D, turning_maneuver := false) -> float:
@@ -485,12 +530,13 @@ func _pose_at(distance: float) -> Transform3D:
 
 
 func _lane_pose(distance: float, lateral: float, slope: float) -> Transform3D:
-	var length := lane.curve.get_baked_length()
+	var curve := lane.curve
+	var length := curve.get_baked_length()
 	if not looping:
 		distance = clampf(distance, 0.0, length)
-	var point := _sample(distance, length)
-	var before := _sample(distance - 0.35, length)
-	var after := _sample(distance + 0.35, length)
+	var point := curve.sample_baked(fposmod(distance, length) if looping else distance, true)
+	var before := curve.sample_baked(fposmod(distance - 0.35, length) if looping else maxf(0.0, distance - 0.35), true)
+	var after := curve.sample_baked(fposmod(distance + 0.35, length) if looping else minf(length, distance + 0.35), true)
 	var pose := lane.global_transform * Transform3D(Basis.looking_at((after - before).normalized(), Vector3.UP), point)
 	pose.origin += pose.basis.x * lateral
 	if not is_zero_approx(slope):
@@ -554,10 +600,6 @@ func tyre_surface(section: Deck, x: float) -> Vector2:
 
 func _bridge_height(x: float) -> float:
 	return 1.55 * pow(sin(PI * clampf((x - 48.0) / 14.0, 0.0, 1.0)), 2.0)
-
-
-func _sample(distance: float, length: float) -> Vector3:
-	return lane.curve.sample_baked(fposmod(distance, length) if looping else clampf(distance, 0.0, length), true)
 
 
 func _apply_pose() -> void:

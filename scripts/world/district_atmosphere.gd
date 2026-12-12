@@ -40,6 +40,11 @@ var _street_lamp_cells: Dictionary = {}
 var _distant_mantles: MultiMeshInstance3D
 var _lamp_sites: Array[Vector3] = []
 var _lamp_sample_position := Vector3.INF
+var _applied_lamp_count := -1
+var _applied_lamp_energy := -1.0
+var _palette_day := -1.0
+var _palette_twilight := -1.0
+var _palette_cover := -1.0
 var _environment: Environment
 var _sky: ShaderMaterial
 var _audio := preload("res://scripts/audio/district_audio.gd").new()
@@ -230,6 +235,30 @@ func _update_lighting() -> void:
 	_moon.light_energy = 0.25 * smoothstep(0.04, 0.65, -height) * (1.0 - 0.78 * _cloud_cover)
 	_moon.visible = outdoors and _moon.light_energy > 0.005
 
+	# Dawn, dusk and changing weather still update on every lighting tick.
+	# During the flat parts of the curves only the palette is stationary.
+	if day != _palette_day or twilight != _palette_twilight or _cloud_cover != _palette_cover:
+		_update_palette(day, twilight)
+	_sky.set_shader_parameter(&"wind", _wind)
+	_sky.set_shader_parameter(&"sun_direction", _sun.global_basis.z)
+	_sky.set_shader_parameter(&"moon_direction", _moon.global_basis.z)
+	_sky.set_shader_parameter(&"sun_strength", _sun.light_energy)
+	_sky.set_shader_parameter(&"moon_strength", _moon.light_energy)
+
+	_environment.fog_density = (0.0018 + 0.00165 * _cloud_cover + 0.0025 * _rain_strength + 0.016 * _fog_strength) * _fog_scale
+	_environment.fog_sky_affect = lerpf(0.20, 0.80, _fog_strength)
+	RenderingServer.global_shader_parameter_set(&"district_rain", _rain_strength)
+	RenderingServer.global_shader_parameter_set(&"district_wetness", _surface_wetness)
+	var lamp_level := _lamp_level()
+	RenderingServer.global_shader_parameter_set(&"district_lamplight", lamp_level)
+	if _distant_mantles:
+		_distant_mantles.visible = outdoors and lamp_level > 0.001
+
+
+func _update_palette(day: float, twilight: float) -> void:
+	_palette_day = day
+	_palette_twilight = twilight
+	_palette_cover = _cloud_cover
 	var top := Color(0.041, 0.054, 0.089).lerp(Color(0.34, 0.50, 0.67), day)
 	var horizon := Color(0.12, 0.17, 0.26).lerp(Color(0.71, 0.76, 0.80), day)
 	var overcast := Color(0.10, 0.12, 0.16).lerp(Color(0.47, 0.52, 0.59), day)
@@ -243,23 +272,9 @@ func _update_lighting() -> void:
 	_sky.set_shader_parameter(&"cloud_light", lit_cloud.lerp(overcast.lightened(0.15), _cloud_cover))
 	_sky.set_shader_parameter(&"cloud_shadow", overcast.darkened(0.22))
 	_sky.set_shader_parameter(&"coverage", _cloud_cover)
-	_sky.set_shader_parameter(&"wind", _wind)
-	_sky.set_shader_parameter(&"sun_direction", _sun.global_basis.z)
-	_sky.set_shader_parameter(&"moon_direction", _moon.global_basis.z)
-	_sky.set_shader_parameter(&"sun_strength", _sun.light_energy)
-	_sky.set_shader_parameter(&"moon_strength", _moon.light_energy)
-
 	_environment.ambient_light_color = Color(0.54, 0.59, 0.71).lerp(Color(0.78, 0.84, 0.92), day)
 	_environment.ambient_light_energy = lerpf(0.12, 0.44, day) * (1.0 - 0.11 * _cloud_cover)
 	_environment.fog_light_color = horizon.lerp(top, 0.4)
-	_environment.fog_density = (0.0018 + 0.00165 * _cloud_cover + 0.0025 * _rain_strength + 0.016 * _fog_strength) * _fog_scale
-	_environment.fog_sky_affect = lerpf(0.20, 0.80, _fog_strength)
-	RenderingServer.global_shader_parameter_set(&"district_rain", _rain_strength)
-	RenderingServer.global_shader_parameter_set(&"district_wetness", _surface_wetness)
-	var lamp_level := _lamp_level()
-	RenderingServer.global_shader_parameter_set(&"district_lamplight", lamp_level)
-	if _distant_mantles:
-		_distant_mantles.visible = outdoors and lamp_level > 0.001
 
 
 func _lamp_level() -> float:
@@ -336,6 +351,12 @@ func _update_lamps(camera: Camera3D) -> void:
 		if not _lamp_sample_position.is_finite() or _lamp_sample_position.distance_squared_to(position) >= 1.0:
 			_sample_lamp_sites(position)
 		count = mini(_lamp_sites.size(), LAMP_BUDGETS[_render_profile])
+	# This pool is private. An unchanged selection, budget and exact energy
+	# means all positions and per-mantle multipliers are still identical.
+	if count == _applied_lamp_count and (count == 0 or energy == _applied_lamp_energy):
+		return
+	_applied_lamp_count = count
+	_applied_lamp_energy = energy
 	for index in _lamps.size():
 		var light := _lamps[index]
 		light.visible = index < count
@@ -349,6 +370,7 @@ func _update_lamps(camera: Camera3D) -> void:
 
 
 func _sample_lamp_sites(position: Vector3) -> void:
+	_applied_lamp_count = -1
 	_lamp_sample_position = position
 	_lamp_sites.clear()
 	var center := _lamp_cell(position)

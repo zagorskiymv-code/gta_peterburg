@@ -1,0 +1,94 @@
+extends SceneTree
+
+## Isolate transitions that a static day/night comparison cannot catch.
+const Scene = preload("res://scenes/world/district/evening_lighting.tscn")
+const Lighting = preload("res://scripts/world/district_atmosphere.gd")
+const Facades = preload("res://scripts/world/district_facades.gd")
+var _failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		_failures += 1
+		push_error(message)
+
+
+func _run() -> void:
+	var world := Node3D.new()
+	root.add_child(world)
+	var camera := Camera3D.new()
+	world.add_child(camera)
+	camera.make_current()
+	var light := Scene.instantiate() as Lighting
+	world.add_child(light)
+	light.set_process(false)
+	var day_sky := light._sky.get_shader_parameter(&"zenith") as Color
+	var sun := light._sun.global_basis.z
+	light._wind = Vector2(0.50, 0.25)
+	light.restore_city_time(12 * 60)
+	_check(day_sky == light._sky.get_shader_parameter(&"zenith"), "Stationary daytime palette changed")
+	_check(sun != light._sun.global_basis.z and light._sky.get_shader_parameter(&"wind") == light._wind,
+			"Reusing the palette must not freeze the sun or clouds")
+	light._cloud_cover = 1.0
+	light._update_lighting()
+	_check(day_sky != light._sky.get_shader_parameter(&"zenith"), "Overcast did not invalidate sky colors")
+	light._cloud_cover = 0.0
+	light.restore_city_time(23 * 60)
+	var near := Node3D.new()
+	var far := Node3D.new()
+	for marker in [near, far]:
+		world.add_child(marker)
+		marker.add_to_group(&"district_lamp")
+	near.position = Vector3(2, 3, 0)
+	far.position = Vector3(100, 3, 0)
+	light.index_street_lamps(world)
+	for x in [0, 100, 100, 0]:
+		camera.position.x = x
+		light._update_lamps(camera)
+		_check(light.active_lamp_count() == 1 and light._lamps[0].global_position == (near if x == 0 else far).position,
+				"Same-size lamp selections must still move to new sites")
+	near.position.z = 2.0
+	light.index_street_lamps(world)
+	light._update_lamps(camera)
+	_check(light._lamps[0].global_position == near.position, "Lamp reindex did not invalidate the applied sites")
+	var night_energy := light._lamps[0].light_energy
+	light.restore_city_time(17 * 60 + 30)
+	light._update_lamps(camera)
+	_check(light._lamps[0].light_energy < night_energy and light._lamps[0].visible, "Dusk transition lost")
+	camera.add_to_group(&"interior_camera")
+	light._update_lamps(camera)
+	_check(light.active_lamp_count() == 0, "Indoor lamp pools still active")
+	camera.remove_from_group(&"interior_camera")
+	light._update_lamps(camera)
+	_check(light.active_lamp_count() == 1, "Lamp pool not restored")
+
+	var rain := light._rain
+	var mesh := rain.multimesh.mesh
+	_check(mesh.surface_get_array_len(0) == 20 and mesh.surface_get_array_index_len(0) == 30,
+			"Expected five independent indexed rain quads")
+	for q in [0, 1, 2, 3, 0]:
+		light.set_weather_quality(q)
+		_check(rain.multimesh.mesh == mesh and rain.multimesh.instance_count == rain.BUDGETS[q],
+				"Quality should resize slots, not rebuild geometry")
+		rain.update_field(camera, 0.5, 0.25)
+	camera.position.y = 3.5
+	rain.update_field(camera, 0.75, 0.25)
+	var material := rain.material_override as ShaderMaterial
+	_check(material.get_shader_parameter(&"strength") == 0.75 and material.get_shader_parameter(&"ceiling_y") == 12.5,
+			"Moving camera and changing intensity must refresh both uniforms")
+	_check(material.get_shader_parameter(&"rain_clock") == 1.5, "Steady rain still needs its clock")
+
+	var finish := Facades.Finish.PLASTER
+	var wall := Facades._shell_material(Color.BEIGE, finish, 0.6)
+	_check(wall == Facades._shell_material(Color.BEIGE, finish, 0.6), "Identical shell not shared")
+	_check(wall != Facades._shell_material(Color.BEIGE, finish, 0.61), "Weathering omitted from cache key")
+	_check(wall != Facades._shell_material(Color.BEIGE, Facades.Finish.SHEET_METAL), "Different finish aliased")
+	for i in Facades.SHELL_MATERIAL_LIMIT + 10:
+		Facades._shell_material(Color(float(i) / 200.0, 0.7, 0.6), finish, 0.6)
+	_check(Facades._shell_materials.size() <= Facades.SHELL_MATERIAL_LIMIT, "Unbounded facade cache")
+	print("WEATHER CACHES: ", _failures, " failures")
+	quit(int(_failures > 0))

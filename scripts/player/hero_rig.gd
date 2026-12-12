@@ -26,9 +26,9 @@ static var _tucked_trouser_meshes: Array[ArrayMesh] = []
 
 var _drivers: Array[Node3D] = []
 var _offsets: Array[Vector3] = []
-var _moving_bones: Array[int] = []
+var _local_bones: Array[int] = []
+var _offset_bones: Array[int] = []
 var _steering_bones: Array[int] = []
-var _mesh_surfaces: Dictionary = {}
 var _cuts: Array[Array] = []
 var _fittings: Array = []
 var _swatches: Array[Material] = []
@@ -200,7 +200,6 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 	for part in _hidden_parts:
 		part.hide()
 	_hidden_parts.clear()
-	_mesh_surfaces.clear()
 	sync_pose()
 	var portrait := BoneAttachment3D.new()
 	portrait.name = "Portrait"
@@ -289,7 +288,11 @@ func set_sidearm_carriers(has_revolver: bool, has_knife: bool) -> void:
 
 
 func sync_pose() -> void:
-	for bone in _moving_bones:
+	# Most drivers are already in bone space. Only spine, neck/head and
+	# shoulder attachments need a change of origin. Still publish every pose.
+	for bone in _local_bones:
+		set_bone_pose(bone, _drivers[bone].transform)
+	for bone in _offset_bones:
 		set_bone_pose(bone, _local_pose(bone, get_bone_parent(bone)))
 
 
@@ -309,7 +312,10 @@ func _joint(label: String, parent_index: int, driver: Node3D, offset := Vector3.
 		var parent_driver := _drivers[parent_index]
 		if driver != parent_driver:
 			assert(driver.get_parent() == parent_driver, "Driver hierarchy must match the skeleton.")
-			_moving_bones.append(bone)
+			if offset == Vector3.ZERO and _offsets[parent_index] == Vector3.ZERO:
+				_local_bones.append(bone)
+			else:
+				_offset_bones.append(bone)
 		var pose := _local_pose(bone, parent_index)
 		set_bone_rest(bone, pose)
 		set_bone_pose(bone, pose)
@@ -358,68 +364,98 @@ func _assemble() -> ArrayMesh:
 	_fittings = []
 	if _tailored_shells.has(pattern):
 		return _tailored_shells[pattern]
-	for cut in _cuts:
-		_stitch(cut[0], cut[1], _swatches[cut[2]], cut[3], cut[4], cut[5], cut[6], cut[7], cut[8])
-	var mesh := ArrayMesh.new()
+	var buffers: Array[SwatchBuffer] = []
 	for swatch in _swatches:
-		var surface: SurfaceTool = _mesh_surfaces[swatch][0]
-		surface.commit(mesh)
+		buffers.append(SwatchBuffer.new())
+	for cut in _cuts:
+		buffers[cut[2]].stitch(cut[0], cut[1], cut[3], cut[4], cut[5], cut[6], cut[7], cut[8])
+	var mesh := ArrayMesh.new()
+	for buffer in buffers:
+		buffer.commit(mesh)
 	if _tailored_shells.size() < SHELL_LIMIT:
 		_tailored_shells[pattern] = mesh
 	return mesh
 
 
-func _stitch(mesh: Mesh, bind: Transform3D, material: Material, primary: int,
-		secondary: int, blend_range: Vector2, right_secondary: int, blend_strength: float,
-		bone_map: PackedInt32Array) -> void:
-	if not _mesh_surfaces.has(material):
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_mesh_surfaces[material] = [tool, 0]
-	var surface: SurfaceTool = _mesh_surfaces[material][0]
-	var base: int = _mesh_surfaces[material][1]
-	var arrays := mesh.surface_get_arrays(0)
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-	var source_uv = arrays[Mesh.ARRAY_TEX_UV]
-	var source_bones = arrays[Mesh.ARRAY_BONES]
-	var source_weights = arrays[Mesh.ARRAY_WEIGHTS]
-	var source_indices = arrays[Mesh.ARRAY_INDEX]
-	var has_uv: bool = source_uv != null and not source_uv.is_empty()
-	var joint_ids := PackedInt32Array([primary, maxi(0, secondary), maxi(0, right_secondary), 0])
-	var normal_basis := bind.basis.inverse().transposed()
-	for i in vertices.size():
-		var point := bind * vertices[i]
-		var blend := 0.0
-		if source_weights != null and not source_weights.is_empty():
-			# The authored sleeves already have upper-arm and forearm weights, in that order.
-			blend = source_weights[i * 4 + 1]
-		elif blend_range.y > blend_range.x:
-			blend = (1.0 - smoothstep(blend_range.x, blend_range.y, point.y)) * blend_strength
-		var right := blend * smoothstep(-0.09, 0.09, point.x) if right_secondary >= 0 else 0.0
-		surface.set_normal((normal_basis * normals[i]).normalized())
-		surface.set_uv(source_uv[i] if has_uv else Vector2.ZERO)
-		# Store the fabric projection at bind time so the weave follows the garment.
-		surface.set_uv2(Vector2(point.x + point.z * 0.71, point.y + point.z * 0.55))
-		surface.set_color(Color(1.0, 1.0, 1.0, 0.5))
-		if bone_map.is_empty():
-			surface.set_bones(joint_ids)
-			surface.set_weights(PackedFloat32Array([1.0 - blend, blend - right, right, 0.0]))
+# One temporary buffer per material, not one GDScript → SurfaceTool call
+# per attribute per vertex. The topology, UV projection, joint order and
+# float32 weights are unchanged; each actor still gets its own Skin.
+class SwatchBuffer:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var indices := PackedInt32Array()
+
+	func commit(mesh: ArrayMesh) -> void:
+		var colors := PackedColorArray()
+		colors.resize(vertices.size())
+		colors.fill(Color(1.0, 1.0, 1.0, 0.5))
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_TEX_UV2] = uv2
+		arrays[Mesh.ARRAY_BONES] = bones
+		arrays[Mesh.ARRAY_WEIGHTS] = weights
+		arrays[Mesh.ARRAY_INDEX] = indices
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
+	func stitch(mesh: Mesh, bind: Transform3D, primary: int,
+			secondary: int, blend_range: Vector2, right_secondary: int, blend_strength: float,
+			bone_map: PackedInt32Array) -> void:
+		var base := vertices.size()
+		var arrays := mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = bind * arrays[Mesh.ARRAY_VERTEX]
+		vertices.append_array(points)
+		var source_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var source_uv = arrays[Mesh.ARRAY_TEX_UV]
+		var source_weights = arrays[Mesh.ARRAY_WEIGHTS]
+		var source_indices = arrays[Mesh.ARRAY_INDEX]
+		var normal_basis := bind.basis.inverse().transposed()
+		var joint_ids := PackedInt32Array([primary, maxi(0, secondary), maxi(0, right_secondary), 0])
+		var remap := not bone_map.is_empty()
+		var has_weights: bool = source_weights != null and not source_weights.is_empty()
+		if remap:
+			# Hands and authored trousers are already weighted in blocks of four.
+			for joint in arrays[Mesh.ARRAY_BONES]:
+				bones.append(bone_map[joint])
+			weights.append_array(source_weights)
+		if source_uv != null and not source_uv.is_empty():
+			uv.append_array(source_uv)
 		else:
-			var start := i * 4
-			var remapped := PackedInt32Array()
-			for skin_index in range(start, start + 4):
-				remapped.append(bone_map[source_bones[skin_index]])
-			surface.set_bones(remapped)
-			surface.set_weights(source_weights.slice(start, start + 4))
-		surface.add_vertex(point)
-	if source_indices == null or source_indices.is_empty():
-		for i in vertices.size():
-			surface.add_index(base + i)
-	else:
-		for i in source_indices:
-			surface.add_index(base + i)
-	_mesh_surfaces[material][1] = base + vertices.size()
+			uv.resize(base + points.size())
+		for i in points.size():
+			var point := points[i]
+			normals.append((normal_basis * source_normals[i]).normalized())
+			uv2.append(Vector2(point.x + point.z * 0.71, point.y + point.z * 0.55))
+		_append_indices(source_indices, base, points.size())
+		if remap:
+			return
+		for i in points.size():
+			var blend := 0.0
+			if has_weights:
+				blend = source_weights[i * 4 + 1]
+			elif blend_range.y > blend_range.x:
+				blend = (1.0 - smoothstep(blend_range.x, blend_range.y, points[i].y)) * blend_strength
+			var right := blend * smoothstep(-0.09, 0.09, points[i].x) if right_secondary >= 0 else 0.0
+			bones.append_array(joint_ids)
+			weights.append(1.0 - blend)
+			weights.append(blend - right)
+			weights.append(right)
+			weights.append(0.0)
+
+	func _append_indices(source_indices: Variant, base: int, count: int) -> void:
+		if source_indices == null or source_indices.is_empty():
+			for i in count:
+				indices.append(base + i)
+		else:
+			for i in source_indices:
+				indices.append(base + i)
 
 
 func _trouser_leg(side: float, tucked := false) -> ArrayMesh:

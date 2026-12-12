@@ -18,12 +18,7 @@ void vertex() {
 	float id = float(INSTANCE_ID);
 	vec3 contact = MODEL_MATRIX[3].xyz;
 	float kind = INSTANCE_CUSTOM.a; // normalized even on Compatibility: 0 unknown, 0.5 solid, 1 water
-	vec2 n_xz = INSTANCE_CUSTOM.rg * 2.0 - 1.0;
-	vec3 normal = normalize(vec3(n_xz.x, sqrt(max(0.001, 1.0 - dot(n_xz, n_xz))), n_xz.y));
 	vec3 camera_right = INV_VIEW_MATRIX[0].xyz;
-	vec3 camera_up = INV_VIEW_MATRIX[1].xyz;
-	vec3 ground_x = normalize(cross(normal, vec3(0.0, 0.0, 1.0)));
-	vec3 ground_z = normalize(cross(ground_x, normal));
 	float height = clamp(ceiling_y - contact.y, 0.0, 80.0);
 	float speed = mix(13.5, 19.0, hash1(id + 15.0));
 	float fall_time = height / speed;
@@ -44,6 +39,12 @@ void vertex() {
 		p.x -= UV.y * min(above, 0.25) * 0.075;
 		opacity = 0.34;
 	} else if (valid && part > 0.5 && phase >= fall_time && life < 1.0) {
+		// The ribbon and dormant crown vertices never use a surface basis.
+		vec2 n_xz = INSTANCE_CUSTOM.rg * 2.0 - 1.0;
+		vec3 normal = normalize(vec3(n_xz.x, sqrt(max(0.001, 1.0 - dot(n_xz, n_xz))), n_xz.y));
+		vec3 camera_up = INV_VIEW_MATRIX[1].xyz;
+		vec3 ground_x = normalize(cross(normal, vec3(0.0, 0.0, 1.0)));
+		vec3 ground_z = normalize(cross(ground_x, normal));
 		float spread = mix(0.05, 0.095, hash1(id + 291.0));
 		if (part < 1.5) {
 			float radius = (kind > 0.75 ? 2.0 : 1.0) * spread * mix(0.19, 1.0, life);

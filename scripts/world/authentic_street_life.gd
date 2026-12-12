@@ -82,13 +82,20 @@ func _court_sign(parent:Node3D,court:Dictionary,records:Array[Record],survey:Dic
 	return false
 
 func _obstacles(world:Node3D,courts:Array[Dictionary])->Dictionary:
-	var result:={};var areas:={};var site_bounds:={}
-	for c:Dictionary in courts:
-		var array:Array[Rect2]=[];result[c.id]=array
-		var poly:PackedVector2Array=c.polygon;var r:=Rect2(poly[0],Vector2.ZERO)
-		for v in poly:r=r.expand(v)
-		areas[c.id]=r;site_bounds[c.id]=float(c.grade)
-	if courts.is_empty():return result
+	var result := {}
+	if courts.is_empty():
+		return result
+	# Keep exact, inclusive intersections (including zero-width edges). Cull
+	# by XZ first so distant static shapes don't probe each courtyard record.
+	var areas: Array[Rect2] = []
+	for court in courts:
+		var obstacles: Array[Rect2] = []
+		result[court.id] = obstacles
+		var poly: PackedVector2Array = court.polygon
+		var area := Rect2(poly[0], Vector2.ZERO)
+		for point in poly:
+			area = area.expand(point)
+		areas.append(area)
 	# Static mesh bounds shared by collinear walls must not stand in for their
 	# actual geometry: a triangle wing bounding box would fill a skew court.
 	# Bodies with authored primitive colliders catch furnishings, planting, carts.
@@ -103,9 +110,13 @@ func _obstacles(world:Node3D,courts:Array[Dictionary])->Dictionary:
 			var s:=Vector3(child.shape.radius*2.0,child.shape.height,child.shape.radius*2.0);local=AABB(-s*.5,s)
 		else:continue
 		var bounds:=child.global_transform*local;var rect:=Rect2(Vector2(bounds.position.x,bounds.position.z),Vector2(bounds.size.x,bounds.size.z))
-		for c:Dictionary in courts:
-			var y:float=site_bounds[c.id]
-			if bounds.end.y>y+.10 and bounds.position.y<y+1.6 and rect.intersects(areas[c.id],true):result[c.id].append(rect)
+		for i in areas.size():
+			if not rect.intersects(areas[i], true):
+				continue
+			var court := courts[i]
+			var y: float = court.grade
+			if bounds.end.y > y + .10 and bounds.position.y < y + 1.6:
+				result[court.id].append(rect)
 	return result
 
 

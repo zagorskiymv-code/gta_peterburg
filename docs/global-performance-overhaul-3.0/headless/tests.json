@@ -1,0 +1,1302 @@
+{
+ "context": "Godot 4.7.2 headless Jolt. Unless stock or explicit override: godot --headless --fixed-fps 60 plus args, isolated XDG. Linux return code 0 is success; issues include shutdown diagnostics. Main = --quit-after 120, no script. Petersburg walk seed → visit → reload → complete reuses baseline save.",
+ "trees": {
+  "baseline": "4056ea3a5a9674b0864133497244567626af1549",
+  "stage-1": "da672a9576ed82c4d1e5fe17bb03cddf139e3fdc",
+  "stage-2": "c85dcb0fde38154cf88bc2c82e82a7ffd7ba368f",
+  "stage-3": "6c3042effcf71cf0cca62db0e4e9ad594803a51d",
+  "stage-4": "9bf12d5f9980075c8dbf50344cdd2ebc265a8dd0",
+  "candidate": "9bf12d5f9980075c8dbf50344cdd2ebc265a8dd0"
+ },
+ "baseline": [
+  {
+   "name": "ap4_protected_views",
+   "status": 1,
+   "seconds": 8.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PROTECTED VIEWS: other groups=9; colonnade player controls=2; view markers=6; failures=[\"cameras:LowerDoor\", \"cameras:UpperDoor\"]"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_ap4_protected_views.gd"
+   ]
+  },
+  {
+   "name": "bicycle_controls",
+   "status": 0,
+   "seconds": 13.02,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "BICYCLE CONTROLS: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_bicycle_controls.gd"
+   ]
+  },
+  {
+   "name": "city_render_and_sleep",
+   "status": 0,
+   "seconds": 9.51,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "CITY RENDER AND SLEEP: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_city_render_and_sleep.gd"
+   ]
+  },
+  {
+   "name": "district_citizens",
+   "status": 1,
+   "seconds": 333.47,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "SingerClerk blocked at (-9.344444, 0.0, -92.55556) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision",
+    "SingerClerk blocked at (-9.563829, 0.0, -92.57447) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision",
+    "DISTRICT CITIZENS (180 seconds): 2 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_district_citizens.gd"
+   ]
+  },
+  {
+   "name": "district_edges",
+   "status": 0,
+   "seconds": 39.03,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "DISTRICT EDGES: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_district_edges.gd"
+   ]
+  },
+  {
+   "name": "district_traffic",
+   "status": 0,
+   "seconds": 121.13,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "DISTRICT TRAFFIC: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_district_traffic.gd"
+   ]
+  },
+  {
+   "name": "equipment",
+   "status": 1,
+   "seconds": 11.51,
+   "issues": {
+    "WARNING: Пролог: место у ящиков занято": 1,
+    "ERROR: The real intro blocks equipment selection": 1,
+    "ERROR: Empty rifle slot does nothing": 1,
+    "ERROR: Inventory save preserves rubles, campaign and unrelated data": 1
+   },
+   "issue_count": 4,
+   "summary": [
+    "ERROR: Empty rifle slot does nothing",
+    "ERROR: Inventory save preserves rubles, campaign and unrelated data",
+    "EQUIPMENT: 3 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_equipment.gd"
+   ]
+  },
+  {
+   "name": "fair_and_riding",
+   "status": 0,
+   "seconds": 20.02,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "NEW GAMEPLAY: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_fair_and_riding.gd"
+   ]
+  },
+  {
+   "name": "health",
+   "status": 1,
+   "seconds": 12.52,
+   "issues": {
+    "WARNING: Пролог: место у ящиков занято": 1,
+    "ERROR: Player death fails the active mission": 1
+   },
+   "issue_count": 2,
+   "summary": [
+    "WARNING: Пролог: место у ящиков занято",
+    "ERROR: Player death fails the active mission",
+    "HEALTH: 1 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_health.gd"
+   ]
+  },
+  {
+   "name": "horse_carriages",
+   "status": 0,
+   "seconds": 71.77,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "HORSE CARRIAGES: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_horse_carriages.gd"
+   ]
+  },
+  {
+   "name": "human_anatomy",
+   "status": 0,
+   "seconds": 4.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "HUMAN ANATOMY: checks=2791 failures=0 identities=1017 meshes=32 builds=8 lineup=9 min_face_rms_mm=1.76796354841675 min_blink_mm=10.1165538653731 min_speech_mm=5.24960877373815 skin_samples=191830 stature_m=(1.656254, 1.812668)"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_human_anatomy.gd"
+   ]
+  },
+  {
+   "name": "human_footwork-stock",
+   "status": 0,
+   "args": [
+    "godot",
+    "--headless",
+    "--script",
+    "res://scripts/tools/test_human_footwork.gd"
+   ],
+   "summary": [
+    "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+    "",
+    "HUMAN FOOTWORK: 0 failures"
+   ]
+  },
+  {
+   "name": "immersive_audio-stock",
+   "status": 0,
+   "args": [
+    "godot",
+    "--headless",
+    "--script",
+    "res://scripts/tools/test_immersive_audio.gd"
+   ],
+   "summary": [
+    "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+    "",
+    "IMMERSIVE AUDIO: PASS"
+   ]
+  },
+  {
+   "name": "immersive_audio",
+   "status": 0,
+   "seconds": 2.0,
+   "issues": {
+    "WARNING: 45 ObjectDB instances were leaked at exit (run with `--verbose` for details).": 1,
+    "ERROR: 4 resources still in use at exit (run with --verbose for details).": 1
+   },
+   "issue_count": 2,
+   "summary": [
+    "IMMERSIVE AUDIO: PASS",
+    "WARNING: 45 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+    "ERROR: 4 resources still in use at exit (run with --verbose for details)."
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_immersive_audio.gd"
+   ]
+  },
+  {
+   "name": "immersive_world",
+   "status": 0,
+   "seconds": 9.52,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "IMMERSIVE WORLD: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_immersive_world.gd"
+   ]
+  },
+  {
+   "name": "main",
+   "status": 0,
+   "seconds": 8.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [],
+   "args": [
+    "--quit-after",
+    "120"
+   ]
+  },
+  {
+   "name": "palace_population",
+   "status": 0,
+   "seconds": 92.11,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PALACE POPULATION: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_palace_population.gd"
+   ]
+  },
+  {
+   "name": "performance_streaming",
+   "status": 0,
+   "seconds": 7.5,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PERFORMANCE STREAMING: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_performance_streaming.gd"
+   ]
+  },
+  {
+   "name": "petersburg_walk_seed",
+   "status": 0,
+   "seconds": 8.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PETERSBURG WALK (seed): 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_petersburg_walk.gd",
+    "--",
+    "seed"
+   ]
+  },
+  {
+   "name": "protected_ensembles",
+   "status": 0,
+   "seconds": 9.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PROTECTED ENSEMBLES: owners=99, files=22, metre cells=26147, failures=[]"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_protected_ensembles.gd"
+   ]
+  },
+  {
+   "name": "protected_zone_policy",
+   "status": 0,
+   "seconds": 0.5,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PROTECTED ZONE POLICY: 27 measured land/view polygons; failures=[]"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_protected_zone_policy.gd"
+   ]
+  },
+  {
+   "name": "reconstructed_routes",
+   "status": 0,
+   "seconds": 418.44,
+   "issues": {
+    "WARNING: Пролог: место у ящиков занято": 1
+   },
+   "issue_count": 1,
+   "summary": [
+    "WARNING: Пролог: место у ящиков занято",
+    "RECONSTRUCTION ROUTES: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_reconstructed_routes.gd"
+   ]
+  },
+  {
+   "name": "southern_bridge_traffic",
+   "status": 0,
+   "seconds": 14.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "SOUTHERN BRIDGE TRAFFIC: 0 failures; floor probes [47, 92], invalid [0, 0]"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_southern_bridge_traffic.gd"
+   ]
+  },
+  {
+   "name": "traffic_bridge_tyres",
+   "status": 0,
+   "seconds": 24.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "NPC BRIDGE southern=true reverse-lane=false hubSamples=252 misses=0 maxGap=0.0000 travel=30.00 PASS",
+    "NPC BRIDGE southern=true reverse-lane=true hubSamples=260 misses=0 maxGap=0.0000 travel=30.00 PASS",
+    "NPC BRIDGE TYRES: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_traffic_bridge_tyres.gd"
+   ]
+  },
+  {
+   "name": "traffic_visual_lod",
+   "status": 0,
+   "seconds": 0.5,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "TRAFFIC VISUAL LOD: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_traffic_visual_lod.gd"
+   ]
+  },
+  {
+   "name": "vehicle_road_seams",
+   "status": 1,
+   "seconds": 20.01,
+   "issues": {
+    "FAIL: Main city from (-10.0, 0.15, 68.0) in (1.0, 0.0, 0.0): 2.84 m": 1
+   },
+   "issue_count": 1,
+   "summary": [
+    "City contact at (-7.16139, 0.000904, 67.99284), forward speed 0.416, engine true",
+    "FAIL: Main city from (-10.0, 0.15, 68.0) in (1.0, 0.0, 0.0): 2.84 m",
+    "VEHICLE ROAD SEAMS: 1 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_vehicle_road_seams.gd"
+   ]
+  }
+ ],
+ "stage-1": [
+  {
+   "name": "human_anatomy",
+   "status": 0,
+   "seconds": 3.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "HUMAN ANATOMY: checks=2791 failures=0 identities=1017 meshes=32 builds=8 lineup=9 min_face_rms_mm=1.76796354841675 min_blink_mm=10.1165538653731 min_speech_mm=5.24960877373815 skin_samples=191830 stature_m=(1.656254, 1.812668)"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_human_anatomy.gd"
+   ]
+  },
+  {
+   "name": "human_crowd",
+   "status": 0,
+   "seconds": 7.0,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "TRAFFIC margin 0.934 m noticed true end (4.911641, 0.000937, 0.0)",
+    "CROWD 36 actors 280 ticks: decision 0.603 move 1.012 pose 2.880 ms/tick, 10080 move calls",
+    "HUMAN CROWD: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_human_crowd.gd"
+   ]
+  },
+  {
+   "name": "human_footwork",
+   "status": 0,
+   "seconds": 3.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "HUMAN FOOTWORK: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_human_footwork.gd"
+   ]
+  },
+  {
+   "name": "living_petersburg",
+   "status": 0,
+   "seconds": 15.02,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "LIVING PETERSBURG: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_living_petersburg.gd"
+   ]
+  },
+  {
+   "name": "traffic_driver_pose",
+   "status": 0,
+   "seconds": 1.0,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "TRAFFIC DRIVER POSE: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_traffic_driver_pose.gd"
+   ]
+  }
+ ],
+ "stage-2": [
+  {
+   "name": "distant_gas_mantles",
+   "status": 0,
+   "seconds": 10.55,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "DISTANT GAS MANTLES: 132 indexed sites, 264 static triangles, 1 night batch, 0 day batches, 4 near at east camera; 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_distant_gas_mantles.gd"
+   ]
+  },
+  {
+   "name": "protected_ensembles",
+   "status": 0,
+   "seconds": 15.03,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PROTECTED ENSEMBLES: owners=99, files=22, metre cells=26147, failures=[]"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_protected_ensembles.gd"
+   ]
+  },
+  {
+   "name": "rain_contacts",
+   "status": 0,
+   "seconds": 12.02,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "LIVE RAIN NEW HOLLAND: 12 bridge, 97 water, { \"active\": true, \"amount\": 500, \"probe_limit\": 8, \"last_probes\": 4, \"total_probes\": 500, \"pending_tiles\": 0, \"water_patches\": 8 }",
+    "LIVE RAIN EAST GARDEN ARCH: 7/7 visible roof contacts",
+    "RAIN CONTACTS: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_rain_contacts.gd"
+   ]
+  }
+ ],
+ "stage-3": [],
+ "stage-4": [
+  {
+   "name": "city_stream_buffers",
+   "status": 0,
+   "seconds": 1.5,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "CITY STREAM BUFFERS: 13396 transforms, 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_city_stream_buffers.gd"
+   ]
+  },
+  {
+   "name": "mobility_equivalence",
+   "status": 0,
+   "seconds": 3.02,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "MOBILITY EQUIVALENCE: 1683 sweeps, 712 obstructed, 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_mobility_equivalence.gd"
+   ]
+  }
+ ],
+ "candidate": [
+  {
+   "name": "ap4_polygon_occlusion",
+   "status": 0,
+   "seconds": 0.5,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "AP4 POLYGON OCCLUSION: 48 corners in 6 oriented convex footprints; concave rejected; 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_ap4_polygon_occlusion.gd"
+   ]
+  },
+  {
+   "name": "ap4_protected_views",
+   "status": 1,
+   "seconds": 12.51,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PROTECTED VIEWS: other groups=9; colonnade player controls=2; view markers=6; failures=[\"cameras:LowerDoor\", \"cameras:UpperDoor\"]"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_ap4_protected_views.gd"
+   ]
+  },
+  {
+   "name": "authentic_city",
+   "status": 0,
+   "seconds": 13.03,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "AUTHENTIC CITY: 254 buildings, 8 styles, 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_authentic_city.gd"
+   ]
+  },
+  {
+   "name": "authentic_street_life",
+   "status": 0,
+   "seconds": 11.04,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "AP4_STREET_LIFE {\"active_crossings\":{\"DistrictCitizenPopulation/CourtyardLanes/ArtisansErrand\":\"WorkshopOctagonalCourt/court_01\",\"DistrictCitizenPopulation/CourtyardLanes/NevaYardCarrier\":\"NevaHexagonalCourt/court_04\"},\"batches\":69,\"checks\":4170,\"courts\":32,\"door_connections\":62,\"failures\":0,\"gates\":49,\"gutter_m\":747.2"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_authentic_street_life.gd"
+   ]
+  },
+  {
+   "name": "bicycle_controls",
+   "status": 0,
+   "seconds": 8.51,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "BICYCLE CONTROLS: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_bicycle_controls.gd"
+   ]
+  },
+  {
+   "name": "citizen_behavior",
+   "status": 0,
+   "seconds": 76.05,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "CITIZEN BEHAVIOR: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_citizen_behavior.gd"
+   ]
+  },
+  {
+   "name": "citizen_combat",
+   "status": 0,
+   "seconds": 18.02,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "CITIZEN COMBAT: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_citizen_combat.gd"
+   ]
+  },
+  {
+   "name": "city_render_and_sleep",
+   "status": 0,
+   "seconds": 14.51,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "CITY RENDER AND SLEEP: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_city_render_and_sleep.gd"
+   ]
+  },
+  {
+   "name": "costume_drape",
+   "status": 0,
+   "seconds": 3.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "COSTUME DRAPE: 13 outfits, 5460 samples, max 0.1334 rad, min walking hem 0.1374 m, 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_costume_drape.gd"
+   ]
+  },
+  {
+   "name": "death_sequence",
+   "status": 0,
+   "seconds": 24.01,
+   "issues": {
+    "WARNING: Пролог: место у ящиков занято": 1
+   },
+   "issue_count": 1,
+   "summary": [
+    "WARNING: Пролог: место у ящиков занято",
+    "DEATH SEQUENCE: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_death_sequence.gd"
+   ]
+  },
+  {
+   "name": "distant_gas_mantles",
+   "status": 0,
+   "seconds": 9.52,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "DISTANT GAS MANTLES: 132 indexed sites, 264 static triangles, 1 night batch, 0 day batches, 4 near at east camera; 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_distant_gas_mantles.gd"
+   ]
+  },
+  {
+   "name": "district_citizens",
+   "status": 1,
+   "seconds": 298.26,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "SingerClerk blocked at (-9.344444, 0.0, -92.55556) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision",
+    "SingerClerk blocked at (-9.563829, 0.0, -92.57447) by /root/PetersburgDistrict/NevskyProspekt/Avenue/NevskySidewalksCollision",
+    "DISTRICT CITIZENS (180 seconds): 2 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_district_citizens.gd"
+   ]
+  },
+  {
+   "name": "district_edges",
+   "status": 0,
+   "seconds": 22.51,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "DISTRICT EDGES: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_district_edges.gd"
+   ]
+  },
+  {
+   "name": "district_traffic",
+   "status": 0,
+   "seconds": 193.27,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "DISTRICT TRAFFIC: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_district_traffic.gd"
+   ]
+  },
+  {
+   "name": "east_prison",
+   "status": 0,
+   "seconds": 3.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PASS: soldier AI, rigs and room lamp suspend when leaving",
+    "PASS: re-entry wakes the same five soldiers",
+    "EAST PRISON: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_east_prison.gd"
+   ]
+  },
+  {
+   "name": "equipment",
+   "status": 1,
+   "seconds": 12.51,
+   "issues": {
+    "WARNING: Пролог: место у ящиков занято": 1,
+    "ERROR: The real intro blocks equipment selection": 1,
+    "ERROR: Empty rifle slot does nothing": 1,
+    "ERROR: Inventory save preserves rubles, campaign and unrelated data": 1
+   },
+   "issue_count": 4,
+   "summary": [
+    "ERROR: Empty rifle slot does nothing",
+    "ERROR: Inventory save preserves rubles, campaign and unrelated data",
+    "EQUIPMENT: 3 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_equipment.gd"
+   ]
+  },
+  {
+   "name": "fair_and_riding",
+   "status": 0,
+   "seconds": 16.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "NEW GAMEPLAY: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_fair_and_riding.gd"
+   ]
+  },
+  {
+   "name": "health",
+   "status": 1,
+   "seconds": 21.54,
+   "issues": {
+    "WARNING: Пролог: место у ящиков занято": 1,
+    "ERROR: Player death fails the active mission": 1
+   },
+   "issue_count": 2,
+   "summary": [
+    "WARNING: Пролог: место у ящиков занято",
+    "ERROR: Player death fails the active mission",
+    "HEALTH: 1 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_health.gd"
+   ]
+  },
+  {
+   "name": "horse_carriages",
+   "status": 0,
+   "seconds": 47.52,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "HORSE CARRIAGES: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_horse_carriages.gd"
+   ]
+  },
+  {
+   "name": "human_anatomy",
+   "status": 0,
+   "seconds": 3.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "HUMAN ANATOMY: checks=2791 failures=0 identities=1017 meshes=32 builds=8 lineup=9 min_face_rms_mm=1.76796354841675 min_blink_mm=10.1165538653731 min_speech_mm=5.24960877373815 skin_samples=191830 stature_m=(1.656254, 1.812668)"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_human_anatomy.gd"
+   ]
+  },
+  {
+   "name": "human_crowd",
+   "status": 0,
+   "seconds": 11.51,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "TRAFFIC margin 0.934 m noticed true end (4.911641, 0.000937, 0.0)",
+    "CROWD 36 actors 280 ticks: decision 0.922 move 1.548 pose 4.330 ms/tick, 10080 move calls",
+    "HUMAN CROWD: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_human_crowd.gd"
+   ]
+  },
+  {
+   "name": "human_footwork-stock",
+   "status": 0,
+   "args": [
+    "godot",
+    "--headless",
+    "--script",
+    "res://scripts/tools/test_human_footwork.gd"
+   ],
+   "summary": [
+    "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+    "",
+    "HUMAN FOOTWORK: 0 failures"
+   ]
+  },
+  {
+   "name": "human_footwork",
+   "status": 0,
+   "seconds": 2.57,
+   "issues": {
+    "WARNING: 7 ObjectDB instances were leaked at exit (run with `--verbose` for details).": 1,
+    "ERROR: 3 resources still in use at exit (run with --verbose for details).": 1
+   },
+   "issue_count": 2,
+   "summary": [
+    "HUMAN FOOTWORK: 0 failures",
+    "WARNING: 7 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+    "ERROR: 3 resources still in use at exit (run with --verbose for details)."
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_human_footwork.gd"
+   ]
+  },
+  {
+   "name": "human_locomotion_hz_120",
+   "status": 0,
+   "seconds": 5.0,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "DIRECTION v=2.85 axis=(-0.707107, 0.0, 0.707107) lead_mm=248.72 width_mm=148.70",
+    "PROFILE slow_walk_cadence=0.919..1.050 cycles/s",
+    "HUMAN LOCOMOTION 120 Hz: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_human_locomotion.gd",
+    "--",
+    "--hz=120"
+   ]
+  },
+  {
+   "name": "human_locomotion_hz_30",
+   "status": 0,
+   "seconds": 3.02,
+   "issues": {
+    "WARNING: 20 ObjectDB instances were leaked at exit (run with `--verbose` for details).": 1,
+    "ERROR: 9 resources still in use at exit (run with --verbose for details).": 1
+   },
+   "issue_count": 2,
+   "summary": [
+    "HUMAN LOCOMOTION 30 Hz: 0 failures",
+    "WARNING: 20 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+    "ERROR: 9 resources still in use at exit (run with --verbose for details)."
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_human_locomotion.gd",
+    "--",
+    "--hz=30"
+   ]
+  },
+  {
+   "name": "human_locomotion_hz_60",
+   "status": 0,
+   "seconds": 3.0,
+   "issues": {
+    "WARNING: 20 ObjectDB instances were leaked at exit (run with `--verbose` for details).": 1,
+    "ERROR: 9 resources still in use at exit (run with --verbose for details).": 1
+   },
+   "issue_count": 2,
+   "summary": [
+    "HUMAN LOCOMOTION 60 Hz: 0 failures",
+    "WARNING: 20 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+    "ERROR: 9 resources still in use at exit (run with --verbose for details)."
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_human_locomotion.gd",
+    "--",
+    "--hz=60"
+   ]
+  },
+  {
+   "name": "human_roster",
+   "status": 0,
+   "seconds": 12.52,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "DISTRICT LOAD 2: residents=96 faces=32 builds=8 looks=96 shells=52 materials=276",
+    "COSTUME VERTICES: unique meshes=279140 per-actor sum=500429",
+    "HUMAN ROSTER: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_human_roster.gd"
+   ]
+  },
+  {
+   "name": "immersive_audio-stock",
+   "status": 0,
+   "args": [
+    "godot",
+    "--headless",
+    "--script",
+    "res://scripts/tools/test_immersive_audio.gd"
+   ],
+   "summary": [
+    "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+    "",
+    "IMMERSIVE AUDIO: PASS"
+   ]
+  },
+  {
+   "name": "immersive_audio",
+   "status": 0,
+   "seconds": 1.0,
+   "issues": {
+    "WARNING: 44 ObjectDB instances were leaked at exit (run with `--verbose` for details).": 1,
+    "ERROR: 19 resources still in use at exit (run with --verbose for details).": 1
+   },
+   "issue_count": 2,
+   "summary": [
+    "IMMERSIVE AUDIO: PASS",
+    "WARNING: 44 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+    "ERROR: 19 resources still in use at exit (run with --verbose for details)."
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_immersive_audio.gd"
+   ]
+  },
+  {
+   "name": "immersive_world",
+   "status": 0,
+   "seconds": 9.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "IMMERSIVE WORLD: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_immersive_world.gd"
+   ]
+  },
+  {
+   "name": "living_petersburg",
+   "status": 0,
+   "seconds": 14.03,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "LIVING PETERSBURG: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_living_petersburg.gd"
+   ]
+  },
+  {
+   "name": "main",
+   "status": 0,
+   "seconds": 14.05,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [],
+   "args": [
+    "--quit-after",
+    "120"
+   ]
+  },
+  {
+   "name": "palace_population",
+   "status": 0,
+   "seconds": 82.13,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PALACE POPULATION: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_palace_population.gd"
+   ]
+  },
+  {
+   "name": "performance_streaming",
+   "status": 0,
+   "seconds": 11.53,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PERFORMANCE STREAMING: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_performance_streaming.gd"
+   ]
+  },
+  {
+   "name": "petersburg_walk_complete",
+   "status": 0,
+   "seconds": 11.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PETERSBURG WALK (complete): 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_petersburg_walk.gd",
+    "--",
+    "complete"
+   ]
+  },
+  {
+   "name": "petersburg_walk_reload",
+   "status": 0,
+   "seconds": 14.03,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PETERSBURG WALK (reload): 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_petersburg_walk.gd",
+    "--",
+    "reload"
+   ]
+  },
+  {
+   "name": "petersburg_walk_visit",
+   "status": 0,
+   "seconds": 14.57,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PETERSBURG WALK (visit): 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_petersburg_walk.gd",
+    "--",
+    "visit"
+   ]
+  },
+  {
+   "name": "protected_ensembles",
+   "status": 0,
+   "seconds": 14.51,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PROTECTED ENSEMBLES: owners=99, files=22, metre cells=26147, failures=[]"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_protected_ensembles.gd"
+   ]
+  },
+  {
+   "name": "protected_zone_policy",
+   "status": 0,
+   "seconds": 1.0,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "PROTECTED ZONE POLICY: 27 measured land/view polygons; failures=[]"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_protected_zone_policy.gd"
+   ]
+  },
+  {
+   "name": "rain_contacts",
+   "status": 0,
+   "seconds": 9.51,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "LIVE RAIN NEW HOLLAND: 12 bridge, 97 water, { \"active\": true, \"amount\": 500, \"probe_limit\": 8, \"last_probes\": 4, \"total_probes\": 500, \"pending_tiles\": 0, \"water_patches\": 8 }",
+    "LIVE RAIN EAST GARDEN ARCH: 7/7 visible roof contacts",
+    "RAIN CONTACTS: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_rain_contacts.gd"
+   ]
+  },
+  {
+   "name": "reconstructed_routes",
+   "status": 0,
+   "seconds": 321.8,
+   "issues": {
+    "WARNING: Пролог: место у ящиков занято": 1
+   },
+   "issue_count": 1,
+   "summary": [
+    "WARNING: Пролог: место у ящиков занято",
+    "RECONSTRUCTION ROUTES: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_reconstructed_routes.gd"
+   ]
+  },
+  {
+   "name": "southern_bridge_traffic",
+   "status": 0,
+   "seconds": 13.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "SOUTHERN BRIDGE TRAFFIC: 0 failures; floor probes [47, 92], invalid [0, 0]"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_southern_bridge_traffic.gd"
+   ]
+  },
+  {
+   "name": "traffic_bridge_tyres",
+   "status": 0,
+   "seconds": 20.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "NPC BRIDGE southern=true reverse-lane=false hubSamples=252 misses=0 maxGap=0.0000 travel=30.00 PASS",
+    "NPC BRIDGE southern=true reverse-lane=true hubSamples=260 misses=0 maxGap=0.0000 travel=30.00 PASS",
+    "NPC BRIDGE TYRES: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_traffic_bridge_tyres.gd"
+   ]
+  },
+  {
+   "name": "traffic_driver_pose",
+   "status": 0,
+   "seconds": 1.5,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "TRAFFIC DRIVER POSE: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_traffic_driver_pose.gd"
+   ]
+  },
+  {
+   "name": "traffic_interactions",
+   "status": 0,
+   "seconds": 20.02,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "TRAFFIC INTERACTIONS: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_traffic_interactions.gd"
+   ]
+  },
+  {
+   "name": "traffic_smooth_detours",
+   "status": 0,
+   "seconds": 2.5,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "DETOUR person progress=15.42 lateral_peak=0.00 lateral_final=0.00 max_slip_deg=0.23 max_tick_yaw_deg=0.01 reversals=0 overlaps=0",
+    "DETOUR clear progress=36.00 lateral_peak=0.00 lateral_final=0.00 max_slip_deg=0.11 max_tick_yaw_deg=0.01 reversals=0 overlaps=0",
+    "TRAFFIC SMOOTH DETOURS: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_traffic_smooth_detours.gd"
+   ]
+  },
+  {
+   "name": "traffic_visual_lod",
+   "status": 0,
+   "seconds": 1.01,
+   "issues": {},
+   "issue_count": 0,
+   "summary": [
+    "TRAFFIC VISUAL LOD: 0 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_traffic_visual_lod.gd"
+   ]
+  },
+  {
+   "name": "vehicle_road_seams",
+   "status": 1,
+   "seconds": 18.02,
+   "issues": {
+    "FAIL: Main city from (-10.0, 0.15, 68.0) in (1.0, 0.0, 0.0): 2.84 m": 1
+   },
+   "issue_count": 1,
+   "summary": [
+    "City contact at (-7.16139, 0.000904, 67.99284), forward speed 0.416, engine true",
+    "FAIL: Main city from (-10.0, 0.15, 68.0) in (1.0, 0.0, 0.0): 2.84 m",
+    "VEHICLE ROAD SEAMS: 1 failures"
+   ],
+   "args": [
+    "--script",
+    "res://scripts/tools/test_vehicle_road_seams.gd"
+   ]
+  }
+ ]
+}
