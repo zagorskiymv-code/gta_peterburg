@@ -85,6 +85,7 @@ var _hero_rig: HeroRig
 var _hero_motion: HeroAnimation
 var shoe_gain_db := 0.0
 var shoe_pitch := 1.0
+var body_mass_scale := 1.0
 var _audio_step_gain := 0.0
 var _hard_turn := false
 var _breath_delay := 0.0
@@ -92,6 +93,9 @@ var _foot_placement := FootPlacement.new()
 var _braking := 0.0
 var _balance := preload("res://scripts/player/human_balance.gd").new()
 var _knee_poles := Vector2.ZERO
+var _predicted_landing: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _landing_sound := false
+var _pending_scuff := 0.0
 var _gait_offsets: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _ankle_axes: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY]
 var _melee_weight := 0.0
@@ -253,6 +257,8 @@ func reset_locomotion() -> void:
 	_knee_poles = Vector2.ZERO
 	body.rotation = Vector3.ZERO
 	_hard_turn = false
+	_landing_sound = false
+	_pending_scuff = 0.0
 	_breath_delay = 0.0
 
 
@@ -428,10 +434,14 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	_balance.advance(delta, displacement, global_basis.orthonormalized(), grounded,
 			_damage_direction * _damage_weight)
 	var near := GameAudio.instance.audible(global_position, 23.0)
-	_audio_step_gain = lerpf(-5.0, 3.5, smoothstep(0.35, 4.0, speed)) + shoe_gain_db + linear_to_db(clampf(global_basis.y.length(), 0.7, 1.3))
-	var hard_turn := grounded and speed > 1.25 and (absf(turn_error) > 1.15 or (previous_speed > 2.4 and speed < previous_speed - 0.65))
+	if near:
+		var mass := clampf(body_mass_scale * global_basis.y.length(), 0.65, 1.45)
+		_audio_step_gain = lerpf(-5.0, 3.5, smoothstep(0.35, 4.0, speed)) + shoe_gain_db + linear_to_db(mass)
+	var hard_turn := grounded and previous_speed > 1.25 and (
+			absf(turn_error) > 1.15 or (previous_speed > 2.4 and previous_speed - speed > 7.0 * delta))
+	_pending_scuff = maxf(0.0, _pending_scuff - delta) if grounded else 0.0
 	if near and hard_turn and not _hard_turn:
-		GameAudio.instance.play_event(&"scuff", self, global_position, _audio_step_gain, &"Footsteps")
+		_pending_scuff = 0.16
 	_hard_turn = hard_turn
 	_breath_delay -= delta
 	if near and _breath_delay <= 0.0 and (sprinting and speed > 2.4 or is_damage_reacting()):
@@ -458,16 +468,14 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	if grounded:
 		if air_time > 0.12:
 			landing_time = 0.19
-			if near:
-				var hit := GameAudio.instance.probe_ground(self, global_position)
-				if not hit.is_empty():
-					GameAudio.instance.play_surface(&"step", self, hit.position, hit.collider, 2.0 + _landing_strength * 6.0 + shoe_gain_db, shoe_pitch)
+			_landing_sound = near and place_feet
 			if _hero_motion:
 				# Ground contact must settle faster than the transition between airborne poses.
 				airborne_blend = minf(airborne_blend, 0.18)
 		air_time = 0.0
 	else:
 		air_time += delta
+		_landing_sound = false
 		_landing_strength = smoothstep(0.8, 5.0, -vertical_speed)
 		landing_time = 0.0
 
@@ -489,6 +497,8 @@ func animate(delta: float, displacement: Vector3, direction: Vector3, grounded: 
 	# crossing both ankles under the body when facing away from the travel axis.
 	stride = minf(stride, lerpf(full_stride, 0.48, smoothstep(0.16, 0.97, lateral)))
 	stride *= 1.0 - 0.14 * maxf(_balance.direction.z, 0.0)
+	if place_feet:
+		stride *= _foot_placement.stride_factor
 	if active:
 		# During support, local foot travel cancels the body's world travel.
 		var visible_stride := stride * stride_scale * world_scale * maxf(movement_blend, 0.4)
@@ -611,9 +621,14 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		swing[index] = maxf(0.0, (cycle - stance) / (1.0 - stance))
 		var track := _foot_track(index, swing[index], track_movement)
 		offsets[index] = Vector3(track.x, 0.0, foot.x * stride_scale) - axis * gait.x * stride_scale
+		if place_feet and not moving:
+			offsets[index].z = 0.0
 		if (reach.x < 0.0) == (index == 0):
 			offsets[index] += reach
 		yaws[index] = track.y - axis.x * 0.18 * track_movement
+		if place_feet and moving and swing[index] > 0.0:
+			var remaining := 1.0 - cycle + stance * lerpf(0.45, 0.34, run_blend)
+			_predicted_landing[index] = Vector3(track.x, 0.0, 0.0) + axis * remaining * stride * stride_scale * grounded_motion
 		pitches[index] = foot.z
 		lifts[index] = foot.y * stride_scale
 		var arm := _hero_motion.left_arm if index == 0 else _hero_motion.right_arm
@@ -640,13 +655,7 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		_bend_elbow(index, lerpf(elbows[index].rotation.x, arm.y, arm_response))
 
 	if place_feet:
-		_foot_placement.sample(self, delta, normal, offsets, yaws, swing, moving)
-		if moving and airborne_blend < 0.28 and GameAudio.instance.audible(global_position, 23.0):
-			for hit in _foot_placement.contacts:
-				if not hit.is_empty():
-					GameAudio.instance.play_surface(&"step", self, hit.position, hit.collider, _audio_step_gain, shoe_pitch)
-					if run_blend > 0.25:
-						GameAudio.instance.play_event(&"cloth", self, global_position + Vector3.UP, -13.0 + run_blend * 5.0)
+		_foot_placement.sample(self, delta, normal, offsets, yaws, swing, moving, _predicted_landing)
 		for index in 2:
 			var ankle := _foot_placement.ankle_pose(index, self, lifts[index], pitches[index], use_hero_rig)
 			feet[index] = Vector2(ankle.origin.z, ankle.origin.y)
@@ -673,6 +682,7 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	pelvis.y += _balance.turn * 0.095 * free_pose
 	body.rotation = pelvis
 	var weight_shift := _hero_motion.melee_torso.z * _melee_weight * 0.20 + _damage_direction.x * _damage_weight * 0.067
+	weight_shift += 0.038 * _foot_placement.pressure
 	weight_shift += (_balance.inertia.x * 0.032 + reach.x * 0.17) * free_pose
 	_place_hips(delta, hip, -transfer - _hero_motion.torso.z * 0.5 * (1.0 - movement_blend) + weight_shift, lateral_targets)
 	var torso_pose := _hero_motion.torso
@@ -701,6 +711,57 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		var knee_heading := clampf(atan2(-heading.x, -heading.z) * 0.52, -0.24, 0.24)
 		_knee_poles[index] = lerpf(_knee_poles[index], knee_heading, 1.0 - exp(-delta * 16.0))
 		_pose_leg(index, feet[index], ankle_bases[index], lateral, _knee_poles[index])
+	if place_feet:
+		_contact_audio(moving)
+
+
+func _contact_audio(moving: bool) -> void:
+	# Publish only *after* edge correction and the two-bone solve. The audio
+	# manager selects the wet/dry material at this exact heel or toe location.
+	if landing_time <= 0.0:
+		_landing_sound = false
+	for i in 2:
+		var contact := _foot_placement.support[i]
+		if not contact.is_finite():
+			continue
+		var hit := _foot_placement.contacts[i]
+		if not _landing_sound and _pending_scuff <= 0.0 and hit.is_empty():
+			continue
+		if not GameAudio.instance.audible(contact, 23.0):
+			continue
+		var heel := ankles[i].to_global(FootPlacement.HEEL)
+		var toe := ankles[i].to_global(FootPlacement.TOE)
+		if minf(heel.distance_squared_to(contact), toe.distance_squared_to(contact)) > 0.020 * 0.020:
+			continue
+		if _landing_sound:
+			var landing := GameAudio.instance.probe_ground(self, contact)
+			if not landing.is_empty():
+				GameAudio.instance.play_surface(&"step", self, contact, landing.collider,
+						2.0 + _landing_strength * 6.0 + shoe_gain_db + linear_to_db(body_mass_scale), shoe_pitch)
+				_landing_sound = false
+				return
+		if _pending_scuff > 0.0:
+			GameAudio.instance.play_event(&"scuff", self, contact, _audio_step_gain - 2.0, &"Footsteps")
+			_pending_scuff = 0.0
+		if moving and not hit.is_empty() and airborne_blend < 0.28:
+			var load := _braking * 1.2 + run_blend * 1.6
+			GameAudio.instance.play_surface(&"step", self, contact, hit.collider, _audio_step_gain + load, shoe_pitch)
+			if run_blend > 0.25:
+				GameAudio.instance.play_event(&"cloth", self, global_position + Vector3.UP, -13.0 + run_blend * 5.0)
+
+
+func locomotion_snapshot() -> Dictionary:
+	# Allocates only when requested by the real-time laboratory.
+	var state := StringName(Pose.keys()[pose])
+	if pose == Pose.IDLE and absf(_balance.turn) > 0.08:
+		state = &"PIVOT"
+	elif _balance.catch_step.length_squared() > 0.0009:
+		state = &"RECOVER"
+	elif _braking > 0.2:
+		state = &"BRAKE"
+	var center := body.global_position.lerp(head.global_position, 0.19)
+	return {"state": state, "phase": phase, "center": center, "velocity": _balance.velocity,
+			"targets": _foot_placement.targets.duplicate(), "contacts": _foot_placement.support.duplicate()}
 
 
 func _apply_pose(delta: float, stride: float, normal: Vector3, landing: float, blend: float, stride_scale: float) -> void:
