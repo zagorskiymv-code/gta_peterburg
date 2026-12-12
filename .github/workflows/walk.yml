@@ -1,4 +1,4 @@
-name: Actual F5 input + humanoid rig comparison
+name: Cold F5 input + humanoid rig regression
 on:
   push:
     branches: [ 'qa/walk-hotfix-71aed18' ]
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rev: [ '0b8c4c0ddba54e409c88964e64288f4512869353', '61586d17fc588f06d7c7a0f7b1a9c0f9a24d4159', '71aed18ccb8553d507782a69e30f3ccbb93a6622' ]
+        rev: [ 'c2ff951e678a1e16a4f52c20ce8fb0cf11054044' ]
     env:
       REV: ${{ matrix.rev }}
       GIT_TERMINAL_PROMPT: "0"
@@ -26,7 +26,7 @@ jobs:
           git -C game fetch -q --depth=1 --no-tags origin "$GITHUB_SHA" "$REV"
           git -C game checkout -q --detach "$REV"
           test "$(git -C game rev-parse HEAD)" = "$REV"
-          git -C game rev-parse 'HEAD^{tree}'
+          test "$(git -C game rev-parse 'HEAD^{tree}')" = "99b6369339c28b9ffd3d719c34afd8a411a282c8"
           git -C game show "$GITHUB_SHA:.github/walk.gd" > game/scripts/tools/walk.gd
       - name: Godot 4.7.2 Vulkan import
         run: |
@@ -38,6 +38,7 @@ jobs:
           test -x /usr/bin/xvfb-run || { sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends xvfb xauth; }
           if ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1; then sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends mesa-vulkan-drivers; fi
           ./godot --headless --editor --import --path game > import.log 2>&1 || { tail -80 import.log; exit 1; }
+          mv game/.godot/global_script_class_cache.cfg "$RUNNER_TEMP/created-cache.cfg"
       - name: Physical W A S D and near NPC shots
         run: |
           set -euo pipefail
