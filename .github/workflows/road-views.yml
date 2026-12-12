@@ -1,0 +1,64 @@
+name: Street surface review in Forward+
+on:
+  push:
+    branches: [ "qa/street-views-c9cab4e-before" ]
+permissions: {}
+jobs:
+  roads:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      REF: "c9cab4e35ecaefebae87ac77e7a6f32e8d1f9af7"
+      TREE: "e335138680af62077fe1145262a2d10a4d2d1a82"
+      PHASE: "before"
+      GIT_TERMINAL_PROMPT: "0"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      LP_NUM_THREADS: "3"
+    steps:
+      - name: Verify source commit and tree, isolate camera observer
+        run: |
+          set -euo pipefail
+          git init -q src
+          git -C src remote add origin https://github.com/zagorskiymv-code/gta_peterburg.git
+          git -C src fetch -q --no-tags --depth=2 origin "$GITHUB_SHA"
+          test "$(git -C src rev-parse "$GITHUB_SHA^")" = "$REF"
+          test "$(git -C src rev-parse "$REF^{tree}")" = "$TREE"
+          git -C src checkout -q --detach "$REF"
+          git -C src show "$GITHUB_SHA:.github/road-check/capture_road_views.gd" > src/scripts/tools/capture_road_views.gd
+          mkdir -p "$RUNNER_TEMP/results"
+          (printf '%s\n' "$REF" "$TREE"; sha256sum src/scripts/tools/capture_road_views.gd) | tee "$RUNNER_TEMP/results/version.txt"
+      - name: Verify Godot 4.7.2 and software renderer
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/engine"
+          curl --fail --location --silent --show-error --retry 3 --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -p "$RUNNER_TEMP/godot.zip" Godot_v4.7.2-stable_linux.x86_64 > "$RUNNER_TEMP/engine/godot"
+          chmod 755 "$RUNNER_TEMP/engine/godot"
+          "$RUNNER_TEMP/engine/godot" --version
+          if ! test -x /usr/bin/xvfb-run || ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install --no-install-recommends xvfb xauth mesa-vulkan-drivers
+          fi
+          echo "$RUNNER_TEMP/engine" >> "$GITHUB_PATH"
+      - name: Render actual city approaches, sidewalks, HUD and pause map
+        run: |
+          set -euo pipefail
+          export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+          export XDG_DATA_HOME="$RUNNER_TEMP/profile/data" XDG_CONFIG_HOME="$RUNNER_TEMP/profile/config" XDG_CACHE_HOME="$RUNNER_TEMP/profile/cache"
+          mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+          out="$RUNNER_TEMP/results"
+          godot --headless --editor --path src --import > "$out/import.log" 2>&1 || { tail -100 "$out/import.log"; exit 1; }
+          timeout 600 xvfb-run -a -s '-screen 0 960x540x24 +extension GLX +render -noreset' godot --path src --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --resolution 960x540 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://scripts/tools/capture_road_views.gd -- "$PHASE" "$out" 2>&1 | tee "$out/godot.log"
+          grep -F "ROAD CAPTURES $PHASE: 13 frames; dry=false" "$out/godot.log"
+          test "$(find "$out" -name '*.png' -type f | wc -l)" -eq 13
+          if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|ERROR: Failed to load' "$out/"*.log; then exit 1; fi
+      - name: Keep the raw frame sequence and original logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: street-views-before
+          path: ${{ runner.temp }}/results
+          retention-days: 7
+          if-no-files-found: error
