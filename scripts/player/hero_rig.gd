@@ -30,6 +30,7 @@ var _costume: MeshInstance3D
 var _hand_surface := -1
 var _hand_bones: Array[int] = []
 var _finger_bones: Array[int] = []
+var _citizen_fingers: Array[int] = []
 var _right_hand_equipment: BoneAttachment3D
 var _stowed_equipment: Dictionary[int, Node3D] = {}
 var _weapon_belt: BoneAttachment3D
@@ -76,8 +77,8 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		var hand := _joint(side + "Hand", lower_arm, elbow, hand_part.position)
 		_hand_bones.append(hand)
 		_add_part(arm.get_node("UpperSleeve"), upper_arm, lower_arm)
-		for part_name: String in ["Cuff", "ShirtCuff", "Hand", "Thumb"]:
-			_add_part(elbow.get_node(part_name), hand if part_name in ["Hand", "Thumb"] else lower_arm)
+		for part_name: String in ["Cuff", "ShirtCuff"]:
+			_add_part(elbow.get_node(part_name), lower_arm)
 
 		var leg: Node3D = visual.legs[i]
 		var knee: Node3D = visual.knees[i]
@@ -119,6 +120,20 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		var trouser_bones := PackedInt32Array([hips, thighs[0], thighs[1], shins[0], shins[1]])
 		_add_geometry(HeroCostume.TROUSERS, Transform3D.IDENTITY, HeroCostume.trouser_material(),
 				hips, -1, Vector2.ZERO, -1, 1.0, trouser_bones)
+
+	else:
+		# Same wrist hierarchy as the hero, but below a closed cuff. Keep the
+		# two finger groups separate from the hero's costume-specific sockets.
+		for i in 2:
+			var finger := _joint("LeftFingers" if i == 0 else "RightFingers",
+					_hand_bones[i], visual.elbows[i], Vector3(.010 if i == 0 else -.010, -.299, -.017))
+			_citizen_fingers.append(finger)
+			var wrist: MeshInstance3D = visual.elbows[i].get_node("AnatomicalHand")
+			var material: Material = visual.elbows[i].get_node("Hand").material_override
+			_add_geometry(wrist.mesh, get_bone_global_rest(forearms[i]), material, forearms[i],
+					-1, Vector2.ZERO, -1, 1., PackedInt32Array([forearms[i], _hand_bones[i], finger]))
+			_hidden_parts.append(wrist)
+		set_grip(.16, .19)
 
 	var tails: MeshInstance3D = visual.upper_body.get_node("CoatHem")
 	if tails.visible:
@@ -187,9 +202,10 @@ func set_hand_material(material: Material) -> void:
 
 
 func set_grip(left: float, right: float) -> void:
-	if _finger_bones.size() == 2:
-		set_bone_pose_rotation(_finger_bones[0], Quaternion(Vector3.BACK, left * 1.57))
-		set_bone_pose_rotation(_finger_bones[1], Quaternion(Vector3.BACK, -right * 1.57))
+	var digits := _citizen_fingers if _finger_bones.is_empty() else _finger_bones
+	if digits.size() == 2:
+		set_bone_pose_rotation(digits[0], Quaternion(Vector3.BACK, left * 1.57))
+		set_bone_pose_rotation(digits[1], Quaternion(Vector3.BACK, -right * 1.57))
 
 
 func fist_position(index: int) -> Vector3:
