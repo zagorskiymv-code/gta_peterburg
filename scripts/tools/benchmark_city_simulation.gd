@@ -22,6 +22,16 @@ const SCENARIOS := [
 	["district_sweep", Vector3(2, 7.3, -45), Vector3(-82, 8.0, -181), 17, 0],
 ]
 
+# Opt-in reviewer views; leave every previous benchmark command unchanged.
+# The standard camera is parented to a spring arm; at observer eye height
+# the frozen hero's hair and eyes can mask most of the view.
+const HUMAN_VIEWS := {
+	"nevsky": [Vector3(7.0, 1.87, -53.5), Vector3(9.0, 1.58, -70.0)],
+	"crowd": [Vector3(-23.9, 1.78, -219.0), Vector3(-19.2, 1.34, -225.0)],
+}
+var _human_review := false
+var _trace_frames := false
+var _detached_camera := false
 var _player: CharacterBody3D
 var _camera: Camera3D
 var _clock: Node
@@ -48,7 +58,16 @@ func _run() -> void:
 	var frames := maxi(2, int(_option("--frames", "240")))
 	var mode := _option("--mode", "render")
 	var preset := clampi(int(_option("--preset", "1")), 0, 4)
-	var selected := _option("--scenario", "all").split(",")
+	_trace_frames = _option("--trace-frames", "0") == "1"
+	_human_review = _option("--human-review", "0") == "1"
+	_detached_camera = _option("--detached-camera", "0") == "1"
+	var selected := _option("--scenario", "nevsky,crowd" if _human_review else "all").split(",")
+	if _human_review:
+		for label in selected:
+			if not HUMAN_VIEWS.has(label):
+				push_error("Human review supports nevsky,crowd only")
+				quit(2)
+				return
 	var ablation := _option("--ablation", "none")
 	if ablation not in ["none", "shadows", "occlusion", "half_scale", "physics", "pedestrians", "traffic", "pedestrian_animation"]:
 		push_error("Unknown benchmark ablation: " + ablation)
@@ -98,6 +117,19 @@ func _run() -> void:
 	_player.set_physics_process(false)
 	_clock = current_scene.get_node("Lighting")
 	_interior_setup()
+	if _human_review or _detached_camera:
+		# Lock the civil clock while measuring; leave stock timescales alone.
+		_clock.set("day_duration", 1.0e12)
+		var observer := Camera3D.new()
+		observer.fov = _camera.fov
+		scene.add_child(observer)
+		observer.make_current()
+		_camera = observer
+		if _detached_camera:
+			# World events have their own RNG. Keep gameplay systems enabled.
+			var city := current_scene.get_node_or_null("CitySimulation")
+			if city and city.get("events") != null:
+				city.events.rng.seed = random_seed
 	if _option("--npc-profile", "0") == "1":
 		for citizen in get_nodes_in_group(&"street_citizens"):
 			citizen.benchmark_profile = true
@@ -157,14 +189,46 @@ func _run() -> void:
 		"shadow_distance_scale": preferences.shadow_distance, "shadow_quality": preferences.shadow_quality,
 		"inventory": _inventory(),
 	}
+	if _trace_frames:
+		summary["trace_frames"] = true
+		summary["physics_ticks_per_second"] = Engine.physics_ticks_per_second
+		summary["npc_profile"] = _option("--npc-profile", "0") == "1"
+	if _human_review:
+		summary["human_review"] = true
+	if _detached_camera:
+		summary["detached_camera"] = true
 	for repetition in repeat_count:
 		for site: Array in SCENARIOS:
 			if not "all" in selected and not site[0] in selected:
 				continue
 			var result := await _run_scenario(site, frames, warmup, headless)
 			result["repeat"] = repetition + 1
+			if _human_review or _detached_camera:
+				result["observer"] = str(_player.global_position)
+				result["camera"] = str(_camera.global_position)
+				if _human_review:
+					result["look"] = str(HUMAN_VIEWS[site[0]][1])
+				if _detached_camera:
+					result["basis"] = str(_camera.global_basis)
+					result["fov"] = _camera.fov
+					result["minute"] = _clock.minute_of_day()
+					result["weather"] = _clock.weather
+				result["street_citizens"] = get_nodes_in_group(&"street_citizens").size()
+				result["in_frustum"] = _citizens_in_view()
+				if not headless:
+					var image := root.get_texture().get_image()
+					var folder := _option("--output", "user://city_benchmark.json").get_base_dir()
+					var path := folder.path_join("%s-%d.png" % [site[0], repetition + 1])
+					if not image or image.is_empty() or image.save_png(path) != OK:
+						push_error("Could not save review image: " + path)
+						quit(3)
+						return
+					result["image"] = path.get_file()
 			summary.scenarios.append(result)
-			print(JSON.stringify(result))
+			if _human_review:
+				print("HUMAN_VIEW ", result.name, " ", result.in_frustum)
+			else:
+				print(JSON.stringify(result))
 	if summary.scenarios.is_empty():
 		push_error("Unknown benchmark scenario: " + ",".join(selected))
 		quit(2)
@@ -260,6 +324,7 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 	var chunks := current_scene.get_node("CityRenderChunks")
 	var has_stream_stats := chunks.has_method("streaming_stats")
 	var rid := root.get_viewport_rid()
+	var initial_tick := Engine.get_physics_frames()
 	var last := Time.get_ticks_usec()
 	Citizen.benchmark_usec = Vector4i.ZERO
 	for frame in count:
@@ -279,6 +344,9 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 			primitives += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 			peak_vram = maxf(peak_vram, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
 		peak_memory = maxf(peak_memory, Performance.get_monitor(Performance.MEMORY_STATIC))
+	# Read before releasing the driver/room. Serialize arrays and count tail
+	# samples only after the timing loop (Performance monitors may repeat).
+	var stream_end: Dictionary = chunks.streaming_stats() if _trace_frames and has_stream_stats else {}
 	_use_room(false)
 	var drive_distance: Variant
 	if _vehicle:
@@ -288,6 +356,23 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 		_player.collision_layer = player_layer
 		_vehicle = null
 	var result := Frames.summarize(samples)
+	if _trace_frames or (_human_review and not headless):
+		result["ticks_ms"] = Array(samples)
+	if _trace_frames:
+		result["physics_ms_samples"] = Array(physics_ms)
+		result["process_ms_samples"] = Array(process_ms)
+		result["stream_end"] = stream_end
+		result["physics_ticks"] = Engine.get_physics_frames() - initial_tick
+		result["street_citizens"] = get_nodes_in_group(&"street_citizens").size()
+		result["resources"] = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+		result["orphans"] = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		var over_16 := 0
+		var over_50 := 0
+		for ms in samples:
+			over_16 += int(ms > 16.67)
+			over_50 += int(ms > 50.0)
+		result["frames_over_16_67_ms"] = over_16
+		result["frames_over_50_ms"] = over_50
 	result.merge({
 		"name": site[0], "render_cpu_ms": cpu / count if cpu > 0 else null,
 		"render_gpu_ms": gpu / count if gpu > 0 else null,
@@ -309,7 +394,27 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 	return result
 
 
+func _citizens_in_view() -> Array[String]:
+	# Frustum membership of visible nodes at interval end, not a GPU visibility query.
+	var names: Array[String] = []
+	for person in get_nodes_in_group(&"street_citizens"):
+		if person is Citizen and person.is_visible_in_tree() \
+				and _camera.is_position_in_frustum(person.global_position + Vector3.UP):
+			names.append(str(person.name))
+	names.sort()
+	return names
+
+
 func _place_camera(site: Array, phase: float) -> void:
+	if _human_review:
+		var eye: Vector3 = HUMAN_VIEWS[site[0]][0]
+		var target: Vector3 = HUMAN_VIEWS[site[0]][1]
+		# Park the unmodified player behind the lens. No rendering or AI ablations.
+		var back := (eye - target).slide(Vector3.UP).normalized()
+		_player.global_position = Vector3(eye.x, 0.15, eye.z) + back * 1.2
+		_camera.global_position = eye
+		_camera.look_at(target)
+		return
 	var from: Vector3 = site[1]
 	var toward: Vector3 = site[2]
 	var spot := from
@@ -327,6 +432,10 @@ func _place_camera(site: Array, phase: float) -> void:
 			spot = _entry + Vector3.UP * 1.7
 			toward = spot + Vector3.FORWARD * 4.0
 	_player.global_position = spot - Vector3.UP * 1.7
+	if _detached_camera:
+		# A camera under the original spring arm often measures the inside of
+		# the frozen player's skull. Keep the actor in the scene behind the lens.
+		_player.global_position += (spot - toward).slide(Vector3.UP).normalized() * 1.2
 	_camera.global_position = spot
 	_camera.look_at(toward)
 

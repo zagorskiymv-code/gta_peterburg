@@ -43,6 +43,7 @@ func _contact(label: String, at: Vector3, yaw: float, outfit: Wardrobe.Outfit) -
 	var coat := Color("#433342") if outfit == Wardrobe.Outfit.MERCHANT else Color.TRANSPARENT
 	Wardrobe.new().dress(visual, outfit, -1, coat, Color.TRANSPARENT, Color.TRANSPARENT)
 	visual.enable_skeletal_visual()
+	preload("res://scripts/npc/story_presence.gd").new().attach(contact, visual)
 
 
 func objective_changed(mission_id: String, step: Step) -> void:

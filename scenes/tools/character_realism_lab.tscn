@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tools/character_realism_lab.gd" id="1_lab"]
+[ext_resource type="Script" path="res://scripts/tools/character_lab_overlay.gd" id="2_hud"]
+
+[node name="CharacterRealismLab" type="Node3D"]
+script = ExtResource("1_lab")
+
+[node name="Course" type="Node3D" parent="."]
+
+[node name="Gas" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.66, 0.32, 1)
+omni_range = 5.0
+shadow_enabled = true
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Overlay" type="Control" parent="HUD"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_hud")

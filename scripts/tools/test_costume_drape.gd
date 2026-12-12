@@ -1,0 +1,146 @@
+extends SceneTree
+
+## godot --headless --path . --fixed-fps 60 --script res://scripts/tools/test_costume_drape.gd
+const Actor := preload("res://scenes/npc/citizen_npc.tscn")
+const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
+const Drape = preload("res://scripts/player/cloth_drape.gd")
+const Patterns = preload("res://scripts/player/tailor_patterns.gd")
+const Finish = preload("res://scripts/player/character_materials.gd")
+
+var _failures := 0
+var _samples := 0
+var _max_rotation := 0.
+var _min_clearance := INF
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		_failures += 1
+		push_error(message)
+
+
+func _actor(outfit: int) -> Node3D:
+	var actor := Actor.instantiate()
+	actor.name = "Tailoring%d" % outfit
+	actor.outfit = outfit
+	actor.variation_seed = 31 + outfit
+	root.add_child(actor)
+	actor.set_physics_process(false)
+	return actor
+
+
+func _skin_check(visual: Node3D) -> void:
+	var rig := visual.get_node("HumanoidSkeleton") as Skeleton3D
+	var rendered := rig.get_node("TailoredCostume") as MeshInstance3D
+	var left := rig.find_bone("LeftDrape")
+	var right := rig.find_bone("RightDrape")
+	_check(left >= 0 and right >= 0 and rendered.skin.get_bind_count() == rig.get_bone_count(),
+			"Cloth must be part of the live skeleton and the original material batch")
+	var panels := Vector2i.ZERO
+	var invalid := 0
+	for index in rendered.mesh.get_surface_count():
+		var arrays := rendered.mesh.surface_get_arrays(index)
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		for vertex in normals.size():
+			var total := 0.
+			for j in 4:
+				var k := 4 * vertex + j
+				total += weights[k]
+				if bones[k] == left and weights[k] > .01:
+					panels.x += 1
+				elif bones[k] == right and weights[k] > .01:
+					panels.y += 1
+			if not normals[vertex].is_finite() or absf(total - 1.) > .001:
+				invalid += 1
+	_check(panels.x > 4 and panels.y > 4 and invalid == 0, "Both panels must have finite, weighted geometry")
+
+
+# Reconstruct the actual skinned hem in rig space, not a decorative test copy.
+func _hem(visual: Node3D) -> Array:
+	var rig := visual.get_node("HumanoidSkeleton") as Skeleton3D
+	var rendered := rig.get_node("TailoredCostume") as MeshInstance3D
+	var left := rig.find_bone("LeftDrape")
+	var right := rig.find_bone("RightDrape")
+	var hem := []
+	for index in rendered.mesh.get_surface_count():
+		var arrays := rendered.mesh.surface_get_arrays(index)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		for i in vertices.size():
+			var k := 4 * i
+			if vertices[i].y < .29 and bones[k+1] == left and bones[k+2] == right:
+				hem.append([vertices[i], weights[k], weights[k+1], weights[k+2]])
+	_check(hem.size() >= 30, "A real gored hem must survive skinning")
+	return hem
+
+
+func _hem_clearance(visual: Node3D, hem: Array) -> void:
+	var rig := visual.get_node("HumanoidSkeleton") as Skeleton3D
+	var transforms: Array[Transform3D] = []
+	for label in ["Hips", "LeftDrape", "RightDrape"]:
+		var i := rig.find_bone(label)
+		transforms.append(rig.get_bone_global_pose(i) * rig.get_bone_global_rest(i).affine_inverse())
+	for segment: Array in hem:
+		var p: Vector3 = segment[0]
+		var draped: Vector3 = (transforms[0] * p) * segment[1] + (transforms[1] * p) * segment[2] \
+				+ (transforms[2] * p) * segment[3]
+		_min_clearance = minf(_min_clearance, draped.y)
+
+
+func _test_garment(outfit: int) -> void:
+	var actor := _actor(outfit)
+	var visual: Node3D = actor.visual
+	_skin_check(visual)
+	var rig := visual.get_node("HumanoidSkeleton") as Skeleton3D
+	var cloth: Drape = visual._cloth
+	var drape := rig.find_bone("LeftDrape")
+	var hem := _hem(visual) if visual.body.has_node("GoredSkirt") else []
+	for hz in [30, 60, 120]:
+		visual.leave_seat()
+		var delta: float = 1. / hz
+		var driven := false
+		var braking := false
+		for frame in range(hz * 2):
+			var t := frame * delta
+			var speed := 1.38 * smoothstep(.0, .31, t) * (1. - smoothstep(1., 1.14, t))
+			actor.rotation.y = smoothstep(.35,.89,t) * 1.54
+			visual.animate(delta, -actor.basis.z * speed * delta, Vector3.ZERO, true, Vector3.UP, 0., false, actor.stride_scale)
+			var angle := rig.get_bone_pose_rotation(drape).get_angle()
+			_max_rotation = maxf(angle, _max_rotation)
+			driven = driven or angle > .014
+			braking = braking or (t > 1. && cloth.correction.x > .001)
+			if not hem.is_empty() and frame % 3 == 0:
+				_hem_clearance(visual, hem)
+			_samples += 1
+		_check(driven and braking and cloth.correction.length() < .002, "Real stride, braking and settling at %d Hz, outfit %d" % [hz, outfit])
+	visual.character_lod = 2
+	visual.animate(.08, Vector3.FORWARD*.09, Vector3.ZERO, true, Vector3.UP, .0, false)
+	_check(rig.get_bone_pose_rotation(drape).is_equal_approx(Quaternion.IDENTITY), "Far LOD retains only primary leg weights")
+	visual.character_lod = 0
+	visual.animate(.06, Vector3.FORWARD*.09, Vector3.ZERO, true, Vector3.UP, .0, false)
+	visual.pose_seated()
+	_check(rig.get_bone_pose_rotation(drape).is_equal_approx(Quaternion.IDENTITY), "Seat entry clears walking inertia")
+	actor.free()
+
+
+func _run() -> void:
+	for outfit in Wardrobe.PRESETS:
+		_test_garment(outfit)
+	var tint := Color("#a97558")
+	_check(Finish.anatomical_skin(tint, 58) == Finish.anatomical_skin(tint, 58)
+			and Finish.anatomical_skin(tint, 58) != Finish.anatomical_skin(tint, 22), "Shared, age-banded skin")
+	_check(Finish.anatomical_eyes(tint) != Finish.anatomical_hair(tint), "Eye and hair preserve their own UV atlases")
+	_check(Patterns.fitted(Patterns.Cut.TUNIC) == Patterns.fitted(Patterns.Cut.TUNIC), "Identical patterns share one mesh")
+	_check(_min_clearance > .025 and is_finite(_min_clearance), "Walking hem clears the pavement")
+	_check(_samples == Wardrobe.PRESETS.size() * 2 * (30 + 60 + 120), "All authored test poses sampled")
+	_check(_max_rotation < .25, "Secondary joint stays within its travel stops")
+	print("COSTUME DRAPE: %d outfits, %d samples, max %.4f rad, min walking hem %.4f m, %d failures"
+			% [Wardrobe.PRESETS.size(), _samples, _max_rotation, _min_clearance, _failures])
+	quit(int(_failures != 0))

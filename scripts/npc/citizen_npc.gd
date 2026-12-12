@@ -21,7 +21,9 @@ const WALK_ACCELERATION := 3.5
 const WALK_BRAKING := 4.5
 const ALLEY_RENDER_DISTANCE := 130.0
 const WAYPOINT_TOLERANCE := 0.10
-const AVOIDANCE_DISTANCE := 0.55
+const GaitProfile = preload("res://scripts/npc/gait_profile.gd")
+const Spacing = preload("res://scripts/npc/pedestrian_spacing.gd")
+const CharacterStep = preload("res://scripts/world/character_step.gd")
 const STALL_SECONDS := 2.0
 const TALK_DISTANCE := 2.35
 const GUNSHOT_RADIUS := 30.0
@@ -126,9 +128,16 @@ var _flee_probe_left := 0.0
 var _flee_origin := Vector3.ZERO
 var _flee_motion := Vector3.ZERO
 var _fear_floor := PhysicsRayQueryParameters3D.new()
-var _walk_probe_frame := -1
-var _walk_probe_heading := Vector3.ZERO
-var _walk_probe_blocked := false
+var _spacing := Spacing.new()
+var gait_profile: GaitProfile
+var _daily_gait: GaitProfile
+var _urgent_gait: GaitProfile
+var _wardrobe_stride := 1.0
+var _identity := 0
+var _preview_lod := -1
+var _lod_check := 0.0
+var _glance: Node3D
+var _traffic_source := Vector3.INF
 
 
 func _ready() -> void:
@@ -140,7 +149,6 @@ func _ready() -> void:
 	_pace = _rng.randf_range(0.97, 1.06)
 	_idle_check = _rng.randf_range(0.3, 2.4)
 	_wait_remaining = wait_time
-	visual.set_idle_phase(global_position.x * 0.73 + global_position.z * 0.43)
 	var selected := outfit
 	if selected == Wardrobe.Outfit.DEFAULT:
 		selected = [Wardrobe.Outfit.WORKER, Wardrobe.Outfit.OVERCOAT, Wardrobe.Outfit.SENTRY][citizen_type]
@@ -155,6 +163,11 @@ func _ready() -> void:
 		_vary_clothes(selected)
 	var hat := -1 if headwear == Headwear.TYPE_DEFAULT else headwear - 1
 	var portrait_seed := variation_seed if variation_seed != 0 else hash(str(name))
+	# Vehicle occupants repeat the same node names. Include the fleet slot, not
+	# an instance ID, so a released driver and a reloaded driver keep their face.
+	if variation_seed == 0 and (name == &"NPCDriver" or name == &"Coachman") and get_parent().get_parent():
+		portrait_seed = hash("%s/%s" % [get_parent().get_parent().name, name])
+	_identity = portrait_seed
 	if voice_profile == null:
 		var role := &"street"
 		match selected:
@@ -165,8 +178,11 @@ func _ready() -> void:
 			Wardrobe.Outfit.VENDOR, Wardrobe.Outfit.MERCHANT:
 				role = &"vendor"
 		voice_profile = TownVoices.cast(role, portrait_seed)
-	stride_scale = Wardrobe.new().dress(visual, selected, hat, coat_color, waistcoat_color, trousers_color, portrait_seed)
+	_wardrobe_stride = Wardrobe.new().dress(visual, selected, hat, coat_color, waistcoat_color, trousers_color, portrait_seed)
 	visual.enable_skeletal_visual()
+	set_gait_kind(-1)
+	visual.seed_presence(gait_profile.phase_offset)
+	_spacing.configure(self, gait_profile.phase_offset)
 	if crowd_lod:
 		for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 			if open_itinerary:
@@ -180,6 +196,82 @@ func _ready() -> void:
 	capsule.height *= visual.scale.y
 	$CollisionShape3D.shape = capsule
 	$CollisionShape3D.position.y = capsule.height * 0.5
+
+
+func _daily_style() -> GaitProfile.Kind:
+	if citizen_type == CitizenType.SOLDIER:
+		return GaitProfile.Kind.PARADE
+	match outfit:
+		Wardrobe.Outfit.SENTRY, Wardrobe.Outfit.PATROLMAN:
+			return GaitProfile.Kind.PARADE
+		Wardrobe.Outfit.LADY_IN_DRESS, Wardrobe.Outfit.LADY_IN_CAPE, Wardrobe.Outfit.TOWNSWOMAN:
+			return GaitProfile.Kind.DRESS
+		Wardrobe.Outfit.ELDER:
+			return GaitProfile.Kind.ELDERLY
+		Wardrobe.Outfit.OVERCOAT:
+			return GaitProfile.Kind.OVERCOAT
+		Wardrobe.Outfit.WORKER, Wardrobe.Outfit.COACHMAN:
+			return GaitProfile.Kind.TIRED if posmod(_identity, 4) == 0 else GaitProfile.Kind.LABOUR
+		Wardrobe.Outfit.CLERK:
+			return GaitProfile.Kind.BUSINESS
+		Wardrobe.Outfit.VENDOR:
+			return GaitProfile.Kind.BUSINESS if working_round else GaitProfile.Kind.TIRED
+	return GaitProfile.Kind.STROLL
+
+
+func set_gait_kind(kind: int) -> void:
+	var style := _daily_style() if kind < 0 or kind >= GaitProfile.Kind.size() else kind as GaitProfile.Kind
+	_daily_gait = GaitProfile.new(style, _identity)
+	_set_gait(_daily_gait)
+
+
+func _set_gait(profile: GaitProfile) -> void:
+	gait_profile = profile
+	visual.gait_profile = profile
+	stride_scale = _wardrobe_stride * profile.stride
+
+
+func set_preview_lod(level: int) -> void:
+	_preview_lod = clampi(level, -1, 3)
+	_lod_check = 0.0
+	if _preview_lod >= 0:
+		_apply_lod(_preview_lod)
+
+
+func _apply_lod(level: int) -> void:
+	if visual.character_lod == level:
+		return
+	visual.character_lod = level
+	visual.set_portrait_lod(level)
+
+
+func _update_lod(delta: float, distance: float, forced: bool) -> void:
+	if _preview_lod >= 0:
+		return
+	if forced:
+		_apply_lod(0)
+		return
+	_lod_check -= delta
+	if _lod_check > 0.0 and distance > 5.0:
+		return
+	_lod_check = 0.115 + _daily_gait.phase_offset * 0.055
+	var camera := get_viewport().get_camera_3d()
+	# The normal 15 m preset keeps full pose at 9 m, half at 20 m,
+	# and full IK through 15 m. Zoom can promote a large projected figure.
+	var apparent := 0.0
+	if camera and distance > 5.0:
+		var range_to_camera := maxf(camera.global_position.distance_to(global_position), 0.5)
+		var height := get_viewport().get_visible_rect().size.y
+		apparent = height * 0.875 * visual.scale.y / (range_to_camera * tan(deg_to_rad(camera.fov * 0.5)))
+	var margin := 1.1 if visual.character_lod > 0 else 0.0
+	var level := 0
+	if distance > _full_simulation_distance * 0.6 - margin and apparent < 164.0:
+		level = 1
+	if distance > _full_simulation_distance + (4.0 if visual.character_lod >= 2 else 5.0) and apparent < 76.0:
+		level = 2
+	if distance > (43.0 if visual.character_lod == 3 else 46.0) and apparent < 34.0:
+		level = 3
+	_apply_lod(level)
 
 
 func seat_in(vehicle: PhysicsBody3D, seat: Vector3) -> void:
@@ -259,6 +351,8 @@ func yield_to_traffic(vehicle_position: Vector3, travel_heading: Vector3) -> voi
 			return
 	_end_talk()
 	_stalled = 0.0
+	_traffic_source = vehicle_position
+	_spacing.reset()
 	_yield_left = 1.24
 
 
@@ -267,6 +361,7 @@ func is_fleeing() -> bool:
 
 
 func _start_flee(origin: Vector3, duration: float) -> void:
+	_spacing.reset()
 	_flee_origin = origin
 	_flee_left = maxf(_flee_left, duration)
 	_flee_probe_left = 0.0
@@ -338,6 +433,14 @@ func _physics_process(delta: float) -> void:
 	_yield_left = maxf(0.0, _yield_left - delta)
 	var avoiding_danger := fleeing or yielding
 	var combat_step := not avoiding_danger and combat != null and combat.is_active()
+	_update_lod(delta, distance, combat_step or avoiding_danger or visual.is_damage_reacting() or not crowd_lod)
+	if fleeing or _city_pursuit.is_finite():
+		if _urgent_gait == null:
+			_urgent_gait = GaitProfile.new(GaitProfile.Kind.URGENT, _identity)
+		if gait_profile != _urgent_gait:
+			_set_gait(_urgent_gait)
+	elif gait_profile != _daily_gait:
+		_set_gait(_daily_gait)
 	var motion := Vector3.ZERO
 	if fleeing:
 		motion = _flee(delta)
@@ -354,26 +457,31 @@ func _physics_process(delta: float) -> void:
 			combat.needs_route_recovery = false
 			_recover_route()
 	elif active:
-		motion = _choose_motion(delta, distance)
+		motion = _choose_motion(delta)
 	else:
 		_end_talk()
 		state = State.IDLE
-		if is_on_floor() and visual.is_motion_settled():
+		if is_on_floor() and visual.is_motion_settled() and velocity.length_squared() < 0.0001:
 			_animation_time = 0.0
 			_animation_travel = Vector3.ZERO
 			return
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-	if combat_step or avoiding_danger or state == State.WALK:
-		horizontal = horizontal.move_toward(motion, (8.0 if fleeing else WALK_ACCELERATION) * delta)
-		horizontal = horizontal.limit_length(motion.length())
+	if combat_step:
+		# The existing contact choreography owns the stop at its authored range.
+		horizontal = horizontal.move_toward(motion, WALK_ACCELERATION * delta).limit_length(motion.length())
 	else:
-		# A yielding pedestrian must stop before reaching the obstruction.
-		horizontal = Vector3.ZERO
+		var decelerating := horizontal.dot(motion - horizontal) < 0.0
+		var acceleration := WALK_BRAKING if decelerating else WALK_ACCELERATION * gait_profile.response
+		if avoiding_danger or horizontal.length_squared() > 5.0:
+			acceleration = 8.0
+		horizontal = horizontal.move_toward(motion, acceleration * delta)
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	var stepped := combat_step and combat.try_step(horizontal * delta)
+	if not combat_step and state == State.WALK and is_on_floor() and (_spacing.step_ahead or _stalled > 0.035):
+		stepped = CharacterStep.try_step(self, horizontal * delta, $CollisionShape3D.shape.radius, _probe)
 	if benchmark_profile:
 		var now := Time.get_ticks_usec()
 		benchmark_usec.x += now - phase_start
@@ -393,22 +501,21 @@ func _physics_process(delta: float) -> void:
 		if combat_step and not combat.facing.is_zero_approx():
 			_face(combat.facing, delta)
 		elif not combat_step and state == State.TALK and is_instance_valid(_partner):
-			_face(_partner.global_position - global_position, delta)
+			if _conversation_duration - _attention_time > 0.13:
+				_face(_partner.global_position - global_position, delta)
 		elif not motion.is_zero_approx():
-			_face(motion, delta)
+			_face(horizontal if horizontal.length_squared() > 0.06 else motion, delta)
 		elif _city_hold > 0.0 and _city_look.is_finite() and global_position.distance_squared_to(_city_look) < 20.25:
-			_face(_city_look - global_position, delta)
+			if _city_gesture_duration - _city_gesture_left > 0.13:
+				_face(_city_look - global_position, delta)
 		if benchmark_skip_animation:
 			return
 		_animation_time += delta
 		_animation_travel += get_position_delta()
 		var stride := 1
 		var full_animation := combat_step or avoiding_danger or visual.is_damage_reacting() or not crowd_lod
-		if not full_animation and activity_radius > 0.0:
-			if distance > _full_simulation_distance + 5.0:
-				stride = 4
-			elif distance > _full_simulation_distance * 0.6:
-				stride = 2
+		if not full_animation and (activity_radius > 0.0 or _preview_lod >= 0):
+			stride = 1 if visual.character_lod == 0 else (2 if visual.character_lod == 1 else 4)
 		if stride == 1 or posmod(Engine.get_physics_frames() + get_instance_id(), stride) == 0:
 			if benchmark_profile:
 				phase_start = Time.get_ticks_usec()
@@ -416,7 +523,7 @@ func _physics_process(delta: float) -> void:
 				combat.animate(visual, _animation_time)
 			visual.animate(_animation_time, _animation_travel, Vector3.ZERO, is_on_floor(),
 					get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, fleeing, stride_scale,
-					full_animation or distance <= _full_simulation_distance, false,
+					full_animation or (distance <= _full_simulation_distance and visual.character_lod < 2), false,
 					combat_step or visual.is_damage_reacting())
 			if combat_step:
 				combat.after_motion(visual)
@@ -534,7 +641,7 @@ func set_full_simulation_distance(value: float) -> void:
 	_full_simulation_distance = value
 
 
-func _choose_motion(delta: float, observer_distance: float) -> Vector3:
+func _choose_motion(delta: float) -> Vector3:
 	if _city_pursuit.is_finite() and is_on_floor():
 		var offset := (_city_pursuit - global_position).slide(Vector3.UP)
 		if offset.length_squared() < 1.0:
@@ -576,27 +683,17 @@ func _choose_motion(delta: float, observer_distance: float) -> Vector3:
 
 	state = State.WALK
 	var heading := offset / distance
-	var look_ahead := minf(AVOIDANCE_DISTANCE, distance)
-	var frame := Engine.get_physics_frames()
-	var interval := 1
-	if crowd_lod:
-		interval = 1 if observer_distance < _full_simulation_distance + 1.0 else (3 if observer_distance < 50.0 else 8)
-	if _walk_probe_frame < 0 or frame - _walk_probe_frame >= interval * 2 \
-			or posmod(frame + get_instance_id(), interval) == 0 or heading.dot(_walk_probe_heading) < 0.97:
-		_walk_probe_frame = frame
-		_walk_probe_heading = heading
-		_walk_probe_blocked = test_move(global_transform, heading * look_ahead, _probe, 0.01) \
-				and _probe.get_collider() is CharacterBody3D
-	if _walk_probe_blocked:
-		# Keep to the verified route and yield rather than stepping into the road or water.
+	var braking_speed := sqrt(2.0 * WALK_BRAKING * maxf(0.0, distance - WAYPOINT_TOLERANCE * 0.6))
+	var speed := minf(walk_speed * _pace * _city_speed * gait_profile.pace, minf(braking_speed, distance / delta))
+	var motion := _spacing.steer(self, heading, distance, speed, delta, visual.character_lod)
+	if motion.is_zero_approx():
 		state = State.WAIT
 		_stalled += delta
-		return Vector3.ZERO
-	var braking_speed := sqrt(2.0 * WALK_BRAKING * (distance - WAYPOINT_TOLERANCE * 0.5))
-	return heading * minf(walk_speed * _pace * _city_speed, minf(braking_speed, distance / delta))
+	return motion
 
 
 func _arrive() -> void:
+	_spacing.reset()
 	_last_stop = _waypoint
 	_stalled = 0.0
 	# Open walks and scheduled routes reverse at their ends, using only verified legs.
@@ -649,7 +746,15 @@ func _try_talk() -> bool:
 		return false
 	var origin := global_position
 	var max_distance := _city_talk_distance * _city_talk_distance
-	for candidate in get_tree().get_nodes_in_group(&"street_citizens"):
+	_glance = null
+	for result: Dictionary in _spacing.neighbours(self):
+		var candidate = result.collider
+		if not candidate.is_in_group(&"street_citizens"):
+			continue
+		if candidate.state == State.WALK and not candidate.city_at_home and visual.character_lod < 2:
+			var bearing := origin.direction_to(candidate.global_position)
+			if -global_basis.z.dot(bearing) > 0.40:
+				_glance = candidate
 		if candidate == self or candidate.city_at_home or candidate.citizen_type == CitizenType.SOLDIER or is_instance_valid(candidate._partner):
 			continue
 		var separation := origin.distance_squared_to(candidate.global_position)
@@ -686,6 +791,7 @@ func _begin_conversation(partner: CharacterBody3D, duration: float, initiator: b
 
 
 func _end_talk() -> void:
+	_conversation_duration = 0.0
 	if not is_instance_valid(_partner):
 		_partner = null
 		return
@@ -696,9 +802,15 @@ func _end_talk() -> void:
 	_idle_check = _rng.randf_range(0.8, 2.0)
 	if other._partner == self:
 		other._partner = null
+		other._conversation_duration = 0.0
 		other._attention_time = 0.0
 		other._talk_cooldown = other._rng.randf_range(9.0, 15.0)
 		other._idle_check = other._rng.randf_range(0.8, 2.0)
+
+
+func _bearing(to: Vector3) -> float:
+	var direction := to - global_position
+	return angle_difference(global_rotation.y, atan2(-direction.x, -direction.z))
 
 
 func _animate_attention(delta: float) -> void:
@@ -706,26 +818,38 @@ func _animate_attention(delta: float) -> void:
 		_city_gesture_left = maxf(0.0, _city_gesture_left - delta)
 		var passed := _city_gesture_duration - _city_gesture_left
 		if _city_gesture_speaking:
-			visual.pose_conversation(passed, _city_gesture_duration, true)
+			var yaw := _bearing(_city_look) if _city_look.is_finite() else 0.0
+			visual.pose_conversation(passed, _city_gesture_duration, true, yaw, delta)
 		else:
 			visual.pose_inspect(passed, _city_gesture_duration)
 		return
 	if state == State.TALK and is_instance_valid(_partner):
+		# A short attention link can exist without a scripted exchange.
+		# Follow its partner but never sample a zero-length speech cycle.
+		if _conversation_duration <= 0.0:
+			visual.pose_attention(delta, _bearing(_partner.global_position), false)
+			return
 		var elapsed := _conversation_duration - _attention_time
 		var turn_length := _conversation_duration * 0.5
 		var first_turn := elapsed < turn_length
-		if first_turn == _conversation_starter:
-			visual.pose_conversation(fposmod(elapsed, turn_length), turn_length, true)
-		else:
-			visual.pose_attention(delta, 0.0, true)
+		visual.pose_conversation(fposmod(elapsed, turn_length), turn_length,
+				first_turn == _conversation_starter, _bearing(_partner.global_position), delta)
 		return
 	var target := 0.0
 	if state == State.LOOK_AROUND:
-		target = _head_target * smoothstep(0.0, 0.38, _attention_time)
-	visual.pose_attention(delta, target, state == State.TALK)
+		var yaw := _bearing(_glance.global_position) if is_instance_valid(_glance) else _head_target
+		target = yaw * smoothstep(0.0, 0.38, _attention_time)
+	elif state == State.YIELD_TRAFFIC and _traffic_source.is_finite():
+		target = _bearing(_traffic_source) * smoothstep(0.1, 0.65, _yield_left)
+	elif state == State.FLEE:
+		target = _bearing(_flee_origin) * smoothstep(5.8, 6.6, _flee_left)
+	elif visual.character_lod < 2 and is_instance_valid(_spacing.attention):
+		target = clampf(_bearing(_spacing.attention.global_position), -0.33, 0.33)
+	visual.pose_attention(delta, target, false)
 
 
 func _recover_route() -> void:
+	_spacing.reset()
 	_stalled = 0.0
 	_recovery_cooldown = 0.22
 	if not _has_route():
@@ -748,7 +872,7 @@ func _recover_route() -> void:
 
 	# Recover a fallen or completely wedged NPC only when both ends are outside the player's view.
 	var camera := get_viewport().get_camera_3d()
-	if not camera or not is_instance_valid(_observer):
+	if is_on_floor() or not camera or not is_instance_valid(_observer):
 		return
 	for index: int in candidates:
 		var floor_position := _safe_floor(_route_point(index))

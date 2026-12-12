@@ -11,6 +11,8 @@ const Record = preload("res://scripts/world/city_building_record.gd")
 const Registry = preload("res://scripts/world/city_building_registry.gd")
 const CATALOG = preload("res://resources/architecture/frontages.tres")
 const PURPOSES := [&"tenement", &"merchant_house", &"shop", &"civic", &"warehouse"]
+const Modules := preload("res://scripts/world/frontage_modules.gd")
+const RoofSections := preload("res://scripts/world/frontage_roof.gd")
 const WINDOW := preload("res://scenes/world/props/facade_window.tscn")
 
 static var unit_box := BoxMesh.new()
@@ -24,6 +26,23 @@ static var drain := CylinderMesh.new()
 static var glass := Surfaces.glazing()
 static var wood := Surfaces.make(Color("#4d3528"), Finish.WOOD)
 static var window_batches: Dictionary = {}
+
+# Only finished, immutable shell materials may be shared. Surfaces.make()
+# intentionally stays a factory: interiors and landmarks edit their uniforms.
+const SHELL_MATERIAL_LIMIT := 128
+static var _shell_materials: Dictionary[Array, ShaderMaterial] = {}
+
+
+static func _shell_material(tint: Color, finish: Finish, weathering := 1.0) -> ShaderMaterial:
+	var key := [tint, finish, weathering]
+	if _shell_materials.has(key):
+		return _shell_materials[key]
+	var material := Surfaces.make(tint, finish)
+	if finish == Finish.PLASTER:
+		material.set_shader_parameter(&"plaster_weathering", weathering)
+	if _shell_materials.size() < SHELL_MATERIAL_LIMIT:
+		_shell_materials[key] = material
+	return material
 
 
 func _init() -> void:
@@ -44,7 +63,8 @@ func _init() -> void:
 
 
 func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
-		size: Vector2, floors: int, kind: Kind, color: Color) -> void:
+		size: Vector2, floors: int, kind: Kind, color: Color, design_context: Dictionary = {},
+		identity_center := Vector2.INF) -> void:
 	var building := Geometry.group(parent, label, Vector3(location.x, -0.05, location.y))
 	building.rotation_degrees.y = yaw
 	var width := size.x
@@ -52,14 +72,32 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	var front := depth * 0.5
 	var floor_height := 2.85 if kind == Kind.WAREHOUSE else 2.65
 	var height := 0.48 + floor_height * floors
-	var tint := Color.from_hsv(color.h, minf(color.s * 1.12, 0.50), color.v * 0.88)
-	var wall := Surfaces.brick(tint.lerp(Color("#95594a"), 0.58)) if kind == Kind.WAREHOUSE \
-			else Surfaces.make(tint, Finish.PLASTER)
-	var id := _lot_id(parent, label, location)
+	var id := _lot_id(parent, label, location if identity_center == Vector2.INF else identity_center)
 	var variant := id.hash()
 	var profile := _profile_for(kind, variant)
-	if kind != Kind.WAREHOUSE:
-		wall.set_shader_parameter(&"plaster_weathering", profile.weathering)
+	var ctx := Modules.context(parent,design_context)
+	# Only ordinary housing/tenements and surveyed ordinary frontage groups.
+	# Key landmarks, civic buildings, industrial uses, story shops and gardens
+	# never enter this default path. Individual converted lots can opt in.
+	if ctx.is_empty() and kind in [Kind.TENEMENT,Kind.MERCHANT] and parent.name in [
+			&"Buildings",&"AdditionalFrontages",&"SouthernPerimeterBlocks",&"CompletedStreetBlocks",
+			&"WesternResidentialBlock",&"MainStreetWesternBlock",&"MorskayaCourtyards",
+			&"SouthernServiceCourts",&"CanalCourtRanges",&"OuterCanalCourts"]:
+		ctx = {"character":"quay" if "Quay" in label or "Canal" in String(parent.name) else "residential"}
+	# These nine addresses are authored linking tenements, not the landmarks
+	# next to them. Never whitelist the whole Landmarks or UrbanBlocks tree.
+	if ctx.is_empty() and kind in [Kind.TENEMENT,Kind.MERCHANT]:
+		var surveyed := false
+		if parent.name == &"UrbanBlocks":
+			surveyed = label in ["CanalNorthEnd","GardenFrontage","InnerCanalCourtyardHouse",
+					"QuayEastHouse","QuayLodging","SouthStreetCorner"]
+		elif parent.name == &"ConnectingFrontages" and parent.get_parent() and parent.get_parent().name == &"Landmarks":
+			surveyed = label in ["AdmiraltyTenement","MorskayaHouse","VoznesenskyHouse"]
+		if surveyed:
+			ctx = {"character":"quay" if "Canal" in label or "Quay" in label else "residential"}
+	if not ctx.is_empty() and not Modules.allowed(building,Modules.rectangle(size)): ctx.clear()
+	var cfg: Dictionary = CATALOG.composition_for(id,ctx) if not ctx.is_empty() else {}
+
 	var record := _describe(building, id, label, profile, floors, Vector3(width, height, depth))
 	record.purpose = PURPOSES[kind]
 	record.finishes = PackedStringArray(["brick" if kind == Kind.WAREHOUSE else "plaster", "granite", "painted_roof_sheet"])
@@ -70,10 +108,29 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	record.main_entrance = building.to_global(Vector3(0, 0.04, front + 0.60))
 	record.has_main_entrance = true
 	record.entrance_outward = building.global_basis.z.normalized()
-	var roof_colors := ["#344642", "#4a4e56", "#60433a", "#465653"]
-	var roof_color := Color("#594039") if kind == Kind.WAREHOUSE else Color(roof_colors[variant % roof_colors.size()])
-	var roof_material := Surfaces.make(roof_color, Finish.SHEET_METAL)
-	Geometry.box(building, "Masonry", Vector3(0, height * 0.5, 0), Vector3(width, height, depth), wall, true)
+	var wall: Material
+	var roof_material: Material
+	# Two-sided shells already carry their materials on each surface. Do
+	# not allocate two temporary shaders and bind/unbind an override first.
+	if cfg.is_empty():
+		var tint := Color.from_hsv(color.h, minf(color.s * 1.12, 0.50), color.v * 0.88)
+		wall = Surfaces.brick(tint.lerp(Color("#95594a"), 0.58)) if kind == Kind.WAREHOUSE \
+				else _shell_material(tint, Finish.PLASTER, profile.weathering)
+		var roof_colors := ["#344642", "#4a4e56", "#60433a", "#465653"]
+		var roof_color := Color("#594039") if kind == Kind.WAREHOUSE else Color(roof_colors[variant % roof_colors.size()])
+		# A shop also uses the roof finish as its batch key for the signboard.
+		roof_material = Surfaces.make(roof_color, Finish.SHEET_METAL) if kind == Kind.SHOP \
+				else _shell_material(roof_color, Finish.SHEET_METAL)
+	var masonry := Geometry.box(building, "Masonry", Vector3(0, height * 0.5, 0), Vector3(width, height, depth), wall, true)
+	if not cfg.is_empty():
+		Modules.mark(building,cfg,[2],[0])
+		record.architectural_style = cfg.family
+		var shell := masonry.mesh as BoxMesh
+		masonry.mesh = Modules.two_sided_box(shell,Modules.material("street_brick" if cfg.family == &"industrial_brick" else "street",variant),
+				Modules.material("brick" if variant%3 else "court",variant))
+		masonry.set_meta(&"ap4_box_size",shell.size)
+		roof_material = Modules.material("roof",variant)
+
 	Geometry.box(building, "Plinth", Vector3(0, 0.23, 0), Vector3(width + 0.13, 0.46, depth + 0.13), stone)
 	Geometry.box(building, "Cornice", Vector3(0, height - 0.10, 0), Vector3(width + 0.36, 0.28, depth + 0.36), trim)
 	var roof: Mesh
@@ -82,6 +139,9 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	pitched.size = Vector3(depth + 0.26, rise, width + 0.28)
 	var is_mansard := kind == Kind.TENEMENT and width >= 9.0 and variant % 3 != 1
 	var is_hipped := kind == Kind.MERCHANT or kind == Kind.CIVIC
+	if not cfg.is_empty():
+		is_mansard = cfg.roof == "attic"
+		is_hipped = cfg.roof == "hip"
 	roof = _trapezoid_roof(width, depth, rise, is_mansard) if is_mansard or is_hipped else pitched
 	var roof_node := Geometry.mesh_part(building, "PitchedRoof", Vector3(0, height + rise * 0.5, 0), roof, roof_material)
 	if not is_mansard and not is_hipped:
@@ -113,12 +173,20 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	var base_course: Array[Transform3D] = []
 	var niche_jambs: Array[Transform3D] = []
 	var ornaments: Array[Transform3D] = []
-	var balcony := kind == Kind.MERCHANT and width >= 10.0
+	var balcony := cfg.is_empty() and kind == Kind.MERCHANT and width >= 10.0
+	var ap4_metal: Array[Transform3D] = []
+	var ap4_glass: Array[Transform3D] = []
+	var fanlights: Array[Transform3D] = []
 	for side in 4:
 		var orientation := Basis(Vector3.UP, side * PI * 0.5)
 		var span := width if side % 2 == 0 else depth
 		var wall_depth := depth * 0.5 if side % 2 == 0 else width * 0.5
 		var side_transform := Transform3D(orientation, Vector3.ZERO)
+		if not cfg.is_empty():
+			var frame := Transform3D(orientation,orientation * Vector3(0,0,wall_depth))
+			Modules.face(frame,span,height,floors,cfg,side==0,side==0,kind==Kind.SHOP and side==0,
+					window_transforms,trim_transforms,ap4_metal,ap4_glass,fanlights)
+			continue
 		for index in 3:
 			var y := 0.08 + float(index) * 0.245
 			base_course.append(side_transform * Geometry.box_transform(
@@ -181,6 +249,10 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 					trim_transforms.append(Transform3D(orientation, Vector3.ZERO) * Geometry.box_transform(
 							Vector3(position.x - sign_x * 0.13, height * 0.5, wall_depth + 0.065),
 							Vector3(0.20, height - 0.55, 0.14)))
+	if not cfg.is_empty():
+		Geometry.batch(building,"CastIronAndRainpipes",unit_box,iron,ap4_metal)
+		Geometry.batch(building,"BasementLights",unit_box,glass,ap4_glass)
+		Geometry.batch(building,"ArchedFanlights",Modules.fanlight_mesh(),glass,fanlights)
 	Geometry.batch(building, "CutStoneBase", unit_box, stone, base_course)
 	Geometry.batch(building, "WindowReveals", unit_box, trim, niche_jambs)
 	Geometry.batch(building, "FacadeOrnaments", unit_box, trim, ornaments)
@@ -209,7 +281,7 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 		Geometry.batch(building, "ForgedWarehouseDoorStraps", unit_box, iron, straps)
 
 	trim_transforms.append(Geometry.box_transform(Vector3(0, 2.68, front + 0.18), Vector3(portal + 0.62, 0.17, 0.40)))
-	if profile.pilasters and width >= 7.0:
+	if cfg.is_empty() and profile.pilasters and width >= 7.0:
 		for side in [-1, 1]:
 			var x: float = side * (width * 0.5 - 0.31)
 			trim_transforms.append(Geometry.box_transform(Vector3(x, height * 0.5, front + 0.14), Vector3(0.36, height - 0.3, 0.31)))
@@ -348,7 +420,7 @@ func _trapezoid_roof(width: float, depth: float, rise: float, mansard: bool) -> 
 func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2Array,
 		height: float, floors: int, color: Color, roof_color: Color, rise: float,
 		shop_edges: Array = [], base := -0.05, party_edges: Array = [], home_door_edge := -1,
-		identity_center := Vector2.INF) -> void:
+		identity_center := Vector2.INF, design_context: Dictionary = {}) -> void:
 	# The convex outline follows the street and party walls in parent coordinates.
 	var building := Geometry.group(parent, label, Vector3.UP * base)
 	building.set_meta(&"plan_polygon", outline)
@@ -362,14 +434,37 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 	for point in outline:
 		bounds = bounds.expand(point)
 	var id := _lot_id(parent, label, bounds.get_center() if identity_center == Vector2.INF else identity_center)
+	var ctx := Modules.context(parent,design_context)
+	if not ctx.is_empty() and not Modules.allowed(parent,outline): ctx.clear()
+	var cfg: Dictionary = CATALOG.composition_for(id,ctx) if not ctx.is_empty() else {}
+	var street: Array = Array(ctx.get("street_edges",[0]))
+	var court: Array = Array(ctx.get("court_edges",[2]))
 	var purpose := Kind.SHOP if not shop_edges.is_empty() else Kind.TENEMENT
 	var profile := _profile_for(purpose, id.hash())
 	var record := _describe(building, id, label, profile, floors, Vector3(bounds.size.x, height, bounds.size.y))
 	record.purpose = PURPOSES[purpose]
 	record.footprint = outline
 	record.finishes = PackedStringArray(["plaster", "painted_roof_sheet"])
-	var masonry := Surfaces.make(color, Finish.PLASTER)
-	masonry.set_shader_parameter(&"plaster_weathering", profile.weathering)
+	var masonry: Material
+	var courtyard_material: Material
+	var back := SurfaceTool.new()
+	if cfg.is_empty():
+		masonry = _shell_material(color, Finish.PLASTER, profile.weathering)
+	else:
+		Modules.mark(building,cfg,street,court)
+		record.architectural_style = cfg.family
+		var brick_front: bool = cfg.family == &"industrial_brick"
+		var brick_back := id.hash()%3 != 0
+		record.finishes = PackedStringArray(["brick" if brick_front else "plaster",
+				"court_brick" if brick_back else "court_limewash","painted_roof_sheet"])
+		masonry = Modules.material("street_brick" if brick_front else "street",id.hash())
+		courtyard_material = Modules.material("brick" if brick_back else "court",id.hash())
+		back.begin(Mesh.PRIMITIVE_TRIANGLES)
+		back.set_smooth_group(-1)
+	var back_used := false
+	var metal_parts: Array[Transform3D] = []
+	var cellar_glass: Array[Transform3D] = []
+	var fanlights: Array[Transform3D] = []
 	var wall := SurfaceTool.new()
 	var roof_surface := SurfaceTool.new()
 	for surface in [wall, roof_surface]:
@@ -386,10 +481,15 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 		var top_b := b + Vector3.UP * height
 		points.append(a)
 		points.append(top_a)
+		var face_surface := wall
+		if not cfg.is_empty() and i in court and not i in party_edges:
+			face_surface = back
+			back_used = true
 		for vertex in [a, b, top_b, a, top_b, top_a]:
-			wall.add_vertex(vertex)
-		for vertex in [top_a, top_b, apex]:
-			roof_surface.add_vertex(vertex)
+			face_surface.add_vertex(vertex)
+		if cfg.is_empty():
+			for vertex in [top_a, top_b, apex]:
+				roof_surface.add_vertex(vertex)
 		# Flush party walls still close the building shell and collider, but
 		# buried ornament/window instances have no visible facade to decorate.
 		if i in party_edges:
@@ -399,26 +499,30 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 		var outward := side.z
 		var span := delta.length()
 		var mid := (a + b) / 2.0
-		for y in [0.3, height / floors, height - 0.14]:
-			moldings.append(Transform3D(side.scaled_local(Vector3(span, 0.17, 0.17)),
-					mid + Vector3.UP * y + outward * 0.035))
-		var bays := floori(span / 2.1)
 		var home_door := i == home_door_edge and span >= 1.65
 		var has_door := (i in shop_edges and span >= 3.8) or home_door
-		if has_door and bays % 2 == 0:
-			bays += 1
-		for bay in bays:
-			var location := a.lerp(b, (bay + 0.5) / bays)
-			for floor_index in floors:
-				var storefront := floor_index == 0 and i in shop_edges
-				if floor_index == 0 and has_door and bay * 2 == bays - 1:
-					continue
-				var elevation := (floor_index + 0.56) * height / floors
-				var scale := Vector3(minf(1.35, span / bays / 1.32), 1.22, 1) if storefront else Vector3.ONE
-				windows.append(Transform3D(side.scaled_local(scale), location + Vector3.UP * elevation))
-			if i in shop_edges and not (has_door and bay * 2 == bays - 1):
-				Geometry.box(building, "ShopLintel", location + Vector3.UP * 2.85 + outward * 0.11,
-						Vector3(1.4, 0.28, 0.22), wood).basis = side
+		if not cfg.is_empty():
+			Modules.face(Transform3D(side,mid),span,height,floors,cfg,i in street,has_door,
+					i in shop_edges,windows,moldings,metal_parts,cellar_glass,fanlights)
+		else:
+			for y in [0.3, height / floors, height - 0.14]:
+				moldings.append(Transform3D(side.scaled_local(Vector3(span, 0.17, 0.17)),
+						mid + Vector3.UP * y + outward * 0.035))
+			var bays := floori(span / 2.1)
+			if has_door and bays % 2 == 0:
+				bays += 1
+			for bay in bays:
+				var location := a.lerp(b, (bay + 0.5) / bays)
+				for floor_index in floors:
+					var storefront := floor_index == 0 and i in shop_edges
+					if floor_index == 0 and has_door and bay * 2 == bays - 1:
+						continue
+					var elevation := (floor_index + 0.56) * height / floors
+					var scale := Vector3(minf(1.35, span / bays / 1.32), 1.22, 1) if storefront else Vector3.ONE
+					windows.append(Transform3D(side.scaled_local(scale), location + Vector3.UP * elevation))
+				if i in shop_edges and not (has_door and bay * 2 == bays - 1):
+					Geometry.box(building, "ShopLintel", location + Vector3.UP * 2.85 + outward * 0.11,
+							Vector3(1.4, 0.28, 0.22), wood).basis = side
 		if has_door:
 			if not record.has_main_entrance:
 				record.has_main_entrance = true
@@ -429,10 +533,27 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 	for index in range(1, outline.size() - 1):
 		for i in [0, index + 1, index]:
 			wall.add_vertex(Vector3(outline[i].x, 0, outline[i].y))
+	if not cfg.is_empty():
+		RoofSections.build(roof_surface,outline,height,rise,cfg.roof,points)
 	for surface in [wall, roof_surface]:
 		surface.generate_normals()
-	Geometry.mesh_part(building, "PolygonMasonry", Vector3.ZERO, wall.commit(), masonry)
-	Geometry.mesh_part(building, "HippedRoof", Vector3.ZERO, roof_surface.commit(), Surfaces.make(roof_color, Finish.SHEET_METAL))
+	var roof_mat: Material
+	if cfg.is_empty():
+		Geometry.mesh_part(building, "PolygonMasonry", Vector3.ZERO, wall.commit(), masonry)
+		roof_mat = _shell_material(roof_color, Finish.SHEET_METAL)
+	else:
+		wall.set_material(masonry)
+		var shell := wall.commit()
+		if back_used:
+			back.set_material(courtyard_material)
+			back.generate_normals()
+			back.commit(shell)
+		Geometry.mesh_part(building, "PolygonMasonry", Vector3.ZERO, shell, null)
+		roof_mat = Modules.material("roof",id.hash())
+		Geometry.batch(building,"CastIronAndRainpipes",unit_box,iron,metal_parts)
+		Geometry.batch(building,"BasementLights",unit_box,glass,cellar_glass)
+		Geometry.batch(building,"ArchedFanlights",Modules.fanlight_mesh(),glass,fanlights)
+	Geometry.mesh_part(building, "HippedRoof", Vector3.ZERO, roof_surface.commit(), roof_mat)
 	Geometry.batch(building, "StoneCourses", unit_box, trim, moldings)
 	batch_windows(building, windows)
 	Geometry.box(building, "Chimney", apex + Vector3.UP * 0.26, Vector3(0.54, 0.84, 0.60), brick_stack)

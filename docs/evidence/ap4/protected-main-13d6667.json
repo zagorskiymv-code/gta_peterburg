@@ -1,0 +1,761 @@
+{
+	"furnishings": {
+		"(-1, -10)": {
+			"count": 13,
+			"sha256": "60927dc9fb653a74469f285787584b16545b36b1de97f620bfed87a73de1be27"
+		},
+		"(-1, -11)": {
+			"count": 13,
+			"sha256": "02038ae43172e868d3b7b354e82de4d6e9a346a31e93127f702c97e4787e9933"
+		},
+		"(-1, -12)": {
+			"count": 13,
+			"sha256": "40aed49bf21e6e739c6df068aaadb9db65d76ba7cafd9724728602a24a325cff"
+		},
+		"(-1, -8)": {
+			"count": 13,
+			"sha256": "aa2d7c1cd478ca0bc78e2d56a11cb6583821894886030394d3821a3e1b9f84a5"
+		},
+		"(-1, -9)": {
+			"count": 13,
+			"sha256": "00e87098996c5f74279452bacc95675377ecd9d0b1c90a1c2d9f3cbf128a6d30"
+		},
+		"(-2, -11)": {
+			"count": 13,
+			"sha256": "f2989635df830f49f8ca2f0e3bae963bf311d4b5696577b8cdc1419930b4eb9e"
+		},
+		"(-2, -12)": {
+			"count": 26,
+			"sha256": "dd63dbd5ea7127a9216884c712e814ac2bcd11b57112c7f61eb8814ca99e7689"
+		},
+		"(-2, -13)": {
+			"count": 13,
+			"sha256": "b7ce46b276e7a4433c15bda76ac556790a2628975ddefd2b5d0668e116bb038c"
+		},
+		"(-3, -12)": {
+			"count": 15,
+			"sha256": "abaf9e1d41844195f6e741eda226967e9d7c1b218109ed5865b0977bc6e6464d"
+		},
+		"(-3, -13)": {
+			"count": 15,
+			"sha256": "c6db180033ecce7948147aac8be93e279866a722f5e8382e5fced7bca531a8e0"
+		},
+		"(-3, -14)": {
+			"count": 2,
+			"sha256": "4372a894ea5b240c024772d60f14987f1f006e247649de18a95cb73bc409dd55"
+		},
+		"(-3, -15)": {
+			"count": 2,
+			"sha256": "bbaef71aa727da341567477a4241ae487f5804b4916c17cfa91a70bc97b2ed48"
+		},
+		"(-3, -4)": {
+			"count": 54,
+			"sha256": "b5ff1c48b0fc513aed6c027c6b09f1f55d30b02c72b8e0c478825305baad88cc"
+		},
+		"(-3, -8)": {
+			"count": 4,
+			"sha256": "c3fc67a20e9f05394b5d5f3e40363af1baa62b57033471c6de1ba0f1b0b98ad8"
+		},
+		"(-3, -9)": {
+			"count": 2,
+			"sha256": "fa6127b9fe1d9bb39b49a026799b86a1c11a2d179436f0efef2d254cbdbf4c5e"
+		},
+		"(-4, -1)": {
+			"count": 2,
+			"sha256": "694dbc40706468805d424f7b45bc8531f966fec3b84d8955c78261bdf9688ae9"
+		},
+		"(-4, -13)": {
+			"count": 17,
+			"sha256": "984ca04cf58c7bdb7857d6c702e920c98746ebdbc7e7cd9165ecbf3b5f6f6f24"
+		},
+		"(-4, -14)": {
+			"count": 11,
+			"sha256": "01ca31103e133b38c9b76645b8b6dd72dbb3d5635dd18432e43f268dcb0ea799"
+		},
+		"(-4, -17)": {
+			"count": 26,
+			"sha256": "6867ed3ffd5d05bc4043ff1969c8618f30133f06a498e1ffe5997c84cab66045"
+		},
+		"(-4, -18)": {
+			"count": 15,
+			"sha256": "e949f786d31c54953f55b0dd60993b94681bff3ab71491473e0e5cf2e15905b2"
+		},
+		"(-4, -5)": {
+			"count": 2,
+			"sha256": "be59dc890fa9ffb0200ef6f7a465eb78f5922fa080511eae9cfdf4e463e65213"
+		},
+		"(-4, -7)": {
+			"count": 2,
+			"sha256": "10db5c1ba3a4586fa2eaea8cb9bbe4690c0468f82ef0cb752572cddac6a3d6a3"
+		},
+		"(-4, 0)": {
+			"count": 2,
+			"sha256": "f5e5c3acfc4aa82b2dee6a06bf390ee5e159f57188515b4be8970496feb27c2c"
+		},
+		"(-5, -12)": {
+			"count": 2,
+			"sha256": "39ce11b2e7bacb93208498c541dac627ecacf5fc4175f5672dac00a593af09a6"
+		},
+		"(-5, -13)": {
+			"count": 13,
+			"sha256": "dc723c0b94da05e18b63759f8529fb9222ba22cb05a71bdd6b2702948e644641"
+		},
+		"(-5, -5)": {
+			"count": 5,
+			"sha256": "2bb50c1842eabb15e1881f8c25114e6be9376c28bdbdaf9c0b4ef25b070b4ab9"
+		},
+		"(-5, -6)": {
+			"count": 2,
+			"sha256": "3ffa0aea80dd7c70bf46c64f8764342e2d3c15f031b5f8b3f249867301345aa9"
+		},
+		"(-6, -1)": {
+			"count": 2,
+			"sha256": "e617c691e43508427259cef6f825b562cc05e833495242193cfa4756b99e8367"
+		},
+		"(-6, -10)": {
+			"count": 4,
+			"sha256": "927e8c1dcafdd47d651b6bb9045f0bd25f17f78f67b58a749a4ed6ac8e7441c1"
+		},
+		"(-6, -13)": {
+			"count": 6,
+			"sha256": "05ffbf817ce177662f513e75d793510312bcb5f8fb41c1be398e07118a1d65ea"
+		},
+		"(-6, -14)": {
+			"count": 2,
+			"sha256": "7feb282a43a39a70c1edb006460c2358a0b96aac07fe13de507d49f060a89b45"
+		},
+		"(-6, -6)": {
+			"count": 2,
+			"sha256": "3e046925be1d3acb8208f2ce9247aecf5de8c207c0a71c2a69f7af272ba547ff"
+		},
+		"(0, -12)": {
+			"count": 2,
+			"sha256": "cccc6f488e009b09dd46642f66eedbbe652312d408405e561833629945b7dd9e"
+		},
+		"(0, -4)": {
+			"count": 2,
+			"sha256": "92506e4e22845d23b4ab7c8fa998a1a192e61e550e5e85c2e586bcfda03399cd"
+		},
+		"(2, -11)": {
+			"count": 7,
+			"sha256": "4b68879c10af9ee35dc566561a8084bafe7bb11214d6c0b80a712918abc004ad"
+		},
+		"(2, -9)": {
+			"count": 2,
+			"sha256": "ac87e7eff2c05a5cbffe82e6269d1d325329ef67f490400f84918fb537112bbf"
+		},
+		"(3, -11)": {
+			"count": 2,
+			"sha256": "b37935328b07a6b290b74ce92cfeeac522cdb7f85d35c7ee04b214c10c666362"
+		},
+		"(3, -12)": {
+			"count": 78,
+			"sha256": "888aaadfc82cb4a23d06db2ea0a42dbe30556e4797645fe938bc5b9d57c8bbac"
+		},
+		"(3, -16)": {
+			"count": 2,
+			"sha256": "7e5474385f88ccdcd9594e6ec38651722b47129f1100065aa16c91537fa21023"
+		},
+		"(4, -11)": {
+			"count": 2,
+			"sha256": "ad4a8912724c20a2b99b8f3a81d36f8b1a134e33ae3cca0c135479b51aa42582"
+		},
+		"(4, -14)": {
+			"count": 4,
+			"sha256": "c3404b9805972355b673c6056e829406642ae03aa4a3a4934a36f66c3e0ed4c5"
+		},
+		"(8, -12)": {
+			"count": 13,
+			"sha256": "9a041f095912b7bc84c1a00913cec5e1c28e615aef5d8bb5637b5f402453264e"
+		},
+		"(8, -14)": {
+			"count": 4,
+			"sha256": "0085a9d8ccf370589d2f1d501a2bbe2165b300640c90ddf0cb38d4ae76352d0b"
+		},
+		"(9, -14)": {
+			"count": 2,
+			"sha256": "254360455940997f4373a7acd3466d9603ebf6f929f57ace72509c163b08cb15"
+		},
+		"(9, -15)": {
+			"count": 2,
+			"sha256": "2c99d5f7405418dd03e178eecbe907c19f7c51e16c968a632523f00d5b2aa442"
+		}
+	},
+	"ground": {
+		"body_hits": 62347,
+		"cells": 26147,
+		"schema": "all_static_bodies_per_ray_v2",
+		"tile_sha256": {
+			"-1,-10": "df485b1b512d3547cfd306580caef2c967dcf3fbf69cecd847a9ab56d77dc3fa",
+			"-1,-11": "635e38c6e0f9d007e785f7e126077b01857f128034172ba2966cc62c74c3182d",
+			"-1,-12": "30c84293301218f7f3a5b0f2df2690e9c3669423f237ac46ede03b48d4ede5ef",
+			"-1,-13": "ceca5b20b517fccc5b3aca23e7a0a98c49cfc0c520e117b608b1383f57812093",
+			"-1,-14": "bf2c39898c848c52daa83908bce7143879c6e4f2fbf04d8555e30dd947ca95af",
+			"-1,-15": "9c510888524715d0dc3c5dae25a757dc39db44604344725bfb4320b9de2e5c06",
+			"-1,-16": "944360daf9a968d0271b8f939a5d76b17b2063fb56efe1415d3c084b9b815fa3",
+			"-1,-17": "3826269db603cf3dbc0a2faef767f8164b8b4ef95e57e01f1fd5579ab5a781a2",
+			"-1,-18": "b54b9a511f569349f05015cb14ad4f5fdb7616db74510dad70a4faf6fb6bac10",
+			"-1,-6": "74bb88651534b83ee0d9baca14da44521fc5110ce3e901f5fc20467fb1a8a666",
+			"-1,-7": "e0d3f84d7c626e293aa5b34fd76ee5a77b3c95e5d66fba03d608a650dffc0bd9",
+			"-1,-8": "aaae6dc6c74a0ada22873523cc5d5bc0245b9e2454f3287f0a0dfbe7dab7708e",
+			"-1,-9": "6b5e3e3079782b9d74a5deaf9b679c694db981345e550482d566c696d0e8a929",
+			"-2,-10": "82e7307aa918da57c4f8f536af9a43ef314a2d533c9616b636b53cc4b0982666",
+			"-2,-11": "9362d1695880229249d7b19b1d62618de1b27ebc4ca0146405476eef2947d7b3",
+			"-2,-12": "6a69146e0a3f7b91a0b72c8b317920b34d6a8ee2bcbec8a1fc88b5f0fa034cc8",
+			"-2,-13": "3c481aaef2a081628b6cddf1af4d16ca9cb35137adab9b2377b1de499d3d3f45",
+			"-2,-14": "c15e9ba9538f2c6a3200c753d32bb61991d3f4d00a75c29b0add15bcd062f633",
+			"-2,-15": "bc5a6f455129dfccf638977f688a63e661a69c9230a2858abcaa90551880f92c",
+			"-2,-16": "e46b82f3fa91b48b01c03af9fe8b5ce6da2fc0fa331061246bb6e1c00f45bbde",
+			"-2,-17": "a0dd8640a40e282ee117e884b27b9a7c00598ad7a304cd4e31a716b03d841f8d",
+			"-2,-18": "3684f34a78b4d71d83f843e9fd71982841fc22d75b08de06edd2acce8aa7d2b1",
+			"-2,-3": "a93d6dd06ed8fc0287d530d1d14947ce67cb2fec2b29204087d9ca7c6798bea6",
+			"-2,-4": "86766bf9e39f81f653903705cc048e2c732919671712640eb325ae0b00615b5b",
+			"-2,-5": "67965c4400d179c0974550cca07e9c5c9ce76ba2b17cac3a23afff1057a24d37",
+			"-2,-6": "12af4015c0a99684f9838e1fa04cc3a14c552199f32016f577776241e7c146cc",
+			"-2,-7": "cbfb22398d107cbc4901e2dcf63b009f9488c4cbb7bb299486d851b469ab3fa8",
+			"-2,-8": "03dfa43548bfaa33d737e3aa02292f1f94f9cbbd850d1d3d1c200022b1d9b6c5",
+			"-2,-9": "a7b577e01874297008e8c80a9c70f2134760aa201dcd04d080a8f1fdc9abc018",
+			"-3,-10": "516df22d280c7029c6291246b78309357d8d8c9895c5fa08e4cbe6aac65272a3",
+			"-3,-11": "0331ff59f6eea4bb92365ce3bf888bd14a7598e360bf36c723e7cbf8c715e8af",
+			"-3,-12": "fb4da899caf416d3608119d541ba1c1b0aafa772d089761e2c9624234affb4b4",
+			"-3,-13": "ed0008a984369a73dec90f6bd4f43c1384779fee84e1d32655c649041deb4578",
+			"-3,-14": "ccf276913873144dc9b4872463133ea599f92e68fd323ad2b23fa142780b0cbb",
+			"-3,-15": "da599230ea7a4a872c642923900ac047d0fa2eeeed80379a66af5a5b2fe81b7a",
+			"-3,-16": "210bd911e08f6109420a1f106c187633c5257341318881e3c90068b68088a8a6",
+			"-3,-17": "876754c2d76df010a9ea6b54fe3f767a92fea9024d2f5d752a91edd2fb999f52",
+			"-3,-18": "23b0e4e2ab4a9a3c5f721450f452dfaee5dfa98773dfea4d50e130993d95abd3",
+			"-3,-3": "415e1233e5e041fd371610b20393ca61e2f79ad752a98ea0ae93504576bab318",
+			"-3,-4": "75c03d3335352a2ed33c630bbf4e113cf1d0a9f59bf1a8f86ae02bd36bedf053",
+			"-3,-5": "533f52c2e9061b1f89b161247d3139899df9714071af1abe146ad74e9913673c",
+			"-3,-6": "0f17ed526b25d16cae78b341859c4266c8f9ad8bd87a7f92131d3fb3a8122a60",
+			"-3,-7": "594e618500e700ba9433de8e1d706f0732d5c3c32c250c7ff2de26c306645cb6",
+			"-3,-8": "ee69e33d7c986bc479bcddac7f0e509cd11d2d9132805e2b7b35aa35b7961688",
+			"-3,-9": "9c03805ee84feb07119446631b0e2958a56356419be5eae631baa87347a6916a",
+			"-4,-10": "523604b786fa670ba88714ce3b9470858fd8181fd3212dfb8c8831da024c2c41",
+			"-4,-11": "977a65a02a85ec67f3c9f91ee249a78bd579fedef06eeda965d4628299d39a1e",
+			"-4,-12": "13086c5b01be6dacc5b1beb1127cd4ffe0bc04a03f2dda59e8393ccbb1969442",
+			"-4,-13": "275c37fb883b2dbcc1d44c7ae04811ba533b94c821c1b107747edd8862878eaa",
+			"-4,-14": "ca459211afbe34d5388c53d9d021f16493eabeff067a76cd07ffe7e6cc44d8fc",
+			"-4,-17": "728a5780cbe0d1fc4d88ba01e7c775d268543b16c7ea0adaba61b9b6592e019e",
+			"-4,-18": "3a43f6e7e61f4908027e35b897362d55c69ed0897dbf9d7cf043705597130f4d",
+			"-4,-3": "0a87da2c6e90e7609d962e6e935298555f94bdcde874102d449e759e1f62a430",
+			"-4,-4": "244026a703f4aca3cb29e35515c110e89ff985c1e95e980dd8c5ef3709057e49",
+			"-4,-5": "1d29affcaeddbf3e6bf6db71e9798c936b76a97ccc5c0cea69ac5e812157f455",
+			"-4,-6": "b24b894f9f912602ccc28e90e2c301d55bd64341236e4c51b59f683026415ffb",
+			"-4,-7": "b4710610cf807c1d28cf7894b947b0ef4f5160fcf02d2e6bf05e847380e917e0",
+			"-4,-8": "c7bb7df8373f04379a6039e42fff584bb8231eff25a7f6b2587b91bbc36d09ce",
+			"-4,-9": "be9912a3fb79402f14edf3151eaf893ac23b104dd38b6fec44976589eac9d512",
+			"-5,-10": "27b8c5bc1798eb88c943603c07ee42cd15cae7d6081e34f37f2f632b53df4793",
+			"-5,-11": "8e9e55194cc603660db2a2a25e4780231eefc789a25099a879a3498ce9152f24",
+			"-5,-12": "b1c7c622bcfa36950f4798fbd577eb88ad8729a313ca165072c57d249bd964c3",
+			"-5,-13": "7d9d6501318b0ed6fea10f02fc421958a0e9c7c778010844118269855879c5be",
+			"-5,-14": "ffebc9149b76024ec738caf5128968eacce143c4ed9bf97143247fd027a2ecf5",
+			"-5,-6": "0321796b7936a90bc4dbab9f989d76f9b633d52db5a59a6e3f2cf85cb6badde5",
+			"-5,-7": "f1698963800268bb7a5c5e56d86ab80380a0af645a52cdcfc3df73e55acfb807",
+			"-5,-8": "964fd5121405dd0a42e6a635d93e65d1ab3f5276f202b104848620a5397d9285",
+			"-5,-9": "cc62163d2fe7d5aad13dcc8e9ac4d527fda16a724855b952612e8bff36731ce1",
+			"-6,-10": "04d918e82135bca966a28316962ad404430dfcd898d955464b6ddad6c56f8669",
+			"-6,-11": "673f14cd8528c4014303665aa705d69e1b980b081af055d3ae836ef7f6dd1d13",
+			"-6,-12": "2e176bda3047eafb6b36f14a265ce62af29ec3c6ef552dfe8144edc3850894b3",
+			"-6,-13": "48734fadb94e5c62284376ee2d7583d2447665c04acbc4f65d5daf2a3a215768",
+			"-6,-14": "f32e6cdf08b27947f84281bc675a8ed46ce21391b374db6c19313e195c446bed",
+			"-6,-7": "ccb44458c0f516d542fb56ceca06079f1878af644b7fbee6b9a08a2ce83249da",
+			"-6,-8": "8dec3256ff7e06f906b5b6f134e873f18edb449b359a7403ecf6b5dc1c48537a",
+			"-6,-9": "045cac40533ad5a0a02a3648d28a7a30f5f9abc87f92446df63440e71827f174",
+			"0,-11": "cd18932e7a129253a75fc64041624d9af6041efe23f7a95c5891ff2ea204e538",
+			"0,-12": "dde11c79ea9c3ce200c6c5023e00a42ab10ce77ddb0c6fc24aff32b14dccd7ab",
+			"0,-13": "b4299d4c6d41a2f05db86ac408eb70fdf424b3a5216708bf874c9f48690a61cd",
+			"0,-14": "e5ca2192cd44d854e3993ed3b2769365a6b85de493ef0e83d055e394fc437ff6",
+			"0,-15": "b471a857e279dcd1f836a5be75a42b888fa322da10e81d9ac2dffa6fa6d3d80a",
+			"0,-16": "3b2bcbdb72bbaaf63e3b64c62bf283ae09abfe54e8b155eb958f5d09596404e0",
+			"0,-17": "668f3b96d1cbf56d998f11a25c2e160a94e57dd27c6ced5f9acdd62687a4fa63",
+			"0,-18": "389575adb122096b068112ff96cb9b04727f51edfd079c757addf75c63203b15",
+			"1,-11": "bdc0d9216eff8d2ac8d53f546cdcff412cee1604e9d545ca882609b199423739",
+			"1,-12": "4a0864712c642dfdb0fc8617e3e4dcb23837614a760b87ed34c57f5bc4434965",
+			"1,-13": "bff949eba9ff4b9e5b5e70b762ac722fc21ea5713fadd95ff91c677c6ae9c1bd",
+			"1,-14": "05e1cb8d553b974ccd0cbec092c4becc43709291dd966af177195b0ddc102d20",
+			"1,-15": "4a74dfc38a92cff034eee1b5a8af440c00ff9b234323e2e1a7dddad1dfcdba25",
+			"1,-16": "af20d86d521d100e321c1ab8077b5434f1e4a5cfb995ebdba7a8247264d65f14",
+			"1,-17": "232bda44b88f63d6d22cd05ddbcc24b2ddaa9ff6682f3760f54f10c3cefb7d50",
+			"1,-18": "43d72c07f903d3e094238d39aefaf6247f34e2b37cd62b0e2b2cfb37882ed32e",
+			"10,-12": "f2831a514890f03a9c4dd0a7b7fc4b56b8b509c37e667923b877873d9f92cd59",
+			"10,-13": "7ce07be85b056c0ce7595e0b819b13001bc61fefd88e8342b525f279c40e418d",
+			"10,-14": "df0f1de8cfc7d867e1004f47a0d1b87e32025f8479f62b3d3c6f45d6dd56b91c",
+			"10,-15": "cbc7635fca2934ddedd2e560159cd606b6ad7fbede4c2f48abf46d447dd382be",
+			"10,-16": "b9b08715f8a76fd568ca11429398677954bd228292b9951e81e258a545f311a0",
+			"11,-12": "c6462aafc24dd7b778b2453683baac12985c811dfa54b9fc5fb5f276b1a5c86a",
+			"11,-13": "a5860772944060a965f5c651870da9a7615186fc68a587eb75d63102261a8241",
+			"11,-14": "a964a41ed04cb94898beb94e2f8a1e1a00e19f86ac80592ddd85a61948baf170",
+			"11,-15": "58a2fee31b754454d158546de221d95ae1b84d76436cd3306a0de981aed76515",
+			"11,-16": "b62a03b0b74903595a20af9c4edeb82f1b6a402cb41569711055ae74359458ce",
+			"2,-11": "05bd6f4cdad01930232f46328db4cc868ce8078d502dc5e7193fe125ee1c7b3a",
+			"2,-12": "1388c19f509ecf13cf9b24ee0d3e160e1e60b8f59ee9ed23ddcfbcc4a5b41da4",
+			"2,-13": "ad5ba41da6a5e4624f9fd0296073931df879b19ef5ea6750bc2b8441341884b3",
+			"2,-14": "3d1e581da043caf83e42948092b69150a80c0ea864d5670177d488f58ace9563",
+			"2,-15": "9873a3b51cd20524f790e04a98819a167487ecbdd5f267d9e9c25faaedd918d6",
+			"2,-16": "7e42d18f5d5688e460065bbca162481e140a2b158c165502d4c68d8f93e7d503",
+			"2,-17": "31c522c9762677dfc9a3dbf6125dd16bd5b15a3fd01a55b870debeb6e20fb9b0",
+			"2,-18": "799e15fda7573958b9424348ce5216bc143ae048407066a2a874bc1b8d0653bd",
+			"3,-12": "1ea425d481ee780c1c4b2c8d3618f80a022036954c4f5525b19cac80bc211008",
+			"3,-13": "120a4582b6b90fd6d99da7f5107fa2c9a7519d5cbde3f98c84cfc8006dbc2be1",
+			"3,-14": "87b7d7915c0a5516363de8912f2bea3d8dec39ec678715501454a380d767bda5",
+			"3,-15": "f21a06681503c2fa0dddeeb165325d895e78a04249f6bed8f9f4197e8360ccca",
+			"3,-16": "835e585bba401b9d0e6e979ba4de4e00501b1bcb6f1f8cc7afef2a8cc5feedf3",
+			"3,-17": "a09410c2d624f9322efb00bd2e516f1a2e7ff48db80aeedd4a2721c8a9b417b1",
+			"3,-18": "060a0ccb08b5306cd0d5eb1552d6268797117af10bb19aa4eeaa3f76d6807ed0",
+			"4,-12": "87db2438ac186cdca42210b4e1b22211cd7f7799fde46180dd922cfaf1649d47",
+			"4,-13": "2bf30591194f3ee7c8fd02f7b585f4558ae6e89133bf42e0ed48a14dd364cf51",
+			"4,-14": "62fa8e586f2516d403e00ecc5cce8ba941bacbf01663394f929aece5f6975f7e",
+			"4,-15": "62ff5cef70754ec1484f716b2c740e4d82a37c09ea19328f95a3db779329a2ee",
+			"4,-16": "e5b2fb11074095d2984147742ccfac64e1870181a538c268b2c0f21f6adbb66e",
+			"4,-17": "3509f45f9230e808458cebe8ca7f444fe07dc85c5801835ed7f8b71441d5c739",
+			"4,-18": "a61acfa3de582d2bcb818f95af55b393a2f41a191485663169e6e778a421fd26",
+			"8,-12": "6bdd0668d66e525fe1fe2c15066691cccfd6f2c42da218b3bcdffa68c55b30d4",
+			"8,-13": "970ddb8bfa55cec385a419754856b2fcf5a2053fdb52f836a2aa0d725892eadf",
+			"8,-14": "a6b50c1101a767dc06e9283c2d44fb89ecaccf1785c3d4b2583e31f295c07019",
+			"8,-15": "c560aecbb26533d5d33421eeef6aa5a172c357167190a3657980d89e2372c786",
+			"8,-16": "f43eb5f1ddcd83111ac7f7d0ae836f25ddf50a18ecda62767e98f61636d6bc40",
+			"9,-12": "556ec468064d305ff371aeb0d86df6e09b1f06ef73ef93786e80eef842fbff49",
+			"9,-13": "e0d15ce222b50687b76760b095c2197d95d07546fd2ef03cccbfb5723a38546a",
+			"9,-14": "78338dda537fb329269d7edb9afcf59094cafeff5c0bcea24ff4a51b21998f35",
+			"9,-15": "d5f6224ba596dc491a261019112c597e4a5a15ed46dce2c42ffbaeae2feaaf4f",
+			"9,-16": "01f9898255b8d707eadd1cd8cbc6cb1aa1d66f3df9441810c8372d6c06cb842e"
+		}
+	},
+	"lighting": {
+		"Landmarks/WinterPalace/h12.0/rain0.0": "1c287965741cfcb4cba4cd334c96f403a20bcfc65ef19a92e6e654a381702314",
+		"Landmarks/WinterPalace/h12.0/rain1.0": "a159b16600aa1b018cb27bd28ea6a1b70dee1c3f04501845221b281b39e2df6c",
+		"Landmarks/WinterPalace/h23.0/rain0.0": "b92c611bfe1561dbaebf199a5aba64c5840e7a9647101261c42eb94909342d64",
+		"PalaceEastQuarter/EastPrison/h12.0/rain0.0": "1c287965741cfcb4cba4cd334c96f403a20bcfc65ef19a92e6e654a381702314",
+		"PalaceEastQuarter/EastPrison/h12.0/rain1.0": "a159b16600aa1b018cb27bd28ea6a1b70dee1c3f04501845221b281b39e2df6c",
+		"PalaceEastQuarter/EastPrison/h23.0/rain0.0": "a3c8c5b1e48aa0ef97f4ac787a22bfe9fa0e2b9ede3fe7a1697a1afa1e8fdcf6",
+		"ReviewViews/GeneralStaffArch/h12.0/rain0.0": "1c287965741cfcb4cba4cd334c96f403a20bcfc65ef19a92e6e654a381702314",
+		"ReviewViews/GeneralStaffArch/h12.0/rain1.0": "a159b16600aa1b018cb27bd28ea6a1b70dee1c3f04501845221b281b39e2df6c",
+		"ReviewViews/GeneralStaffArch/h23.0/rain0.0": "b92c611bfe1561dbaebf199a5aba64c5840e7a9647101261c42eb94909342d64",
+		"ReviewViews/IsaacSquare/h12.0/rain0.0": "1c287965741cfcb4cba4cd334c96f403a20bcfc65ef19a92e6e654a381702314",
+		"ReviewViews/IsaacSquare/h12.0/rain1.0": "a159b16600aa1b018cb27bd28ea6a1b70dee1c3f04501845221b281b39e2df6c",
+		"ReviewViews/IsaacSquare/h23.0/rain0.0": "4b6ae723cf62c4525859cf1a5ff87f37bbe357ee2bdc7022eb650fdbbc6d7225"
+	},
+	"owners": {
+		"Buildings/WestCrossStreetShops": {
+			"count": 23,
+			"sha256": "489c6921191cf7364e70e6a3adb304cd3de5fbeba3ba82a57d57e91e40703906"
+		},
+		"Buildings/WestCrossStreetTenement": {
+			"count": 27,
+			"sha256": "b26ceaaa8783c6dfe517919f3bc694e96ca0d20c2499a55b2e78e4a41350f43f"
+		},
+		"Infill/ConnectedWellCourtyards/NorthEndWing": {
+			"count": 84,
+			"sha256": "ecb7f2f54d82f567f9064932a1ba4f42acb668e1fa328e8644461dba5bd45c52"
+		},
+		"Infill/ConnectedWellCourtyards/NorthWestWing": {
+			"count": 27,
+			"sha256": "889e61f6b5b0443d7163a6246bf3311307992249d4040c9926e4e193edac8c26"
+		},
+		"Infill/UrbanBlocks/EastPalaceCourt/MuseumNorthRange": {
+			"count": 21,
+			"sha256": "c484a2a8e61a92823a6081692b977f1b3fd4b7d6a4ed09c97d8f134f8b5da40c"
+		},
+		"Infill/UrbanBlocks/EastPalaceCourt/MuseumWestRange": {
+			"count": 21,
+			"sha256": "e4267f53249daccb64f7442f163d9da1dc8c1e2a72bb44d6e5df97daad1461fb"
+		},
+		"Infill/UrbanBlocks/IsaacSouthCourtyard": {
+			"count": 153,
+			"sha256": "be19d7561e21233e47c0ee8386c3261bc0743274ea54bc103a41c0b842cbb496"
+		},
+		"Infill/UrbanBlocks/IsaacSouthCourtyard/EastCourtRange": {
+			"count": 27,
+			"sha256": "ff7411d4a3343daef38dbe02fd4121f8079534d51da2f66115ee04612e096e53"
+		},
+		"Infill/UrbanBlocks/IsaacSouthCourtyard/NorthCourtReturn": {
+			"count": 21,
+			"sha256": "33f6767ba967f316f09a1348449c94f909b0b40082375c40ec50221bfdcca46c"
+		},
+		"Infill/UrbanBlocks/IsaacSouthCourtyard/NorthEastCorner": {
+			"count": 21,
+			"sha256": "e04bc2af1fe028605931a21ab6ff806cd452784fc6153eeeb58f6cef354c37ac"
+		},
+		"Infill/UrbanBlocks/IsaacSouthCourtyard/WestCourtRange": {
+			"count": 27,
+			"sha256": "0ce246225f434ba531c9cc2c42560cf7e6560488112f948f14117d2a3147976c"
+		},
+		"Infill/UrbanBlocks/IsaacWestGarden": {
+			"count": 69,
+			"sha256": "e72f593f7b82ad90bd65a42d09c877962d0b5725f4b8cd6aa22a3b8f69657969"
+		},
+		"Infill/UrbanBlocks/MorskayaCourtyards/AdmiraltyNorthReturn": {
+			"count": 21,
+			"sha256": "364afe8dce6fd0284a673eb5cb2fdbb3fdb2c224b78be5134d896786fe5dcd13"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/IsaacSquareCourt/GateWing": {
+			"count": 10,
+			"sha256": "6bec3ec4b3f06de0f962248201c726888f9c8383fcbf05dc1487a45b122daa78"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/IsaacSquareCourt/Range": {
+			"count": 10,
+			"sha256": "466b3fc4924fdd2166eb3232297f909e3cede68d01d4ea076eb7d0f2ae3e121c"
+		},
+		"Infill/UrbanBlocks/PalaceSidePromenade": {
+			"count": 69,
+			"sha256": "0deb0180719efb0e7de3627815beb27b984233d3cc3a598abfd495bb529d8be8"
+		},
+		"Landmarks/Admiralty": {
+			"count": 135,
+			"sha256": "2c68ec1e73897e9b29bd40d1db137aca242a0f7661dfd04489865f755eb08144"
+		},
+		"Landmarks/AdmiraltyForecourt": {
+			"count": 1,
+			"sha256": "826810dcefebb892deb2a149ef4be3a37072d8704d5d3867c9cf8598c688f93a"
+		},
+		"Landmarks/AdmiraltyForecourt2": {
+			"count": 1,
+			"sha256": "0940f0f715d9087e4fa64b1494d24371e2bad607aa6dae9ed913a92ca613ac62"
+		},
+		"Landmarks/AdmiraltyForecourtCollision": {
+			"count": 2,
+			"sha256": "db61d4796819542cc9d83e07f81eb82ec089470354a9f09d2fd4a50e0ba45f02"
+		},
+		"Landmarks/AdmiraltyForecourtCollision2": {
+			"count": 2,
+			"sha256": "a07d38e5b8061225bc2f925c29f431b7aef91a794e26c586b4970148f5d3879c"
+		},
+		"Landmarks/AlexanderGarden": {
+			"count": 205,
+			"sha256": "9f0128d950ace7c26eb81b7e8f9e83daed27d8ab7a45f3a545ab50ed420cb453"
+		},
+		"Landmarks/ConnectingFrontages/Bookseller": {
+			"count": 49,
+			"sha256": "016d0b08efb77d7a9ecc64827f1b4d641680765df0574e717717c10d32f34ffb"
+		},
+		"Landmarks/ConnectingFrontages/WestAdmiraltyHouse": {
+			"count": 27,
+			"sha256": "f179205edfcb444d3f8dbb268c8b50106c23ba4c275258bf435b0ca74f7e26fa"
+		},
+		"Landmarks/ForecourtPlanting": {
+			"count": 1,
+			"sha256": "28e520773519f65f8b6c631962ffd556c7e82fa80969c90a2c2803410403df88"
+		},
+		"Landmarks/ForecourtPlanting2": {
+			"count": 1,
+			"sha256": "29ee44e41999fb17f36616869423c0a1a54262193b00b9b6304c2139a88b2184"
+		},
+		"Landmarks/ForecourtPlantingCollision": {
+			"count": 2,
+			"sha256": "a504706ad0a3ec7fdfdeb5f5d780b7da47cd8d4b770e8068b345e261bcaf8977"
+		},
+		"Landmarks/ForecourtPlantingCollision2": {
+			"count": 2,
+			"sha256": "b43fb2ab1d461938f6aa32dfd27a7c93d85182bfecae51c11db261829783aa75"
+		},
+		"Landmarks/GeneralStaff": {
+			"count": 305,
+			"sha256": "f7620d8bd5e4b9fb0271d8e430a7a94bbab3424dd7700af86f4f3fce7bbd8472"
+		},
+		"Landmarks/GeneralStaff/RearComplex/EastCourtWall": {
+			"count": 10,
+			"sha256": "20e93551f33d7815a39f9aafe61427f1ae3b3a29752ffa92f2ff5ce12a8ea2fe"
+		},
+		"Landmarks/GeneralStaff/RearComplex/EastOuterReturn": {
+			"count": 10,
+			"sha256": "f30e01d9d60766b5087e80749c71f52be4f2614782665b01fd78c6910ca746f3"
+		},
+		"Landmarks/GeneralStaff/RearComplex/EastRearRange": {
+			"count": 10,
+			"sha256": "254119541a98cd79433f0baa7e78cdda55e02db9dd4d7edc5411c1672724a425"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RaisedGallery": {
+			"count": 10,
+			"sha256": "fb0ac7602f7c747ff362ddcd5ea704f6d4dfc07d0f5d88bdae4e6aeab25476cc"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay": {
+			"count": 10,
+			"sha256": "d7c875002751552afa80ed8c9512d6d2bd74caeb818fedb1e9cbe33acd1e2ae8"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay10": {
+			"count": 10,
+			"sha256": "be82a2f8527afff33e262e455abaef511d9d8bd9eeb2458c43d878b9804cfc98"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay11": {
+			"count": 10,
+			"sha256": "c79344681399ebbe33ee94afded0c4e0d3c6d6ffd6a8424bd6210bf884f868b3"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay2": {
+			"count": 10,
+			"sha256": "f9acb0a8e3a3f5a046ce9e243e13216e58c523cb87df8f0a98b4b95b38402372"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay3": {
+			"count": 10,
+			"sha256": "233ce41d4f912e572199d73f68e8854d56f99fcf1eb6a325e66b592abd3b11aa"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay4": {
+			"count": 10,
+			"sha256": "22e48735f1dbc377f639295190750f577874098260906c88ae02412a3f31cd02"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay5": {
+			"count": 10,
+			"sha256": "52ca18a97087b996d107ace4d5a63fb6b162727c5059f65f8d06436a7a4d286b"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay6": {
+			"count": 10,
+			"sha256": "a449a5ddf588c67db8c48ee93d3108766d83e68fc92d704d01897905eacd8663"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay7": {
+			"count": 10,
+			"sha256": "729a5dc08548f33558388957e570c859e6baa30fde85c483450af04b3038031b"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay8": {
+			"count": 10,
+			"sha256": "9898e6650b5f78f5867259e5f20ef639719a569aa4e51d3f6cd1b0601a2c1115"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay9": {
+			"count": 10,
+			"sha256": "d3547bd2b785759c1a526b641490d6b8d7e2fdb3c4c535d341f0982ac3a03043"
+		},
+		"Landmarks/GeneralStaff/RearComplex/WestCourtReturn": {
+			"count": 10,
+			"sha256": "c5a90bc328ef36ea12b4eedaa33e470e4555d7d7c9624d2e5d58f813ad093057"
+		},
+		"Landmarks/GeneralStaff/RearComplex/WestCourtWall": {
+			"count": 10,
+			"sha256": "5d4f81808cc5768cf72e70e55fc68844051d418d005bc6e81a285502f9f0fc0f"
+		},
+		"Landmarks/GeneralStaff/RearComplex/WestRearRange": {
+			"count": 10,
+			"sha256": "000194d6669b68469bed1b0c9356ddd88452b248638296b953ddd7b256830c3d"
+		},
+		"Landmarks/GeneralStaff/TriumphalArch": {
+			"count": 36,
+			"sha256": "8e6ac07c0579e5e6b075f3d585329296e785a56166a6925b6f7b1ce1933ee4f6"
+		},
+		"Landmarks/IsaacCrossStreet": {
+			"count": 1,
+			"sha256": "c40700f210336852ec00b1f7f74d9a8dc22de273b65a7634740dc7b10a1a07bc"
+		},
+		"Landmarks/IsaacCrossStreetCollision": {
+			"count": 2,
+			"sha256": "82f6968d49b959bd2de3d8fc592868b7c850c5c4ce09cb6d25f5e204812aae33"
+		},
+		"Landmarks/IsaacEastWalk": {
+			"count": 1,
+			"sha256": "20406773ef802d40e1190d86b7e54546587d7a5cf2faa04eafa4ed8b25824890"
+		},
+		"Landmarks/IsaacEastWalkCollision": {
+			"count": 2,
+			"sha256": "60c16b2127807443c87f890e0b9daeef834f0e10ef11aaee088f649570d79f69"
+		},
+		"Landmarks/IsaacNorthWalk": {
+			"count": 1,
+			"sha256": "00aaef9223b80cf68e6066001589feaa3df0473f87fa9ee566d0ad7a976a57de"
+		},
+		"Landmarks/IsaacNorthWalkCollision": {
+			"count": 2,
+			"sha256": "68140d254b433cc1563ff8a22eec445da845acdfc2c5e11f828a12cefe85afb8"
+		},
+		"Landmarks/IsaacStoneParvis": {
+			"count": 1,
+			"sha256": "13106274912782fa7f48941e61d5c5c7f12b13366ec65f09e7f37d7e46a1668a"
+		},
+		"Landmarks/IsaacStoneParvisCollision": {
+			"count": 2,
+			"sha256": "900b8641218789b8f0b1d8b60b21f735838437d84d6ba15032abf99577dcba0d"
+		},
+		"Landmarks/Linden": {
+			"count": 4,
+			"sha256": "1a90d46e8e022142bc612d45d3d7f54cd0916938495711e866b79b27b04158ff"
+		},
+		"Landmarks/Linden2": {
+			"count": 4,
+			"sha256": "c6591ff4c51d1bceea93246632a8eeeaedf9183b408225ebce91534fb82fe795"
+		},
+		"Landmarks/NewHermitage": {
+			"count": 53,
+			"sha256": "57653a33831b54f68364823f5e44c641cd06ea59358cd1a6c016e87b8c4d9ebf"
+		},
+		"Landmarks/PalaceApproach": {
+			"count": 1,
+			"sha256": "21b3a970750c4aecca5ca003098a70d074eb63fb2a65e75ad0fff7c9d60d1096"
+		},
+		"Landmarks/PalaceApproachCollision": {
+			"count": 2,
+			"sha256": "5edf83abb5c05a74149abe7f6b7cbaae6025813adb267a1efaad963450ecfc15"
+		},
+		"Landmarks/PalaceSquare": {
+			"count": 125,
+			"sha256": "8555ae385b2ec4b3b42a87f4711a8d87110102a48572acd74af6f13d9a01a907"
+		},
+		"Landmarks/PalaceSquare/AlexanderColumn": {
+			"count": 15,
+			"sha256": "b17bc8b2310b4ae88a14dba297df45bd08cdb94d2e4dc737d7cbe1d6100dff3f"
+		},
+		"Landmarks/SaintIsaacGarden": {
+			"count": 188,
+			"sha256": "ca489d107312165cc62d93c8f5affd0ade3ebc53bfc934ad5440719416b60c09"
+		},
+		"Landmarks/SaintIsaacGarden/NicholasIMonument": {
+			"count": 11,
+			"sha256": "d8f68eb41515141f798dac83cffce1c2f0d313ca978b90723e1cb5c098491651"
+		},
+		"Landmarks/SaintIsaacsCathedral": {
+			"count": 4521,
+			"sha256": "55c499bd871edb2374ea8eb497f80a932086a086e478b1739b34c98b5585936b"
+		},
+		"Landmarks/Shrub": {
+			"count": 1,
+			"sha256": "b106fadb0962972317f688d8181df959c17df9401ee9ac53b20e5009daf46d9d"
+		},
+		"Landmarks/Shrub2": {
+			"count": 1,
+			"sha256": "c7d1f33f023a9fa46e7375baf6e1a32af7e1d3b4f0fce3e3b57f4466aafc43b6"
+		},
+		"Landmarks/Shrub3": {
+			"count": 1,
+			"sha256": "17248572e5ea0b7badb11ee04f8d65d497fbde6280365f1d91796f5265fc3665"
+		},
+		"Landmarks/Shrub4": {
+			"count": 1,
+			"sha256": "e8f876efb31ec336b8c7ca8c8d4d17429339ad9319572cfb7be469f9143909cc"
+		},
+		"Landmarks/SquareDetails": {
+			"count": 91,
+			"sha256": "01d6bf1f6c141a35862d7debbfd934b1d94e7626161a7668b5fc18aef2d545db"
+		},
+		"Landmarks/WinterPalace": {
+			"count": 30,
+			"sha256": "d2bf65dce083ffc414baa486e8cdf52f3398d781daac43336d8e03ef1d3ca3b2"
+		},
+		"Landmarks/WoodenBench": {
+			"count": 12,
+			"sha256": "726bcee4b3275645ceb348821a7447b3ef2b0b04bade1d8ca214557cb1f4dea2"
+		},
+		"Landmarks/WoodenBench2": {
+			"count": 12,
+			"sha256": "9ea01efc54ed3eb543699774ffcaf884da93da09f67d639118d4d2d15cfa07fa"
+		},
+		"NevskyProspekt/IsaacBypass": {
+			"count": 113,
+			"sha256": "b0707bc292375553b4b0581db78d9d483a9df384d25c6333685107186d12856d"
+		},
+		"PalaceEastQuarter/EastPrison": {
+			"count": 84,
+			"sha256": "3e6a0fbf70301eb1f8f4e4e0acef4565856bacd5470be9d761147995c4e1f6ad"
+		},
+		"PalaceEastQuarter/EastPrison/Garrison": {
+			"count": 1,
+			"sha256": "de695b333d96255066980b79571d39db0701ee52b3f8c4f08d9ad80747e14e7f"
+		},
+		"PalaceEastQuarter/EastPrison/GuardroomDressing": {
+			"count": 6,
+			"sha256": "58d888ac6974323971158554b5cc10a08d1d7f07f60cbfdde1e57526b23e7ed5"
+		},
+		"PalaceEastQuarter/EastPrison/PrisonMasonry": {
+			"count": 37,
+			"sha256": "9739faa604bd8c1bee155b6ed6a6f56f1249704199b5977f0c5f63d1d5d3ce11"
+		},
+		"PalaceEastQuarter/Linden": {
+			"count": 4,
+			"sha256": "37bae9bac17451a32eeae2ab4a3177db7d788042b16b63e134c6580583caf07c"
+		},
+		"PalaceEastQuarter/Linden2": {
+			"count": 4,
+			"sha256": "f9129af2c4dc07100876942bb2274e74ad50c5a1669097cae045977b3573e4ac"
+		},
+		"PalaceEastQuarter/Linden3": {
+			"count": 4,
+			"sha256": "b78957171de06a830407f34807a1b07fc035fe87d9e9c85ae688fd9fc5ba404c"
+		},
+		"PalaceEastQuarter/Linden4": {
+			"count": 4,
+			"sha256": "d28392b81f117a6150ae3a3a7e0c434495ce9b73f689fb26282fcbc73c484888"
+		},
+		"PalaceEastQuarter/PlantingBed": {
+			"count": 1,
+			"sha256": "972332848389bf2752eeb9418f5d9cced6826c74a938f14682bd6b8e6e96ae0a"
+		},
+		"PalaceEastQuarter/StreetPlaque2": {
+			"count": 4,
+			"sha256": "50f798a49820817cbd46f2fb105a3bb9d312bc4e6d9c7e53bb646cd607ca264a"
+		},
+		"ResidentialCourts/AdmiraltyCrossCourt/GateWingA": {
+			"count": 10,
+			"sha256": "48122c05ed55f1de83b8a4830739a23aef117b7c4238765aef6c4e93089122bb"
+		},
+		"ResidentialCourts/AdmiraltyCrossCourt/GateWingB": {
+			"count": 10,
+			"sha256": "5678c60b392b21a706c0402ef9983ae257096c9bb08749f4d98665382cef4dd7"
+		},
+		"ResidentialCourts/AdmiraltyCrossCourt/Range0": {
+			"count": 11,
+			"sha256": "6de4f950197bbf872939af25913c346640f1b00672005ba732042bfbc38c7fc5"
+		},
+		"ResidentialCourts/AdmiraltyCrossCourt/Range1": {
+			"count": 11,
+			"sha256": "e09fcf8fcdaf97e9aef7439708816da7a8937fbc3a30be2765088cb97dc60931"
+		},
+		"ResidentialCourts/AdmiraltyCrossCourt/Range2": {
+			"count": 11,
+			"sha256": "80a6ffa5e93e0a68bd45fa9ccb0606b9d1649040e065e1df092c0ce34407f287"
+		},
+		"ResidentialCourts/IsaacGardenLaneCourt": {
+			"count": 62,
+			"sha256": "8449c4aca1209f0a6a85b3eaf7092f6e5386f76c630a1c75f5fafd76def645c2"
+		},
+		"ResidentialCourts/IsaacGardenLaneCourt/GateWingA": {
+			"count": 11,
+			"sha256": "12f90cd41d91237b5b75afab789aa3875d3272e22c1229145e95784088226e9c"
+		},
+		"ResidentialCourts/IsaacGardenLaneCourt/GateWingB": {
+			"count": 11,
+			"sha256": "a2e6abc67377f77a7e93c810d11a6a5f6c6a896bff632d4b90fc0fa61784c01e"
+		},
+		"ResidentialCourts/IsaacGardenLaneCourt/Range0": {
+			"count": 11,
+			"sha256": "1e1b67a17646007b983a75ab40b24b3994331bde97ed3d6265fd26c9ad51342b"
+		},
+		"ResidentialCourts/IsaacGardenLaneCourt/Range2": {
+			"count": 11,
+			"sha256": "18cb2786be12fee4d37cc3e55b9175befec599150cf1f43b26d8d1098bbd0ccc"
+		},
+		"ResidentialCourts/IsaacGardenLaneCourt/Range3": {
+			"count": 11,
+			"sha256": "0bbeeda37f4a5fb82490fd433ca1f2aa940d9f9f8bb7df78958b7798a29514ec"
+		},
+		"ResidentialCourts/MillionnayaLaneCourt/GateWingB": {
+			"count": 11,
+			"sha256": "fd94639d95d3e9e1c3b00107588f07798ef3f43bf351106fd9261b7234d33f4a"
+		},
+		"ResidentialCourts/MillionnayaLaneCourt/Range0": {
+			"count": 11,
+			"sha256": "2cbc4502aabc4d7dc4926186fe94b163358236991ce9e1bc86f69a5347c7cb48"
+		},
+		"ResidentialCourts/MillionnayaLaneCourt/Range1": {
+			"count": 11,
+			"sha256": "bf072051f8c74ab958a98723e7c48bd7f547b642c63186411df214bddce5b4d8"
+		}
+	},
+	"source_sha256": {
+		"scenes/city/east_prison.tscn": "ee55171b18427bbb8b608ee43924bdeaa09c89ddccf8fff364883262c2297edd",
+		"scenes/world/landmarks/isaac/belfry.tscn": "e49a577a1c9c01e8953c0631de67dfbcd870004cdb2ad9dde44408e8c0ba7753",
+		"scenes/world/landmarks/isaac/cathedral.tscn": "66f22de3136088cf532113422853c1161935587ed9b90b59eddc7518c2dac31f",
+		"scenes/world/landmarks/isaac/column.tscn": "2bb1e89e64346934f62694578ca16d4cd747ecbe5f87ff173713462708961381",
+		"scenes/world/landmarks/isaac/comparison_cameras.tscn": "a01b417b00eb4beac18abf68583c8cd767a848554f65f79b6edebdb451f7e40e",
+		"scenes/world/landmarks/isaac/cornice.gd": "a410b2946eddb31e44b7897cf7599c6d6638055cda36c1323bda2bb4ac534442",
+		"scenes/world/landmarks/isaac/dome.gd": "b836ef3186508680c6b2abdcd2430a3d268b33031a651ab70df5f567eb85dd0c",
+		"scenes/world/landmarks/isaac/granite.gdshader": "dabe636b77041317b08494f1419dc499a50c64540277f639db65b85d8481c5f0",
+		"scenes/world/landmarks/isaac/granite.tres": "a80ed0f0d927ef37506d1d8a2be9622e1f4aa3f248f29571d097a7d40dda8c3c",
+		"scenes/world/landmarks/isaac/main_portico.tscn": "a2370f515381330a69e38be5fe3f5b756e240d2618f159a804dc175405d46e26",
+		"scenes/world/landmarks/isaac/masonry.gdshader": "a80210a89faf32309dea241728eefa39026bc2f3383ddcef5fc16f27a34eb322",
+		"scenes/world/landmarks/isaac/masonry.tres": "ec032ac9c88d9368c3423d2e966ac264beacbb2237816e22dafd0915127d211b",
+		"scenes/world/landmarks/isaac/portico.tscn": "264417c6ba7280f7f9207be62faa9c36d39aabedb1ffb9c915f302c6d2cb851a",
+		"scenes/world/landmarks/isaac/roof.gd": "10a230b2f051eb834e5c6551e3e496b78c70d27748f7e413cafb886a96c880b4",
+		"scenes/world/landmarks/isaac/sculpture.gd": "83ae0020aef10eccf9220111d6746a0b024bb84df5cfb174d9141618786c2fbd",
+		"scenes/world/landmarks/isaac/side_portico.gd": "45382f537e6f8081226a99ef4eb79f0fea266a58f6ccf95c07a865b490c71acf",
+		"scripts/city/east_prison.gd": "b6e0edffc9645c0fac0d2026a6ee180c3513538a98cd4b80499b18e533f1ef97",
+		"scripts/world/landmark_sculpture.gd": "d7ed68920c1c3845aa94d886ddb0660a8727e8a26254d200923fc70d2613db84",
+		"scripts/world/landmarks/general_staff.gd": "d560bc74e8406ed761e59f100b8d641597b0b1e31dff585a5f110e029e742dfe",
+		"scripts/world/landmarks/isaac_colonnade.gd": "58d0dba81ec54217df5d241cf435161788e21d50d783b8a4f545daffdb094b88",
+		"scripts/world/landmarks/isaac_interior.gd": "0543fb1acf2eaa9055d8fa4184aeb63f1f6b26cdb6eb33f0e3cc093bcfd1141e",
+		"scripts/world/petersburg_landmarks.gd": "704dd61ebea2dfdd5a1f3006744690b5149d3616efd97477f5de9b2e8df157f4"
+	}
+}

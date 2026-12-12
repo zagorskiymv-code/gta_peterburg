@@ -109,7 +109,7 @@ func _follow_saddle(pose: Transform3D) -> void:
 
 func _spawn_bicycles() -> void:
 	await get_tree().physics_frame
-	var parking := [
+	var parking := PackedVector2Array([
 		Vector2(-5.8, 16), Vector2(6.2, -11), Vector2(6.1, 70), Vector2(-5.9, 48),
 		Vector2(-9.95, -47), Vector2(10.3, -87), Vector2(9.35, -111), Vector2(-9.8, -139),
 		Vector2(-13.1, -119), Vector2(44, 25), Vector2(66.5, -57), Vector2(64, 47),
@@ -118,7 +118,8 @@ func _spawn_bicycles() -> void:
 		Vector2(-33.5, -56), Vector2(32, -143), Vector2(-73.8, -150), Vector2(69, -199),
 		Vector2(51.0, -235), Vector2(-18.1, -236), Vector2(28, 79), Vector2(32, 63),
 		Vector2(-47, 75), Vector2(-58, 56), Vector2(83.0, 71.2), Vector2(67, 17),
-	]
+	])
+	var blocked := _parking_exclusions(parking)
 	var world := stable.get_world_3d().direct_space_state
 	var container := Node3D.new()
 	container.name = "ParkedBicycles"
@@ -129,7 +130,7 @@ func _spawn_bicycles() -> void:
 	fit.shape = parking_shape
 	fit.collision_mask = 15
 	for index in parking.size():
-		if _crosses_pedestrian_route(parking[index]):
+		if blocked[index]:
 			continue
 		var at := Vector3(parking[index].x, 0, parking[index].y)
 		var floor_hit := world.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.22,
@@ -186,19 +187,32 @@ func _add_rental_horse(container: Node3D) -> void:
 		break
 
 
-func _crosses_pedestrian_route(site: Vector2) -> bool:
+func _parking_exclusions(sites: PackedVector2Array) -> PackedByteArray:
+	# Take one snapshot at parking time, after the AP4 route extensions. Keep
+	# the closing segment too, as in the original single-space clearance test.
+	var blocked := PackedByteArray()
+	blocked.resize(sites.size())
 	for citizen in get_tree().get_nodes_in_group(&"street_citizens"):
 		if not is_instance_valid(citizen.route):
 			continue
 		var path: Path3D = citizen.route
 		var count := path.curve.point_count
+		if count == 0:
+			continue
+		var point := path.to_global(path.curve.get_point_position(count - 1))
+		var b := Vector2(point.x, point.z)
 		for index in count:
-			var a := path.to_global(path.curve.get_point_position(index))
-			var b := path.to_global(path.curve.get_point_position((index + 1) % count))
-			var closest := Geometry2D.get_closest_point_to_segment(site, Vector2(a.x, a.z), Vector2(b.x, b.z))
-			if closest.distance_squared_to(site) < 1.55 * 1.55:
-				return true
-	return false
+			var a := b
+			point = path.to_global(path.curve.get_point_position(index))
+			b = Vector2(point.x, point.z)
+			var bounds := Rect2(a, b - a).abs().grow(1.56)
+			for i in sites.size():
+				if blocked[i] or not bounds.has_point(sites[i]):
+					continue
+				var closest := Geometry2D.get_closest_point_to_segment(sites[i], a, b)
+				if closest.distance_squared_to(sites[i]) < 1.55 * 1.55:
+					blocked[i] = 1
+	return blocked
 
 
 func has_city_rental(id: String) -> bool:
@@ -214,17 +228,20 @@ func _candidate() -> Node3D:
 	var best: Node3D
 	var distance := 2.80 * 2.80
 	var nearby := get_tree().get_nodes_in_group(&"riding_horses")
-	var inside := stable.to_local(player.global_position)
+	var origin := player.global_position
+	var inside := stable.to_local(origin)
 	if absf(inside.x) < 4.62 and absf(inside.z) < 4.50:
 		for stall in stable.get_children():
 			if stall is AnimatableBody3D and stall.has_node("HorseVisual"):
 				nearby.append(stall)
 	for horse: Node3D in nearby:
+		var gap := origin.distance_squared_to(horse.global_position)
+		if gap >= distance:
+			continue
 		var rental: StringName = horse.get_meta(&"city_rental", &"")
 		if (rental == &"hire" and not city_bicycle_rental) or (rental == &"stable" and not city_horse_rental):
 			continue
-		var gap := player.global_position.distance_squared_to(horse.global_position)
-		if gap < distance and (not horse is Horse or horse.mount_allowed):
+		if not horse is Horse or horse.mount_allowed:
 			distance = gap
 			best = horse
 	return best

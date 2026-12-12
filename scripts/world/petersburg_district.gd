@@ -23,6 +23,7 @@ const PAUSE_MENU := preload("res://scenes/ui/pause_menu.tscn")
 const HUD := preload("res://scenes/ui/district_hud.tscn")
 const Opening = preload("res://scripts/world/new_holland_opening.gd")
 const WeaponEffects = preload("res://scripts/combat/weapon_effects.gd")
+const PartyWalls = preload("res://scripts/world/party_wall_repairs.gd")
 const BuildingRegistry = preload("res://scripts/world/city_building_registry.gd")
 const CityRenderChunks = preload("res://scripts/world/city_render_chunks.gd")
 const PerformanceOverlay = preload("res://scripts/ui/performance_overlay.gd")
@@ -109,6 +110,7 @@ func _ready() -> void:
 	ResidentialCourts.new().build(self, paving, flagstone)
 	StreetDetails.new().build(self)
 	RouteLinks.new().build(self, paving, flagstone)
+	preload("res://scripts/world/authentic_street_life.gd").new().build(self)
 	if not Engine.is_editor_hint():
 		$Lighting.index_street_lamps(self)
 		var registry := BuildingRegistry.new()
@@ -300,7 +302,10 @@ func _build_frontages() -> void:
 	facades.add_building(buildings, "MainStreetSixthHouse", Vector2(11.5, 14), -90, Vector2(10, 8), 3, Facades.Kind.MERCHANT, Color("#e0c3a5"))
 	facades.add_building(buildings, "NorthernTenement", Vector2(-16.55, -43.0), 90, Vector2(18.5, 9.1), 4, Facades.Kind.TENEMENT, Color("#c2cdb0"))
 	facades.add_building(buildings, "SquareCivicHall", Vector2(25.95, -63.3), 0, Vector2(28.0, 12.6), 3, Facades.Kind.CIVIC, Color("#d9caa6"))
-	facades.add_building(buildings, "WestCrossStreetShops", Vector2(-30.8, -38.5), 0, Vector2(17, 9), 2, Facades.Kind.SHOP, Color("#e3c790"))
+	# Use the actual spring-line of the shared arch; the original shops extended
+	# 45 cm into the open throat. Keep the door, storefront and stable ID.
+	var frontage_span := 16.1 if PartyWalls.eligible(buildings,Vector2(-30.8,-38.5),0,Vector2(17,9)) else 17.0
+	facades.add_building(buildings, "WestCrossStreetShops", Vector2(-30.8, -38.5), 0, Vector2(frontage_span, 9), 2, Facades.Kind.SHOP, Color("#e3c790"))
 	facades.add_building(buildings, "WestCrossStreetTenement", Vector2(-47.95, -38.3), 0, Vector2(10.9, 9.6), 4, Facades.Kind.TENEMENT, Color("#c7cbb8"))
 	facades.add_building(buildings, "SouthMerchantHouse", Vector2(14, 34.2), -90, Vector2(17.4, 11), 3, Facades.Kind.MERCHANT, Color("#c1cbbb"))
 	facades.add_building(buildings, "SouthTenement", Vector2(-13, 41.15), 90, Vector2(17.3, 10), 4, Facades.Kind.TENEMENT, Color("#dbc098"))

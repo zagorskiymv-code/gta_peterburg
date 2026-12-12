@@ -38,6 +38,7 @@ var fog_density := 1.0
 var reflections := true
 var driving_mode := 1
 var camera_shake := 0.55
+var walk_camera := 0.65
 
 
 func load_values(path: String = PATH) -> void:
@@ -74,6 +75,7 @@ func load_values(path: String = PATH) -> void:
 		reflections = bool(config.get_value("graphics", "reflections", true))
 
 		driving_mode = clampi(int(config.get_value("driving", "mode", 1)), 0, 2)
+		walk_camera = clampf(float(config.get_value("camera", "walk_motion", 0.65)), 0.0, 1.0)
 		camera_shake = clampf(float(config.get_value("driving", "camera_shake", 0.55)), 0.0, 1.0)
 
 
@@ -103,6 +105,7 @@ func apply(window: Window) -> void:
 	if GameAudio.instance:
 		GameAudio.instance.set_quality(spatial_quality)
 	apply_graphics(window)
+	window.get_tree().call_group(&"pedestrian_camera", &"set_walk_camera", walk_camera)
 	window.get_tree().call_group(&"district_driving", &"set_driving_preferences", driving_mode, camera_shake)
 
 
@@ -130,11 +133,17 @@ func prepare_render_features(window: Window) -> void:
 func apply_graphics(window: Window) -> void:
 	prepare_render_features(window)
 	Engine.max_fps = FPS_LIMITS[fps_limit]
-	var adaptive := window.get_node_or_null("DynamicResolution")
+	# The viewport is still entering its scene tree on a normal game launch.
+	# Share the pending node across repeated settings applications until it is attached.
+	var adaptive := window.get_node_or_null("DynamicResolution") as DynamicResolution
 	if adaptive == null:
-		adaptive = DynamicResolution.new()
-		adaptive.name = "DynamicResolution"
-		window.add_child(adaptive)
+		adaptive = window.get_meta(&"pending_dynamic_resolution", null) as DynamicResolution if window.has_meta(&"pending_dynamic_resolution") else null
+		if adaptive == null:
+			adaptive = DynamicResolution.new()
+			adaptive.name = "DynamicResolution"
+			window.set_meta(&"pending_dynamic_resolution", adaptive)
+			adaptive.tree_entered.connect(func() -> void: window.remove_meta(&"pending_dynamic_resolution"), CONNECT_ONE_SHOT)
+			window.add_child.call_deferred(adaptive)
 	var use_adaptive := dynamic_resolution and scaling_method != 0
 	window.set_meta(&"adaptive_render_timing", use_adaptive)
 	RenderingServer.viewport_set_measure_render_time(window.get_viewport_rid(),
@@ -204,4 +213,5 @@ func save_values(path: String = PATH) -> Error:
 	config.set_value("graphics", "reflections", reflections)
 	config.set_value("driving", "mode", driving_mode)
 	config.set_value("driving", "camera_shake", camera_shake)
+	config.set_value("camera", "walk_motion", walk_camera)
 	return config.save(path)

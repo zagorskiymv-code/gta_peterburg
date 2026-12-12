@@ -1,0 +1,702 @@
+{
+  "mode": "compat",
+  "method": "gl_compatibility",
+  "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "engine": "4.7.2-stable (official)",
+  "seed": 1899,
+  "viewport": [
+    768,
+    432
+  ],
+  "preset": 1,
+  "native": "1",
+  "render_scale": 1.0,
+  "load_to_ready_ms": [
+    4308.958,
+    4389.194
+  ],
+  "static_peak_MiB": [
+    380.967,
+    385.924
+  ],
+  "linux_maxrss_MiB": [
+    2243.125,
+    2412.5
+  ],
+  "views": [
+    {
+      "name": "01_east_roofs_day",
+      "profile": true,
+      "eye": [
+        161.0,
+        32.0,
+        -21.0
+      ],
+      "look": [
+        121.0,
+        3.0,
+        -54.0
+      ],
+      "minute": 780,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        94,
+        96
+      ],
+      "changed_gt8_pct": 38.612,
+      "n": [
+        108,
+        108
+      ],
+      "mean_ms": [
+        277.841,
+        291.396
+      ],
+      "p95_ms": [
+        324.035,
+        344.136
+      ],
+      "p99_ms": [
+        338.089,
+        357.453
+      ],
+      "visible_draws": [
+        7861.306,
+        7945.296
+      ],
+      "shadow_draws": [
+        0.0,
+        0.0
+      ],
+      "visible_primitives": [
+        1360114.056,
+        1360678.389
+      ],
+      "npc_decision_ms": [
+        0.132,
+        0.131
+      ],
+      "npc_move_ms": [
+        0.345,
+        0.344
+      ],
+      "npc_pose_ms": [
+        0.529,
+        0.525
+      ],
+      "npc_move_calls": [
+        13.0,
+        13.0
+      ],
+      "mean_pct": 4.88,
+      "p95_pct": 6.2
+    },
+    {
+      "name": "02_linden_gate_day",
+      "profile": true,
+      "eye": [
+        122.0,
+        2.0,
+        -33.0
+      ],
+      "look": [
+        122.0,
+        2.4,
+        -61.0
+      ],
+      "minute": 780,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        94,
+        96
+      ],
+      "changed_gt8_pct": 38.936,
+      "n": [
+        108,
+        108
+      ],
+      "mean_ms": [
+        113.315,
+        121.97
+      ],
+      "p95_ms": [
+        128.241,
+        154.006
+      ],
+      "p99_ms": [
+        133.211,
+        161.603
+      ],
+      "visible_draws": [
+        1183.278,
+        1242.259
+      ],
+      "shadow_draws": [
+        0.0,
+        0.0
+      ],
+      "visible_primitives": [
+        280517.0,
+        277928.556
+      ],
+      "npc_decision_ms": [
+        0.161,
+        0.165
+      ],
+      "npc_move_ms": [
+        0.4,
+        0.409
+      ],
+      "npc_pose_ms": [
+        0.545,
+        0.559
+      ],
+      "npc_move_calls": [
+        14.0,
+        14.0
+      ],
+      "mean_pct": 7.64,
+      "p95_pct": 20.09
+    },
+    {
+      "name": "03_linden_gate_night",
+      "profile": false,
+      "eye": [
+        122.0,
+        2.0,
+        -33.0
+      ],
+      "look": [
+        122.0,
+        2.4,
+        -61.0
+      ],
+      "minute": 1380,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        94,
+        96
+      ],
+      "changed_gt8_pct": 45.011
+    },
+    {
+      "name": "04_linden_gate_rain",
+      "profile": true,
+      "eye": [
+        122.0,
+        2.0,
+        -33.0
+      ],
+      "look": [
+        122.0,
+        2.4,
+        -61.0
+      ],
+      "minute": 990,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": true,
+      "citizens": [
+        94,
+        96
+      ],
+      "changed_gt8_pct": 45.352,
+      "n": [
+        108,
+        108
+      ],
+      "mean_ms": [
+        114.295,
+        120.214
+      ],
+      "p95_ms": [
+        137.054,
+        135.722
+      ],
+      "p99_ms": [
+        155.16,
+        147.771
+      ],
+      "visible_draws": [
+        1315.231,
+        1369.259
+      ],
+      "shadow_draws": [
+        0.0,
+        0.0
+      ],
+      "visible_primitives": [
+        289205.63,
+        286628.296
+      ],
+      "npc_decision_ms": [
+        0.169,
+        0.174
+      ],
+      "npc_move_ms": [
+        0.397,
+        0.408
+      ],
+      "npc_pose_ms": [
+        0.583,
+        0.598
+      ],
+      "npc_move_calls": [
+        14.0,
+        14.0
+      ],
+      "mean_pct": 5.18,
+      "p95_pct": -0.97
+    },
+    {
+      "name": "05_orangery_walk",
+      "profile": false,
+      "eye": [
+        149.0,
+        2.0,
+        17.4
+      ],
+      "look": [
+        121.0,
+        3.0,
+        17.4
+      ],
+      "minute": 780,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        94,
+        96
+      ],
+      "changed_gt8_pct": 50.003
+    },
+    {
+      "name": "06_neva_court",
+      "profile": false,
+      "eye": [
+        -66.0,
+        1.8,
+        -1.0
+      ],
+      "look": [
+        -75.0,
+        6.0,
+        -3.0
+      ],
+      "minute": 780,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        94,
+        96
+      ],
+      "changed_gt8_pct": 99.53
+    },
+    {
+      "name": "07_isaac_control",
+      "profile": false,
+      "eye": [
+        -47.0,
+        3.0,
+        -107.0
+      ],
+      "look": [
+        -48.2,
+        17.0,
+        -145.6
+      ],
+      "minute": 780,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        94,
+        96
+      ],
+      "changed_gt8_pct": 0.0
+    },
+    {
+      "name": "08_staff_control",
+      "profile": false,
+      "eye": [
+        32.0,
+        3.8,
+        -222.0
+      ],
+      "look": [
+        24.0,
+        5.0,
+        -190.0
+      ],
+      "minute": 780,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        94,
+        96
+      ],
+      "changed_gt8_pct": 0.034
+    },
+    {
+      "name": "09_palace_control",
+      "profile": false,
+      "eye": [
+        17.0,
+        120.0,
+        -222.0
+      ],
+      "look": [
+        17.0,
+        0.0,
+        -222.0
+      ],
+      "minute": 780,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        94,
+        96
+      ],
+      "changed_gt8_pct": 3.572
+    },
+    {
+      "name": "10_kresty_control",
+      "profile": false,
+      "eye": [
+        179.0,
+        32.0,
+        -175.0
+      ],
+      "look": [
+        158.0,
+        3.0,
+        -216.0
+      ],
+      "minute": 780,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        99,
+        101
+      ],
+      "changed_gt8_pct": 10.632
+    },
+    {
+      "name": "11_nevsky_moving",
+      "profile": true,
+      "eye": [
+        1.5,
+        2.1,
+        14.0
+      ],
+      "look": [
+        -7.5,
+        3.8,
+        -7.0
+      ],
+      "minute": 960,
+      "track": [
+        0.0,
+        0.0,
+        -34.0
+      ],
+      "wet": false,
+      "citizens": [
+        99,
+        101
+      ],
+      "changed_gt8_pct": 40.253,
+      "n": [
+        108,
+        108
+      ],
+      "mean_ms": [
+        291.456,
+        282.366
+      ],
+      "p95_ms": [
+        309.467,
+        301.407
+      ],
+      "p99_ms": [
+        315.353,
+        305.197
+      ],
+      "visible_draws": [
+        7069.787,
+        7238.889
+      ],
+      "shadow_draws": [
+        0.0,
+        0.0
+      ],
+      "visible_primitives": [
+        1317969.0,
+        1300147.37
+      ],
+      "npc_decision_ms": [
+        0.112,
+        0.111
+      ],
+      "npc_move_ms": [
+        0.417,
+        0.433
+      ],
+      "npc_pose_ms": [
+        0.631,
+        0.629
+      ],
+      "npc_move_calls": [
+        14.685,
+        14.926
+      ],
+      "mean_pct": -3.12,
+      "p95_pct": -2.6
+    },
+    {
+      "name": "12_neva_chain_eye",
+      "profile": true,
+      "eye": [
+        -69.7,
+        1.7,
+        -13.6
+      ],
+      "look": [
+        -69.7,
+        2.1,
+        7.0
+      ],
+      "minute": 780,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        99,
+        101
+      ],
+      "changed_gt8_pct": 81.906,
+      "n": [
+        108,
+        108
+      ],
+      "mean_ms": [
+        140.248,
+        109.854
+      ],
+      "p95_ms": [
+        151.337,
+        122.727
+      ],
+      "p99_ms": [
+        159.799,
+        125.236
+      ],
+      "visible_draws": [
+        2100.602,
+        1423.0
+      ],
+      "shadow_draws": [
+        0.0,
+        0.0
+      ],
+      "visible_primitives": [
+        438492.222,
+        252082.0
+      ],
+      "npc_decision_ms": [
+        0.027,
+        0.051
+      ],
+      "npc_move_ms": [
+        0.06,
+        0.094
+      ],
+      "npc_pose_ms": [
+        0.042,
+        0.232
+      ],
+      "npc_move_calls": [
+        1.0,
+        2.0
+      ],
+      "mean_pct": -21.67,
+      "p95_pct": -18.9
+    },
+    {
+      "name": "13_neva_chain_aerial",
+      "profile": false,
+      "eye": [
+        -92.0,
+        39.0,
+        -32.0
+      ],
+      "look": [
+        -69.7,
+        0.0,
+        -1.0
+      ],
+      "minute": 780,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        99,
+        101
+      ],
+      "changed_gt8_pct": 56.933
+    }
+  ],
+  "preset_smoke": {
+    "before": [
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 557,
+        "index": 0,
+        "scale": 0.670000016689301,
+        "shadow_tier": 0
+      },
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 824,
+        "index": 1,
+        "scale": 0.800000011920929,
+        "shadow_tier": 1
+      },
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 2233,
+        "index": 2,
+        "scale": 1.0,
+        "shadow_tier": 2
+      },
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 4203,
+        "index": 3,
+        "scale": 1.0,
+        "shadow_tier": 3
+      },
+      {
+        "TAA": false,
+        "adaptive": true,
+        "draws": 890,
+        "index": 4,
+        "scale": 0.800000011920929,
+        "shadow_tier": 1
+      }
+    ],
+    "after": [
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 556,
+        "index": 0,
+        "scale": 0.670000016689301,
+        "shadow_tier": 0
+      },
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 863,
+        "index": 1,
+        "scale": 0.800000011920929,
+        "shadow_tier": 1
+      },
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 2368,
+        "index": 2,
+        "scale": 1.0,
+        "shadow_tier": 2
+      },
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 4328,
+        "index": 3,
+        "scale": 1.0,
+        "shadow_tier": 3
+      },
+      {
+        "TAA": false,
+        "adaptive": true,
+        "draws": 970,
+        "index": 4,
+        "scale": 0.800000011920929,
+        "shadow_tier": 1
+      }
+    ]
+  },
+  "pooled": {
+    "n": [
+      540,
+      540
+    ],
+    "mean_ms": [
+      187.431,
+      185.16
+    ],
+    "p95_ms": [
+      307.103,
+      312.462
+    ],
+    "p99_ms": [
+      324.035,
+      344.136
+    ],
+    "mean_pct": -1.21,
+    "p95_pct": 1.75
+  }
+}

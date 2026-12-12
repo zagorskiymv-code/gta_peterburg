@@ -25,12 +25,16 @@ func _run() -> void:
 	for step in 48:
 		await physics_frame
 	var clerk := current_scene.get_node("PalaceEastQuarter/PalaceEastResidents/BindersClerk")
-	_expect(city.citizens.size() == 91 and city.citizens.has(clerk), "Old 90 identities and the eastern quarter clerk")
+	var legacy:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://scripts/tools/fixtures/ap4_legacy_resident_ids.json"))
+	_expect(legacy.ids.size()==91 and city.citizens.size()==93 and city.citizens.has(clerk), "All 91 original scheduled identities plus two courtyard tradespeople")
 	_expect(city.pathways.graph.get_point_count() > 120, "Pedestrian graph uses authored paths")
 	var ids := {}
 	for profile: City.Profile in city.profiles.values():
 		_expect(not ids.has(profile.id), "Unique identity " + profile.id)
 		ids[profile.id] = true
+	for saved_id:String in legacy.ids:_expect(ids.has(saved_id),"Original saved resident identity still resolves: "+saved_id)
+	for name_text:String in ["NevaYardCarrier","ArtisansErrand"]:
+		_expect(ids.has("DistrictCitizenPopulation/CourtyardLanes/"+name_text),"Additional named stable identity: "+name_text)
 	var profile: City.Profile = city.profiles.values()[0]
 	var schedule := preload("res://resources/city/wealthy.tres")
 	_expect(schedule.goal_at(130, 0, false) == City.Roster.Schedule.Goal.HOME, "Night home")

@@ -7,6 +7,8 @@ const CACHE_VERSION := 2
 const CACHE_FOLDER := "user://city_hlod"
 const STREAM_BUDGET := 2
 const TILE_SIZE := 48.0
+const PACK_MIN := 512
+const PACK_LIMIT := 8
 const CLOSE_RANGE := [48.0, 72.0, 107.0, 132.0]
 const DETAIL_RANGE := [55.0, 86.0, 135.0, 172.0]
 const SKYLINE_RANGE := [410.0, 590.0, 820.0, 980.0]
@@ -46,6 +48,43 @@ var _release_queue: Array[Dictionary] = []
 var _resident := 0
 var _stream_ms := 0.0
 var _publications := 0
+var _tile_bounds := AABB()
+var _bounds_frame := Transform3D.IDENTITY
+var _release_radius_sq := 0.0
+var _packing: Array[Dictionary] = []
+var _parallel := OS.get_processor_count() > 1
+
+
+## A worker owns exactly one transform snapshot and its result. In particular
+## it neither reads MultiMesh nor touches any scene object or rendering RID.
+class FacadePacket:
+	var poses: Array[Transform3D] = []
+	var buffer := PackedFloat32Array()
+
+	func pack() -> void:
+		var packed := PackedFloat32Array()
+		packed.resize(poses.size() * 12)
+		var offset := 0
+		for pose in poses:
+			# Godot stores three rows with translation in the last column.
+			var x := pose.basis.x
+			var y := pose.basis.y
+			var z := pose.basis.z
+			var p := pose.origin
+			packed[offset] = x.x
+			packed[offset + 1] = y.x
+			packed[offset + 2] = z.x
+			packed[offset + 3] = p.x
+			packed[offset + 4] = x.y
+			packed[offset + 5] = y.y
+			packed[offset + 6] = z.y
+			packed[offset + 7] = p.y
+			packed[offset + 8] = x.z
+			packed[offset + 9] = y.z
+			packed[offset + 10] = z.z
+			packed[offset + 11] = p.z
+			offset += 12
+		buffer = packed
 
 
 func configure(district: Node3D) -> void:
@@ -61,6 +100,10 @@ func configure(district: Node3D) -> void:
 			_collect(root, tiles, name_root == "BackgroundCity")
 	for tile in tiles:
 		_build_tile(tiles[tile])
+		_publish_batches(false)
+	# Never defer a missing facade into gameplay. Jobs cannot outlive configure.
+	_publish_batches(true)
+	_bounds_frame = global_transform
 	_mesh_fingerprints.clear()
 	set_profile(profile)
 	set_process(not _stream_records.is_empty() and DisplayServer.get_name() != "headless")
@@ -89,6 +132,9 @@ func set_profile(value: int) -> void:
 	var close: float = CLOSE_RANGE[profile] * _distance_scale
 	var detail: float = DETAIL_RANGE[profile]
 	var distant: float = SKYLINE_RANGE[profile] * _distance_scale
+	# All tile centres share this profile. Round inward to avoid a false
+	# early-out at the exact single-precision visibility boundary.
+	_release_radius_sq = pow(distant + 179.9, 2)
 	for proxy in _proxies:
 		var bounds: Vector3 = proxy.get_meta(&"extent")
 		var variation: float = proxy.get_meta(&"variation")
@@ -133,11 +179,18 @@ func set_distance_scales(distance: float, vegetation: float) -> void:
 func _collect(node: Node, tiles: Dictionary, background: bool, small_prop := false) -> void:
 	if node is CollisionObject3D and not node is StaticBody3D:
 		return
-	if node.has_meta(&"facade_floors") and _collect_facade(node, tiles):
+	if (node.has_meta(&"facade_floors") or node.has_meta(&"ap4_service_shell")) and _collect_facade(node, tiles):
+		return
+	var geometry := node as GeometryInstance3D
+	if not geometry and node.get_child_count() == 0:
 		return
 	var label := String(node.name).to_lower()
-	var small := small_prop or node.is_in_group(&"courtyard_gate_windows") or SMALL_NAMES.any(func(hint: String) -> bool: return label.contains(hint))
-	var geometry := node as GeometryInstance3D
+	var small := small_prop or node.is_in_group(&"courtyard_gate_windows")
+	if not small:
+		for hint: String in SMALL_NAMES:
+			if label.contains(hint):
+				small = true
+				break
 	if geometry:
 		if label.begins_with("grassblade") or label.begins_with("flower") or label.begins_with("shrub") or label.begins_with("treemesh"):
 			_vegetation.append(geometry)
@@ -145,6 +198,8 @@ func _collect(node: Node, tiles: Dictionary, background: bool, small_prop := fal
 			_street_details.append(geometry)
 		elif background and (label.begins_with("stucco") or label.begins_with("pitchedroof")):
 			_skyline.append(geometry)
+	if node.get_child_count() == 0:
+		return
 	for child in node.get_children():
 		_collect(child, tiles, background, small)
 
@@ -155,10 +210,16 @@ func _collect_facade(building: Node3D, tiles: Dictionary) -> bool:
 	if not wall:
 		wall = building.get_node_or_null("PolygonMasonry") as MeshInstance3D
 		roof = building.get_node_or_null("HippedRoof") as MeshInstance3D
+	var service := building.has_meta(&"ap4_service_shell")
+	if service:
+		wall = building.get_node("ServiceBrick") as MeshInstance3D
+		roof = building.get_node("ServiceMetalRoof") as MeshInstance3D
 	if not wall or not roof:
 		return false
 	var center := to_local(wall.to_global(wall.get_aabb().get_center()))
-	var tile := Vector2i(floori(center.x / _tile_size), floori(center.z / _tile_size))
+	# A distinct tier for additions leaves ALL old tile centres and distance
+	# transitions unchanged, including tiles shared with protected landmarks.
+	var tile := Vector3i(floori(center.x / _tile_size),floori(center.z / _tile_size),int(service))
 	if not tiles.has(tile):
 		tiles[tile] = []
 	tiles[tile].append([building, wall, roof])
@@ -199,12 +260,23 @@ func _build_tile(buildings: Array) -> void:
 			var relative := proxy.global_transform.affine_inverse() * wall.global_transform
 			# Stay fully inside masonry, leaving the facade and any adjacent openings unobstructed.
 			occluder_boxes.append(relative.scaled_local(box.size * Vector3(0.87, 0.94, 0.87)))
+		elif wall.has_meta(&"ap4_box_size"):
+			var relative := proxy.global_transform.affine_inverse() * wall.global_transform
+			var size: Vector3 = wall.get_meta(&"ap4_box_size")
+			occluder_boxes.append(relative.scaled_local(size * Vector3(0.87,0.94,0.87)))
 		elif parts[0].get_parent().is_in_group(&"perimeter_courtyards"):
 			# An entire skewed wing's AABB would incorrectly hide the open well.
 			var footprint: PackedVector2Array = parts[0].get_meta(&"plan_polygon")
 			var inside := _inscribed_court_box(footprint, wall.get_aabb().size.y)
 			if inside.basis.determinant() > 0.0001:
 				occluder_boxes.append(local_to_proxy * wall.global_transform * inside)
+		elif (parts[0].has_meta(&"ap4_configuration") or parts[0].has_meta(&"ap4_service_shell")) and parts[0].has_meta(&"plan_polygon"):
+			# Additional returns can be triangles, trapezoids or irregular convex rings;
+			# the axis-aligned bounding boxes of those polygons would occlude open sky.
+			var outline: PackedVector2Array = parts[0].get_meta(&"plan_polygon")
+			var solid := _inscribed_convex_box(outline, wall.get_aabb().size.y)
+			if absf(solid.basis.determinant()) > 0.0001:
+				occluder_boxes.append(local_to_proxy * wall.global_transform * solid)
 	proxy.set_meta(&"extent", extent.size)
 	var saved := use_cache
 	if use_cache and DisplayServer.get_name() == "headless":
@@ -219,6 +291,7 @@ func _build_tile(buildings: Array) -> void:
 		saved = not cached.is_empty() and ResourceSaver.save(proxy.mesh, cached, ResourceSaver.FLAG_COMPRESS) == OK
 		if saved and not use_cache:
 			_cache_entries += 1
+	_tile_bounds = AABB(proxy.global_position, Vector3.ZERO) if _proxies.is_empty() else _tile_bounds.expand(proxy.global_position)
 	_proxies.append(proxy)
 	_resident += int(proxy.mesh != null)
 	var batches := {}
@@ -228,7 +301,6 @@ func _build_tile(buildings: Array) -> void:
 		var building: Node3D = parts[0]
 		for detail in building.find_children("*", "GeometryInstance3D", true, false):
 			var instance := detail as GeometryInstance3D
-			instance.visibility_parent = instance.get_path_to(proxy)
 			if instance == parts[1] or instance == parts[2]:
 				_facade_shells.append(instance)
 				continue
@@ -237,13 +309,24 @@ func _build_tile(buildings: Array) -> void:
 				_collect_batch(instance, batches)
 	for key: Array in batches:
 		_batch_facade_details(proxy, key, batches[key])
+	# Static siblings share a relative path. Compute it only once, never
+	# install a dependency on a warm-cache proxy whose mesh is not ready.
+	var sources: Array[GeometryInstance3D] = []
+	sources.append_array(_facade_shells.slice(first_shell))
+	sources.append_array(_facade_details.slice(first_detail))
+	var paths: Array[NodePath] = []
+	var siblings: Dictionary[Node, NodePath] = {}
+	for source in sources:
+		var parent := source.get_parent()
+		if not siblings.has(parent):
+			siblings[parent] = source.get_path_to(proxy)
+		var path := siblings[parent]
+		paths.append(path)
+		if proxy.mesh != null:
+			source.visibility_parent = path
 	if saved:
-		var sources: Array[GeometryInstance3D] = []
-		sources.append_array(_facade_shells.slice(first_shell))
-		sources.append_array(_facade_details.slice(first_detail))
-		var record := {"proxy": proxy, "sources": sources, "path": cached, "pending": false, "usable": true}
-		_set_dependencies(record, proxy.mesh != null)
-		_stream_records.append(record)
+		_stream_records.append({"proxy": proxy, "sources": sources, "paths": paths,
+				"path": cached, "pending": false, "usable": true})
 	if not occluder_boxes.is_empty():
 		_build_occluder(local_center, occluder_boxes)
 
@@ -275,6 +358,46 @@ static func _inscribed_court_box(quad: PackedVector2Array, height: float) -> Tra
 			Vector3(center.x, height * 0.5, center.y))
 
 
+## Fit a conservative oriented cuboid within ALL edge half-planes of the actual
+## footprint. Convex and either winding only; concave/degenerate outlines get no
+## occluder, never a fallback bounding box. Does not change existing legacy volumes.
+static func _inscribed_convex_box(p: PackedVector2Array, h: float) -> Transform3D:
+	var none := Transform3D(Basis(Vector3.ZERO,Vector3.ZERO,Vector3.ZERO),Vector3.ZERO)
+	if p.size() < 3 or h <= 0.0: return none
+	var center := Vector2.ZERO
+	var axis := Vector2.ZERO
+	var max_side := 0.0
+	for i in p.size():
+		var e := p[(i+1)%p.size()] - p[i]
+		var l := e.length_squared()
+		if l < 0.000001: return none
+		if l > max_side: axis = e.normalized(); max_side = l
+		center += p[i]
+	center /= p.size()
+	var side := Vector2(-axis.y,axis.x)
+	var hx := 0.0
+	var hz := 0.0
+	for v in p:
+		hx = maxf(hx,absf((v-center).dot(axis)))
+		hz = maxf(hz,absf((v-center).dot(side)))
+	if minf(hx,hz) <= 0.02: return none
+	var factor := 1.0
+	for i in p.size():
+		var e := p[(i+1)%p.size()] - p[i]
+		var n := e.orthogonal().normalized()
+		if n.dot(center-p[i]) < 0.0: n = -n
+		for v in p:
+			if n.dot(v-p[i]) < -0.001: return none
+		var distance := n.dot(center-p[i])
+		var support := hx*absf(n.dot(axis)) + hz*absf(n.dot(side))
+		if support <= 0.0001: return none
+		factor = minf(factor,distance/support)
+	if factor*minf(hx,hz) < 0.10: return none
+	var basis := Basis(Vector3(axis.x,0,axis.y),Vector3.UP,Vector3(side.x,0,side.y))
+	return Transform3D(basis.scaled_local(Vector3(1.84*hx*factor,h*0.90,1.84*hz*factor)),
+		Vector3(center.x,h*0.5,center.y))
+
+
 func _collect_batch(instance: GeometryInstance3D, batches: Dictionary) -> void:
 	var mesh: Mesh
 	var scale := Vector3.ONE
@@ -304,33 +427,29 @@ func _batch_facade_details(proxy: MeshInstance3D, key: Array, sources: Array) ->
 	if sources.size() < 2:
 		return
 	var local := proxy.global_transform.affine_inverse()
-	var transforms: Array[Transform3D] = []
+	var packet := FacadePacket.new()
 	for entry: Array in sources:
 		var source := entry[0] as GeometryInstance3D
 		var pose := (local * source.global_transform).scaled_local(entry[1])
 		if source is MultiMeshInstance3D:
 			var source_mesh := source.multimesh as MultiMesh
 			for index in source_mesh.instance_count:
-				transforms.append(pose * source_mesh.get_instance_transform(index))
+				packet.poses.append(pose * source_mesh.get_instance_transform(index))
 		else:
-			transforms.append(pose)
+			packet.poses.append(pose)
 		source.hide()
 	var multi := MultiMesh.new()
 	multi.transform_format = MultiMesh.TRANSFORM_3D
 	multi.mesh = key[0]
-	var buffer := PackedFloat32Array()
-	buffer.resize(transforms.size() * 12)
-	for index in transforms.size():
-		var pose := transforms[index]
-		var offset := index * 12
-		for row in 3:
-			buffer[offset] = pose.basis.x[row]
-			buffer[offset + 1] = pose.basis.y[row]
-			buffer[offset + 2] = pose.basis.z[row]
-			buffer[offset + 3] = pose.origin[row]
-			offset += 4
-	multi.instance_count = transforms.size()
-	multi.buffer = buffer
+	multi.instance_count = packet.poses.size()
+	var task := -1
+	if _parallel and packet.poses.size() >= PACK_MIN and _packing.size() < PACK_LIMIT:
+		task = WorkerThreadPool.add_task(packet.pack, false, "Facade transform buffer")
+	if task >= 0:
+		_packing.append({"task": task, "packet": packet, "mesh": multi})
+	else:
+		packet.pack()
+		multi.buffer = packet.buffer
 	var batch := MultiMeshInstance3D.new()
 	batch.name = "StaticFacadeDetails"
 	batch.multimesh = multi
@@ -339,16 +458,30 @@ func _batch_facade_details(proxy: MeshInstance3D, key: Array, sources: Array) ->
 	batch.layers = key[3]
 	batch.position = proxy.position
 	add_child(batch, true)
-	batch.visibility_parent = batch.get_path_to(proxy)
 	_facade_details.append(batch)
+
+
+func _publish_batches(final: bool) -> void:
+	for index in range(_packing.size() - 1, -1, -1):
+		var item := _packing[index]
+		var task: int = item.task
+		if not final and not WorkerThreadPool.is_task_completed(task):
+			continue
+		var status := WorkerThreadPool.wait_for_task_completion(task)
+		var packet: FacadePacket = item.packet
+		var mesh: MultiMesh = item.mesh
+		if status != OK or packet.buffer.size() != mesh.instance_count * 12:
+			packet.pack()
+		mesh.buffer = packet.buffer
+		_packing.remove_at(index)
 
 
 func _append_shell(surface: SurfaceTool, proxy: Node3D, model: MeshInstance3D, is_wall: bool) -> void:
 	var transform := proxy.global_transform.affine_inverse() * model.global_transform
 	var normal_basis := transform.basis.inverse().transposed()
-	var tint := _shell_tint(model, is_wall).srgb_to_linear()
-	tint.a = 1.0 if is_wall else 0.0
 	for index in model.mesh.get_surface_count():
+		var tint := _shell_tint(model, is_wall,index).srgb_to_linear()
+		tint.a = 1.0 if is_wall else 0.0
 		var arrays := model.mesh.surface_get_arrays(index)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
@@ -365,16 +498,17 @@ func _append_shell(surface: SurfaceTool, proxy: Node3D, model: MeshInstance3D, i
 			surface.add_vertex(transform * points[vertex])
 
 
-func _shell_tint(model: MeshInstance3D, is_wall: bool) -> Color:
+func _shell_tint(model: MeshInstance3D, is_wall: bool, surface := 0) -> Color:
 	var tint := Color("#a49b88") if is_wall else Color("#4c5353")
-	if model.material_override is ShaderMaterial:
-		var baked: Variant = model.material_override.get_shader_parameter(&"tint")
+	var active := model.get_active_material(surface)
+	if active is ShaderMaterial:
+		var baked: Variant = active.get_shader_parameter(&"tint")
 		if not baked is Color:
-			baked = model.material_override.get_shader_parameter(&"brick_color")
+			baked = active.get_shader_parameter(&"brick_color")
 		if baked is Color:
 			tint = baked
-	elif model.material_override is BaseMaterial3D:
-		tint = model.material_override.albedo_color
+	elif active is BaseMaterial3D:
+		tint = active.albedo_color
 	return tint
 
 
@@ -400,7 +534,8 @@ func _cache_path(buildings: Array) -> String:
 		for index in [1, 2]:
 			var model := parts[index] as MeshInstance3D
 			fingerprint.append(var_to_str(model.global_transform))
-			fingerprint.append(var_to_str(_shell_tint(model, index == 1)))
+			for surface in model.mesh.get_surface_count():
+				fingerprint.append(var_to_str(_shell_tint(model, index == 1,surface)))
 			if not _mesh_fingerprints.has(model.mesh):
 				var surfaces := PackedStringArray()
 				for surface in model.mesh.get_surface_count():
@@ -479,6 +614,13 @@ func _stream_distance(proxy: MeshInstance3D) -> float:
 func _queue_streaming(camera_at: Vector3) -> void:
 	_load_queue.clear()
 	_release_queue.clear()
+	# Once all tiles are resident only the current camera can release a tile.
+	# The farthest corner of their AABB is a conservative upper bound. Keep
+	# the full per-tile test for partial residency, outliers and moved worlds.
+	if _resident == _proxies.size() and global_transform == _bounds_frame:
+		var farthest := (camera_at - _tile_bounds.get_center()).abs() + _tile_bounds.size * 0.5
+		if farthest.length_squared() < _release_radius_sq:
+			return
 	for record in _stream_records:
 		var proxy := record.proxy as MeshInstance3D
 		var limit := proxy.visibility_range_end + 120.0
@@ -494,8 +636,11 @@ func _queue_streaming(camera_at: Vector3) -> void:
 
 
 func _set_dependencies(record: Dictionary, enabled: bool) -> void:
-	for instance: GeometryInstance3D in record.sources:
-		instance.visibility_parent = instance.get_path_to(record.proxy) if enabled else NodePath()
+	var sources: Array[GeometryInstance3D] = record.sources
+	var paths: Array[NodePath] = record.paths
+	var none := NodePath()
+	for i in sources.size():
+		sources[i].visibility_parent = paths[i] if enabled else none
 
 
 func _exit_tree() -> void:

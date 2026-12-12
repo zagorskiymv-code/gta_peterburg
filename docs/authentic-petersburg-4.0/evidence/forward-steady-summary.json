@@ -1,0 +1,278 @@
+{
+  "mode": "forward",
+  "method": "forward_plus",
+  "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "engine": "4.7.2-stable (official)",
+  "seed": 1899,
+  "viewport": [
+    448,
+    252
+  ],
+  "preset": 1,
+  "native": "1",
+  "render_scale": 1.0,
+  "load_to_ready_ms": [
+    6942.633,
+    7210.359
+  ],
+  "static_peak_MiB": [
+    423.763,
+    428.914
+  ],
+  "linux_maxrss_MiB": [
+    5107.562,
+    5388.922
+  ],
+  "views": [
+    {
+      "name": "02_linden_gate_day",
+      "profile": true,
+      "eye": [
+        122.0,
+        2.0,
+        -33.0
+      ],
+      "look": [
+        122.0,
+        2.4,
+        -61.0
+      ],
+      "minute": 780,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": false,
+      "citizens": [
+        94,
+        96
+      ],
+      "changed_gt8_pct": 45.786,
+      "n": [
+        108,
+        108
+      ],
+      "mean_ms": [
+        123.531,
+        121.194
+      ],
+      "p95_ms": [
+        136.508,
+        131.792
+      ],
+      "p99_ms": [
+        146.385,
+        146.038
+      ],
+      "visible_draws": [
+        616.38,
+        672.0
+      ],
+      "shadow_draws": [
+        220.75,
+        241.75
+      ],
+      "visible_primitives": [
+        280152.556,
+        277573.0
+      ],
+      "npc_decision_ms": [
+        0.125,
+        0.124
+      ],
+      "npc_move_ms": [
+        0.338,
+        0.329
+      ],
+      "npc_pose_ms": [
+        0.505,
+        0.494
+      ],
+      "npc_move_calls": [
+        12.0,
+        12.0
+      ],
+      "mean_pct": -1.89,
+      "p95_pct": -3.45
+    },
+    {
+      "name": "04_linden_gate_rain",
+      "profile": true,
+      "eye": [
+        122.0,
+        2.0,
+        -33.0
+      ],
+      "look": [
+        122.0,
+        2.4,
+        -61.0
+      ],
+      "minute": 990,
+      "track": [
+        0,
+        0,
+        0
+      ],
+      "wet": true,
+      "citizens": [
+        94,
+        96
+      ],
+      "changed_gt8_pct": 44.065,
+      "n": [
+        108,
+        108
+      ],
+      "mean_ms": [
+        125.898,
+        122.543
+      ],
+      "p95_ms": [
+        145.966,
+        139.504
+      ],
+      "p99_ms": [
+        150.036,
+        143.521
+      ],
+      "visible_draws": [
+        617.0,
+        672.361
+      ],
+      "shadow_draws": [
+        283.0,
+        298.0
+      ],
+      "visible_primitives": [
+        285781.0,
+        283190.333
+      ],
+      "npc_decision_ms": [
+        0.153,
+        0.152
+      ],
+      "npc_move_ms": [
+        0.335,
+        0.328
+      ],
+      "npc_pose_ms": [
+        0.508,
+        0.495
+      ],
+      "npc_move_calls": [
+        12.0,
+        12.0
+      ],
+      "mean_pct": -2.66,
+      "p95_pct": -4.43
+    }
+  ],
+  "preset_smoke": {
+    "before": [
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 569,
+        "index": 0,
+        "scale": 0.670000016689301,
+        "shadow_tier": 0
+      },
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 647,
+        "index": 1,
+        "scale": 0.800000011920929,
+        "shadow_tier": 1
+      },
+      {
+        "TAA": true,
+        "adaptive": false,
+        "draws": 653,
+        "index": 2,
+        "scale": 1.0,
+        "shadow_tier": 2
+      },
+      {
+        "TAA": true,
+        "adaptive": false,
+        "draws": 677,
+        "index": 3,
+        "scale": 1.0,
+        "shadow_tier": 3
+      },
+      {
+        "TAA": false,
+        "adaptive": true,
+        "draws": 644,
+        "index": 4,
+        "scale": 0.800000011920929,
+        "shadow_tier": 1
+      }
+    ],
+    "after": [
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 619,
+        "index": 0,
+        "scale": 0.670000016689301,
+        "shadow_tier": 0
+      },
+      {
+        "TAA": false,
+        "adaptive": false,
+        "draws": 692,
+        "index": 1,
+        "scale": 0.800000011920929,
+        "shadow_tier": 1
+      },
+      {
+        "TAA": true,
+        "adaptive": false,
+        "draws": 715,
+        "index": 2,
+        "scale": 1.0,
+        "shadow_tier": 2
+      },
+      {
+        "TAA": true,
+        "adaptive": false,
+        "draws": 734,
+        "index": 3,
+        "scale": 1.0,
+        "shadow_tier": 3
+      },
+      {
+        "TAA": false,
+        "adaptive": true,
+        "draws": 700,
+        "index": 4,
+        "scale": 0.800000011920929,
+        "shadow_tier": 1
+      }
+    ]
+  },
+  "pooled": {
+    "n": [
+      216,
+      216
+    ],
+    "mean_ms": [
+      124.714,
+      121.869
+    ],
+    "p95_ms": [
+      143.677,
+      136.0
+    ],
+    "p99_ms": [
+      150.036,
+      146.038
+    ],
+    "mean_pct": -2.28,
+    "p95_pct": -5.34
+  }
+}

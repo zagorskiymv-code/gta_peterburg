@@ -6,6 +6,7 @@ const G = preload("res://scripts/world/district_geometry.gd")
 const CanalPlan = preload("res://scripts/world/canal_plan.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Finish = Surfaces.Finish
+const PartyWalls = preload("res://scripts/world/party_wall_repairs.gd")
 const F = preload("res://scripts/world/district_facades.gd")
 const Courtyards = preload("res://scripts/world/petersburg_courtyards.gd")
 const WATER := preload("res://materials/canal_water.gdshader")
@@ -53,8 +54,13 @@ func _close_residual_lots(root: Node3D, facades: RefCounted, paving: Material) -
 		["OuterQuayFrontLink", 83.0, 22.95, 0, 11.5, 5.1, 3, F.Kind.TENEMENT, "#c1b19c"],
 		["OuterQuayMerchantLink", 82.25, 48.1, 0, 11.9, 5.5, 3, F.Kind.MERCHANT, "#b3b39c"],
 	]:
-		facades.add_building(blocks, lot[0], Vector2(lot[1], lot[2]), lot[3],
-				Vector2(lot[4], lot[5]), lot[6], lot[7], Color(lot[8]))
+		var at := Vector2(lot[1], lot[2])
+		var span := Vector2(lot[4], lot[5])
+		# The original north/south walls penetrate the neighbouring occupied house
+		# by 30/15 cm. Shorten equally at both ends; entrance and ID stay put.
+		if lot[0] in ["MainStreetNorthWing","MainStreetSouthWing"] and PartyWalls.eligible(blocks,at,lot[3],span):
+			span.x = 10.6 if lot[0]=="MainStreetNorthWing" else 8.7
+		facades.add_building(blocks, lot[0], at, lot[3], span, lot[6], lot[7], Color(lot[8]))
 	Courtyards.new().build_service_gate(blocks, Vector2(-25.75, 79), paving)
 	_slab(blocks, "MainStreetServicingCourt", Vector2(18.5,-4.0), Vector2(8.5,7.5), paving, 0.022)
 
