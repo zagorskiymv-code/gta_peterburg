@@ -1,0 +1,449 @@
+{
+  "protocol": "Early isolated headless workload probes, shared VM, first pass populated before repetitions, 1000 consecutive calls per light/sky/uniform series. Diagnostic only; use weather-abba.json for final medians. No rendering backend. Stage manifests cumulatively override main.",
+  "benchmark_sha256": "c363085f16073fd3940ee6bbc4a1d7d8b7a00b2db1e5643f0c4cbcb35ab25941",
+  "baseline": "61586d17fc588f06d7c7a0f7b1a9c0f9a24d4159",
+  "stage_manifest": {
+    "main": {
+      "materials/characters/character_surface.gdshader": "a67deb792056863f83bac8e89802cfc1eee0e345997002970440f560290a771d",
+      "materials/district_sky.gdshader": "ec252c0537e4b0e5bfe11a1e61ca66510d01b1e253455f609002d5fe66c7f7cf",
+      "materials/rain_contact.gdshader": "f9d00f4fd2d82e0c847368d56851a26bb6b4952e3dc4f1a5e451138896257d4b",
+      "scripts/world/district_atmosphere.gd": "7e8e9dd722618579e398a9854ba04dd17c49880cae8f4b1a418656cd8ebe3dec",
+      "scripts/world/district_facades.gd": "470b2bcec0bf62b2bce6cb961672933e6a17183b62f3826cdb3eddf2e3a88fb2",
+      "scripts/world/rain_contact_field.gd": "d9dc4e9794a099b2357f6be389825c01a432b6e7ca00bd68ac8de376ff6dad36"
+    },
+    "finishes": {
+      "materials/characters/character_surface.gdshader": "a67deb792056863f83bac8e89802cfc1eee0e345997002970440f560290a771d",
+      "materials/district_sky.gdshader": "ec252c0537e4b0e5bfe11a1e61ca66510d01b1e253455f609002d5fe66c7f7cf",
+      "materials/rain_contact.gdshader": "f9d00f4fd2d82e0c847368d56851a26bb6b4952e3dc4f1a5e451138896257d4b",
+      "scripts/world/district_atmosphere.gd": "7e8e9dd722618579e398a9854ba04dd17c49880cae8f4b1a418656cd8ebe3dec",
+      "scripts/world/district_facades.gd": "36d4270797f582a5004964eb5f95123b204b7d3087dd406404d1434d7f9f138d",
+      "scripts/world/rain_contact_field.gd": "d9dc4e9794a099b2357f6be389825c01a432b6e7ca00bd68ac8de376ff6dad36"
+    },
+    "rain": {
+      "materials/characters/character_surface.gdshader": "a67deb792056863f83bac8e89802cfc1eee0e345997002970440f560290a771d",
+      "materials/district_sky.gdshader": "ec252c0537e4b0e5bfe11a1e61ca66510d01b1e253455f609002d5fe66c7f7cf",
+      "materials/rain_contact.gdshader": "65e9380fb0dae974cc97a0854b89004b0a90a7b576256afb990eefafb9ce2470",
+      "scripts/world/district_atmosphere.gd": "7e8e9dd722618579e398a9854ba04dd17c49880cae8f4b1a418656cd8ebe3dec",
+      "scripts/world/district_facades.gd": "36d4270797f582a5004964eb5f95123b204b7d3087dd406404d1434d7f9f138d",
+      "scripts/world/rain_contact_field.gd": "9ce5c42ffc9afffdc4636626602610a73b76527c3d96805d0686cf7562d833c4"
+    },
+    "lighting": {
+      "materials/characters/character_surface.gdshader": "69aef6036414d9952a45f1b3906bb11147d5e507e2ede3046eda4244a243f64e",
+      "materials/district_sky.gdshader": "017e921005356a07a9846f84140dba34bae055ebada67113ba09563fdce191ee",
+      "materials/rain_contact.gdshader": "65e9380fb0dae974cc97a0854b89004b0a90a7b576256afb990eefafb9ce2470",
+      "scripts/world/district_atmosphere.gd": "01bc26bdbccfd52302b9300f580f0fb8bd4e8b217c097f23eba4832e7e53e868",
+      "scripts/world/district_facades.gd": "36d4270797f582a5004964eb5f95123b204b7d3087dd406404d1434d7f9f138d",
+      "scripts/world/rain_contact_field.gd": "9ce5c42ffc9afffdc4636626602610a73b76527c3d96805d0686cf7562d833c4"
+    }
+  },
+  "raw": {
+    "main": {
+      "adapter": null,
+      "calls_per_series": 1000,
+      "facades": {
+        "distinct_resources": 218,
+        "parameter_sets": 101,
+        "values_sha256": "a2b26fe2c54db71e3d1999883316555e8586bd9fd7a126018dc91057c403de0b"
+      },
+      "failures": 0,
+      "godot": "4.7.2-stable (official)",
+      "lamps": 132,
+      "lighting_sha256": "b0e170e2faa5637f36e614b4083ede23ec3ab05ff2a935ff074d7dde15374ba6",
+      "rain": {
+        "contacts_sha256": "eb83867b8582af78244af1c0fda9dd8a29bb843e22531f765c7a4b02ab293186",
+        "corners": 30,
+        "elapsed_us": 66785,
+        "expanded_sha256": "0876eb533bad1df3dc613b31ccf66fc34cb7d3793983cd587ae9898427ae95d3",
+        "hits": [
+          803,
+          7650,
+          847
+        ],
+        "peak_per_tick": 16,
+        "queries": 9301,
+        "slots": 1550,
+        "vertices": 30,
+        "water_boxes": 8
+      },
+      "series": [
+        {
+          "lamp_pool_us": 6156,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 582,
+          "rain_us": 62630,
+          "sky_13_us": 4154,
+          "sky_18_us": 4184,
+          "sky_23_us": 4936
+        },
+        {
+          "lamp_pool_us": 6545,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 792,
+          "rain_us": 62723,
+          "sky_13_us": 7204,
+          "sky_18_us": 5332,
+          "sky_23_us": 11716
+        },
+        {
+          "lamp_pool_us": 7698,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 589,
+          "rain_us": 64675,
+          "sky_13_us": 5251,
+          "sky_18_us": 5663,
+          "sky_23_us": 4680
+        },
+        {
+          "lamp_pool_us": 5927,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 556,
+          "rain_us": 66275,
+          "sky_13_us": 4436,
+          "sky_18_us": 4389,
+          "sky_23_us": 4799
+        },
+        {
+          "lamp_pool_us": 6219,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 579,
+          "rain_us": 67574,
+          "sky_13_us": 4727,
+          "sky_18_us": 4442,
+          "sky_23_us": 4632
+        },
+        {
+          "lamp_pool_us": 7501,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 1011,
+          "rain_us": 64449,
+          "sky_13_us": 5197,
+          "sky_18_us": 6411,
+          "sky_23_us": 4417
+        },
+        {
+          "lamp_pool_us": 5603,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 624,
+          "rain_us": 67745,
+          "sky_13_us": 4425,
+          "sky_18_us": 4813,
+          "sky_23_us": 4669
+        }
+      ],
+      "test": "CPU only / single physics snapshot"
+    },
+    "finishes": {
+      "adapter": null,
+      "calls_per_series": 1000,
+      "facades": {
+        "distinct_resources": 115,
+        "parameter_sets": 101,
+        "values_sha256": "a2b26fe2c54db71e3d1999883316555e8586bd9fd7a126018dc91057c403de0b"
+      },
+      "failures": 0,
+      "godot": "4.7.2-stable (official)",
+      "lamps": 132,
+      "lighting_sha256": "b0e170e2faa5637f36e614b4083ede23ec3ab05ff2a935ff074d7dde15374ba6",
+      "rain": {
+        "contacts_sha256": "eb83867b8582af78244af1c0fda9dd8a29bb843e22531f765c7a4b02ab293186",
+        "corners": 30,
+        "elapsed_us": 78279,
+        "expanded_sha256": "0876eb533bad1df3dc613b31ccf66fc34cb7d3793983cd587ae9898427ae95d3",
+        "hits": [
+          803,
+          7650,
+          847
+        ],
+        "peak_per_tick": 16,
+        "queries": 9301,
+        "slots": 1550,
+        "vertices": 30,
+        "water_boxes": 8
+      },
+      "series": [
+        {
+          "lamp_pool_us": 9066,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 699,
+          "rain_us": 67584,
+          "sky_13_us": 5092,
+          "sky_18_us": 6175,
+          "sky_23_us": 5512
+        },
+        {
+          "lamp_pool_us": 8431,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 677,
+          "rain_us": 70496,
+          "sky_13_us": 4960,
+          "sky_18_us": 5308,
+          "sky_23_us": 5404
+        },
+        {
+          "lamp_pool_us": 6309,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 1078,
+          "rain_us": 76236,
+          "sky_13_us": 4518,
+          "sky_18_us": 4507,
+          "sky_23_us": 4804
+        },
+        {
+          "lamp_pool_us": 8657,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 816,
+          "rain_us": 78059,
+          "sky_13_us": 5330,
+          "sky_18_us": 5033,
+          "sky_23_us": 4992
+        },
+        {
+          "lamp_pool_us": 8333,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 1023,
+          "rain_us": 71220,
+          "sky_13_us": 4840,
+          "sky_18_us": 6042,
+          "sky_23_us": 6196
+        },
+        {
+          "lamp_pool_us": 6827,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 673,
+          "rain_us": 69068,
+          "sky_13_us": 6080,
+          "sky_18_us": 4811,
+          "sky_23_us": 4681
+        },
+        {
+          "lamp_pool_us": 5693,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 740,
+          "rain_us": 69427,
+          "sky_13_us": 4756,
+          "sky_18_us": 5362,
+          "sky_23_us": 4516
+        }
+      ],
+      "test": "CPU only / single physics snapshot"
+    },
+    "rain": {
+      "adapter": null,
+      "calls_per_series": 1000,
+      "facades": {
+        "distinct_resources": 115,
+        "parameter_sets": 101,
+        "values_sha256": "a2b26fe2c54db71e3d1999883316555e8586bd9fd7a126018dc91057c403de0b"
+      },
+      "failures": 0,
+      "godot": "4.7.2-stable (official)",
+      "lamps": 132,
+      "lighting_sha256": "b0e170e2faa5637f36e614b4083ede23ec3ab05ff2a935ff074d7dde15374ba6",
+      "rain": {
+        "contacts_sha256": "eb83867b8582af78244af1c0fda9dd8a29bb843e22531f765c7a4b02ab293186",
+        "corners": 30,
+        "elapsed_us": 71429,
+        "expanded_sha256": "0876eb533bad1df3dc613b31ccf66fc34cb7d3793983cd587ae9898427ae95d3",
+        "hits": [
+          803,
+          7650,
+          847
+        ],
+        "peak_per_tick": 16,
+        "queries": 9301,
+        "slots": 1550,
+        "vertices": 20,
+        "water_boxes": 8
+      },
+      "series": [
+        {
+          "lamp_pool_us": 6606,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 1738,
+          "rain_us": 61298,
+          "sky_13_us": 4845,
+          "sky_18_us": 4530,
+          "sky_23_us": 5388
+        },
+        {
+          "lamp_pool_us": 9085,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 564,
+          "rain_us": 64818,
+          "sky_13_us": 4623,
+          "sky_18_us": 4629,
+          "sky_23_us": 5042
+        },
+        {
+          "lamp_pool_us": 7797,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 835,
+          "rain_us": 87726,
+          "sky_13_us": 5406,
+          "sky_18_us": 4663,
+          "sky_23_us": 4686
+        },
+        {
+          "lamp_pool_us": 6082,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 621,
+          "rain_us": 61748,
+          "sky_13_us": 4354,
+          "sky_18_us": 4603,
+          "sky_23_us": 4425
+        },
+        {
+          "lamp_pool_us": 6646,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 735,
+          "rain_us": 62819,
+          "sky_13_us": 5304,
+          "sky_18_us": 4221,
+          "sky_23_us": 4670
+        },
+        {
+          "lamp_pool_us": 5926,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 498,
+          "rain_us": 68779,
+          "sky_13_us": 5057,
+          "sky_18_us": 4815,
+          "sky_23_us": 6348
+        },
+        {
+          "lamp_pool_us": 8347,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 636,
+          "rain_us": 61329,
+          "sky_13_us": 5671,
+          "sky_18_us": 4519,
+          "sky_23_us": 5277
+        }
+      ],
+      "test": "CPU only / single physics snapshot"
+    },
+    "lighting": {
+      "adapter": null,
+      "calls_per_series": 1000,
+      "facades": {
+        "distinct_resources": 115,
+        "parameter_sets": 101,
+        "values_sha256": "a2b26fe2c54db71e3d1999883316555e8586bd9fd7a126018dc91057c403de0b"
+      },
+      "failures": 0,
+      "godot": "4.7.2-stable (official)",
+      "lamps": 132,
+      "lighting_sha256": "b0e170e2faa5637f36e614b4083ede23ec3ab05ff2a935ff074d7dde15374ba6",
+      "rain": {
+        "contacts_sha256": "eb83867b8582af78244af1c0fda9dd8a29bb843e22531f765c7a4b02ab293186",
+        "corners": 30,
+        "elapsed_us": 60743,
+        "expanded_sha256": "0876eb533bad1df3dc613b31ccf66fc34cb7d3793983cd587ae9898427ae95d3",
+        "hits": [
+          803,
+          7650,
+          847
+        ],
+        "peak_per_tick": 16,
+        "queries": 9301,
+        "slots": 1550,
+        "vertices": 20,
+        "water_boxes": 8
+      },
+      "series": [
+        {
+          "lamp_pool_us": 992,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 497,
+          "rain_us": 56648,
+          "sky_13_us": 4093,
+          "sky_18_us": 4519,
+          "sky_23_us": 3727
+        },
+        {
+          "lamp_pool_us": 1037,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 518,
+          "rain_us": 59226,
+          "sky_13_us": 9921,
+          "sky_18_us": 4777,
+          "sky_23_us": 4000
+        },
+        {
+          "lamp_pool_us": 1093,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 624,
+          "rain_us": 55871,
+          "sky_13_us": 6024,
+          "sky_18_us": 6479,
+          "sky_23_us": 4003
+        },
+        {
+          "lamp_pool_us": 1629,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 665,
+          "rain_us": 53058,
+          "sky_13_us": 4192,
+          "sky_18_us": 5144,
+          "sky_23_us": 4130
+        },
+        {
+          "lamp_pool_us": 4477,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 575,
+          "rain_us": 135407,
+          "sky_13_us": 16405,
+          "sky_18_us": 13307,
+          "sky_23_us": 22113
+        },
+        {
+          "lamp_pool_us": 2821,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 584,
+          "rain_us": 149824,
+          "sky_13_us": 6708,
+          "sky_18_us": 9195,
+          "sky_23_us": 8736
+        },
+        {
+          "lamp_pool_us": 943,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 4552,
+          "rain_us": 99892,
+          "sky_13_us": 4012,
+          "sky_18_us": 4607,
+          "sky_23_us": 4099
+        }
+      ],
+      "test": "CPU only / single physics snapshot"
+    }
+  }
+}
