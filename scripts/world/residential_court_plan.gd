@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const CadastralInventory := preload("res://scripts/world/cadastral_inventory.gd")
 const Geometry := preload("res://scripts/world/district_geometry.gd")
 const Record := preload("res://scripts/world/city_building_record.gd")
 const Frontages := preload("res://scripts/world/residential_frontages.gd")
@@ -96,6 +97,8 @@ func build(district: Node3D, paving: Material, flagstone: Material) -> void:
 				# Admiralty walk on the landward side, not across the railing.
 				_threshold(block, Vector2(-82.4,-262.7), Vector2(-82.4,-259.9), 2.0, Court.PAVING_Y, 0.025, paving)
 				_threshold(block, Vector2(-81.4,-260.9), Vector2(-68.5,-260.9), 2.0, 0.025, 0.025, paving)
+
+	CadastralInventory.finalize(district)
 
 
 # A real threshold: its ends meet the old public paving and inside floor

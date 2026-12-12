@@ -1,0 +1,8286 @@
+{
+	"arches": {
+		"Infill/ConnectedWellCourtyards/ConnectingArch": [
+			71.95,
+			-159.0
+		],
+		"Infill/ConnectedWellCourtyards/NorthernExitArch": [
+			60.0,
+			-186.0
+		],
+		"Infill/ConnectedWellCourtyards/StreetArch": [
+			60.0,
+			-154.0
+		],
+		"Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/PrintworksPassage": [
+			-25.75,
+			79.0
+		],
+		"Infill/UrbanBlocks/IsaacSouthCourtyard/IsaacCourtSouthArch": [
+			-40.65,
+			-38.55
+		],
+		"Infill/UrbanBlocks/MainStreetWesternBlock/BaranovCourtArch": [
+			-21.65,
+			9.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/IsaacSquareCourt/CourtArch": [
+			-64.2,
+			-78.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/CourtArch": [
+			-75.2,
+			-47.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/CourtArch": [
+			-64.2,
+			32.65
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/CourtArch": [
+			-64.2,
+			1.3
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/CourtArch2": [
+			-75.2,
+			1.3
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/CourtArch": [
+			-64.2,
+			72.0
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/CourtArch2": [
+			-75.2,
+			72.0
+		],
+		"Infill/UrbanBlocks/QuayRentalCourt/Passage": [
+			60.0,
+			-108.5
+		],
+		"Infill/UrbanBlocks/QuayRentalCourt/Passage2": [
+			84.0,
+			-108.5
+		],
+		"Infill/UrbanBlocks/WesternResidentialBlock/LinkStreetArch": [
+			-43.0,
+			20.5
+		],
+		"Infill/UrbanBlocks/WesternResidentialBlock/MerchantCourtArch": [
+			-48.98,
+			8.5
+		],
+		"PalaceEastQuarter/BindersCourt/StreetArch": [
+			114.0,
+			-259.95
+		],
+		"PalaceEastQuarter/CartersCourt/StreetArch": [
+			104.65,
+			-222.0
+		],
+		"PalaceEastQuarter/DyersCourt/StreetArch": [
+			181.0,
+			-259.9
+		],
+		"PalaceEastQuarter/JoinersCourt/StreetArch": [
+			149.0,
+			-260.05
+		],
+		"ResidentialCourts/CompositorsCourt/StreetArch": [
+			167.728,
+			61.27
+		],
+		"ResidentialCourts/EastGardenStreetCourt/StreetArch": [
+			125.0,
+			59.6
+		],
+		"ResidentialCourts/LindenFountainCourt/StreetArch": [
+			122.0,
+			-40.2
+		],
+		"ResidentialCourts/MillionnayaLaneCourt/StreetArch": [
+			45.925,
+			-171.4
+		],
+		"ResidentialCourts/NorthMerchantCourt/StreetArch": [
+			-13.625,
+			-65.8
+		],
+		"ResidentialCourts/NorthernQuayCourt/StreetArch": [
+			46.0,
+			-137.4
+		],
+		"ResidentialCourts/OrangeryLodgings/StreetArch": [
+			140.1,
+			17.4
+		],
+		"ResidentialCourts/OuterRowCourt/StreetArch": [
+			77.75,
+			11.55
+		],
+		"ResidentialCourts/PalaceServiceCourt/StreetArch": [
+			-53.0,
+			-280.8
+		],
+		"ResidentialCourts/SouthQuayCourt/StreetArch": [
+			77.7,
+			59.3
+		],
+		"ResidentialCourts/SouthernCornerCourt/StreetArch": [
+			9.0,
+			54.9
+		]
+	},
+	"blocks": {},
+	"buildings": {
+		"Buildings/InnerQuayWarehouse@3535,-1210": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				40.6,
+				-12.1
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					30.7,
+					-5.4
+				],
+				[
+					30.7,
+					-18.8
+				],
+				[
+					40.0,
+					-18.8
+				],
+				[
+					40.0,
+					-5.4
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"Buildings/MainStreetSixthHouse@1150,1400": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				6.9,
+				14.0
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					15.5,
+					9.0
+				],
+				[
+					15.5,
+					19.0
+				],
+				[
+					7.5,
+					19.0
+				],
+				[
+					7.5,
+					9.0
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "neo_baroque"
+		},
+		"Buildings/NorthernMerchantHouse@-1655,-6210": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				-20.12,
+				-65.8
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-22.85,
+					-52.85
+				],
+				[
+					-22.85,
+					-78.75
+				],
+				[
+					-20.7,
+					-76.6
+				],
+				[
+					-20.7,
+					-55.0
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "neo_renaissance"
+		},
+		"Buildings/NorthernTenement@-1655,-4300": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				-11.4,
+				-43.0
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-21.1,
+					-33.75
+				],
+				[
+					-21.1,
+					-52.25
+				],
+				[
+					-12.0,
+					-52.25
+				],
+				[
+					-12.0,
+					-33.75
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Buildings/OuterBankCustodian@7940,-4075": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				81.775,
+				-44.684
+			],
+			"facing": [
+				-0.673,
+				0.74
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					79.4,
+					-50.6
+				],
+				[
+					88.2,
+					-42.6
+				],
+				[
+					84.929,
+					-42.6
+				],
+				[
+					79.4,
+					-47.627
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "eclecticism"
+		},
+		"Buildings/OuterQuayWarehouse@7675,-1115": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				71.1,
+				-11.15
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					81.8,
+					-20.1
+				],
+				[
+					81.8,
+					-2.2
+				],
+				[
+					71.7,
+					-2.2
+				],
+				[
+					71.7,
+					-20.1
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"Buildings/SouthCornerHouse@1400,5490": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				16.145,
+				54.9
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					19.075,
+					46.25
+				],
+				[
+					19.075,
+					63.55
+				],
+				[
+					16.725,
+					61.2
+				],
+				[
+					16.725,
+					48.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Buildings/SouthMerchantHouse@1400,3420": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				7.9,
+				34.2
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					19.5,
+					25.5
+				],
+				[
+					19.5,
+					42.9
+				],
+				[
+					8.5,
+					42.9
+				],
+				[
+					8.5,
+					25.5
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "empire"
+		},
+		"Buildings/SouthTenement@-1300,4115": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				-7.4,
+				41.15
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-18.0,
+					49.8
+				],
+				[
+					-18.0,
+					32.5
+				],
+				[
+					-8.0,
+					32.5
+				],
+				[
+					-8.0,
+					49.8
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Buildings/SquareCivicHall@2595,-6330": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				25.95,
+				-56.4
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					11.95,
+					-69.6
+				],
+				[
+					39.95,
+					-69.6
+				],
+				[
+					39.95,
+					-57.0
+				],
+				[
+					11.95,
+					-57.0
+				]
+			],
+			"purpose": "civic",
+			"style": "classicism"
+		},
+		"Buildings/WestCrossStreetShops@-3080,-3850": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				-30.8,
+				-33.4
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					-39.3,
+					-43.0
+				],
+				[
+					-22.3,
+					-43.0
+				],
+				[
+					-22.3,
+					-34.0
+				],
+				[
+					-39.3,
+					-34.0
+				]
+			],
+			"purpose": "shop",
+			"style": "eclecticism"
+		},
+		"Buildings/WestCrossStreetTenement@-4795,-3830": {
+			"configuration": "",
+			"district": "Buildings",
+			"door": [
+				-47.95,
+				-32.9
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-53.4,
+					-43.1
+				],
+				[
+					-42.5,
+					-43.1
+				],
+				[
+					-42.5,
+					-33.5
+				],
+				[
+					-53.4,
+					-33.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"EastBankQuarter/CraftCourtyard/JoinerWing@1500,-100": {
+			"configuration": "",
+			"district": "EastBankQuarter",
+			"door": [
+				183.4,
+				13.0
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					190.0,
+					-1.0
+				],
+				[
+					190.0,
+					27.0
+				],
+				[
+					184.0,
+					27.0
+				],
+				[
+					184.0,
+					-1.0
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"EastBankQuarter/CraftCourtyard/Printworks@0,2300": {
+			"configuration": "",
+			"district": "EastBankQuarter",
+			"door": [
+				172.0,
+				31.9
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					189.0,
+					41.5
+				],
+				[
+					155.0,
+					41.5
+				],
+				[
+					155.0,
+					32.5
+				],
+				[
+					189.0,
+					32.5
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"EastBankQuarter/EastMarket/CoveredMarket@0,-2100": {
+			"configuration": "",
+			"district": "EastBankQuarter",
+			"door": [
+				173.0,
+				-64.4
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					155.5,
+					-75.0
+				],
+				[
+					190.5,
+					-75.0
+				],
+				[
+					190.5,
+					-65.0
+				],
+				[
+					155.5,
+					-65.0
+				]
+			],
+			"purpose": "shop",
+			"style": "neo_baroque"
+		},
+		"EastBankQuarter/EastPrintingSupply@19740,-4800": {
+			"configuration": "",
+			"district": "EastBankQuarter",
+			"door": [
+				194.475,
+				-48.0
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					199.725,
+					-60.5
+				],
+				[
+					199.725,
+					-35.5
+				],
+				[
+					195.075,
+					-35.5
+				],
+				[
+					195.075,
+					-60.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"EastBankQuarter/EastWatchLodge@19740,2200": {
+			"configuration": "",
+			"district": "EastBankQuarter",
+			"door": [
+				194.475,
+				22.0
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					199.725,
+					11.0
+				],
+				[
+					199.725,
+					33.0
+				],
+				[
+					195.075,
+					33.0
+				],
+				[
+					195.075,
+					11.0
+				]
+			],
+			"purpose": "civic",
+			"style": "classicism"
+		},
+		"EastBankQuarter/GardenCourt/GardenerLodging@0,2500": {
+			"configuration": "",
+			"district": "EastBankQuarter",
+			"door": [
+				122.0,
+				40.12
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					141.0,
+					45.05
+				],
+				[
+					103.0,
+					45.05
+				],
+				[
+					104.8,
+					40.7
+				],
+				[
+					139.2,
+					40.7
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "classicism"
+		},
+		"EastBankQuarter/LindenCourt/LindenHouse@0,-1700": {
+			"configuration": "",
+			"district": "EastBankQuarter",
+			"door": [
+				122.0,
+				-72.02
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					104.0,
+					-78.1
+				],
+				[
+					140.0,
+					-78.1
+				],
+				[
+					137.6,
+					-72.6
+				],
+				[
+					106.4,
+					-72.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"EastBankQuarter/LindenCourt/LindenWing@-1700,0": {
+			"configuration": "",
+			"district": "EastBankQuarter",
+			"door": [
+				106.98,
+				-57.0
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					104.0,
+					-39.0
+				],
+				[
+					104.0,
+					-78.1
+				],
+				[
+					106.4,
+					-72.6
+				],
+				[
+					106.4,
+					-41.4
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/AdditionalFrontages/AdmiraltyWestRow@-7400,-18715": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-71.02,
+				-184.808
+			],
+			"facing": [
+				-0.767,
+				-0.641
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-66.7,
+					-186.5
+				],
+				[
+					-72.3,
+					-179.8
+				],
+				[
+					-72.3,
+					-182.373
+				],
+				[
+					-68.85,
+					-186.5
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "eclecticism"
+		},
+		"Infill/AdditionalFrontages/MillionnayaCorner@4965,-17140": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				52.295,
+				-171.4
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					55.075,
+					-182.4
+				],
+				[
+					55.075,
+					-157.4
+				],
+				[
+					52.875,
+					-162.6
+				],
+				[
+					52.875,
+					-180.2
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "eclecticism"
+		},
+		"Infill/AdditionalFrontages/MuseumLaneHouse@8155,-23590": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				81.55,
+				-241.75
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					88.7,
+					-230.65
+				],
+				[
+					74.4,
+					-230.65
+				],
+				[
+					74.4,
+					-241.15
+				],
+				[
+					88.7,
+					-241.15
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "neo_renaissance"
+		},
+		"Infill/AdditionalFrontages/NorthernCornerTenement@4940,-13740": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				52.145,
+				-137.4
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					55.075,
+					-150.05
+				],
+				[
+					55.075,
+					-124.75
+				],
+				[
+					52.725,
+					-127.1
+				],
+				[
+					52.725,
+					-147.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/AdditionalFrontages/NorthernMarket@4940,-10810": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				45.2,
+				-108.1
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					53.0,
+					-118.3
+				],
+				[
+					53.0,
+					-97.9
+				],
+				[
+					45.8,
+					-97.9
+				],
+				[
+					45.8,
+					-118.3
+				]
+			],
+			"purpose": "shop",
+			"style": "eclecticism"
+		},
+		"Infill/AdditionalFrontages/OuterBankRow@8045,1355": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				79.63,
+				7.005
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					76.45,
+					8.36
+				],
+				[
+					76.45,
+					0.45
+				],
+				[
+					79.05,
+					5.65
+				],
+				[
+					79.05,
+					8.36
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/AdditionalFrontages/OuterBankSouthHouse@8045,5750": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				79.53,
+				54.855
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					76.45,
+					56.11
+				],
+				[
+					76.45,
+					51.1
+				],
+				[
+					78.95,
+					53.6
+				],
+				[
+					78.95,
+					56.11
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "eclecticism"
+		},
+		"Infill/AdditionalFrontages/OuterBankWarehouse@8045,3550": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				75.7,
+				35.5
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					84.6,
+					25.75
+				],
+				[
+					84.6,
+					45.25
+				],
+				[
+					76.3,
+					45.25
+				],
+				[
+					76.3,
+					25.75
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"Infill/AdditionalFrontages/QuayCustoms@3535,705": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				30.1,
+				7.05
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					40.0,
+					0.1
+				],
+				[
+					40.0,
+					14.0
+				],
+				[
+					30.7,
+					14.0
+				],
+				[
+					30.7,
+					0.1
+				]
+			],
+			"purpose": "civic",
+			"style": "classicism"
+		},
+		"Infill/AdditionalFrontages/QuayMerchant@3555,5780": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				30.5,
+				57.8
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					40.0,
+					51.8
+				],
+				[
+					40.0,
+					63.8
+				],
+				[
+					31.1,
+					63.8
+				],
+				[
+					31.1,
+					51.8
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "eclecticism"
+		},
+		"Infill/AdditionalFrontages/SouthernPrintworks@-3760,7945": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-37.6,
+				73.4
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-29.0,
+					84.9
+				],
+				[
+					-46.2,
+					84.9
+				],
+				[
+					-46.2,
+					74.0
+				],
+				[
+					-29.0,
+					74.0
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"Infill/AdditionalFrontages/SouthernRow@-2605,5915": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-26.05,
+				64.1
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-34.3,
+					54.8
+				],
+				[
+					-17.8,
+					54.8
+				],
+				[
+					-17.8,
+					63.5
+				],
+				[
+					-34.3,
+					63.5
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "neo_baroque"
+		},
+		"Infill/AdditionalFrontages/SouthernTailor@-1510,7945": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-15.1,
+				73.4
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-7.7,
+					84.9
+				],
+				[
+					-22.5,
+					84.9
+				],
+				[
+					-22.5,
+					74.0
+				],
+				[
+					-7.7,
+					74.0
+				]
+			],
+			"purpose": "shop",
+			"style": "eclecticism"
+		},
+		"Infill/AdditionalFrontages/SouthwestCourt@-4770,4880": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-53.6,
+				48.8
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-42.4,
+					36.9
+				],
+				[
+					-42.4,
+					60.7
+				],
+				[
+					-53.0,
+					60.7
+				],
+				[
+					-53.0,
+					36.9
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/ConnectedWellCourtyards/CrossWingEast@7785,-15900": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				77.85,
+				-155.15
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					75.2,
+					-162.25
+				],
+				[
+					80.5,
+					-162.25
+				],
+				[
+					80.5,
+					-155.75
+				],
+				[
+					75.2,
+					-155.75
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/ConnectedWellCourtyards/CrossWingWest@6600,-15900": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				66.0,
+				-155.15
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					63.2,
+					-162.25
+				],
+				[
+					68.8,
+					-162.25
+				],
+				[
+					68.8,
+					-155.75
+				],
+				[
+					63.2,
+					-155.75
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/ConnectedWellCourtyards/NorthEastWing@8450,-17455": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				79.9,
+				-174.55
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					88.5,
+					-190.1
+				],
+				[
+					88.5,
+					-159.0
+				],
+				[
+					80.5,
+					-159.0
+				],
+				[
+					80.5,
+					-190.1
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/ConnectedWellCourtyards/NorthEndWing@7185,-19300": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				71.85,
+				-188.9
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					63.25,
+					-196.5
+				],
+				[
+					80.45,
+					-196.5
+				],
+				[
+					80.45,
+					-189.5
+				],
+				[
+					63.25,
+					-189.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/ConnectedWellCourtyards/NorthWestWing@6000,-17000": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				63.85,
+				-170.0
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					56.75,
+					-157.2
+				],
+				[
+					56.75,
+					-182.8
+				],
+				[
+					63.25,
+					-182.8
+				],
+				[
+					63.25,
+					-157.2
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/ConnectedWellCourtyards/SouthEastWing@8450,-14450": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				79.9,
+				-144.5
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 5,
+			"footprint": [
+				[
+					88.5,
+					-159.0
+				],
+				[
+					88.5,
+					-130.0
+				],
+				[
+					80.5,
+					-130.0
+				],
+				[
+					80.5,
+					-159.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/ConnectedWellCourtyards/SouthEndWing@7185,-13200": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				71.85,
+				-136.1
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					80.45,
+					-128.5
+				],
+				[
+					63.25,
+					-128.5
+				],
+				[
+					63.25,
+					-135.5
+				],
+				[
+					80.45,
+					-135.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/ConnectedWellCourtyards/SouthWestWing@6000,-14050": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				63.85,
+				-140.5
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					56.75,
+					-130.2
+				],
+				[
+					56.75,
+					-150.8
+				],
+				[
+					63.25,
+					-150.8
+				],
+				[
+					63.25,
+					-130.2
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/GardenMerchantAnnex@3455,2275": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				34.55,
+				19.4
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					38.7,
+					25.5
+				],
+				[
+					30.4,
+					25.5
+				],
+				[
+					30.4,
+					20.0
+				],
+				[
+					38.7,
+					20.0
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "eclecticism"
+		},
+		"Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/MainStreetNorthWing@2030,-1725": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				20.3,
+				-20.45
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					25.9,
+					-14.65
+				],
+				[
+					14.7,
+					-14.65
+				],
+				[
+					14.7,
+					-19.85
+				],
+				[
+					25.9,
+					-19.85
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/MainStreetSouthWing@1985,1170": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				19.85,
+				15.35
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					15.35,
+					8.65
+				],
+				[
+					24.35,
+					8.65
+				],
+				[
+					24.35,
+					14.75
+				],
+				[
+					15.35,
+					14.75
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "neo_baroque"
+		},
+		"Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/OuterQuayFrontLink@8300,2295": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				83.0,
+				26.1
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					77.25,
+					20.4
+				],
+				[
+					88.75,
+					20.4
+				],
+				[
+					88.75,
+					25.5
+				],
+				[
+					77.25,
+					25.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/OuterQuayMerchantLink@8225,4810": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				82.25,
+				51.45
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					76.3,
+					45.35
+				],
+				[
+					88.2,
+					45.35
+				],
+				[
+					88.2,
+					50.85
+				],
+				[
+					76.3,
+					50.85
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "neo_renaissance"
+		},
+		"Infill/SouthernPerimeterBlocks/MerchantReturn@1400,4440": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				7.9,
+				44.4
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					19.5,
+					42.9
+				],
+				[
+					19.5,
+					45.9
+				],
+				[
+					8.5,
+					45.9
+				],
+				[
+					8.5,
+					42.9
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "eclecticism"
+		},
+		"Infill/SouthernPerimeterBlocks/PerimeterLink@-3815,5885": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-38.15,
+				52.8
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-34.3,
+					64.3
+				],
+				[
+					-42.0,
+					64.3
+				],
+				[
+					-42.0,
+					53.4
+				],
+				[
+					-34.3,
+					53.4
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "eclecticism"
+		},
+		"Infill/SouthernPerimeterBlocks/SouthTenementReturn@-1280,5705": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-7.2,
+				57.05
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-17.8,
+					64.3
+				],
+				[
+					-17.8,
+					49.8
+				],
+				[
+					-7.8,
+					49.8
+				],
+				[
+					-7.8,
+					64.3
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/SouthernPerimeterBlocks/WestLaneCorner@-3815,4330": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-33.7,
+				43.3
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-42.0,
+					53.4
+				],
+				[
+					-42.0,
+					33.2
+				],
+				[
+					-34.3,
+					33.2
+				],
+				[
+					-34.3,
+					53.4
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/CanalCourtRanges/LowerCourtNorthRange@3342,2830": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				33.425,
+				25.65
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					40.55,
+					30.35
+				],
+				[
+					26.3,
+					30.35
+				],
+				[
+					26.3,
+					26.25
+				],
+				[
+					40.55,
+					26.25
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/CanalCourtRanges/LowerCourtSouthRange@2705,6065": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				27.05,
+				64.4
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					23.0,
+					57.5
+				],
+				[
+					31.1,
+					57.5
+				],
+				[
+					31.1,
+					63.8
+				],
+				[
+					23.0,
+					63.8
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/CanalCourtRanges/NorthCourtRange@2830,-1725": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				28.3,
+				-20.45
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					30.7,
+					-14.65
+				],
+				[
+					25.9,
+					-14.65
+				],
+				[
+					25.9,
+					-19.85
+				],
+				[
+					30.7,
+					-19.85
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/CanalCourtRanges/SouthCourtRange@2753,1120": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				27.525,
+				15.35
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					24.35,
+					7.65
+				],
+				[
+					30.7,
+					7.65
+				],
+				[
+					30.7,
+					14.75
+				],
+				[
+					24.35,
+					14.75
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/CanalNorthEnd@3200,-9200": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				32.0,
+				-95.25
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					37.0,
+					-89.35
+				],
+				[
+					27.0,
+					-89.35
+				],
+				[
+					27.0,
+					-94.65
+				],
+				[
+					37.0,
+					-94.65
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "neo_baroque"
+		},
+		"Infill/UrbanBlocks/EastPalaceCourt/GardenEastRange@8655,-21215": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				84.0,
+				-212.15
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					88.5,
+					-220.3
+				],
+				[
+					88.5,
+					-204.0
+				],
+				[
+					84.6,
+					-204.0
+				],
+				[
+					84.6,
+					-220.3
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/EastPalaceCourt/GardenSouthReturn@8447,-19575": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				84.475,
+				-198.6
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					88.5,
+					-193.5
+				],
+				[
+					80.45,
+					-193.5
+				],
+				[
+					80.45,
+					-198.0
+				],
+				[
+					88.5,
+					-198.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/EastPalaceCourt/MuseumNorthRange@7810,-24402": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				78.1,
+				-247.5
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					88.7,
+					-241.15
+				],
+				[
+					67.5,
+					-241.15
+				],
+				[
+					67.5,
+					-246.9
+				],
+				[
+					88.7,
+					-246.9
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/EastPalaceCourt/MuseumWestRange@7095,-23188": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				75.0,
+				-231.875
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					67.5,
+					-222.6
+				],
+				[
+					67.5,
+					-241.15
+				],
+				[
+					74.4,
+					-241.15
+				],
+				[
+					74.4,
+					-222.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/GardenFrontage@-8500,-24075": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-81.4,
+				-240.75
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-88.0,
+					-236.0
+				],
+				[
+					-88.0,
+					-245.5
+				],
+				[
+					-82.0,
+					-245.5
+				],
+				[
+					-82.0,
+					-236.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/InnerCanalCourtyardHouse@3175,-10580": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				38.1,
+				-105.8
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					26.0,
+					-95.4
+				],
+				[
+					26.0,
+					-116.2
+				],
+				[
+					37.5,
+					-116.2
+				],
+				[
+					37.5,
+					-95.4
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/IsaacSouthCourtyard/EastCourtRange@-2775,-5790": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-23.4,
+				-57.9
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-31.5,
+					-45.0
+				],
+				[
+					-31.5,
+					-70.8
+				],
+				[
+					-24.0,
+					-70.8
+				],
+				[
+					-24.0,
+					-45.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/IsaacSouthCourtyard/NorthCourtReturn@-4260,-7515": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-42.6,
+				-80.1
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-31.5,
+					-70.8
+				],
+				[
+					-53.7,
+					-70.8
+				],
+				[
+					-53.7,
+					-79.5
+				],
+				[
+					-31.5,
+					-79.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/IsaacSouthCourtyard/NorthEastCorner@-2775,-7515": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-23.4,
+				-75.15
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-31.5,
+					-70.8
+				],
+				[
+					-31.5,
+					-79.5
+				],
+				[
+					-24.0,
+					-79.5
+				],
+				[
+					-24.0,
+					-70.8
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/IsaacSouthCourtyard/WestCourtRange@-5095,-5695": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-47.6,
+				-56.95
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-53.7,
+					-43.1
+				],
+				[
+					-53.7,
+					-70.8
+				],
+				[
+					-48.2,
+					-70.8
+				],
+				[
+					-48.2,
+					-43.1
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/IsaacWestFrontage@-1700,-8500": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-21.27,
+				-85.7
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-23.85,
+					-80.05
+				],
+				[
+					-23.85,
+					-91.35
+				],
+				[
+					-21.85,
+					-89.35
+				],
+				[
+					-21.85,
+					-82.05
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/MainStreetWesternBlock/CrossingCorner@-1595,-1600": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-15.95,
+				-20.6
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-7.0,
+					-12.0
+				],
+				[
+					-24.9,
+					-12.0
+				],
+				[
+					-24.9,
+					-20.0
+				],
+				[
+					-7.0,
+					-20.0
+				]
+			],
+			"purpose": "shop",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/MainStreetWesternBlock/LaneReturn@-2165,1534": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-25.5,
+				15.345
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-18.4,
+					12.69
+				],
+				[
+					-18.4,
+					18.0
+				],
+				[
+					-24.9,
+					18.0
+				],
+				[
+					-24.9,
+					12.69
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/MainStreetWesternBlock/LaneShop@-2165,-285": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-25.5,
+				-2.845
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-18.4,
+					-12.0
+				],
+				[
+					-18.4,
+					6.31
+				],
+				[
+					-24.9,
+					6.31
+				],
+				[
+					-24.9,
+					-12.0
+				]
+			],
+			"purpose": "shop",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/MainStreetWesternBlock/NevskyDraper@-1050,-400": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-6.4,
+				-4.0
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 5,
+			"footprint": [
+				[
+					-14.0,
+					4.0
+				],
+				[
+					-14.0,
+					-12.0
+				],
+				[
+					-7.0,
+					-12.0
+				],
+				[
+					-7.0,
+					4.0
+				]
+			],
+			"purpose": "shop",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/MainStreetWesternBlock/NevskyHaberdasher@-1050,1100": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-6.4,
+				11.0
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-14.0,
+					18.0
+				],
+				[
+					-14.0,
+					4.0
+				],
+				[
+					-7.0,
+					4.0
+				],
+				[
+					-7.0,
+					18.0
+				]
+			],
+			"purpose": "shop",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/MainStreetWesternBlock/SouthCourtFront@-1595,2075": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-15.95,
+				24.1
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-24.9,
+					18.0
+				],
+				[
+					-7.0,
+					18.0
+				],
+				[
+					-7.0,
+					23.5
+				],
+				[
+					-24.9,
+					23.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/MorskayaCourtyards/AdmiraltyNorthReturn@2825,-16200": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				28.25,
+				-165.9
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					30.5,
+					-158.7
+				],
+				[
+					26.0,
+					-158.7
+				],
+				[
+					26.0,
+					-165.3
+				],
+				[
+					30.5,
+					-165.3
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/MorskayaCourtyards/AdmiraltySouthRange@2650,-12910": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				26.5,
+				-125.6
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					22.5,
+					-132.0
+				],
+				[
+					30.5,
+					-132.0
+				],
+				[
+					30.5,
+					-126.2
+				],
+				[
+					22.5,
+					-126.2
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/MorskayaCourtyards/MorskayaCanalRange@3638,-7835": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				32.2,
+				-78.35
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					39.95,
+					-87.1
+				],
+				[
+					39.95,
+					-69.6
+				],
+				[
+					32.8,
+					-69.6
+				],
+				[
+					32.8,
+					-87.1
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/MorskayaCourtyards/MorskayaNorthRange@2725,-8155": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				27.25,
+				-84.4
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					32.8,
+					-79.3
+				],
+				[
+					21.7,
+					-79.3
+				],
+				[
+					21.7,
+					-83.8
+				],
+				[
+					32.8,
+					-83.8
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/MorskayaCourtyards/VoznesenskyNorthRange@2395,-11350": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				23.95,
+				-116.8
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					26.0,
+					-110.8
+				],
+				[
+					21.9,
+					-110.8
+				],
+				[
+					21.9,
+					-116.2
+				],
+				[
+					26.0,
+					-116.2
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/MorskayaCourtyards/VoznesenskySouthRange@2917,-10130": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				29.175,
+				-98.2
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					26.65,
+					-103.8
+				],
+				[
+					31.7,
+					-103.8
+				],
+				[
+					31.7,
+					-98.8
+				],
+				[
+					26.65,
+					-98.8
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/IsaacSquareCourt/GateWing@1300,1509": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-62.2,
+					-75.31
+				],
+				[
+					-62.2,
+					-68.5
+				],
+				[
+					-66.2,
+					-75.0
+				],
+				[
+					-66.2,
+					-75.31
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/IsaacSquareCourt/GateWing@1300,265": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-62.2,
+					-87.0
+				],
+				[
+					-62.2,
+					-81.69
+				],
+				[
+					-66.2,
+					-81.69
+				],
+				[
+					-66.2,
+					-82.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/IsaacSquareCourt/Range@200,925": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-77.2,
+					-68.5
+				],
+				[
+					-77.2,
+					-87.0
+				],
+				[
+					-73.2,
+					-82.0
+				],
+				[
+					-73.2,
+					-75.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/IsaacSquareCourt/Range@750,1525": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-62.2,
+					-68.5
+				],
+				[
+					-77.2,
+					-68.5
+				],
+				[
+					-73.2,
+					-75.0
+				],
+				[
+					-66.2,
+					-75.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/IsaacSquareCourt/Range@750,250": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-77.2,
+					-87.0
+				],
+				[
+					-62.2,
+					-87.0
+				],
+				[
+					-66.2,
+					-82.0
+				],
+				[
+					-73.2,
+					-82.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/GateWing@200,2260": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 3,
+			"footprint": [
+				[
+					-77.2,
+					-33.5
+				],
+				[
+					-77.2,
+					-44.31
+				],
+				[
+					-73.2,
+					-44.31
+				],
+				[
+					-73.2,
+					-38.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/GateWing@200,541": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 3,
+			"footprint": [
+				[
+					-77.2,
+					-50.69
+				],
+				[
+					-77.2,
+					-61.5
+				],
+				[
+					-73.2,
+					-56.5
+				],
+				[
+					-73.2,
+					-50.69
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/Range@1200,1500": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 3,
+			"footprint": [
+				[
+					-63.2,
+					-59.5
+				],
+				[
+					-62.2,
+					-33.5
+				],
+				[
+					-66.2,
+					-38.5
+				],
+				[
+					-68.2,
+					-55.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/Range@700,300": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 3,
+			"footprint": [
+				[
+					-77.2,
+					-61.5
+				],
+				[
+					-63.2,
+					-59.5
+				],
+				[
+					-68.2,
+					-55.5
+				],
+				[
+					-73.2,
+					-56.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/Range@750,2550": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 3,
+			"footprint": [
+				[
+					-62.2,
+					-33.5
+				],
+				[
+					-77.2,
+					-33.5
+				],
+				[
+					-73.2,
+					-38.5
+				],
+				[
+					-66.2,
+					-38.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/GateWing@1300,1817": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 3,
+			"footprint": [
+				[
+					-62.2,
+					35.84
+				],
+				[
+					-62.2,
+					49.5
+				],
+				[
+					-66.2,
+					46.5
+				],
+				[
+					-66.2,
+					35.84
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/GateWing@1300,248": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 3,
+			"footprint": [
+				[
+					-62.2,
+					24.5
+				],
+				[
+					-62.2,
+					29.46
+				],
+				[
+					-66.2,
+					29.46
+				],
+				[
+					-66.2,
+					28.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/Range@1150,2600": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 3,
+			"footprint": [
+				[
+					-62.2,
+					49.5
+				],
+				[
+					-67.2,
+					54.5
+				],
+				[
+					-69.2,
+					49.5
+				],
+				[
+					-66.2,
+					46.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/Range@200,1500": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 3,
+			"footprint": [
+				[
+					-77.2,
+					54.5
+				],
+				[
+					-77.2,
+					24.5
+				],
+				[
+					-73.2,
+					28.5
+				],
+				[
+					-73.2,
+					49.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/Range@500,2750": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 3,
+			"footprint": [
+				[
+					-67.2,
+					54.5
+				],
+				[
+					-77.2,
+					54.5
+				],
+				[
+					-73.2,
+					49.5
+				],
+				[
+					-69.2,
+					49.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/Range@750,200": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 3,
+			"footprint": [
+				[
+					-77.2,
+					24.5
+				],
+				[
+					-62.2,
+					24.5
+				],
+				[
+					-66.2,
+					28.5
+				],
+				[
+					-73.2,
+					28.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/GateWing@1300,1206": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-62.2,
+					-16.0
+				],
+				[
+					-62.2,
+					-1.89
+				],
+				[
+					-66.2,
+					-1.89
+				],
+				[
+					-66.2,
+					-11.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/GateWing@1300,3174": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-62.2,
+					4.49
+				],
+				[
+					-62.2,
+					17.0
+				],
+				[
+					-66.2,
+					12.0
+				],
+				[
+					-66.2,
+					4.49
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/GateWing@200,2974": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-77.2,
+					13.0
+				],
+				[
+					-77.2,
+					4.49
+				],
+				[
+					-73.2,
+					4.49
+				],
+				[
+					-73.2,
+					8.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/GateWing@200,956": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-77.2,
+					-1.89
+				],
+				[
+					-77.2,
+					-21.0
+				],
+				[
+					-73.2,
+					-16.0
+				],
+				[
+					-73.2,
+					-1.89
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/Range@1150,500": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-66.2,
+					-21.0
+				],
+				[
+					-62.2,
+					-16.0
+				],
+				[
+					-66.2,
+					-11.0
+				],
+				[
+					-69.2,
+					-16.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/Range@350,3350": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-73.2,
+					17.0
+				],
+				[
+					-77.2,
+					13.0
+				],
+				[
+					-73.2,
+					8.0
+				],
+				[
+					-70.2,
+					12.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/Range@550,250": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-77.2,
+					-21.0
+				],
+				[
+					-66.2,
+					-21.0
+				],
+				[
+					-69.2,
+					-16.0
+				],
+				[
+					-73.2,
+					-16.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/Range@950,3550": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-62.2,
+					17.0
+				],
+				[
+					-73.2,
+					17.0
+				],
+				[
+					-70.2,
+					12.0
+				],
+				[
+					-66.2,
+					12.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/GateWing@1300,1634": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-62.2,
+					75.19
+				],
+				[
+					-62.2,
+					82.5
+				],
+				[
+					-66.2,
+					79.5
+				],
+				[
+					-66.2,
+					75.19
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/GateWing@1300,415": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-62.2,
+					64.5
+				],
+				[
+					-62.2,
+					68.81
+				],
+				[
+					-66.2,
+					68.81
+				],
+				[
+					-66.2,
+					68.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/GateWing@200,1634": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-77.2,
+					82.5
+				],
+				[
+					-77.2,
+					75.19
+				],
+				[
+					-73.2,
+					75.19
+				],
+				[
+					-73.2,
+					79.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/GateWing@200,415": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-77.2,
+					68.81
+				],
+				[
+					-77.2,
+					64.5
+				],
+				[
+					-73.2,
+					68.5
+				],
+				[
+					-73.2,
+					68.81
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@1200,2000": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-62.2,
+					82.5
+				],
+				[
+					-64.2,
+					85.5
+				],
+				[
+					-68.2,
+					81.5
+				],
+				[
+					-66.2,
+					79.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@1200,300": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-64.2,
+					62.5
+				],
+				[
+					-62.2,
+					64.5
+				],
+				[
+					-66.2,
+					68.5
+				],
+				[
+					-68.2,
+					66.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@250,2000": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-75.2,
+					85.5
+				],
+				[
+					-77.2,
+					82.5
+				],
+				[
+					-73.2,
+					79.5
+				],
+				[
+					-72.2,
+					81.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@250,300": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-77.2,
+					64.5
+				],
+				[
+					-75.2,
+					62.5
+				],
+				[
+					-72.2,
+					66.5
+				],
+				[
+					-73.2,
+					68.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@750,200": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-75.2,
+					62.5
+				],
+				[
+					-64.2,
+					62.5
+				],
+				[
+					-68.2,
+					66.5
+				],
+				[
+					-72.2,
+					66.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@750,2100": {
+			"configuration": "",
+			"district": "Infill",
+			"floors": 4,
+			"footprint": [
+				[
+					-64.2,
+					85.5
+				],
+				[
+					-75.2,
+					85.5
+				],
+				[
+					-72.2,
+					81.5
+				],
+				[
+					-68.2,
+					81.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/OuterCanalCourts/MiddleCourtEastWing@8748,3542": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				85.45,
+				35.425
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					88.9,
+					25.5
+				],
+				[
+					88.9,
+					45.35
+				],
+				[
+					86.05,
+					45.35
+				],
+				[
+					86.05,
+					25.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/OuterCanalCourts/NorthernCourtEastWing@8710,1160": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				85.67,
+				11.55
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					88.85,
+					0.45
+				],
+				[
+					88.85,
+					20.05
+				],
+				[
+					86.25,
+					17.45
+				],
+				[
+					86.25,
+					5.65
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/OuterCanalCourts/NorthernCourtNorthWing@8080,475": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				82.65,
+				6.23
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					76.45,
+					0.45
+				],
+				[
+					88.85,
+					0.45
+				],
+				[
+					86.25,
+					5.65
+				],
+				[
+					79.05,
+					5.65
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/OuterCanalCourts/SouthernCourtEastWing@8695,5750": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				85.77,
+				59.3
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					88.85,
+					51.1
+				],
+				[
+					88.85,
+					69.95
+				],
+				[
+					86.35,
+					65.0
+				],
+				[
+					86.35,
+					53.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/OuterCanalCourts/SouthernCourtSouthWing@8495,6590": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				82.65,
+				64.42
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					88.85,
+					69.95
+				],
+				[
+					76.45,
+					69.95
+				],
+				[
+					78.95,
+					65.0
+				],
+				[
+					86.35,
+					65.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/PalaceServiceHouse@-5300,-28500": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-53.0,
+				-287.22
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-60.0,
+					-289.8
+				],
+				[
+					-46.0,
+					-289.8
+				],
+				[
+					-48.0,
+					-287.8
+				],
+				[
+					-58.0,
+					-287.8
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/QuayEastHouse@8000,-22380": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				73.9,
+				-223.8
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					85.5,
+					-227.3
+				],
+				[
+					85.5,
+					-220.3
+				],
+				[
+					74.5,
+					-220.3
+				],
+				[
+					74.5,
+					-227.3
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/QuayLodging@8500,-20100": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				85.0,
+				-204.6
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					88.5,
+					-198.0
+				],
+				[
+					81.5,
+					-198.0
+				],
+				[
+					81.5,
+					-204.0
+				],
+				[
+					88.5,
+					-204.0
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "empire"
+		},
+		"Infill/UrbanBlocks/QuayRentalCourt/SideWing@-1160,0": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				72.0,
+				-100.75
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					84.0,
+					-93.65
+				],
+				[
+					60.0,
+					-93.65
+				],
+				[
+					60.0,
+					-100.15
+				],
+				[
+					84.0,
+					-100.15
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/QuayRentalCourt/SideWing@1160,0": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				72.0,
+				-116.25
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					60.0,
+					-123.35
+				],
+				[
+					84.0,
+					-123.35
+				],
+				[
+					84.0,
+					-116.85
+				],
+				[
+					60.0,
+					-116.85
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/QuayRentalCourt/StreetFront@-582,-1200": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				56.15,
+				-102.68
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					63.25,
+					-105.305
+				],
+				[
+					63.25,
+					-100.055
+				],
+				[
+					56.75,
+					-100.055
+				],
+				[
+					56.75,
+					-105.305
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/QuayRentalCourt/StreetFront@-582,1200": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				87.85,
+				-102.68
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					80.75,
+					-100.055
+				],
+				[
+					80.75,
+					-105.305
+				],
+				[
+					87.25,
+					-105.305
+				],
+				[
+					87.25,
+					-100.055
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/QuayRentalCourt/StreetFront@582,-1200": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				56.15,
+				-114.32
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					63.25,
+					-116.945
+				],
+				[
+					63.25,
+					-111.695
+				],
+				[
+					56.75,
+					-111.695
+				],
+				[
+					56.75,
+					-116.945
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/QuayRentalCourt/StreetFront@582,1200": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				87.85,
+				-114.32
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					80.75,
+					-111.695
+				],
+				[
+					80.75,
+					-116.945
+				],
+				[
+					87.25,
+					-116.945
+				],
+				[
+					87.25,
+					-111.695
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/QuayServiceYard/WarehouseNorth@350,-1000": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				72.9,
+				-77.0
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					85.5,
+					-81.5
+				],
+				[
+					85.5,
+					-72.5
+				],
+				[
+					73.5,
+					-72.5
+				],
+				[
+					73.5,
+					-81.5
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"Infill/UrbanBlocks/QuayServiceYard/WarehouseSouth@350,900": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				72.9,
+				-58.0
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					85.5,
+					-63.0
+				],
+				[
+					85.5,
+					-53.0
+				],
+				[
+					73.5,
+					-53.0
+				],
+				[
+					73.5,
+					-63.0
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"Infill/UrbanBlocks/SouthStreetCorner@-2615,3610": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-26.15,
+				31.9
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-18.0,
+					39.7
+				],
+				[
+					-34.3,
+					39.7
+				],
+				[
+					-34.3,
+					32.5
+				],
+				[
+					-18.0,
+					32.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/SouthernServiceCourts/TailorCourtSouthReturn@-1525,8665": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-15.25,
+				89.0
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-22.5,
+					84.9
+				],
+				[
+					-8.0,
+					84.9
+				],
+				[
+					-8.0,
+					88.4
+				],
+				[
+					-22.5,
+					88.4
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/WestAdmiraltyWorkshop@-7200,-27800": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-67.4,
+				-278.0
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					-76.0,
+					-270.5
+				],
+				[
+					-76.0,
+					-285.5
+				],
+				[
+					-68.0,
+					-285.5
+				],
+				[
+					-68.0,
+					-270.5
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/WestBoundaryFrontage@-8100,-27200": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-79.855,
+				-272.0
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-77.125,
+					-285.7
+				],
+				[
+					-77.125,
+					-262.7
+				],
+				[
+					-79.275,
+					-264.85
+				],
+				[
+					-79.275,
+					-279.15
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Infill/UrbanBlocks/WesternResidentialBlock/CrossStreetHouse@-4300,-1600": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-43.0,
+				-20.6
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-33.4,
+					-12.0
+				],
+				[
+					-52.6,
+					-12.0
+				],
+				[
+					-52.6,
+					-20.0
+				],
+				[
+					-33.4,
+					-20.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/WesternResidentialBlock/LaneLodgings@-3703,1100": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-32.8,
+				11.0
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-40.65,
+					17.0
+				],
+				[
+					-40.65,
+					5.0
+				],
+				[
+					-33.4,
+					5.0
+				],
+				[
+					-33.4,
+					17.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/WesternResidentialBlock/LaneTenement@-3703,-350": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-32.8,
+				-3.5
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-40.65,
+					5.0
+				],
+				[
+					-40.65,
+					-12.0
+				],
+				[
+					-33.4,
+					-12.0
+				],
+				[
+					-33.4,
+					5.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/WesternResidentialBlock/SouthEastReturn@-3661,2050": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-36.605,
+				24.6
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-39.81,
+					17.0
+				],
+				[
+					-33.4,
+					17.0
+				],
+				[
+					-33.4,
+					24.0
+				],
+				[
+					-39.81,
+					24.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/WesternResidentialBlock/SouthWestReturn@-4939,2050": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-49.395,
+				24.6
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-52.6,
+					17.0
+				],
+				[
+					-46.19,
+					17.0
+				],
+				[
+					-46.19,
+					24.0
+				],
+				[
+					-52.6,
+					24.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Infill/UrbanBlocks/WesternResidentialBlock/WestStreetMerchant@-4897,434": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-53.2,
+				4.34
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-45.35,
+					2.0
+				],
+				[
+					-45.35,
+					6.68
+				],
+				[
+					-52.6,
+					6.68
+				],
+				[
+					-52.6,
+					2.0
+				]
+			],
+			"purpose": "shop",
+			"style": "neo_baroque"
+		},
+		"Infill/UrbanBlocks/WesternResidentialBlock/WestStreetMerchantReturn@-4897,1366": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-53.2,
+				13.66
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-45.35,
+					10.32
+				],
+				[
+					-45.35,
+					17.0
+				],
+				[
+					-52.6,
+					17.0
+				],
+				[
+					-52.6,
+					10.32
+				]
+			],
+			"purpose": "shop",
+			"style": "neo_renaissance"
+		},
+		"Infill/UrbanBlocks/WesternResidentialBlock/WestStreetTenement@-4897,-500": {
+			"configuration": "",
+			"district": "Infill",
+			"door": [
+				-53.2,
+				-5.0
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 5,
+			"footprint": [
+				[
+					-45.35,
+					-12.0
+				],
+				[
+					-45.35,
+					2.0
+				],
+				[
+					-52.6,
+					2.0
+				],
+				[
+					-52.6,
+					-12.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Landmarks/Admiralty/AdmiraltyWing@-1725,0": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				-83.25,
+				-248.6
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-87.5,
+					-257.2
+				],
+				[
+					-79.0,
+					-257.2
+				],
+				[
+					-79.0,
+					-249.2
+				],
+				[
+					-87.5,
+					-249.2
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Landmarks/Admiralty/AdmiraltyWing@-875,0": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				-74.75,
+				-248.6
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-79.0,
+					-257.2
+				],
+				[
+					-70.5,
+					-257.2
+				],
+				[
+					-70.5,
+					-249.2
+				],
+				[
+					-79.0,
+					-249.2
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/Admiralty/AdmiraltyWing@1725,0": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				-48.75,
+				-248.6
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-53.0,
+					-257.2
+				],
+				[
+					-44.5,
+					-257.2
+				],
+				[
+					-44.5,
+					-249.2
+				],
+				[
+					-53.0,
+					-249.2
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/Admiralty/AdmiraltyWing@875,0": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				-57.25,
+				-248.6
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-61.5,
+					-257.2
+				],
+				[
+					-53.0,
+					-257.2
+				],
+				[
+					-53.0,
+					-249.2
+				],
+				[
+					-61.5,
+					-249.2
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Landmarks/ConnectingFrontages/AdmiraltyTenement@1700,-13820": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				10.9,
+				-138.2
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					22.5,
+					-150.0
+				],
+				[
+					22.5,
+					-126.4
+				],
+				[
+					11.5,
+					-126.4
+				],
+				[
+					11.5,
+					-150.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Landmarks/ConnectingFrontages/Bookseller@1700,-15875": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				10.9,
+				-158.75
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					22.5,
+					-167.5
+				],
+				[
+					22.5,
+					-150.0
+				],
+				[
+					11.5,
+					-150.0
+				],
+				[
+					11.5,
+					-167.5
+				]
+			],
+			"purpose": "shop",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/ConnectingFrontages/MorskayaHouse@1720,-7670": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				12.1,
+				-76.7
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					21.7,
+					-83.8
+				],
+				[
+					21.7,
+					-69.6
+				],
+				[
+					12.7,
+					-69.6
+				],
+				[
+					12.7,
+					-83.8
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "eclecticism"
+		},
+		"Landmarks/ConnectingFrontages/VoznesenskyHouse@1670,-11030": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				10.9,
+				-110.3
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					21.9,
+					-116.2
+				],
+				[
+					21.9,
+					-104.4
+				],
+				[
+					11.5,
+					-104.4
+				],
+				[
+					11.5,
+					-116.2
+				]
+			],
+			"purpose": "merchant_house",
+			"style": "empire"
+		},
+		"Landmarks/ConnectingFrontages/WestAdmiraltyHouse@3415,-14575": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				29.9,
+				-145.75
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					37.8,
+					-165.3
+				],
+				[
+					37.8,
+					-126.2
+				],
+				[
+					30.5,
+					-126.2
+				],
+				[
+					30.5,
+					-165.3
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Landmarks/GeneralStaff/RearComplex/EastCourtWall@678,1350": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					29.2,
+					-180.0
+				],
+				[
+					33.314,
+					-180.0
+				],
+				[
+					33.314,
+					-173.0
+				],
+				[
+					28.25,
+					-173.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Landmarks/GeneralStaff/RearComplex/EastOuterReturn@1220,1165": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					37.429,
+					-183.7
+				],
+				[
+					37.8,
+					-183.25
+				],
+				[
+					37.8,
+					-173.0
+				],
+				[
+					34.6,
+					-173.0
+				],
+				[
+					34.6,
+					-181.156
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Landmarks/GeneralStaff/RearComplex/EastRearRange@902,1975": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					28.25,
+					-173.0
+				],
+				[
+					37.8,
+					-173.0
+				],
+				[
+					37.8,
+					-167.5
+				],
+				[
+					28.25,
+					-167.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RaisedGallery@0,1975": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 2,
+			"footprint": [
+				[
+					19.75,
+					-173.0
+				],
+				[
+					28.25,
+					-173.0
+				],
+				[
+					28.25,
+					-167.5
+				],
+				[
+					19.75,
+					-167.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay@-1137,796": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					10.571,
+					-185.085
+				],
+				[
+					14.686,
+					-184.211
+				],
+				[
+					14.686,
+					-180.0
+				],
+				[
+					10.571,
+					-179.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay@-1549,736": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					6.457,
+					-186.275
+				],
+				[
+					10.571,
+					-185.085
+				],
+				[
+					10.571,
+					-179.0
+				],
+				[
+					6.457,
+					-179.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay@-1960,891": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					2.343,
+					-187.782
+				],
+				[
+					6.457,
+					-186.275
+				],
+				[
+					6.457,
+					-179.0
+				],
+				[
+					2.343,
+					-174.4
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay@-2371,800": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					-1.771,
+					-189.605
+				],
+				[
+					2.343,
+					-187.782
+				],
+				[
+					2.343,
+					-174.4
+				],
+				[
+					-1.771,
+					-178.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay@-2783,478": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					-5.886,
+					-191.744
+				],
+				[
+					-1.771,
+					-189.605
+				],
+				[
+					-1.771,
+					-178.7
+				],
+				[
+					-5.886,
+					-188.75
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay@-3194,-147": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					-10.0,
+					-194.2
+				],
+				[
+					-5.886,
+					-191.744
+				],
+				[
+					-5.886,
+					-188.75
+				],
+				[
+					-10.0,
+					-188.75
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay@-726,789": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					14.686,
+					-184.211
+				],
+				[
+					18.8,
+					-183.653
+				],
+				[
+					18.8,
+					-180.0
+				],
+				[
+					14.686,
+					-180.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay@1137,746": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					33.314,
+					-184.211
+				],
+				[
+					37.429,
+					-185.085
+				],
+				[
+					37.429,
+					-183.7
+				],
+				[
+					33.314,
+					-180.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay@1549,501": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					37.429,
+					-185.085
+				],
+				[
+					41.543,
+					-186.275
+				],
+				[
+					41.543,
+					-185.0
+				],
+				[
+					37.429,
+					-183.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay@3194,-175": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					53.886,
+					-191.744
+				],
+				[
+					58.0,
+					-194.2
+				],
+				[
+					58.0,
+					-189.5
+				],
+				[
+					53.886,
+					-189.3
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/GeneralStaff/RearComplex/RearBay@726,789": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					29.2,
+					-183.653
+				],
+				[
+					33.314,
+					-184.211
+				],
+				[
+					33.314,
+					-180.0
+				],
+				[
+					29.2,
+					-180.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"Landmarks/GeneralStaff/RearComplex/WestCourtReturn@-1137,1350": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					10.571,
+					-179.0
+				],
+				[
+					14.686,
+					-180.0
+				],
+				[
+					14.686,
+					-173.0
+				],
+				[
+					10.571,
+					-173.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/GeneralStaff/RearComplex/WestCourtWall@-678,1350": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					14.686,
+					-180.0
+				],
+				[
+					18.8,
+					-180.0
+				],
+				[
+					19.75,
+					-173.0
+				],
+				[
+					14.686,
+					-173.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/GeneralStaff/RearComplex/WestRearRange@-1085,1975": {
+			"configuration": "",
+			"district": "Landmarks",
+			"floors": 3,
+			"footprint": [
+				[
+					6.55,
+					-173.0
+				],
+				[
+					19.75,
+					-173.0
+				],
+				[
+					19.75,
+					-167.5
+				],
+				[
+					6.55,
+					-167.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"Landmarks/NevskySewingShowroom": {
+			"configuration": "",
+			"district": "NevskyProspekt",
+			"door": [
+				10.85,
+				-95.392
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					12.15,
+					-102.7
+				],
+				[
+					25.35,
+					-102.7
+				],
+				[
+					25.35,
+					-85.3
+				],
+				[
+					14.1,
+					-85.3
+				],
+				[
+					12.15,
+					-87.25
+				]
+			],
+			"purpose": "shop",
+			"style": "neo_renaissance"
+		},
+		"Landmarks/NewHolland/BrickTimberStore@1770,10550": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				22.05,
+				105.5
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					13.95,
+					114.4
+				],
+				[
+					13.95,
+					96.6
+				],
+				[
+					21.45,
+					96.6
+				],
+				[
+					21.45,
+					114.4
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"Landmarks/NewHolland/BrickTimberStore@1770,12350": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				22.05,
+				123.5
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					13.95,
+					132.4
+				],
+				[
+					13.95,
+					114.6
+				],
+				[
+					21.45,
+					114.6
+				],
+				[
+					21.45,
+					132.4
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"Landmarks/NewHolland/BrickTimberStore@4330,10550": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				38.95,
+				105.5
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					47.05,
+					96.6
+				],
+				[
+					47.05,
+					114.4
+				],
+				[
+					39.55,
+					114.4
+				],
+				[
+					39.55,
+					96.6
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"Landmarks/NewHolland/BrickTimberStore@4330,12350": {
+			"configuration": "",
+			"district": "Landmarks",
+			"door": [
+				38.95,
+				123.5
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					47.05,
+					114.6
+				],
+				[
+					47.05,
+					132.4
+				],
+				[
+					39.55,
+					132.4
+				],
+				[
+					39.55,
+					114.6
+				]
+			],
+			"purpose": "warehouse",
+			"style": "industrial_brick"
+		},
+		"PalaceEastQuarter/BindersCourt/GateWingA@959,1135": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				121.945,
+				-262.18
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					130.0,
+					-258.3
+				],
+				[
+					117.19,
+					-258.3
+				],
+				[
+					117.19,
+					-261.6
+				],
+				[
+					126.7,
+					-261.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"PalaceEastQuarter/BindersCourt/GateWingB@-960,1135": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				106.055,
+				-262.18
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					110.81,
+					-258.3
+				],
+				[
+					98.0,
+					-258.3
+				],
+				[
+					101.3,
+					-261.6
+				],
+				[
+					110.81,
+					-261.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"PalaceEastQuarter/BindersCourt/Range0@0,-1135": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				114.0,
+				-280.42
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					98.0,
+					-284.3
+				],
+				[
+					130.0,
+					-284.3
+				],
+				[
+					126.7,
+					-281.0
+				],
+				[
+					101.3,
+					-281.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"PalaceEastQuarter/BindersCourt/Range1@1435,0": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				126.12,
+				-271.3
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					130.0,
+					-284.3
+				],
+				[
+					130.0,
+					-258.3
+				],
+				[
+					126.7,
+					-261.6
+				],
+				[
+					126.7,
+					-281.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"PalaceEastQuarter/BindersCourt/Range3@-1435,0": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				101.88,
+				-271.3
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					98.0,
+					-258.3
+				],
+				[
+					98.0,
+					-284.3
+				],
+				[
+					101.3,
+					-281.0
+				],
+				[
+					101.3,
+					-261.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"PalaceEastQuarter/CartersCourt/GateWingA@-715,1209": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				106.88,
+				-211.555
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					103.0,
+					-201.0
+				],
+				[
+					103.0,
+					-218.81
+				],
+				[
+					106.3,
+					-218.81
+				],
+				[
+					106.3,
+					-204.3
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"PalaceEastQuarter/CartersCourt/GateWingB@-715,-1210": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				106.88,
+				-232.445
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					103.0,
+					-225.19
+				],
+				[
+					103.0,
+					-243.0
+				],
+				[
+					106.3,
+					-239.7
+				],
+				[
+					106.3,
+					-225.19
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"PalaceEastQuarter/CartersCourt/Range0@0,-1935": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				111.8,
+				-239.12
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					103.0,
+					-243.0
+				],
+				[
+					120.6,
+					-243.0
+				],
+				[
+					117.3,
+					-239.7
+				],
+				[
+					106.3,
+					-239.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"PalaceEastQuarter/CartersCourt/Range1@715,0": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				116.72,
+				-222.0
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					120.6,
+					-243.0
+				],
+				[
+					120.6,
+					-201.0
+				],
+				[
+					117.3,
+					-204.3
+				],
+				[
+					117.3,
+					-239.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"PalaceEastQuarter/CartersCourt/Range2@0,1935": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				111.8,
+				-204.88
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					120.6,
+					-201.0
+				],
+				[
+					103.0,
+					-201.0
+				],
+				[
+					106.3,
+					-204.3
+				],
+				[
+					117.3,
+					-204.3
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"PalaceEastQuarter/DyersCourt/GateWingA@784,1235": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				187.195,
+				-262.13
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					193.5,
+					-258.25
+				],
+				[
+					184.19,
+					-258.25
+				],
+				[
+					184.19,
+					-261.55
+				],
+				[
+					190.2,
+					-261.55
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"PalaceEastQuarter/DyersCourt/GateWingB@-785,1235": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				174.805,
+				-262.13
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					177.81,
+					-258.25
+				],
+				[
+					168.5,
+					-258.25
+				],
+				[
+					171.8,
+					-261.55
+				],
+				[
+					177.81,
+					-261.55
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"PalaceEastQuarter/DyersCourt/Range0@0,-1235": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				181.0,
+				-282.37
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					168.5,
+					-286.25
+				],
+				[
+					193.5,
+					-286.25
+				],
+				[
+					190.2,
+					-282.95
+				],
+				[
+					171.8,
+					-282.95
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"PalaceEastQuarter/DyersCourt/Range1@1085,0": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				189.62,
+				-272.25
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					193.5,
+					-286.25
+				],
+				[
+					193.5,
+					-258.25
+				],
+				[
+					190.2,
+					-261.55
+				],
+				[
+					190.2,
+					-282.95
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"PalaceEastQuarter/DyersCourt/Range3@-1085,0": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				172.38,
+				-272.25
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 2,
+			"footprint": [
+				[
+					168.5,
+					-258.25
+				],
+				[
+					168.5,
+					-286.25
+				],
+				[
+					171.8,
+					-282.95
+				],
+				[
+					171.8,
+					-261.55
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"PalaceEastQuarter/JoinersCourt/GateWingA@859,1235": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				155.945,
+				-262.28
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					163.0,
+					-258.4
+				],
+				[
+					152.19,
+					-258.4
+				],
+				[
+					152.19,
+					-261.7
+				],
+				[
+					159.7,
+					-261.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"PalaceEastQuarter/JoinersCourt/GateWingB@-860,1235": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				142.055,
+				-262.28
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					145.81,
+					-258.4
+				],
+				[
+					135.0,
+					-258.4
+				],
+				[
+					138.3,
+					-261.7
+				],
+				[
+					145.81,
+					-261.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"PalaceEastQuarter/JoinersCourt/Range0@0,-1235": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				149.0,
+				-282.52
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					135.0,
+					-286.4
+				],
+				[
+					163.0,
+					-286.4
+				],
+				[
+					159.7,
+					-283.1
+				],
+				[
+					138.3,
+					-283.1
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"PalaceEastQuarter/JoinersCourt/Range1@1235,0": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				159.12,
+				-272.4
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					163.0,
+					-286.4
+				],
+				[
+					163.0,
+					-258.4
+				],
+				[
+					159.7,
+					-261.7
+				],
+				[
+					159.7,
+					-283.1
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"PalaceEastQuarter/JoinersCourt/Range3@-1235,0": {
+			"configuration": "",
+			"district": "PalaceEastQuarter",
+			"door": [
+				138.88,
+				-272.4
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					135.0,
+					-258.4
+				],
+				[
+					135.0,
+					-286.4
+				],
+				[
+					138.3,
+					-283.1
+				],
+				[
+					138.3,
+					-261.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/AdmiraltyCrossCourt/GateWingA@-418,-95": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"floors": 3,
+			"footprint": [
+				[
+					-77.9,
+					-186.5
+				],
+				[
+					-76.317,
+					-188.394
+				],
+				[
+					-75.051,
+					-187.336
+				],
+				[
+					-75.75,
+					-186.5
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/AdmiraltyCrossCourt/GateWingB@-98,-500": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"floors": 3,
+			"footprint": [
+				[
+					-74.265,
+					-190.849
+				],
+				[
+					-72.3,
+					-193.2
+				],
+				[
+					-72.3,
+					-190.627
+				],
+				[
+					-72.999,
+					-189.791
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/AdmiraltyCrossCourt/Range0@280,-335": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-71.02,
+				-188.192
+			],
+			"facing": [
+				-0.767,
+				0.641
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-72.3,
+					-193.2
+				],
+				[
+					-66.7,
+					-186.5
+				],
+				[
+					-68.85,
+					-186.5
+				],
+				[
+					-72.3,
+					-190.627
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/AdmiraltyCrossCourt/Range2@-280,335": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-73.58,
+				-184.808
+			],
+			"facing": [
+				0.767,
+				-0.641
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-72.3,
+					-179.8
+				],
+				[
+					-77.9,
+					-186.5
+				],
+				[
+					-75.75,
+					-186.5
+				],
+				[
+					-72.3,
+					-182.373
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/CompositorsCourt/GateWingA@-943,-98": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"floors": 3,
+			"footprint": [
+				[
+					160.0,
+					63.75
+				],
+				[
+					164.474,
+					61.792
+				],
+				[
+					165.136,
+					63.304
+				],
+				[
+					164.117,
+					63.75
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/CompositorsCourt/GateWingB@-84,-413": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"floors": 3,
+			"footprint": [
+				[
+					170.319,
+					59.235
+				],
+				[
+					172.0,
+					58.5
+				],
+				[
+					172.0,
+					60.301
+				],
+				[
+					170.981,
+					60.747
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/CompositorsCourt/Range0@600,-263": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				175.709,
+				62.557
+			],
+			"facing": [
+				-0.401,
+				0.916
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					172.0,
+					58.5
+				],
+				[
+					188.0,
+					63.75
+				],
+				[
+					179.883,
+					63.75
+				],
+				[
+					172.0,
+					60.301
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/CompositorsCourt/Range1@600,263": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				175.709,
+				64.943
+			],
+			"facing": [
+				-0.401,
+				-0.916
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					188.0,
+					63.75
+				],
+				[
+					172.0,
+					69.0
+				],
+				[
+					172.0,
+					67.199
+				],
+				[
+					179.883,
+					63.75
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/CompositorsCourt/Range2@-600,263": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				168.291,
+				64.943
+			],
+			"facing": [
+				0.401,
+				-0.916
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					172.0,
+					69.0
+				],
+				[
+					160.0,
+					63.75
+				],
+				[
+					164.117,
+					63.75
+				],
+				[
+					172.0,
+					67.199
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/CustodiansQuayCourt/GateWingA@-153,579": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				79.0,
+				-38.721
+			],
+			"facing": [
+				0.673,
+				-0.74
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					79.4,
+					-34.6
+				],
+				[
+					76.339,
+					-37.382
+				],
+				[
+					77.819,
+					-39.01
+				],
+				[
+					79.4,
+					-37.573
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/CustodiansQuayCourt/GateWingB@-637,153": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				75.051,
+				-42.311
+			],
+			"facing": [
+				0.673,
+				-0.74
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					73.971,
+					-39.535
+				],
+				[
+					70.6,
+					-42.6
+				],
+				[
+					73.871,
+					-42.6
+				],
+				[
+					75.451,
+					-41.163
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/CustodiansQuayCourt/Range1@440,400": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				81.775,
+				-40.516
+			],
+			"facing": [
+				-0.673,
+				-0.74
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					88.2,
+					-42.6
+				],
+				[
+					79.4,
+					-34.6
+				],
+				[
+					79.4,
+					-37.573
+				],
+				[
+					84.929,
+					-42.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/CustodiansQuayCourt/Range3@-440,-400": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				77.025,
+				-44.684
+			],
+			"facing": [
+				0.673,
+				0.74
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					70.6,
+					-42.6
+				],
+				[
+					79.4,
+					-50.6
+				],
+				[
+					79.4,
+					-47.627
+				],
+				[
+					73.871,
+					-42.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/EastGardenStreetCourt/GateWingA@-710,-415": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				119.005,
+				61.28
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					109.3,
+					58.5
+				],
+				[
+					121.81,
+					58.5
+				],
+				[
+					121.81,
+					60.7
+				],
+				[
+					116.2,
+					60.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/EastGardenStreetCourt/GateWingB@710,-415": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				130.995,
+				61.28
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					128.19,
+					58.5
+				],
+				[
+					140.7,
+					58.5
+				],
+				[
+					133.8,
+					60.7
+				],
+				[
+					128.19,
+					60.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/EastGardenStreetCourt/Range1@990,0": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				133.22,
+				63.75
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					140.7,
+					58.5
+				],
+				[
+					140.7,
+					69.0
+				],
+				[
+					133.8,
+					66.8
+				],
+				[
+					133.8,
+					60.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/EastGardenStreetCourt/Range2@0,415": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				125.0,
+				66.22
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					140.7,
+					69.0
+				],
+				[
+					109.3,
+					69.0
+				],
+				[
+					116.2,
+					66.8
+				],
+				[
+					133.8,
+					66.8
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/EastGardenStreetCourt/Range3@-990,0": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				116.78,
+				63.75
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					109.3,
+					69.0
+				],
+				[
+					109.3,
+					58.5
+				],
+				[
+					116.2,
+					60.7
+				],
+				[
+					116.2,
+					66.8
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/IsaacGardenLaneCourt/GateWingA@465,-363": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-15.13,
+				-88.325
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-12.55,
+					-91.35
+				],
+				[
+					-12.55,
+					-87.3
+				],
+				[
+					-14.55,
+					-87.3
+				],
+				[
+					-14.55,
+					-89.35
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/IsaacGardenLaneCourt/GateWingB@465,363": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-15.13,
+				-83.075
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-12.55,
+					-84.1
+				],
+				[
+					-12.55,
+					-80.05
+				],
+				[
+					-14.55,
+					-82.05
+				],
+				[
+					-14.55,
+					-84.1
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/IsaacGardenLaneCourt/Range0@0,-465": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-18.2,
+				-88.77
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-23.85,
+					-91.35
+				],
+				[
+					-12.55,
+					-91.35
+				],
+				[
+					-14.55,
+					-89.35
+				],
+				[
+					-21.85,
+					-89.35
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/IsaacGardenLaneCourt/Range2@0,465": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-18.2,
+				-82.63
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-12.55,
+					-80.05
+				],
+				[
+					-23.85,
+					-80.05
+				],
+				[
+					-21.85,
+					-82.05
+				],
+				[
+					-14.55,
+					-82.05
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/LindenFountainCourt/GateWingA@1059,1680": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				131.395,
+				-41.98
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					140.0,
+					-39.0
+				],
+				[
+					125.19,
+					-39.0
+				],
+				[
+					125.19,
+					-41.4
+				],
+				[
+					137.6,
+					-41.4
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/LindenFountainCourt/GateWingB@-1060,1680": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				112.605,
+				-41.98
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					118.81,
+					-39.0
+				],
+				[
+					104.0,
+					-39.0
+				],
+				[
+					106.4,
+					-41.4
+				],
+				[
+					118.81,
+					-41.4
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/LindenFountainCourt/Range1@1680,0": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				137.02,
+				-57.0
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					140.0,
+					-78.1
+				],
+				[
+					140.0,
+					-39.0
+				],
+				[
+					137.6,
+					-41.4
+				],
+				[
+					137.6,
+					-72.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/MillionnayaLaneCourt/GateWingA@-403,710": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				47.605,
+				-165.405
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					44.825,
+					-157.4
+				],
+				[
+					44.825,
+					-168.21
+				],
+				[
+					47.025,
+					-168.21
+				],
+				[
+					47.025,
+					-162.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/MillionnayaLaneCourt/GateWingB@-403,-710": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				47.605,
+				-177.395
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					44.825,
+					-174.59
+				],
+				[
+					44.825,
+					-182.4
+				],
+				[
+					47.025,
+					-180.2
+				],
+				[
+					47.025,
+					-174.59
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/MillionnayaLaneCourt/Range0@0,-990": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				49.95,
+				-179.62
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					44.825,
+					-182.4
+				],
+				[
+					55.075,
+					-182.4
+				],
+				[
+					52.875,
+					-180.2
+				],
+				[
+					47.025,
+					-180.2
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/MillionnayaLaneCourt/Range2@0,990": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				49.95,
+				-163.18
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					55.075,
+					-157.4
+				],
+				[
+					44.825,
+					-157.4
+				],
+				[
+					47.025,
+					-162.6
+				],
+				[
+					52.875,
+					-162.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/NorthMerchantCourt/GateWingA@407,-807": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-15.28,
+				-72.795
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-12.55,
+					-78.75
+				],
+				[
+					-12.55,
+					-68.99
+				],
+				[
+					-14.7,
+					-68.99
+				],
+				[
+					-14.7,
+					-76.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/NorthMerchantCourt/GateWingB@407,807": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-15.28,
+				-58.805
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-12.55,
+					-62.61
+				],
+				[
+					-12.55,
+					-52.85
+				],
+				[
+					-14.7,
+					-55.0
+				],
+				[
+					-14.7,
+					-62.61
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/NorthMerchantCourt/Range0@0,-1188": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-17.7,
+				-76.02
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-22.85,
+					-78.75
+				],
+				[
+					-12.55,
+					-78.75
+				],
+				[
+					-14.7,
+					-76.6
+				],
+				[
+					-20.7,
+					-76.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/NorthMerchantCourt/Range2@0,1188": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-17.7,
+				-55.58
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-12.55,
+					-52.85
+				],
+				[
+					-22.85,
+					-52.85
+				],
+				[
+					-20.7,
+					-55.0
+				],
+				[
+					-14.7,
+					-55.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/NorthernQuayCourt/GateWingA@-395,792": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				47.755,
+				-130.655
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					44.825,
+					-124.75
+				],
+				[
+					44.825,
+					-134.21
+				],
+				[
+					47.175,
+					-134.21
+				],
+				[
+					47.175,
+					-127.1
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/NorthernQuayCourt/GateWingB@-395,-792": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				47.755,
+				-144.145
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					44.825,
+					-140.59
+				],
+				[
+					44.825,
+					-150.05
+				],
+				[
+					47.175,
+					-147.7
+				],
+				[
+					47.175,
+					-140.59
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/NorthernQuayCourt/Range0@0,-1147": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				49.95,
+				-147.12
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					44.825,
+					-150.05
+				],
+				[
+					55.075,
+					-150.05
+				],
+				[
+					52.725,
+					-147.7
+				],
+				[
+					47.175,
+					-147.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/NorthernQuayCourt/Range2@0,1147": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				49.95,
+				-127.68
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					55.075,
+					-124.75
+				],
+				[
+					44.825,
+					-124.75
+				],
+				[
+					47.175,
+					-127.1
+				],
+				[
+					52.725,
+					-127.1
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/OrangeryLodgings/GateWingA@1810,-1415": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				138.62,
+				4.155
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					141.0,
+					-7.7
+				],
+				[
+					141.0,
+					14.21
+				],
+				[
+					139.2,
+					14.21
+				],
+				[
+					139.2,
+					-5.9
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/OrangeryLodgings/GateWingB@1810,1415": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				138.62,
+				30.645
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					141.0,
+					20.59
+				],
+				[
+					141.0,
+					45.05
+				],
+				[
+					139.2,
+					40.7
+				],
+				[
+					139.2,
+					20.59
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/OrangeryLodgings/Range0@0,-2420": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				122.0,
+				-5.32
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					103.0,
+					-7.7
+				],
+				[
+					141.0,
+					-7.7
+				],
+				[
+					139.2,
+					-5.9
+				],
+				[
+					104.8,
+					-5.9
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/OrangeryLodgings/Range3@-1810,0": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				105.38,
+				17.4
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					103.0,
+					45.05
+				],
+				[
+					103.0,
+					-7.7
+				],
+				[
+					104.8,
+					-5.9
+				],
+				[
+					104.8,
+					40.7
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/OuterRowCourt/GateWingA@-490,585": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				79.63,
+				16.095
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					76.45,
+					20.05
+				],
+				[
+					76.45,
+					14.74
+				],
+				[
+					79.05,
+					14.74
+				],
+				[
+					79.05,
+					17.45
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/OuterRowCourt/Range2@0,720": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				82.65,
+				16.87
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					88.85,
+					20.05
+				],
+				[
+					76.45,
+					20.05
+				],
+				[
+					79.05,
+					17.45
+				],
+				[
+					86.25,
+					17.45
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/PalaceServiceCourt/GateWingA@510,400": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-48.905,
+				-282.38
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-46.0,
+					-279.8
+				],
+				[
+					-49.81,
+					-279.8
+				],
+				[
+					-49.81,
+					-281.8
+				],
+				[
+					-48.0,
+					-281.8
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/PalaceServiceCourt/GateWingB@-510,400": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-57.095,
+				-282.38
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-56.19,
+					-279.8
+				],
+				[
+					-60.0,
+					-279.8
+				],
+				[
+					-58.0,
+					-281.8
+				],
+				[
+					-56.19,
+					-281.8
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/PalaceServiceCourt/Range1@600,0": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-48.58,
+				-284.8
+			],
+			"facing": [
+				-1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-46.0,
+					-289.8
+				],
+				[
+					-46.0,
+					-279.8
+				],
+				[
+					-48.0,
+					-281.8
+				],
+				[
+					-48.0,
+					-287.8
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/PalaceServiceCourt/Range3@-600,0": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-57.42,
+				-284.8
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					-60.0,
+					-279.8
+				],
+				[
+					-60.0,
+					-289.8
+				],
+				[
+					-58.0,
+					-287.8
+				],
+				[
+					-58.0,
+					-281.8
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/SouthQuayCourt/GateWingA@-495,569": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				79.53,
+				63.745
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					76.45,
+					69.95
+				],
+				[
+					76.45,
+					62.49
+				],
+				[
+					78.95,
+					62.49
+				],
+				[
+					78.95,
+					65.0
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/SouthQuayCourt/Range0@0,-695": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				82.65,
+				54.18
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 3,
+			"footprint": [
+				[
+					76.45,
+					51.1
+				],
+				[
+					88.85,
+					51.1
+				],
+				[
+					86.35,
+					53.6
+				],
+				[
+					78.95,
+					53.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/SouthernCornerCourt/GateWingA@-445,592": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				10.755,
+				59.645
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					7.825,
+					63.55
+				],
+				[
+					7.825,
+					58.09
+				],
+				[
+					10.175,
+					58.09
+				],
+				[
+					10.175,
+					61.2
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/SouthernCornerCourt/GateWingB@-445,-592": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				10.755,
+				50.155
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					7.825,
+					51.71
+				],
+				[
+					7.825,
+					46.25
+				],
+				[
+					10.175,
+					48.6
+				],
+				[
+					10.175,
+					51.71
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/SouthernCornerCourt/Range0@0,-747": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				13.45,
+				49.18
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					7.825,
+					46.25
+				],
+				[
+					19.075,
+					46.25
+				],
+				[
+					16.725,
+					48.6
+				],
+				[
+					10.175,
+					48.6
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/SouthernCornerCourt/Range2@0,747": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				13.45,
+				60.62
+			],
+			"facing": [
+				0.0,
+				-1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					19.075,
+					63.55
+				],
+				[
+					7.825,
+					63.55
+				],
+				[
+					10.175,
+					61.2
+				],
+				[
+					16.725,
+					61.2
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/WestBoundaryCourt/GateWingA@344,823": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"floors": 4,
+			"footprint": [
+				[
+					-77.125,
+					-262.7
+				],
+				[
+					-80.8,
+					-262.7
+				],
+				[
+					-80.8,
+					-264.85
+				],
+				[
+					-79.275,
+					-264.85
+				]
+			],
+			"purpose": "tenement",
+			"style": "classicism"
+		},
+		"ResidentialCourts/WestBoundaryCourt/GateWingB@-344,823": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"floors": 4,
+			"footprint": [
+				[
+					-84.0,
+					-262.7
+				],
+				[
+					-87.675,
+					-262.7
+				],
+				[
+					-85.525,
+					-264.85
+				],
+				[
+					-84.0,
+					-264.85
+				]
+			],
+			"purpose": "tenement",
+			"style": "eclecticism"
+		},
+		"ResidentialCourts/WestBoundaryCourt/Range0@0,-823": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-82.4,
+				-278.57
+			],
+			"facing": [
+				0.0,
+				1.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-87.675,
+					-285.7
+				],
+				[
+					-77.125,
+					-285.7
+				],
+				[
+					-79.275,
+					-279.15
+				],
+				[
+					-85.525,
+					-279.15
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		},
+		"ResidentialCourts/WestBoundaryCourt/Range3@-420,0": {
+			"configuration": "",
+			"district": "ResidentialCourts",
+			"door": [
+				-84.945,
+				-272.0
+			],
+			"facing": [
+				1.0,
+				0.0
+			],
+			"floors": 4,
+			"footprint": [
+				[
+					-87.675,
+					-262.7
+				],
+				[
+					-87.675,
+					-285.7
+				],
+				[
+					-85.525,
+					-279.15
+				],
+				[
+					-85.525,
+					-264.85
+				]
+			],
+			"purpose": "tenement",
+			"style": "neo_renaissance"
+		}
+	},
+	"counts": {
+		"addresses": 250,
+		"deployed_ap4_blocks": 0,
+		"deployed_ap4_courts": 0,
+		"entrances": 192,
+		"hlod_chunks": 40,
+		"legacy_perimeter_blocks": 19,
+		"masonry_arches": 32,
+		"used_registry_styles": 6
+	},
+	"courts": {},
+	"legacy_perimeter": {
+		"PalaceEastQuarter/BindersCourt": [
+			[
+				98.0,
+				-284.3
+			],
+			[
+				130.0,
+				-284.3
+			],
+			[
+				130.0,
+				-258.3
+			],
+			[
+				98.0,
+				-258.3
+			]
+		],
+		"PalaceEastQuarter/CartersCourt": [
+			[
+				103.0,
+				-243.0
+			],
+			[
+				120.6,
+				-243.0
+			],
+			[
+				120.6,
+				-201.0
+			],
+			[
+				103.0,
+				-201.0
+			]
+		],
+		"PalaceEastQuarter/DyersCourt": [
+			[
+				168.5,
+				-286.25
+			],
+			[
+				193.5,
+				-286.25
+			],
+			[
+				193.5,
+				-258.25
+			],
+			[
+				168.5,
+				-258.25
+			]
+		],
+		"PalaceEastQuarter/JoinersCourt": [
+			[
+				135.0,
+				-286.4
+			],
+			[
+				163.0,
+				-286.4
+			],
+			[
+				163.0,
+				-258.4
+			],
+			[
+				135.0,
+				-258.4
+			]
+		],
+		"ResidentialCourts/AdmiraltyCrossCourt": [
+			[
+				-72.3,
+				-193.2
+			],
+			[
+				-66.7,
+				-186.5
+			],
+			[
+				-72.3,
+				-179.8
+			],
+			[
+				-77.9,
+				-186.5
+			]
+		],
+		"ResidentialCourts/CompositorsCourt": [
+			[
+				172.0,
+				58.5
+			],
+			[
+				188.0,
+				63.75
+			],
+			[
+				172.0,
+				69.0
+			],
+			[
+				160.0,
+				63.75
+			]
+		],
+		"ResidentialCourts/CustodiansQuayCourt": [
+			[
+				79.4,
+				-50.6
+			],
+			[
+				88.2,
+				-42.6
+			],
+			[
+				79.4,
+				-34.6
+			],
+			[
+				70.6,
+				-42.6
+			]
+		],
+		"ResidentialCourts/EastGardenStreetCourt": [
+			[
+				109.3,
+				58.5
+			],
+			[
+				140.7,
+				58.5
+			],
+			[
+				140.7,
+				69.0
+			],
+			[
+				109.3,
+				69.0
+			]
+		],
+		"ResidentialCourts/IsaacGardenLaneCourt": [
+			[
+				-23.85,
+				-91.35
+			],
+			[
+				-12.55,
+				-91.35
+			],
+			[
+				-12.55,
+				-80.05
+			],
+			[
+				-23.85,
+				-80.05
+			]
+		],
+		"ResidentialCourts/LindenFountainCourt": [
+			[
+				104.0,
+				-78.1
+			],
+			[
+				140.0,
+				-78.1
+			],
+			[
+				140.0,
+				-39.0
+			],
+			[
+				104.0,
+				-39.0
+			]
+		],
+		"ResidentialCourts/MillionnayaLaneCourt": [
+			[
+				44.825,
+				-182.4
+			],
+			[
+				55.075,
+				-182.4
+			],
+			[
+				55.075,
+				-157.4
+			],
+			[
+				44.825,
+				-157.4
+			]
+		],
+		"ResidentialCourts/NorthMerchantCourt": [
+			[
+				-22.85,
+				-78.75
+			],
+			[
+				-12.55,
+				-78.75
+			],
+			[
+				-12.55,
+				-52.85
+			],
+			[
+				-22.85,
+				-52.85
+			]
+		],
+		"ResidentialCourts/NorthernQuayCourt": [
+			[
+				44.825,
+				-150.05
+			],
+			[
+				55.075,
+				-150.05
+			],
+			[
+				55.075,
+				-124.75
+			],
+			[
+				44.825,
+				-124.75
+			]
+		],
+		"ResidentialCourts/OrangeryLodgings": [
+			[
+				103.0,
+				-7.7
+			],
+			[
+				141.0,
+				-7.7
+			],
+			[
+				141.0,
+				45.05
+			],
+			[
+				103.0,
+				45.05
+			]
+		],
+		"ResidentialCourts/OuterRowCourt": [
+			[
+				76.45,
+				0.45
+			],
+			[
+				88.85,
+				0.45
+			],
+			[
+				88.85,
+				20.05
+			],
+			[
+				76.45,
+				20.05
+			]
+		],
+		"ResidentialCourts/PalaceServiceCourt": [
+			[
+				-60.0,
+				-289.8
+			],
+			[
+				-46.0,
+				-289.8
+			],
+			[
+				-46.0,
+				-279.8
+			],
+			[
+				-60.0,
+				-279.8
+			]
+		],
+		"ResidentialCourts/SouthQuayCourt": [
+			[
+				76.45,
+				51.1
+			],
+			[
+				88.85,
+				51.1
+			],
+			[
+				88.85,
+				69.95
+			],
+			[
+				76.45,
+				69.95
+			]
+		],
+		"ResidentialCourts/SouthernCornerCourt": [
+			[
+				7.825,
+				46.25
+			],
+			[
+				19.075,
+				46.25
+			],
+			[
+				19.075,
+				63.55
+			],
+			[
+				7.825,
+				63.55
+			]
+		],
+		"ResidentialCourts/WestBoundaryCourt": [
+			[
+				-87.675,
+				-285.7
+			],
+			[
+				-77.125,
+				-285.7
+			],
+			[
+				-77.125,
+				-262.7
+			],
+			[
+				-87.675,
+				-262.7
+			]
+		]
+	},
+	"source_groups": {},
+	"zones": []
+}

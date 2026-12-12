@@ -165,6 +165,18 @@ func _has_windows_on_each_side(building: Node3D) -> bool:
 	for placement in windows:
 		var forward := placement.basis.z.normalized()
 		var side := Vector2i(roundi(forward.x), roundi(forward.z))
+		if side.x != 0 and side.y != 0 and building.has_meta(&"ap4_configuration"):
+			# Additional angled lights are legal ONLY on a real upper-storey
+			# street oriel. They never substitute for a required wall/floor.
+			var cfg: StringName = building.get_meta(&"ap4_configuration")
+			var dims: Vector3 = building.get_meta(&"city_building").dimensions
+			if cfg not in [&"twin_bows",&"bow_front",&"artisan_bow",&"shallow_resalit"] \
+					or not is_equal_approx(forward.y,0.0) or forward.z < 0.62 or forward.z > 0.8 \
+					or placement.origin.y <= dims.y/floors or placement.origin.y > dims.y \
+					or placement.origin.z < dims.z*0.5 or placement.origin.z > dims.z*0.5+0.65 \
+					or absf(placement.origin.x) >= dims.x*0.5:
+				return false
+			continue
 		if not directions.has(side):
 			directions[side] = {}
 		directions[side][roundi(placement.origin.y * 10)] = true

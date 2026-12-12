@@ -1,7 +1,8 @@
 extends SceneTree
 ## Capture a comparable Godot/physics snapshot, not an FPS benchmark. Run this same
-## script on both revisions: godot --headless --path . --script /path/to/this.gd -- /tmp/city.json
+## script and its AP4 protection dependencies on both checkouts. Example: godot --headless --path . --script /path/to/this.gd -- /tmp/city.json
 
+const ProtectedEnsembles := preload("res://scripts/tools/protection/ensemble_fingerprint.gd")
 const DISTRICT := "res://scenes/world/petersburg_district.tscn"
 const ANCHORS := ["Landmarks/PalaceSquare/AlexanderColumn", "Landmarks/SaintIsaacGarden/NicholasIMonument",
 	"PalaceStables", "Square", "Landmarks/PalaceSquare", "Landmarks/WinterPalace", "Landmarks/SaintIsaacsCathedral"]
@@ -57,6 +58,9 @@ func _capture() -> void:
 				hit = space.intersect_ray(q)
 			samples.append(["", 0] if hit.is_empty() else [str(world.get_path_to(hit.collider)), roundi(hit.position.y * 1000)])
 	snapshot["palace_grid_1m"] = samples
+	# Independent source/physics proof also covers Saint Isaac, General Staff,
+	# the eastern prison and the full measured ensemble/view polygons.
+	snapshot["protected_ensembles_v4"] = ProtectedEnsembles.new().snapshot(world)
 	var file := FileAccess.open(args[0], FileAccess.WRITE)
 	if file == null:
 		printerr("Cannot write: ", args[0])

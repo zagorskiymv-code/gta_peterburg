@@ -164,6 +164,15 @@ func _build_pathways() -> void:
 		if vehicle is PhysicsBody3D and world.is_ancestor_of(vehicle):
 			moving_bodies.append(vehicle.get_rid())
 	pathways.build(citizens, world.get_world_3d().direct_space_state, _civic_approaches(), moving_bodies)
+	if world.has_meta(&"ap4_street_survey"):
+		var survey: Dictionary = world.get_meta(&"ap4_street_survey")
+		var space := world.get_world_3d().direct_space_state
+		pathways.attach_courts(survey.court_uses,survey.entrances,space)
+		var itineraries := preload("res://scripts/city/courtyard_itineraries.gd").connect_residents(citizens,profiles,pathways,survey,space)
+		world.set_meta(&"ap4_resident_itineraries",itineraries)
+		for npc in citizens:
+			if profiles[npc].work_court != &"": _posts[String(npc.name)] = profiles[npc].workplace
+		_update_roster()
 	law.pathways = pathways
 
 
@@ -180,7 +189,12 @@ func _civic_approaches() -> PackedVector3Array:
 	for z in range(10, 35, 3):
 		points.append(Vector3(-1, 0, z))
 	for kind in [CivicRoom.Kind.TAVERN, CivicRoom.Kind.SHOP, CivicRoom.Kind.STATION]:
-		points.append(interiors.venue_door(kind).marker.global_position)
+		var door := interiors.venue_door(kind).marker.global_position
+		if kind == CivicRoom.Kind.STATION:
+			# The old final diagonal (-10,25) touches a masonry corner. Join
+			# the actual south-facing landing along its unobstructed apron.
+			points.append(Vector3(-7,0,28).lerp(door,.5))
+		points.append(door)
 	return points
 
 

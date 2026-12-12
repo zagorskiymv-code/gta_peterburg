@@ -1,0 +1,863 @@
+{
+	"aperture_types": {
+		"barrel": 2,
+		"lintel": 7,
+		"round": 7,
+		"segmental": 9
+	},
+	"composed_addresses": 154,
+	"families": {
+		"classicism": 18,
+		"early_modern": 5,
+		"eclecticism": 32,
+		"empire": 14,
+		"industrial_brick": 18,
+		"late_classicism": 32,
+		"neo_baroque": 19,
+		"neo_renaissance": 16
+	},
+	"profiles": {
+		"alternate_pediments": 8,
+		"arcaded_piano": 2,
+		"artisan_bow": 1,
+		"artisan_gables": 4,
+		"attic_order": 6,
+		"bow_front": 11,
+		"brick_arcade": 5,
+		"brick_lesenes": 6,
+		"broken_pediments": 6,
+		"central_bel_etage": 2,
+		"curved_axis": 3,
+		"florentine_belt": 5,
+		"gabled_axes": 6,
+		"garland_belt": 1,
+		"grouped_lights": 1,
+		"merchant_palazzo": 4,
+		"paired_orders": 4,
+		"paired_palazzo": 5,
+		"paired_pavilions": 4,
+		"pilastered_ends": 6,
+		"plain_three_axis": 6,
+		"plaster_arcade": 7,
+		"processional_axis": 3,
+		"restrained_attic": 6,
+		"rusticated_plinth": 12,
+		"shallow_curves": 2,
+		"shallow_resalit": 7,
+		"stucco_shoulder": 5,
+		"tall_stair_bays": 1,
+		"tradesmans_loggia": 7,
+		"twin_bows": 5,
+		"workshop_lintels": 3
+	},
+	"protected_overlap": [],
+	"registered_buildings": 254,
+	"samples": {
+		"alternate_pediments": "Landmarks/ConnectingFrontages/VoznesenskyHouse@1670,-11030",
+		"arcaded_piano": "ResidentialCourts/CustodiansQuayCourt/GateWingA@-153,579",
+		"artisan_bow": "ResidentialCourts/EastGardenStreetCourt/Range2@0,415",
+		"artisan_gables": "Landmarks/ConnectingFrontages/AdmiraltyTenement@1700,-13820",
+		"attic_order": "Buildings/NorthernTenement@-1655,-4300",
+		"bow_front": "Infill/UrbanBlocks/QuayRentalCourt/StreetFront@582,1200",
+		"brick_arcade": "Infill/UrbanBlocks/MorskayaCourtyards/VoznesenskyNorthRange@2395,-11350",
+		"brick_lesenes": "Infill/UrbanBlocks/QuayRentalCourt/SideWing@-1160,0",
+		"broken_pediments": "Infill/UrbanBlocks/QuayRentalCourt/StreetFront@582,-1200",
+		"central_bel_etage": "PalaceEastQuarter/CartersCourt/Range1@715,0",
+		"curved_axis": "Infill/AdditionalFrontages/SouthernRow@-2605,5915",
+		"florentine_belt": "Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/Range@1200,1500",
+		"gabled_axes": "Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/NorthCrossReturn@935,250",
+		"garland_belt": "Buildings/MainStreetSixthHouse@1150,1400",
+		"grouped_lights": "ResidentialCourts/EastGardenStreetCourt/Range1@990,0",
+		"merchant_palazzo": "Infill/UrbanBlocks/WesternResidentialBlock/CrossStreetHouse@-4300,-1600",
+		"paired_orders": "Infill/AdditionalFrontages/SouthwestCourt@-4770,4880",
+		"paired_palazzo": "Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/Range@700,300",
+		"paired_pavilions": "Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/Range@750,200",
+		"pilastered_ends": "Infill/UrbanBlocks/SouthStreetCorner@-2615,3610",
+		"plain_three_axis": "Buildings/SouthTenement@-1300,4115",
+		"plaster_arcade": "Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/Range@950,3550",
+		"processional_axis": "Buildings/SouthMerchantHouse@1400,3420",
+		"restrained_attic": "Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@750,200",
+		"rusticated_plinth": "Landmarks/ConnectingFrontages/MorskayaHouse@1720,-7670",
+		"shallow_curves": "ResidentialCourts/EastGardenStreetCourt/GateWingA@-710,-415",
+		"shallow_resalit": "Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/Range@1150,500",
+		"stucco_shoulder": "Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/GateWing@1300,248",
+		"tall_stair_bays": "ResidentialCourts/EastGardenStreetCourt/Range3@-990,0",
+		"tradesmans_loggia": "Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/GateWing@200,956",
+		"twin_bows": "Infill/AdditionalFrontages/MuseumLaneHouse@8155,-23590",
+		"workshop_lintels": "Infill/UrbanBlocks/QuayRentalCourt/StreetFront@-582,-1200"
+	},
+	"street_midpoints_xz": {
+		"Buildings/MainStreetSixthHouse@1150,1400": [
+			"garland_belt",
+			7.5,
+			14.0
+		],
+		"Buildings/NorthernTenement@-1655,-4300": [
+			"attic_order",
+			-12.0,
+			-43.0
+		],
+		"Buildings/OuterBankCustodian@7940,-4075": [
+			"pilastered_ends",
+			83.8,
+			-46.6
+		],
+		"Buildings/SouthCornerHouse@1400,5490": [
+			"florentine_belt",
+			19.08,
+			54.9
+		],
+		"Buildings/SouthMerchantHouse@1400,3420": [
+			"processional_axis",
+			8.5,
+			34.2
+		],
+		"Buildings/SouthTenement@-1300,4115": [
+			"plain_three_axis",
+			-8.0,
+			41.15
+		],
+		"EastBankQuarter/GardenCourt/GardenerLodging@0,2500": [
+			"processional_axis",
+			122.0,
+			45.05
+		],
+		"EastBankQuarter/LindenCourt/LindenHouse@0,-1700": [
+			"attic_order",
+			122.0,
+			-78.1
+		],
+		"EastBankQuarter/LindenCourt/LindenWing@-1700,0": [
+			"paired_pavilions",
+			104.0,
+			-58.55
+		],
+		"Infill/AdditionalFrontages/MuseumLaneHouse@8155,-23590": [
+			"twin_bows",
+			81.55,
+			-241.15
+		],
+		"Infill/AdditionalFrontages/NorthernCornerTenement@4940,-13740": [
+			"arcaded_piano",
+			55.08,
+			-137.4
+		],
+		"Infill/AdditionalFrontages/OuterBankRow@8045,1355": [
+			"brick_lesenes",
+			76.45,
+			4.4
+		],
+		"Infill/AdditionalFrontages/OuterBankSouthHouse@8045,5750": [
+			"bow_front",
+			76.45,
+			53.6
+		],
+		"Infill/AdditionalFrontages/QuayMerchant@3555,5780": [
+			"rusticated_plinth",
+			31.1,
+			57.8
+		],
+		"Infill/AdditionalFrontages/SouthernRow@-2605,5915": [
+			"curved_axis",
+			-26.05,
+			63.5
+		],
+		"Infill/AdditionalFrontages/SouthwestCourt@-4770,4880": [
+			"paired_orders",
+			-53.0,
+			48.8
+		],
+		"Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/GardenMerchantAnnex@3455,2275": [
+			"rusticated_plinth",
+			34.55,
+			20.0
+		],
+		"Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/MainStreetNorthWing@2030,-1725": [
+			"brick_arcade",
+			20.3,
+			-19.85
+		],
+		"Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/MainStreetSouthWing@1985,1170": [
+			"paired_palazzo",
+			19.85,
+			14.75
+		],
+		"Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/OuterQuayFrontLink@8300,2295": [
+			"restrained_attic",
+			83.0,
+			25.5
+		],
+		"Infill/SouthernPerimeterBlocks/CompletedStreetBlocks/OuterQuayMerchantLink@8225,4810": [
+			"merchant_palazzo",
+			82.25,
+			50.85
+		],
+		"Infill/SouthernPerimeterBlocks/MerchantReturn@1400,4440": [
+			"attic_order",
+			8.5,
+			44.4
+		],
+		"Infill/SouthernPerimeterBlocks/PerimeterLink@-3815,5885": [
+			"stucco_shoulder",
+			-38.15,
+			53.4
+		],
+		"Infill/SouthernPerimeterBlocks/SouthTenementReturn@-1280,5705": [
+			"restrained_attic",
+			-7.8,
+			57.05
+		],
+		"Infill/SouthernPerimeterBlocks/WestLaneCorner@-3815,4330": [
+			"plain_three_axis",
+			-34.3,
+			43.3
+		],
+		"Infill/UrbanBlocks/CanalCourtRanges/LowerCourtNorthRange@3342,2830": [
+			"plaster_arcade",
+			33.42,
+			26.25
+		],
+		"Infill/UrbanBlocks/CanalCourtRanges/LowerCourtSouthRange@2705,6065": [
+			"pilastered_ends",
+			27.05,
+			63.8
+		],
+		"Infill/UrbanBlocks/CanalCourtRanges/NorthCourtRange@2830,-1725": [
+			"florentine_belt",
+			28.3,
+			-19.85
+		],
+		"Infill/UrbanBlocks/CanalCourtRanges/SouthCourtRange@2753,1120": [
+			"plain_three_axis",
+			27.53,
+			14.75
+		],
+		"Infill/UrbanBlocks/CanalNorthEnd@3200,-9200": [
+			"paired_orders",
+			32.0,
+			-94.65
+		],
+		"Infill/UrbanBlocks/GardenFrontage@-8500,-24075": [
+			"artisan_gables",
+			-82.0,
+			-240.75
+		],
+		"Infill/UrbanBlocks/InnerCanalCourtyardHouse@3175,-10580": [
+			"gabled_axes",
+			37.5,
+			-105.8
+		],
+		"Infill/UrbanBlocks/MainStreetWesternBlock/LaneReturn@-2165,1534": [
+			"paired_orders",
+			-24.9,
+			15.34
+		],
+		"Infill/UrbanBlocks/MainStreetWesternBlock/SouthCourtFront@-1595,2075": [
+			"curved_axis",
+			-15.95,
+			23.5
+		],
+		"Infill/UrbanBlocks/MorskayaCourtyards/AdmiraltySouthRange@2650,-12910": [
+			"artisan_gables",
+			26.5,
+			-126.2
+		],
+		"Infill/UrbanBlocks/MorskayaCourtyards/MorskayaCanalRange@3638,-7835": [
+			"broken_pediments",
+			32.8,
+			-78.35
+		],
+		"Infill/UrbanBlocks/MorskayaCourtyards/MorskayaNorthRange@2725,-8155": [
+			"florentine_belt",
+			27.25,
+			-83.8
+		],
+		"Infill/UrbanBlocks/MorskayaCourtyards/VoznesenskyNorthRange@2395,-11350": [
+			"brick_arcade",
+			23.95,
+			-116.2
+		],
+		"Infill/UrbanBlocks/MorskayaCourtyards/VoznesenskySouthRange@2917,-10130": [
+			"tradesmans_loggia",
+			29.17,
+			-98.8
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/GateWing@200,2260": [
+			"alternate_pediments",
+			-77.2,
+			-38.9
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/GateWing@200,541": [
+			"alternate_pediments",
+			-77.2,
+			-56.1
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/Range@1200,1500": [
+			"florentine_belt",
+			-62.7,
+			-46.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/Range@700,300": [
+			"paired_palazzo",
+			-70.2,
+			-60.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MarketTrapezoidCourt/Range@750,2550": [
+			"bow_front",
+			-69.7,
+			-33.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/GateWing@1300,1817": [
+			"paired_pavilions",
+			-62.2,
+			42.67
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/GateWing@1300,248": [
+			"stucco_shoulder",
+			-62.2,
+			26.98
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/Range@1150,2600": [
+			"attic_order",
+			-64.7,
+			52.0
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/Range@200,1500": [
+			"broken_pediments",
+			-77.2,
+			39.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/Range@500,2750": [
+			"bow_front",
+			-72.2,
+			54.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/MerchantPentagonalCourt/Range@750,200": [
+			"paired_pavilions",
+			-69.7,
+			24.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/GateWing@1300,1206": [
+			"plain_three_axis",
+			-62.2,
+			-8.94
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/GateWing@1300,3174": [
+			"shallow_resalit",
+			-62.2,
+			10.74
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/GateWing@200,2974": [
+			"bow_front",
+			-77.2,
+			8.74
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/GateWing@200,956": [
+			"tradesmans_loggia",
+			-77.2,
+			-11.44
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/NorthCrossReturn@935,250": [
+			"gabled_axes",
+			-67.85,
+			-21.0
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/Range@1150,500": [
+			"shallow_resalit",
+			-64.2,
+			-18.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/Range@350,3350": [
+			"paired_palazzo",
+			-75.2,
+			15.0
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/Range@550,250": [
+			"bow_front",
+			-75.05,
+			-21.0
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/Range@950,3550": [
+			"plaster_arcade",
+			-64.35,
+			17.0
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/NevaHexagonalCourt/SouthCrossReturn@565,3550": [
+			"rusticated_plinth",
+			-71.55,
+			17.0
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/GateWing@1300,1634": [
+			"plaster_arcade",
+			-62.2,
+			78.85
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/GateWing@1300,415": [
+			"tradesmans_loggia",
+			-62.2,
+			66.65
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/GateWing@200,1634": [
+			"bow_front",
+			-77.2,
+			78.85
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/GateWing@200,415": [
+			"rusticated_plinth",
+			-77.2,
+			66.65
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@1200,2000": [
+			"bow_front",
+			-63.2,
+			84.0
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@1200,300": [
+			"alternate_pediments",
+			-63.2,
+			63.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@250,2000": [
+			"rusticated_plinth",
+			-76.2,
+			84.0
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@250,300": [
+			"brick_lesenes",
+			-76.2,
+			63.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@750,200": [
+			"restrained_attic",
+			-69.7,
+			62.5
+		],
+		"Infill/UrbanBlocks/NevaWellCourtyards/WorkshopOctagonalCourt/Range@750,2100": [
+			"plaster_arcade",
+			-69.7,
+			85.5
+		],
+		"Infill/UrbanBlocks/OuterCanalCourts/MiddleCourtEastWing@8748,3542": [
+			"rusticated_plinth",
+			86.05,
+			35.42
+		],
+		"Infill/UrbanBlocks/OuterCanalCourts/NorthernCourtEastWing@8710,1160": [
+			"twin_bows",
+			88.85,
+			10.25
+		],
+		"Infill/UrbanBlocks/OuterCanalCourts/NorthernCourtNorthWing@8080,475": [
+			"twin_bows",
+			82.65,
+			0.45
+		],
+		"Infill/UrbanBlocks/OuterCanalCourts/SouthernCourtEastWing@8695,5750": [
+			"pilastered_ends",
+			88.85,
+			60.52
+		],
+		"Infill/UrbanBlocks/OuterCanalCourts/SouthernCourtSouthWing@8495,6590": [
+			"shallow_resalit",
+			82.65,
+			69.95
+		],
+		"Infill/UrbanBlocks/QuayEastHouse@8000,-22380": [
+			"alternate_pediments",
+			74.5,
+			-223.8
+		],
+		"Infill/UrbanBlocks/QuayLodging@8500,-20100": [
+			"restrained_attic",
+			85.0,
+			-204.0
+		],
+		"Infill/UrbanBlocks/QuayRentalCourt/SideWing@-1160,0": [
+			"brick_lesenes",
+			72.0,
+			-100.15
+		],
+		"Infill/UrbanBlocks/QuayRentalCourt/SideWing@1160,0": [
+			"attic_order",
+			72.0,
+			-116.85
+		],
+		"Infill/UrbanBlocks/QuayRentalCourt/StreetFront@-582,-1200": [
+			"workshop_lintels",
+			56.75,
+			-102.68
+		],
+		"Infill/UrbanBlocks/QuayRentalCourt/StreetFront@-582,1200": [
+			"brick_lesenes",
+			87.25,
+			-102.68
+		],
+		"Infill/UrbanBlocks/QuayRentalCourt/StreetFront@582,-1200": [
+			"broken_pediments",
+			56.75,
+			-114.32
+		],
+		"Infill/UrbanBlocks/QuayRentalCourt/StreetFront@582,1200": [
+			"bow_front",
+			87.25,
+			-114.32
+		],
+		"Infill/UrbanBlocks/SouthStreetCorner@-2615,3610": [
+			"pilastered_ends",
+			-26.15,
+			32.5
+		],
+		"Infill/UrbanBlocks/SouthernServiceCourts/TailorCourtSouthReturn@-1525,8665": [
+			"curved_axis",
+			-15.25,
+			88.4
+		],
+		"Infill/UrbanBlocks/WestBoundaryFrontage@-8100,-27200": [
+			"rusticated_plinth",
+			-77.12,
+			-274.2
+		],
+		"Infill/UrbanBlocks/WesternResidentialBlock/CrossStreetHouse@-4300,-1600": [
+			"merchant_palazzo",
+			-43.0,
+			-20.0
+		],
+		"Infill/UrbanBlocks/WesternResidentialBlock/LaneLodgings@-3703,1100": [
+			"broken_pediments",
+			-33.4,
+			11.0
+		],
+		"Infill/UrbanBlocks/WesternResidentialBlock/LaneTenement@-3703,-350": [
+			"restrained_attic",
+			-33.4,
+			-3.5
+		],
+		"Infill/UrbanBlocks/WesternResidentialBlock/SouthEastReturn@-3661,2050": [
+			"paired_palazzo",
+			-36.61,
+			24.0
+		],
+		"Infill/UrbanBlocks/WesternResidentialBlock/SouthWestReturn@-4939,2050": [
+			"brick_lesenes",
+			-49.39,
+			24.0
+		],
+		"Infill/UrbanBlocks/WesternResidentialBlock/WestStreetTenement@-4897,-500": [
+			"gabled_axes",
+			-52.6,
+			-5.0
+		],
+		"Landmarks/ConnectingFrontages/AdmiraltyTenement@1700,-13820": [
+			"artisan_gables",
+			11.5,
+			-138.2
+		],
+		"Landmarks/ConnectingFrontages/MorskayaHouse@1720,-7670": [
+			"rusticated_plinth",
+			12.7,
+			-76.7
+		],
+		"Landmarks/ConnectingFrontages/VoznesenskyHouse@1670,-11030": [
+			"alternate_pediments",
+			11.5,
+			-110.3
+		],
+		"PalaceEastQuarter/BindersCourt/GateWingA@959,1135": [
+			"shallow_resalit",
+			123.6,
+			-258.3
+		],
+		"PalaceEastQuarter/BindersCourt/GateWingB@-960,1135": [
+			"restrained_attic",
+			104.4,
+			-258.3
+		],
+		"PalaceEastQuarter/BindersCourt/Range0@0,-1135": [
+			"brick_arcade",
+			114.0,
+			-284.3
+		],
+		"PalaceEastQuarter/BindersCourt/Range1@1435,0": [
+			"plaster_arcade",
+			130.0,
+			-271.3
+		],
+		"PalaceEastQuarter/BindersCourt/Range3@-1435,0": [
+			"alternate_pediments",
+			98.0,
+			-271.3
+		],
+		"PalaceEastQuarter/CartersCourt/GateWingA@-715,1209": [
+			"plain_three_axis",
+			103.0,
+			-209.9
+		],
+		"PalaceEastQuarter/CartersCourt/GateWingB@-715,-1210": [
+			"merchant_palazzo",
+			103.0,
+			-234.1
+		],
+		"PalaceEastQuarter/CartersCourt/Range0@0,-1935": [
+			"stucco_shoulder",
+			111.8,
+			-243.0
+		],
+		"PalaceEastQuarter/CartersCourt/Range1@715,0": [
+			"central_bel_etage",
+			120.6,
+			-222.0
+		],
+		"PalaceEastQuarter/CartersCourt/Range2@0,1935": [
+			"alternate_pediments",
+			111.8,
+			-201.0
+		],
+		"PalaceEastQuarter/DyersCourt/GateWingA@784,1235": [
+			"artisan_gables",
+			188.85,
+			-258.25
+		],
+		"PalaceEastQuarter/DyersCourt/GateWingB@-785,1235": [
+			"shallow_resalit",
+			173.15,
+			-258.25
+		],
+		"PalaceEastQuarter/DyersCourt/Range0@0,-1235": [
+			"bow_front",
+			181.0,
+			-286.25
+		],
+		"PalaceEastQuarter/DyersCourt/Range1@1085,0": [
+			"shallow_resalit",
+			193.5,
+			-272.25
+		],
+		"PalaceEastQuarter/DyersCourt/Range3@-1085,0": [
+			"tradesmans_loggia",
+			168.5,
+			-272.25
+		],
+		"PalaceEastQuarter/JoinersCourt/GateWingA@859,1235": [
+			"tradesmans_loggia",
+			157.6,
+			-258.4
+		],
+		"PalaceEastQuarter/JoinersCourt/GateWingB@-860,1235": [
+			"bow_front",
+			140.4,
+			-258.4
+		],
+		"PalaceEastQuarter/JoinersCourt/Range0@0,-1235": [
+			"gabled_axes",
+			149.0,
+			-286.4
+		],
+		"PalaceEastQuarter/JoinersCourt/Range1@1235,0": [
+			"brick_arcade",
+			163.0,
+			-272.4
+		],
+		"PalaceEastQuarter/JoinersCourt/Range3@-1235,0": [
+			"plaster_arcade",
+			135.0,
+			-272.4
+		],
+		"ResidentialCourts/CompositorsCourt/GateWingA@-943,-98": [
+			"alternate_pediments",
+			162.24,
+			62.77
+		],
+		"ResidentialCourts/CompositorsCourt/GateWingB@-84,-413": [
+			"brick_lesenes",
+			171.16,
+			58.87
+		],
+		"ResidentialCourts/CompositorsCourt/Range0@600,-263": [
+			"workshop_lintels",
+			180.0,
+			61.13
+		],
+		"ResidentialCourts/CompositorsCourt/Range1@600,263": [
+			"workshop_lintels",
+			180.0,
+			66.38
+		],
+		"ResidentialCourts/CompositorsCourt/Range2@-600,263": [
+			"rusticated_plinth",
+			166.0,
+			66.38
+		],
+		"ResidentialCourts/CustodiansQuayCourt/GateWingA@-153,579": [
+			"arcaded_piano",
+			77.87,
+			-35.99
+		],
+		"ResidentialCourts/CustodiansQuayCourt/GateWingB@-637,153": [
+			"bow_front",
+			72.29,
+			-41.07
+		],
+		"ResidentialCourts/CustodiansQuayCourt/Range1@440,400": [
+			"rusticated_plinth",
+			83.8,
+			-38.6
+		],
+		"ResidentialCourts/CustodiansQuayCourt/Range3@-440,-400": [
+			"pilastered_ends",
+			75.0,
+			-46.6
+		],
+		"ResidentialCourts/EastGardenStreetCourt/GateWingA@-710,-415": [
+			"shallow_curves",
+			115.56,
+			58.5
+		],
+		"ResidentialCourts/EastGardenStreetCourt/GateWingB@710,-415": [
+			"shallow_curves",
+			134.45,
+			58.5
+		],
+		"ResidentialCourts/EastGardenStreetCourt/Range1@990,0": [
+			"grouped_lights",
+			140.7,
+			63.75
+		],
+		"ResidentialCourts/EastGardenStreetCourt/Range2@0,415": [
+			"artisan_bow",
+			125.0,
+			69.0
+		],
+		"ResidentialCourts/EastGardenStreetCourt/Range3@-990,0": [
+			"tall_stair_bays",
+			109.3,
+			63.75
+		],
+		"ResidentialCourts/LindenFountainCourt/GateWingA@1059,1680": [
+			"attic_order",
+			132.6,
+			-39.0
+		],
+		"ResidentialCourts/LindenFountainCourt/GateWingB@-1060,1680": [
+			"tradesmans_loggia",
+			111.4,
+			-39.0
+		],
+		"ResidentialCourts/LindenFountainCourt/Range1@1680,0": [
+			"pilastered_ends",
+			140.0,
+			-58.55
+		],
+		"ResidentialCourts/NorthernQuayCourt/GateWingA@-395,792": [
+			"rusticated_plinth",
+			44.83,
+			-129.48
+		],
+		"ResidentialCourts/NorthernQuayCourt/GateWingB@-395,-792": [
+			"plaster_arcade",
+			44.83,
+			-145.32
+		],
+		"ResidentialCourts/NorthernQuayCourt/Range0@0,-1147": [
+			"rusticated_plinth",
+			49.95,
+			-150.05
+		],
+		"ResidentialCourts/NorthernQuayCourt/Range2@0,1147": [
+			"florentine_belt",
+			49.95,
+			-124.75
+		],
+		"ResidentialCourts/OrangeryLodgings/GateWingA@1810,-1415": [
+			"twin_bows",
+			141.0,
+			3.25
+		],
+		"ResidentialCourts/OrangeryLodgings/GateWingB@1810,1415": [
+			"twin_bows",
+			141.0,
+			32.82
+		],
+		"ResidentialCourts/OrangeryLodgings/Range0@0,-2420": [
+			"stucco_shoulder",
+			122.0,
+			-7.7
+		],
+		"ResidentialCourts/OrangeryLodgings/Range3@-1810,0": [
+			"broken_pediments",
+			103.0,
+			18.67
+		],
+		"ResidentialCourts/OuterRowCourt/GateWingA@-490,585": [
+			"merchant_palazzo",
+			76.45,
+			17.4
+		],
+		"ResidentialCourts/OuterRowCourt/Range2@0,720": [
+			"stucco_shoulder",
+			82.65,
+			20.05
+		],
+		"ResidentialCourts/SouthQuayCourt/GateWingA@-495,569": [
+			"paired_palazzo",
+			76.45,
+			66.22
+		],
+		"ResidentialCourts/SouthQuayCourt/Range0@0,-695": [
+			"paired_orders",
+			82.65,
+			51.1
+		],
+		"ResidentialCourts/SouthernCornerCourt/GateWingA@-445,592": [
+			"shallow_resalit",
+			7.82,
+			60.82
+		],
+		"ResidentialCourts/SouthernCornerCourt/GateWingB@-445,-592": [
+			"broken_pediments",
+			7.82,
+			48.98
+		],
+		"ResidentialCourts/SouthernCornerCourt/Range0@0,-747": [
+			"tradesmans_loggia",
+			13.45,
+			46.25
+		],
+		"ResidentialCourts/SouthernCornerCourt/Range2@0,747": [
+			"brick_arcade",
+			13.45,
+			63.55
+		],
+		"ResidentialCourts/WestBoundaryCourt/GateWingA@344,823": [
+			"paired_pavilions",
+			-78.96,
+			-262.7
+		],
+		"ResidentialCourts/WestBoundaryCourt/GateWingB@-344,823": [
+			"processional_axis",
+			-85.84,
+			-262.7
+		],
+		"ResidentialCourts/WestBoundaryCourt/Range0@0,-823": [
+			"gabled_axes",
+			-82.4,
+			-285.7
+		],
+		"ResidentialCourts/WestBoundaryCourt/Range3@-420,0": [
+			"gabled_axes",
+			-87.68,
+			-274.2
+		],
+		"StreetWallReturns/GardenRearReturn/HouseholdReturn@8450,-19180": [
+			"plain_three_axis",
+			88.5,
+			-191.8
+		],
+		"StreetWallReturns/MuseumPartyReturn/HouseholdReturn@8000,-22898": [
+			"central_bel_etage",
+			85.5,
+			-228.98
+		]
+	},
+	"unused_profiles": [],
+	"used_profiles": 32
+}

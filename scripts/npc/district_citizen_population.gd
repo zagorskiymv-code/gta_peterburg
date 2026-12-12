@@ -61,7 +61,7 @@ func _ready() -> void:
 	_fill_sidewalks(avenue)
 	_extra(canal, "QuayClerk", Outfit.CLERK, [Vector2(45.8,-79), Vector2(45.7,-66)])
 	_extra(canal, "QuayMerchant", Outfit.MERCHANT, [Vector2(65.2,-16), Vector2(65.3,5)])
-	_extra(canal, "QuayWorker", Outfit.WORKER, [Vector2(45.5,69), Vector2(45.5,82)])
+	_extra(canal, "QuayWorker", Outfit.WORKER, [Vector2(45.5,73), Vector2(45.5,82)])
 	_extra(holland, "WarehousePorter", Outfit.WORKER, [Vector2(28.1,108), Vector2(28.1,116)])
 	_extra(holland, "WarehouseBuyer", Outfit.MERCHANT, [Vector2(32.2,103), Vector2(34.4,103), Vector2(33.0,105.4)])
 	_extra(market, "WestStallKeeper", Outfit.VENDOR, [Vector2(-54.8,-231.2), Vector2(-52.9,-230.8)])
@@ -153,7 +153,12 @@ func _place(zone: Node3D, label: String, outfit: Outfit, speed: float, dwell: fl
 	path.name = label + "Walk"
 	path.curve = Curve3D.new()
 	for point in points:
-		path.curve.add_point(Vector3(point.x, 0, point.y))
+		# These two established circuits go *over* the raised market paving.
+		# Use its actual profile rather than probing below the tiled surface.
+		var grade:=0.0
+		if label in ["AvenueWalker01","AvenueWalker02"] and get_parent().has_method("_square_height"):
+			grade=float(get_parent().call("_square_height",point))
+		path.curve.add_point(Vector3(point.x, grade, point.y))
 	zone.add_child(path)
 
 	# Instantiate once at scene load. The activity radius pauses motion without hiding or removing anyone.
