@@ -30,6 +30,7 @@ const HUMAN_VIEWS := {
 	"crowd": [Vector3(-23.9, 1.78, -219.0), Vector3(-19.2, 1.34, -225.0)],
 }
 var _human_review := false
+var _trace_frames := false
 var _player: CharacterBody3D
 var _camera: Camera3D
 var _clock: Node
@@ -56,6 +57,7 @@ func _run() -> void:
 	var frames := maxi(2, int(_option("--frames", "240")))
 	var mode := _option("--mode", "render")
 	var preset := clampi(int(_option("--preset", "1")), 0, 4)
+	_trace_frames = _option("--trace-frames", "0") == "1"
 	_human_review = _option("--human-review", "0") == "1"
 	var selected := _option("--scenario", "nevsky,crowd" if _human_review else "all").split(",")
 	if _human_review:
@@ -180,6 +182,10 @@ func _run() -> void:
 		"shadow_distance_scale": preferences.shadow_distance, "shadow_quality": preferences.shadow_quality,
 		"inventory": _inventory(),
 	}
+	if _trace_frames:
+		summary["trace_frames"] = true
+		summary["physics_ticks_per_second"] = Engine.physics_ticks_per_second
+		summary["npc_profile"] = _option("--npc-profile", "0") == "1"
 	if _human_review:
 		summary["human_review"] = true
 	for repetition in repeat_count:
@@ -303,6 +309,7 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 	var chunks := current_scene.get_node("CityRenderChunks")
 	var has_stream_stats := chunks.has_method("streaming_stats")
 	var rid := root.get_viewport_rid()
+	var initial_tick := Engine.get_physics_frames()
 	var last := Time.get_ticks_usec()
 	Citizen.benchmark_usec = Vector4i.ZERO
 	for frame in count:
@@ -322,6 +329,9 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 			primitives += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 			peak_vram = maxf(peak_vram, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED))
 		peak_memory = maxf(peak_memory, Performance.get_monitor(Performance.MEMORY_STATIC))
+	# Read before releasing the driver/room. Serialize arrays and count tail
+	# samples only after the timing loop (Performance monitors may repeat).
+	var stream_end: Dictionary = chunks.streaming_stats() if _trace_frames and has_stream_stats else {}
 	_use_room(false)
 	var drive_distance: Variant
 	if _vehicle:
@@ -331,8 +341,23 @@ func _run_scenario(site: Array, count: int, warmup: int, headless: bool) -> Dict
 		_player.collision_layer = player_layer
 		_vehicle = null
 	var result := Frames.summarize(samples)
-	if _human_review and not headless:
+	if _trace_frames or (_human_review and not headless):
 		result["ticks_ms"] = Array(samples)
+	if _trace_frames:
+		result["physics_ms_samples"] = Array(physics_ms)
+		result["process_ms_samples"] = Array(process_ms)
+		result["stream_end"] = stream_end
+		result["physics_ticks"] = Engine.get_physics_frames() - initial_tick
+		result["street_citizens"] = get_nodes_in_group(&"street_citizens").size()
+		result["resources"] = int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
+		result["orphans"] = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+		var over_16 := 0
+		var over_50 := 0
+		for ms in samples:
+			over_16 += int(ms > 16.67)
+			over_50 += int(ms > 50.0)
+		result["frames_over_16_67_ms"] = over_16
+		result["frames_over_50_ms"] = over_50
 	result.merge({
 		"name": site[0], "render_cpu_ms": cpu / count if cpu > 0 else null,
 		"render_gpu_ms": gpu / count if gpu > 0 else null,
