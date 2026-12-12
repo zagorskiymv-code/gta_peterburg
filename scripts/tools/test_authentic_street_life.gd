@@ -42,7 +42,12 @@ func run()->void:
 	for kind:StringName in Profiles.SPECS:check(visible.has(kind),'Live functional street category: '+String(kind))
 	check(s.gutter_metres>20 and s.walks>=5,'Gutters meet actual public footway edges')
 	var walked:=0;var connected:=0;var gate_count:=0;var actual_entries:=0
+	var all_cells:={}
+	for block:Node3D in get_nodes_in_group(&"ap4_city_block"):
+		for cell:Dictionary in block.get_meta(&"ap4_courts"): all_cells[cell.id]=true
+	check(all_cells.size()==s.court_uses.size(),"Every final cadastral court participates in the live path/occupancy pass")
 	for c:Dictionary in s.court_uses:
+		check(all_cells.has(c.id),"Court use refers to an actual cadastral cell: "+String(c.id))
 		types[c.archetype]=true;check(paths.court_anchors.has(c.id),'Court has real, capsule-tested spine: '+String(c.id))
 		if not paths.court_anchors.has(c.id):continue
 		var anchor:Dictionary=paths.court_anchors[c.id];gate_count+=anchor.gates.size();actual_entries+=anchor.doors.size();var gates:PackedInt64Array=anchor.gates

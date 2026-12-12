@@ -16,7 +16,17 @@ static func cut(poly: PackedVector2Array, n: Vector2, d: float, keep_low: bool) 
 			out.append(a)
 		if da*db < -0.0000001:
 			out.append(a.lerp(b, da/(da-db)))
-	return out
+	# A cut through an existing vertex may emit it twice: once as an
+	# original point, once as a floating-point intersection. A well with
+	# coincident consecutive corners is correctly rejected by ProtectedZones;
+	# canonicalise the clipping result, never weaken the policy.
+	var ring := PackedVector2Array()
+	for vertex in out:
+		if ring.is_empty() or vertex.distance_squared_to(ring[-1]) > 0.000001:
+			ring.append(vertex)
+	if ring.size()>1 and ring[0].distance_squared_to(ring[-1]) <= 0.000001:
+		ring.resize(ring.size()-1)
+	return ring
 
 static func extent(poly: PackedVector2Array, n: Vector2) -> Vector2:
 	var span := Vector2(INF,-INF)
