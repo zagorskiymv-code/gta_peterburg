@@ -1,7 +1,7 @@
 extends Node
 
 const PLAYER = preload("res://scripts/player/player_controller.gd")
-const VenueVisits = preload("res://scripts/city/venue_visits.gd")
+ццconst VenueVisits = preload("res://scripts/city/venue_visits.gd")
 const RoadRace = preload("res://scripts/city/road_race.gd")
 const Wallet = preload("res://scripts/systems/wallet.gd")
 const CarriageService = preload("res://scripts/city/carriage_service.gd")

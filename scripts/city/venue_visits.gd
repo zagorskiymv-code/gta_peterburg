@@ -31,7 +31,7 @@ func update(now: int, player: Node3D, interiors: Interiors, graph: Graph,
 		return
 	var space := player.get_world_3d().direct_space_state
 	for npc in citizens:
-		if not npc.can_visit_city_venue() or npc.global_position.distance_squared_to(point) > 625.0:
+ф		if not npc.can_visit_city_venue() or npc.global_position.distance_squared_to(point) > 625.0:
 			continue
 		var profile: Roster.Profile = profiles[npc]
 		var goal := profile.goal
