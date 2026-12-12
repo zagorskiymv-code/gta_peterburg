@@ -27,6 +27,23 @@ static var glass := Surfaces.glazing()
 static var wood := Surfaces.make(Color("#4d3528"), Finish.WOOD)
 static var window_batches: Dictionary = {}
 
+# Only finished, immutable shell materials may be shared. Surfaces.make()
+# intentionally stays a factory: interiors and landmarks edit their uniforms.
+const SHELL_MATERIAL_LIMIT := 128
+static var _shell_materials: Dictionary[Array, ShaderMaterial] = {}
+
+
+static func _shell_material(tint: Color, finish: Finish, weathering := 1.0) -> ShaderMaterial:
+	var key := [tint, finish, weathering]
+	if _shell_materials.has(key):
+		return _shell_materials[key]
+	var material := Surfaces.make(tint, finish)
+	if finish == Finish.PLASTER:
+		material.set_shader_parameter(&"plaster_weathering", weathering)
+	if _shell_materials.size() < SHELL_MATERIAL_LIMIT:
+		_shell_materials[key] = material
+	return material
+
 
 func _init() -> void:
 	if not window_batches.is_empty():
@@ -55,9 +72,6 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	var front := depth * 0.5
 	var floor_height := 2.85 if kind == Kind.WAREHOUSE else 2.65
 	var height := 0.48 + floor_height * floors
-	var tint := Color.from_hsv(color.h, minf(color.s * 1.12, 0.50), color.v * 0.88)
-	var wall := Surfaces.brick(tint.lerp(Color("#95594a"), 0.58)) if kind == Kind.WAREHOUSE \
-			else Surfaces.make(tint, Finish.PLASTER)
 	var id := _lot_id(parent, label, location if identity_center == Vector2.INF else identity_center)
 	var variant := id.hash()
 	var profile := _profile_for(kind, variant)
@@ -84,8 +98,6 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	if not ctx.is_empty() and not Modules.allowed(building,Modules.rectangle(size)): ctx.clear()
 	var cfg: Dictionary = CATALOG.composition_for(id,ctx) if not ctx.is_empty() else {}
 
-	if kind != Kind.WAREHOUSE:
-		wall.set_shader_parameter(&"plaster_weathering", profile.weathering)
 	var record := _describe(building, id, label, profile, floors, Vector3(width, height, depth))
 	record.purpose = PURPOSES[kind]
 	record.finishes = PackedStringArray(["brick" if kind == Kind.WAREHOUSE else "plaster", "granite", "painted_roof_sheet"])
@@ -96,9 +108,19 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	record.main_entrance = building.to_global(Vector3(0, 0.04, front + 0.60))
 	record.has_main_entrance = true
 	record.entrance_outward = building.global_basis.z.normalized()
-	var roof_colors := ["#344642", "#4a4e56", "#60433a", "#465653"]
-	var roof_color := Color("#594039") if kind == Kind.WAREHOUSE else Color(roof_colors[variant % roof_colors.size()])
-	var roof_material := Surfaces.make(roof_color, Finish.SHEET_METAL)
+	var wall: Material
+	var roof_material: Material
+	# Two-sided shells already carry their materials on each surface. Do
+	# not allocate two temporary shaders and bind/unbind an override first.
+	if cfg.is_empty():
+		var tint := Color.from_hsv(color.h, minf(color.s * 1.12, 0.50), color.v * 0.88)
+		wall = Surfaces.brick(tint.lerp(Color("#95594a"), 0.58)) if kind == Kind.WAREHOUSE \
+				else _shell_material(tint, Finish.PLASTER, profile.weathering)
+		var roof_colors := ["#344642", "#4a4e56", "#60433a", "#465653"]
+		var roof_color := Color("#594039") if kind == Kind.WAREHOUSE else Color(roof_colors[variant % roof_colors.size()])
+		# A shop also uses the roof finish as its batch key for the signboard.
+		roof_material = Surfaces.make(roof_color, Finish.SHEET_METAL) if kind == Kind.SHOP \
+				else _shell_material(roof_color, Finish.SHEET_METAL)
 	var masonry := Geometry.box(building, "Masonry", Vector3(0, height * 0.5, 0), Vector3(width, height, depth), wall, true)
 	if not cfg.is_empty():
 		Modules.mark(building,cfg,[2],[0])
@@ -106,7 +128,6 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 		var shell := masonry.mesh as BoxMesh
 		masonry.mesh = Modules.two_sided_box(shell,Modules.material("street_brick" if cfg.family == &"industrial_brick" else "street",variant),
 				Modules.material("brick" if variant%3 else "court",variant))
-		masonry.material_override = null
 		masonry.set_meta(&"ap4_box_size",shell.size)
 		roof_material = Modules.material("roof",variant)
 
@@ -424,11 +445,12 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 	record.purpose = PURPOSES[purpose]
 	record.footprint = outline
 	record.finishes = PackedStringArray(["plaster", "painted_roof_sheet"])
-	var masonry := Surfaces.make(color, Finish.PLASTER)
-	masonry.set_shader_parameter(&"plaster_weathering", profile.weathering)
+	var masonry: Material
 	var courtyard_material: Material
 	var back := SurfaceTool.new()
-	if not cfg.is_empty():
+	if cfg.is_empty():
+		masonry = _shell_material(color, Finish.PLASTER, profile.weathering)
+	else:
 		Modules.mark(building,cfg,street,court)
 		record.architectural_style = cfg.family
 		var brick_front: bool = cfg.family == &"industrial_brick"
@@ -518,7 +540,7 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 	var roof_mat: Material
 	if cfg.is_empty():
 		Geometry.mesh_part(building, "PolygonMasonry", Vector3.ZERO, wall.commit(), masonry)
-		roof_mat = Surfaces.make(roof_color, Finish.SHEET_METAL)
+		roof_mat = _shell_material(roof_color, Finish.SHEET_METAL)
 	else:
 		wall.set_material(masonry)
 		var shell := wall.commit()
