@@ -31,6 +31,7 @@ const HUMAN_VIEWS := {
 }
 var _human_review := false
 var _trace_frames := false
+var _detached_camera := false
 var _player: CharacterBody3D
 var _camera: Camera3D
 var _clock: Node
@@ -59,6 +60,7 @@ func _run() -> void:
 	var preset := clampi(int(_option("--preset", "1")), 0, 4)
 	_trace_frames = _option("--trace-frames", "0") == "1"
 	_human_review = _option("--human-review", "0") == "1"
+	_detached_camera = _option("--detached-camera", "0") == "1"
 	var selected := _option("--scenario", "nevsky,crowd" if _human_review else "all").split(",")
 	if _human_review:
 		for label in selected:
@@ -115,7 +117,7 @@ func _run() -> void:
 	_player.set_physics_process(false)
 	_clock = current_scene.get_node("Lighting")
 	_interior_setup()
-	if _human_review:
+	if _human_review or _detached_camera:
 		# Lock the civil clock while measuring; leave stock timescales alone.
 		_clock.set("day_duration", 1.0e12)
 		var observer := Camera3D.new()
@@ -123,6 +125,11 @@ func _run() -> void:
 		scene.add_child(observer)
 		observer.make_current()
 		_camera = observer
+		if _detached_camera:
+			# World events have their own RNG. Keep gameplay systems enabled.
+			var city := current_scene.get_node_or_null("CitySimulation")
+			if city and city.get("events") != null:
+				city.events.rng.seed = random_seed
 	if _option("--npc-profile", "0") == "1":
 		for citizen in get_nodes_in_group(&"street_citizens"):
 			citizen.benchmark_profile = true
@@ -188,16 +195,24 @@ func _run() -> void:
 		summary["npc_profile"] = _option("--npc-profile", "0") == "1"
 	if _human_review:
 		summary["human_review"] = true
+	if _detached_camera:
+		summary["detached_camera"] = true
 	for repetition in repeat_count:
 		for site: Array in SCENARIOS:
 			if not "all" in selected and not site[0] in selected:
 				continue
 			var result := await _run_scenario(site, frames, warmup, headless)
 			result["repeat"] = repetition + 1
-			if _human_review:
+			if _human_review or _detached_camera:
 				result["observer"] = str(_player.global_position)
 				result["camera"] = str(_camera.global_position)
-				result["look"] = str(HUMAN_VIEWS[site[0]][1])
+				if _human_review:
+					result["look"] = str(HUMAN_VIEWS[site[0]][1])
+				if _detached_camera:
+					result["basis"] = str(_camera.global_basis)
+					result["fov"] = _camera.fov
+					result["minute"] = _clock.minute_of_day()
+					result["weather"] = _clock.weather
 				result["street_citizens"] = get_nodes_in_group(&"street_citizens").size()
 				result["in_frustum"] = _citizens_in_view()
 				if not headless:
@@ -417,6 +432,10 @@ func _place_camera(site: Array, phase: float) -> void:
 			spot = _entry + Vector3.UP * 1.7
 			toward = spot + Vector3.FORWARD * 4.0
 	_player.global_position = spot - Vector3.UP * 1.7
+	if _detached_camera:
+		# A camera under the original spring arm often measures the inside of
+		# the frozen player's skull. Keep the actor in the scene behind the lens.
+		_player.global_position += (spot - toward).slide(Vector3.UP).normalized() * 1.2
 	_camera.global_position = spot
 	_camera.look_at(toward)
 
