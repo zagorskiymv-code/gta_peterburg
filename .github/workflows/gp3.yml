@@ -27,8 +27,9 @@ jobs:
           set -euo pipefail
           git init -q repo
           git -C repo remote add origin https://github.com/zagorskiymv-code/gta_peterburg.git
-          git -C repo fetch -q --no-tags --depth=3 origin "$GITHUB_SHA" "$BASE"
-          test "$(git -C repo rev-parse "$GITHUB_SHA^")" = "$CAND"
+          git -C repo fetch -q --no-tags --depth=4 origin "$GITHUB_SHA" "$BASE"
+          test "$(git -C repo rev-parse "$GITHUB_SHA^^")" = "$CAND"
+          test "$(git -C repo rev-parse "$GITHUB_SHA^")" = "c302c2820a6da1f98edf64f8b301d4210a5d0041"
           test "$(git -C repo rev-parse "$CAND^{tree}")" = "$TREE"
           test "$(git -C repo rev-parse "$BASE^{tree}")" = "4056ea3a5a9674b0864133497244567626af1549"
           for file in run.py protected_gpu.gd routes.json; do
