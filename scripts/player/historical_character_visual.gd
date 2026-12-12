@@ -707,8 +707,10 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 			arm.x += damage * (-_damage_direction.z * 0.30 + _damage_direction.x * side * 0.24)
 			arm.y += damage * 0.29
 			arm.z += damage * (0.18 + _damage_direction.x * side * 0.12)
-		arms[index].rotation.x = lerpf(arms[index].rotation.x, arm.x, arm_response)
-		arms[index].rotation.z = lerpf(arms[index].rotation.z, arm.z * side, arm_response)
+		var angles := arms[index].rotation
+		angles.x = lerpf(angles.x, arm.x, arm_response)
+		angles.z = lerpf(angles.z, arm.z * side, arm_response)
+		arms[index].rotation = angles
 		_bend_elbow(index, lerpf(elbows[index].rotation.x, arm.y, arm_response))
 
 	if place_feet:
@@ -758,15 +760,18 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	torso_pose = torso_pose.lerp(_hero_motion.melee_torso, _melee_weight) + _melee_reaction
 	torso_pose += Vector3(_damage_direction.z * 0.35, _damage_direction.x * 0.13, -_damage_direction.x * 0.31) * _damage_weight
 	upper_body.rotation = torso_pose
-	head.rotation.x = lerpf(head.rotation.x, -torso_pose.x * 0.32 + _damage_weight * 0.15, arm_blend)
 	var look := turn_error * 0.18 * movement_blend + _balance.turn * 0.18
-	head.rotation.y = lerpf(head.rotation.y, look - (torso_pose.y + pelvis.y) * 0.48, arm_blend)
-	head.rotation.z = _damage_direction.x * _damage_weight * 0.12 - (torso_pose.z + pelvis.z) * 0.45
+	var head_angles := head.rotation
+	head_angles.x = lerpf(head_angles.x, -torso_pose.x * 0.32 + _damage_weight * 0.15, arm_blend)
+	head_angles.y = lerpf(head_angles.y, look - (torso_pose.y + pelvis.y) * 0.48, arm_blend)
+	head_angles.z = _damage_direction.x * _damage_weight * 0.12 - (torso_pose.z + pelvis.z) * 0.45
+	head.rotation = head_angles
+	var knee_response := 1.0 - exp(-delta * 16.0)
 	for index in 2:
 		var lateral := lateral_targets[index] - body.position.x - legs[index].position.x
 		var heading := -ankle_bases[index].z
 		var knee_heading := clampf(atan2(-heading.x, -heading.z) * 0.52, -0.24, 0.24)
-		_knee_poles[index] = lerpf(_knee_poles[index], knee_heading, 1.0 - exp(-delta * 16.0))
+		_knee_poles[index] = lerpf(_knee_poles[index], knee_heading, knee_response)
 		_pose_leg(index, feet[index], ankle_bases[index], lateral, _knee_poles[index])
 	if place_feet:
 		_contact_audio(moving)

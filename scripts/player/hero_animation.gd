@@ -123,21 +123,21 @@ func _prepare_melee_library() -> void:
 
 func sample(delta: float, phase: float, moving: float, running: float, airborne: float,
 		falling: float, landing_progress: float, landing_weight: float) -> void:
-	_tree.set("parameters/Stride/seek_request", phase)
-	_tree.set("parameters/Gait/blend_position", running)
-	_tree.set("parameters/Ground/blend_amount", moving)
-	_tree.set("parameters/AirPose/blend_position", falling)
-	_tree.set("parameters/Flight/blend_amount", airborne)
-	_tree.set("parameters/LandingTime/seek_request", landing_progress)
-	_tree.set("parameters/Impact/add_amount", landing_weight)
+	_tree.set(&"parameters/Stride/seek_request", phase)
+	_tree.set(&"parameters/Gait/blend_position", running)
+	_tree.set(&"parameters/Ground/blend_amount", moving)
+	_tree.set(&"parameters/AirPose/blend_position", falling)
+	_tree.set(&"parameters/Flight/blend_amount", airborne)
+	_tree.set(&"parameters/LandingTime/seek_request", landing_progress)
+	_tree.set(&"parameters/Impact/add_amount", landing_weight)
 	_tree.advance(delta)
 
 
 func set_melee_sample(clip_index: int, time: float, active: bool) -> void:
-	_tree.set("parameters/Melee/add_amount", 1.0 if active else 0.0)
+	_tree.set(&"parameters/Melee/add_amount", 1.0 if active else 0.0)
 	if active:
-		_tree.set("parameters/Strike/blend_position", float(clip_index))
-		_tree.set("parameters/StrikeTime/seek_request", time)
+		_tree.set(&"parameters/Strike/blend_position", float(clip_index))
+		_tree.set(&"parameters/StrikeTime/seek_request", time)
 
 
 func _build_graph(include_melee := false) -> AnimationNodeBlendTree:
