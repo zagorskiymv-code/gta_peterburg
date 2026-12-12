@@ -31,6 +31,11 @@ class Portal:
 	var destination: int
 
 var _portals: Array[Portal] = []
+# Each static address is indexed in every nearby cell, preserving insertion
+# order for equal distances. The final interaction test remains full 3D.
+const PORTAL_CELL := INTERACTION_RADIUS * 2.0
+var _portal_grid: Dictionary[Vector3i, Array] = {}
+var _portal_frame := Transform3D.IDENTITY
 var _inside := false
 var _current_room: Node3D
 var _basement: Node3D
@@ -118,6 +123,8 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 	_street_sign(_venues[CivicRoom.Kind.SHOP], "ГАЛАНТЕРЕЙНАЯ ЛАВКА")
 	for room in _environments:
 		_set_room_active(room, false)
+	_index_portals()
+	set_process(false) # Only the basement needs stair-camera clearance.
 	_player.died.connect(_on_player_died)
 
 
@@ -257,6 +264,21 @@ func _portal(parent: Node3D, at: Vector3, yaw: float, title: String, inside: boo
 	return portal
 
 
+func _index_portals() -> void:
+	_portal_grid.clear()
+	_portal_frame = global_transform
+	for door in _portals:
+		var p := door.marker.global_position
+		# Cover cells straddling a boundary even with single-precision positions.
+		var radius := INTERACTION_RADIUS + 0.001
+		for x in range(floori((p.x - radius) / PORTAL_CELL), floori((p.x + radius) / PORTAL_CELL) + 1):
+			for z in range(floori((p.z - radius) / PORTAL_CELL), floori((p.z + radius) / PORTAL_CELL) + 1):
+				var cell := Vector3i(x, int(door.inside), z)
+				if not _portal_grid.has(cell):
+					_portal_grid[cell] = []
+				_portal_grid[cell].append(door)
+
+
 func _prompt(parent: Node3D, message: String) -> Label3D:
 	var prompt := Label3D.new()
 	prompt.text = message
@@ -272,10 +294,6 @@ func _prompt(parent: Node3D, message: String) -> Label3D:
 
 
 func _process(_delta: float) -> void:
-	if _current_room != _basement or not _inside:
-		_apply_stair_camera(INF)
-		return
-
 	var local := _basement.to_local(_player.global_position)
 	var rear: float = _player.camera_pivot.global_basis.z.dot(_basement.global_basis.z)
 	# The decorative cellar door is in front of the collision wall used by the spring arm.
@@ -295,17 +313,21 @@ func _apply_stair_camera(clearance: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	_singer_sleep.refresh_prompt(_current_room == _singer_room)
+	if _current_room == _singer_room:
+		_singer_sleep.refresh_prompt(true)
 	var nearest: Portal
 	if _can_enter():
-		var closest := INTERACTION_RADIUS * INTERACTION_RADIUS
-		for portal in _portals:
-			if portal.inside != _inside:
-				continue
-			var distance := _player.global_position.distance_squared_to(portal.marker.global_position)
-			if distance < closest:
-				nearest = portal
-				closest = distance
+		if global_transform != _portal_frame:
+			_index_portals()
+		var p := _player.global_position
+		var cell := Vector3i(floori(p.x / PORTAL_CELL), int(_inside), floori(p.z / PORTAL_CELL))
+		if _portal_grid.has(cell):
+			var closest := INTERACTION_RADIUS * INTERACTION_RADIUS
+			for portal: Portal in _portal_grid[cell]:
+				var distance := p.distance_squared_to(portal.marker.global_position)
+				if distance < closest:
+					nearest = portal
+					closest = distance
 	if nearest == _nearby:
 		return
 	if _nearby:
@@ -368,7 +390,10 @@ func _set_inside(room: Node3D) -> void:
 		_set_room_active(room, true)
 	if _current_room:
 		_set_room_active(_current_room, false)
+	if _current_room == _singer_room:
+		_singer_sleep.refresh_prompt(false)
 	_current_room = room
+	set_process(room == _basement)
 	_armory.set_active(room == _basement)
 	_inside = room != null
 	if room != _basement:
