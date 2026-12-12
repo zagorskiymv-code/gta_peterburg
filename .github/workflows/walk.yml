@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        rev: [ 'c2ff951e678a1e16a4f52c20ce8fb0cf11054044' ]
+        rev: [ 'b5cfd7ad3794d8d874cf8cdae0dcec4e595c9995' ]
     env:
       REV: ${{ matrix.rev }}
       GIT_TERMINAL_PROMPT: "0"
@@ -26,7 +26,7 @@ jobs:
           git -C game fetch -q --depth=1 --no-tags origin "$GITHUB_SHA" "$REV"
           git -C game checkout -q --detach "$REV"
           test "$(git -C game rev-parse HEAD)" = "$REV"
-          test "$(git -C game rev-parse 'HEAD^{tree}')" = "99b6369339c28b9ffd3d719c34afd8a411a282c8"
+          test "$(git -C game rev-parse 'HEAD^{tree}')" = "0f214a8cdce9767d069a4e12d4da9e405c239246"
           git -C game show "$GITHUB_SHA:.github/walk.gd" > game/scripts/tools/walk.gd
       - name: Godot 4.7.2 Vulkan import
         run: |
@@ -46,5 +46,7 @@ jobs:
           timeout 680 xvfb-run -a -s '-screen 0 960x540x24 +extension GLX +render -noreset' ./godot --path game --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --resolution 800x450 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://scripts/tools/walk.gd 2>&1 | tee probe.log | awk '/^SHOT / {for (i=1;i<=length($3);i+=3072) print "JPEG",$2,i,substr($3,i,3072);next} {print}'
           grep '^END f5' probe.log
           test "$(grep -c '^SHOT ' probe.log)" -ge 18
-          ! grep -E '(SCRIPT ERROR:|Parse Error:|Invalid (access|assignment)|NaN)' probe.log
+          grep -v '^SHOT ' probe.log > runtime.log
+          if grep -E '(SCRIPT ERROR:|Parse Error:|Invalid (access|assignment)|NaN)' runtime.log; then exit 1; fi
+          grep -E '^CROWD [1-9][0-9]* moving, frozen=\[\] bone offsets=\{ *\}' runtime.log
 
