@@ -24,10 +24,12 @@ void fragment() {
 		float opening = 1. - smoothstep(17. - edge, 17. + edge, radius);
 		float spoke = OUTPUT_IS_SRGB ? smoothstep(.065, .426, lum) : smoothstep(.004, .14, lum);
 		vec3 pigment = tint.rgb * mix(.34, 1.14, spoke) * (1. - .36 * smoothstep(49., 58., radius));
-		vec3 pupil = source.rgb * .70;
+		// Do not let a coarse atlas mip or a direct specular highlight
+		// turn the pupil into a bright spot in a small projection.
+		vec3 pupil = min(source.rgb * .70, vec3(OUTPUT_IS_SRGB ? .025 : .002));
 		ALBEDO = mix(source.rgb, mix(pigment, pupil, opening), disc);
-		ROUGHNESS = mix(.42, .27 - .05 * disc, detail);
-		SPECULAR = .26 + detail * .065;
+		ROUGHNESS = mix(.48, .33 + .13 * opening, detail);
+		SPECULAR = mix(.22 + detail * .05, .025, opening);
 	} else {
 		float grain = OUTPUT_IS_SRGB ? smoothstep(.08, .49, lum) : smoothstep(.007, .20, lum);
 		float rain = clamp(district_rain, 0., 1.);
