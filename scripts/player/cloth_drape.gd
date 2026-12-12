@@ -1,6 +1,6 @@
 extends RefCounted
 
-## Two secondary joints, parented to the existing thigh joints. With zero
+## Two secondary joints, parented to the existing leg joints. With zero
 ## correction they are identity children, so the normal skinned stride, seats
 ## and distant crowd LOD paths work without running a second simulation.
 const MAX_PITCH := .145
@@ -11,6 +11,7 @@ var _skeleton: Skeleton3D
 var _left := -1
 var _right := -1
 var _skirt := false
+var _allowance := .157
 var _heavy := false
 var _travel := 0.0
 var _previous_forward := Vector3.ZERO
@@ -20,10 +21,14 @@ var _rest := Basis.IDENTITY
 var correction := Vector3.ZERO
 
 
-func _init(heavy: bool, skirt: bool, accessory: Node3D = null) -> void:
+func _init(heavy: bool, skirt: bool, accessory: Node3D = null, split_coat := false) -> void:
 	_heavy = heavy
 	_skirt = skirt
 	_extra = accessory
+	if _skirt:
+		_allowance = .262
+	elif split_coat:
+		_allowance = .27 if _extra else .233
 	if _extra:
 		_rest = _extra.basis
 
@@ -45,6 +50,14 @@ func reset() -> void:
 
 
 func advance(visual: Node3D, delta: float, speed: float) -> void:
+	# Dress allowance is a floor for relaxed abduction, not an additive
+	# rotation. This keeps the hand outside the cloth without feedback, and
+	# respects the existing hand targets for gestures, mounts and equipment.
+	if visual._melee_weight <= .001 and visual.weapon_pose.is_empty() and not visual.is_damage_reacting():
+		for index in 2:
+			var arm: Node3D = visual.arms[index]
+			var side := -1.0 if index == 0 else 1.0
+			arm.rotation.z = side * maxf(arm.rotation.z * side, _allowance)
 	if visual.character_lod >= 2 or delta <= .0 or delta > .22:
 		reset()
 		return

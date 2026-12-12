@@ -61,8 +61,8 @@ static func coat_panels(heavy: bool, full: bool) -> ArrayMesh:
 	var rows: Array[PackedVector3Array] = []
 	# Distance down, half-width, depth, front cutaway.
 	for section: Vector4 in [
-			Vector4(0, .178, .151, .025), Vector4(.052, .188, .155, .031),
-			Vector4(.22, .207, .179, .06), Vector4(.46, .221, .203, .11),
+			Vector4(0, .178, .151, .025), Vector4(.052, .207, .161, .031),
+			Vector4(.22, .228, .186, .06), Vector4(.46, .232, .211, .11),
 			Vector4(.71, .237, .226, .16), Vector4(.96, .251, .253, .24),
 			Vector4(1., .254, .256, .25), Vector4(.994, .247, .249, .25)]:
 		var row := PackedVector3Array()
@@ -72,7 +72,10 @@ static func coat_panels(heavy: bool, full: bool) -> ArrayMesh:
 			var back := smoothstep(.37, .98, sin(a))
 			var box_pleat := maxf(0., cos(8.0 * a)) * back
 			var gathers := section.x * (.009 * sin(7. * a) - .022 * box_pleat)
-			var y := sin(a) * (section.z + gathers + (.015 if heavy else 0.0))
+			# Press the quarters over each kneecap rather than raising the
+			# radius around the entire hem (right under the hands).
+			var ease := smoothstep(.0, .31, section.x) * smoothstep(.10, .60, -sin(a))
+			var y := sin(a) * (section.z + gathers + (.015 if heavy else 0.0)) - ease * .041
 			var width := section.y + gathers * .6 + (.011 if full else 0.)
 			var hem := section.x - .056 * section.x * smoothstep(.7, .99, -sin(a))
 			row.append(Vector3(cos(a) * width, y + .012 * section.x, hem))

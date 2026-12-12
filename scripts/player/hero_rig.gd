@@ -147,8 +147,13 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 	# Only a wardrobe with a hem gets these. No extra surface or skeleton.
 	var drape := thighs
 	if visual._cloth:
-		drape = [_joint("LeftDrape", thighs[0], visual.legs[0]),
-				_joint("RightDrape", thighs[1], visual.legs[1])]
+		# An ankle-length walking skirt follows the shin (the trailing
+		# foot may still be behind the body with its thigh already forward).
+		var long_gore: bool = visual.body.has_node("GoredSkirt")
+		var anchors := shins if long_gore else thighs
+		var pivots: Array = visual.knees if long_gore else visual.legs
+		drape = [_joint("LeftDrape", anchors[0], pivots[0]),
+				_joint("RightDrape", anchors[1], pivots[1])]
 		visual._cloth.bind(self, drape[0], drape[1])
 		for trim: Node in visual.upper_body.get_children():
 			if trim is MeshInstance3D and (trim.name in [&"TailoredButtons",
@@ -164,8 +169,10 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		var garment := visual.body.get_node_or_null(garment_name) as MeshInstance3D
 		if garment != null and garment.visible:
 			var garment_bind := global_transform.affine_inverse() * garment.global_transform
+			var skirt := garment_name == "GoredSkirt"
+			var rise := Vector2(.27, .79) if skirt else Vector2(.62, .985)
 			_add_geometry(garment.mesh, garment_bind, garment.material_override, hips, drape[0],
-					Vector2(0.29, 0.92), drape[1], 0.31 if garment_name == "GoredSkirt" else 0.58)
+					rise, drape[1], .44 if skirt else .92)
 			_hidden_parts.append(garment)
 	for part_name: String in ["GatheredApron", "ApronPocket"]:
 		var apron := visual.upper_body.get_node_or_null(part_name) as MeshInstance3D

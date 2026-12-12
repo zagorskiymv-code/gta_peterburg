@@ -98,6 +98,9 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 			_university_coat(visual)
 
 	# Fit the cut and all its trim to the same measured body, before skinning.
+	# Follow the curved waist rather than the tangent plane of the old back seam.
+	for button in ["LeftBackButton", "RightBackButton"]:
+		upper.get_node(button).position.z = .134
 	var skirt := outfit in [Outfit.LADY_IN_DRESS, Outfit.LADY_IN_CAPE, Outfit.TOWNSWOMAN]
 	for i in 2:
 		var shoe: MeshInstance3D = visual.ankles[i].get_node("BootUpper")
@@ -109,7 +112,7 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 	visual.scale = Vector3.ONE * float(preset[1])
 	visual.apply_stature()
 	var heavy := outfit in [Outfit.LADY_IN_CAPE, Outfit.MERCHANT, Outfit.OVERCOAT, Outfit.SENTRY]
-	visual._cloth = Drape.new(heavy, skirt, _accessory)
+	visual._cloth = Drape.new(heavy, skirt, _accessory, visual.body.has_node("CoatSkirts"))
 	return preset[0]
 
 
@@ -221,6 +224,8 @@ func _dress(visual: Visual, outfit: Outfit) -> void:
 	G.mesh_part(visual.body, "GoredSkirt", Vector3(0, .091, .006), skirt, skirt_color).rotation.x = PI * .5
 	_cylinder(upper, "WaistSash", Vector3(0, 0.084, 0), 0.059, 0.180, 0.181, _accent, 0.94)
 	if outfit == Outfit.LADY_IN_CAPE:
+		# The buttoned cape overlaps the shirt, not the other way around.
+		_hide_parts(upper, ["ShirtFront", "LeftCollar", "RightCollar"])
 		var cape := Patterns.profile("capelet", [Vector4(-.173,.274,.193,.013),
 				Vector4(-.163,.282,.195,.012), Vector4(-.146,.281,.192,.012),
 				Vector4(.025,.258,.168,.008), Vector4(.091,.227,.139,.007),
@@ -276,7 +281,7 @@ func _civilian(visual: Visual, outfit: Outfit) -> void:
 	match outfit:
 		Outfit.FROCK_COAT, Outfit.OVERCOAT, Outfit.MERCHANT:
 			_hide_parts(upper, ["CoatHem", "BackVent"])
-			var length := 0.53 if outfit == Outfit.OVERCOAT else 0.42
+			var length := 0.457 if outfit == Outfit.OVERCOAT else 0.42
 			var panels := Patterns.coat_panels(outfit == Outfit.OVERCOAT, outfit == Outfit.MERCHANT)
 			var tails := G.mesh_part(visual.body, "CoatSkirts", Vector3(0, .092, .012), panels, _cloth)
 			tails.rotation.x = PI * 0.5

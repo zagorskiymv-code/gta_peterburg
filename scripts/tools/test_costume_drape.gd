@@ -122,7 +122,7 @@ func _test_garment(outfit: int) -> void:
 		_check(driven and braking and cloth.correction.length() < .002, "Real stride, braking and settling at %d Hz, outfit %d" % [hz, outfit])
 	visual.character_lod = 2
 	visual.animate(.08, Vector3.FORWARD*.09, Vector3.ZERO, true, Vector3.UP, .0, false)
-	_check(rig.get_bone_pose_rotation(drape).is_equal_approx(Quaternion.IDENTITY), "Far LOD retains only primary thigh weights")
+	_check(rig.get_bone_pose_rotation(drape).is_equal_approx(Quaternion.IDENTITY), "Far LOD retains only primary leg weights")
 	visual.character_lod = 0
 	visual.animate(.06, Vector3.FORWARD*.09, Vector3.ZERO, true, Vector3.UP, .0, false)
 	visual.pose_seated()
@@ -139,6 +139,7 @@ func _run() -> void:
 	_check(Finish.anatomical_eyes(tint) != Finish.anatomical_hair(tint), "Eye and hair preserve their own UV atlases")
 	_check(Patterns.fitted(Patterns.Cut.TUNIC) == Patterns.fitted(Patterns.Cut.TUNIC), "Identical patterns share one mesh")
 	_check(_min_clearance > .025 and is_finite(_min_clearance), "Walking hem clears the pavement")
+	_check(_samples == Wardrobe.PRESETS.size() * 2 * (30 + 60 + 120), "All authored test poses sampled")
 	_check(_max_rotation < .25, "Secondary joint stays within its travel stops")
 	print("COSTUME DRAPE: %d outfits, %d samples, max %.4f rad, min walking hem %.4f m, %d failures"
 			% [Wardrobe.PRESETS.size(), _samples, _max_rotation, _min_clearance, _failures])
