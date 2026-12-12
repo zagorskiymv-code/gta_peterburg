@@ -46,6 +46,16 @@ func _run() -> void:
 	_choose(lab._role, 7)
 	lab._identity.value = 72
 	_expect(lab.actor.get("variation_seed") == 72, "Selected seed reached the citizen")
+	if not lab._next_face.disabled:
+		var face: int = lab.visual.get("appearance").face_id
+		lab._next_shape(true)
+		_expect(lab.visual.get("appearance").face_id != face, "Change the production face via seed")
+		var build: int = lab.visual.get("appearance").build_id
+		lab._next_shape(false)
+		_expect(lab.visual.get("appearance").build_id != build, "Change the production body via seed")
+		var identity: int = lab.visual.get("appearance").seed_value
+		lab._spawn()
+		_expect(lab.visual.get("appearance").seed_value == identity, "Restart preserves chosen seed")
 	if lab.actor.has_method("set_preview_lod"):
 		for tier in 4:
 			_choose(lab._level, tier)

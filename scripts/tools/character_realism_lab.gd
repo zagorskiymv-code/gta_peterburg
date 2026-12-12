@@ -188,6 +188,12 @@ func _spawn() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	camera.make_current()
 	visual = actor.get_node("CharacterVisual")
+	var presence := visual.get_node_or_null("StoryPresence")
+	if presence:
+		presence.set_physics_process(false)
+	# In the original build the blink depends on the transient instance ID.
+	# Use the same onset in both captures, without changing game behaviour.
+	visual.set("_blink_time", 0.0)
 	overlay.track(actor, camera)
 	_identity.editable = actor.has_method("set_city_goal")
 	_next_face.disabled = not _identity.editable or not visual.get("appearance")
@@ -350,7 +356,9 @@ func _physics_process(delta: float) -> void:
 	visual.call("animate", delta, actor.position - start, facing, actor.is_on_floor(),
 			actor.get_floor_normal() if actor.is_on_floor() else Vector3.UP, actor.velocity.y,
 			running, stride, _level.disabled or _level.selected <= 1)
-	if mode == 9:
+	if mode == 0:
+		visual.call("pose_attention", delta, 0.0, false)
+	elif mode == 9:
 		visual.call("pose_conversation", fmod(_time, 3.5), 3.5, fmod(_time, 7.0) < 3.5)
 	_pose_us = lerpf(_pose_us, Time.get_ticks_usec() - tick, 1.0 - exp(-delta * 7.0))
 	_frame()
