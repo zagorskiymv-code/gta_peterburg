@@ -1,0 +1,85 @@
+name: Human Realism 5 paired character renderer QA
+on:
+  push:
+    branches:
+      - qa/hr5-joined-655a7cb-v1
+permissions: {}
+jobs:
+  compare:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [portraits, compat]
+    timeout-minutes: 28
+    env:
+      GIT_TERMINAL_PROMPT: "0"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      LP_NUM_THREADS: "2"
+      BASE: "0b8c4c0ddba54e409c88964e64288f4512869353"
+      CAND: "1253ac3999784848c1a6b6b1d5a126f81689f553"
+      TREE: "655a7cb9d22d552800d7ba86641d9966a97ab2f9"
+    steps:
+      - name: Freeze exact source commits and shared reviewer instruments
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q repo
+          git -C repo remote add origin https://github.com/zagorskiymv-code/gta_peterburg.git
+          git -C repo fetch -q --no-tags --depth=4 origin "$GITHUB_SHA" "$CAND" "$BASE"
+          test "$(git -C repo rev-parse "$GITHUB_SHA^")" = "$CAND"
+          test "$(git -C repo rev-parse "$CAND^{tree}")" = "$TREE"
+          git -C repo worktree add -q --detach "$RUNNER_TEMP/before" "$BASE"
+          git -C repo worktree add -q --detach "$RUNNER_TEMP/after" "$CAND"
+          for file in capture_human_realism.gd benchmark_city_simulation.gd review.py; do git -C repo show "$GITHUB_SHA:.github/hr5-review/$file" > "$RUNNER_TEMP/$file"; done
+      - name: Install verified Godot and confirm software GLX
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/engine" "$RUNNER_TEMP/results"
+          curl --fail --location --silent --show-error --retry 3 --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -p "$RUNNER_TEMP/godot.zip" Godot_v4.7.2-stable_linux.x86_64 > "$RUNNER_TEMP/engine/godot"
+          chmod 755 "$RUNNER_TEMP/engine/godot"
+          "$RUNNER_TEMP/engine/godot" --version
+          test -x /usr/bin/xvfb-run || { sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends xvfb xauth; }
+          test -x /usr/bin/glxinfo || { sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends mesa-utils; }
+          /usr/bin/xvfb-run -a -s '-screen 0 768x432x24 +extension GLX +render -noreset' glxinfo -B
+          echo "$RUNNER_TEMP/engine" >> "$GITHUB_PATH"
+      - name: Run exact snapshots on X11 and Mesa
+        env:
+          MODE: ${{ matrix.mode }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1; then sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends mesa-vulkan-drivers; fi
+          export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+          lscpu | grep -E '^CPU\(s\):|Model name:'; free -m
+          result=0
+          for rev in before after; do
+            if [ "$MODE" = "x11" ] && [ "$rev" = "before" ]; then continue; fi
+            export XDG_DATA_HOME="$RUNNER_TEMP/profile-$rev/data" XDG_CONFIG_HOME="$RUNNER_TEMP/profile-$rev/config" XDG_CACHE_HOME="$RUNNER_TEMP/profile-$rev/cache"
+            mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+            game="$RUNNER_TEMP/$rev"
+            cp "$RUNNER_TEMP/capture_human_realism.gd" "$RUNNER_TEMP/benchmark_city_simulation.gd" "$game/scripts/tools/"
+            godot --headless --editor --path "$game" --import > "$RUNNER_TEMP/import-$rev.log" 2>&1 || { tail -100 "$RUNNER_TEMP/import-$rev.log"; exit 1; }
+            if [ "$MODE" = "x11" ]; then
+              for suite in melee equipment citizen_combat; do
+                export XDG_DATA_HOME="$RUNNER_TEMP/profile-$rev/data-$suite"
+                mkdir -p "$XDG_DATA_HOME"
+                xvfb-run -a -s '-screen 0 960x540x24 +extension GLX +render -noreset' python3 "$RUNNER_TEMP/review.py" "$suite" "$rev" || result=1
+              done
+            else
+              xvfb-run -a -s '-screen 0 960x540x24 +extension GLX +render -noreset' python3 "$RUNNER_TEMP/review.py" "$MODE" "$rev" || result=1
+            fi
+          done
+          exit "$result"
+      - name: Archive original PNGs, raw timestamp samples and paired review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # first-party GitHub Actions v4.6.2
+        with:
+          name: human-realism-5-${{ matrix.mode }}
+          path: ${{ runner.temp }}/results
+          retention-days: 7
+          if-no-files-found: error
