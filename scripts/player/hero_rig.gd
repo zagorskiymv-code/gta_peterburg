@@ -17,6 +17,10 @@ const TROUSER_SECTIONS := [
 	Vector4(-0.035, 0.098, 0.104, 0.013), Vector4(0.030, 0.093, 0.101, 0.009),
 ]
 
+# Shared, material-independent shells. Each actor keeps its own skin, pose
+# and material slots. This is populated only while binding, never per frame.
+const SHELL_LIMIT := 80
+static var _tailored_shells: Dictionary = {}
 static var _trouser_meshes: Array[ArrayMesh] = []
 static var _tucked_trouser_meshes: Array[ArrayMesh] = []
 
@@ -25,6 +29,9 @@ var _offsets: Array[Vector3] = []
 var _moving_bones: Array[int] = []
 var _steering_bones: Array[int] = []
 var _mesh_surfaces: Dictionary = {}
+var _cuts: Array[Array] = []
+var _fittings: Array = []
+var _swatches: Array[Material] = []
 var _hidden_parts: Array[MeshInstance3D] = []
 var _costume: MeshInstance3D
 var _hand_surface := -1
@@ -169,16 +176,15 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 			_hidden_parts.append(apron)
 
 	var hand_skin: Material = visual.elbows[0].get_node("Hand").material_override
-	var mesh := ArrayMesh.new()
-	for material: Material in _mesh_surfaces:
-		var surface: SurfaceTool = _mesh_surfaces[material][0]
-		surface.set_material(material)
-		if material == hand_skin:
-			_hand_surface = mesh.get_surface_count()
-		surface.commit(mesh)
 	_costume = MeshInstance3D.new()
 	_costume.name = "TailoredCostume"
-	_costume.mesh = mesh
+	_costume.mesh = _assemble()
+	for index in _swatches.size():
+		_costume.set_surface_override_material(index, _swatches[index])
+		if _swatches[index] == hand_skin:
+			_hand_surface = index
+	_swatches.clear()
+	_cuts.clear()
 	_costume.skin = create_skin_from_rest_transforms()
 	_costume.skeleton = NodePath("..")
 	# Seated and airborne limbs can extend beyond the standing bind pose.
@@ -324,6 +330,41 @@ func _add_part(part: MeshInstance3D, primary: int, secondary := -1, blend_range 
 func _add_geometry(mesh: Mesh, bind: Transform3D, material: Material, primary: int,
 		secondary: int, blend_range: Vector2, right_secondary := -1, blend_strength := 1.0,
 		bone_map := PackedInt32Array()) -> void:
+	var slot := _swatches.find(material)
+	if slot == -1:
+		slot = _swatches.size()
+		_swatches.append(material)
+	# Round only the cache key to 0.1 mm. Reconstructing a local transform
+	# via global coordinates at the edge of the city incurs several microns
+	# of roundoff. Keep the actual bind at full precision.
+	var grid := Vector3.ONE * .0001
+	_fittings.append([mesh.get_instance_id(), bind.origin.snapped(grid),
+			bind.basis.x.snapped(grid), bind.basis.y.snapped(grid), bind.basis.z.snapped(grid),
+			slot, primary, secondary, blend_range, right_secondary, blend_strength, bone_map])
+	_cuts.append([mesh, bind, slot, primary, secondary, blend_range, right_secondary, blend_strength, bone_map])
+
+
+func _assemble() -> ArrayMesh:
+	# Key on every contributing mesh, bind, material partition and weight,
+	# not outfit names. This includes the bespoke Baranov alterations.
+	var pattern := _fittings
+	_fittings = []
+	if _tailored_shells.has(pattern):
+		return _tailored_shells[pattern]
+	for cut in _cuts:
+		_stitch(cut[0], cut[1], _swatches[cut[2]], cut[3], cut[4], cut[5], cut[6], cut[7], cut[8])
+	var mesh := ArrayMesh.new()
+	for swatch in _swatches:
+		var surface: SurfaceTool = _mesh_surfaces[swatch][0]
+		surface.commit(mesh)
+	if _tailored_shells.size() < SHELL_LIMIT:
+		_tailored_shells[pattern] = mesh
+	return mesh
+
+
+func _stitch(mesh: Mesh, bind: Transform3D, material: Material, primary: int,
+		secondary: int, blend_range: Vector2, right_secondary: int, blend_strength: float,
+		bone_map: PackedInt32Array) -> void:
 	if not _mesh_surfaces.has(material):
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
