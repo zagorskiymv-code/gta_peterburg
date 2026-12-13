@@ -32,6 +32,7 @@ var _planted := [false, false]
 var _swung := [false, false]
 var _soles: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _release_offsets: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+var _release_yaw := Vector2.ZERO
 var _last_position := Vector3.ZERO
 var _initialized := false
 var _ground_ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 1)
@@ -57,6 +58,7 @@ func reset() -> void:
 	_swung.fill(false)
 	_initialized = false
 	_release_offsets.fill(Vector3.ZERO)
+	_release_yaw = Vector2.ZERO
 	_step_index = -1
 	_step_progress = 0.0
 
@@ -132,6 +134,10 @@ func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector
 				_swung[index] = true
 			if _planted[index] and swing[index] > 0.0:
 				_release_offsets[index] = (plant.origin - target.origin).slide(Vector3.UP)
+				# At toe-off keep the planted heading as well as the position.
+				# Snapping to a turning body swings the toe sideways while loaded.
+				var back := plant.basis.z.slide(target.basis.y)
+				_release_yaw[index] = target.basis.z.signed_angle_to(back, target.basis.y)
 				_planted[index] = false
 			if swing[index] <= 0.0 and not _planted[index] and _grounded[index]:
 				if _swung[index]:
@@ -143,16 +149,22 @@ func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector
 				_plants[index] = target
 				_planted[index] = true
 				_release_offsets[index] = Vector3.ZERO
+				_release_yaw[index] = 0.0
 			if _planted[index]:
 				_soles[index] = _plants[index]
 			else:
 				# A swinging boot clears changes in grade before the next contact.
 				target.origin += _release_offsets[index] * (1.0 - smoothstep(0.0, 0.50, swing[index]))
+				# Unwind only in flight, around the current grade normal.
+				if _release_yaw[index] != 0.0 and swing[index] < 0.72:
+					var weight := 1.0 - smoothstep(0.04, 0.72, swing[index])
+					target.basis = target.basis.rotated(target.basis.y, _release_yaw[index] * weight)
 				target.origin.y = move_toward(_soles[index].origin.y, target.origin.y, delta * 2.8)
 				_soles[index] = target
 	else:
 		_planted.fill(false)
 		_swung.fill(false)
+		_release_yaw = Vector2.ZERO
 		_settle(delta, _goal, _grounded)
 	var load := 0.0
 	if _step_index != -1:

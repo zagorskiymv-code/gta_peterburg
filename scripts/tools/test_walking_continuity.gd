@@ -103,7 +103,7 @@ func _expect(ok: bool, reason: String) -> void:
 		push_error(reason)
 
 
-func _resident(identity: int, x: float) -> Citizen:
+func _resident(identity: int, x: float, shopper := false) -> Citizen:
 	var start := Vector3(x, 0, 0)
 	var path := Path3D.new()
 	path.curve = Curve3D.new()
@@ -113,6 +113,9 @@ func _resident(identity: int, x: float) -> Citizen:
 	var actor: Citizen = CitizenScene.instantiate()
 	actor.name = "Walker%d" % identity
 	actor.variation_seed = identity
+	if shopper:
+		actor.outfit = Citizen.Wardrobe.Outfit.TOWNSWOMAN
+		actor.walk_speed = 1.11
 	actor.position = start + Vector3.UP * 0.035
 	actor.activity_radius = 100.0
 	actor.crowd_lod = true
@@ -152,6 +155,7 @@ func _run() -> void:
 	# actor's phase or reposition its legs to make a good contact.
 	for seconds in [3.6, 3.75, 3.9]:
 		await _trial(seconds)
+	await _turn()
 	# Fixed simulation time can outrun the threaded audio mixer. Let it
 	# release the final cobblestone samples before the scene tree exits.
 	for frame in 36:
@@ -159,6 +163,44 @@ func _run() -> void:
 		await process_frame
 	print("WALKING CONTINUITY %dHz: %d failures" % [hz, failures])
 	quit(int(failures > 0))
+
+
+func _turn() -> void:
+	# A pedestrian resumes a route after looking back at another citizen.
+	# On Nevsky, replacing the planted orientation outright at release
+	# whipped a still-low toe sideways by more than 10 cm in one tick.
+	var player: Player = PlayerScene.instantiate()
+	root.add_child(player)
+	var actor := _resident(71, 3.0, true)
+	actor.rotation.y = -2.6
+	var previous := [Vector3.INF, Vector3.INF]
+	var loaded := [false, false]
+	var yaw := Vector2.ZERO
+	var count := 0
+	var peak_yaw := 0.0
+	var peak_toe := 0.0
+	for tick in hz * 2:
+		await physics_frame
+		for i in 2:
+			var ankle := actor.visual.ankles[i]
+			var toe := ankle.to_global(Shoe.TOE)
+			var back := ankle.global_basis.z
+			var angle := atan2(back.x, back.z)
+			var planted := actor.visual._foot_placement.support[i].is_finite()
+			if loaded[i] and not planted and fposmod(actor.visual.phase + i * 0.5, 1.0) >= Cycle.WALK_STANCE:
+				peak_yaw = maxf(peak_yaw, absf(angle_difference(angle, yaw[i])) * hz)
+				peak_toe = maxf(peak_toe, toe.distance_to(previous[i]) * hz)
+				count += 1
+			previous[i] = toe
+			yaw[i] = angle
+			loaded[i] = planted
+	print("TURN %dHz releases=%d yaw=%.3f toe=%.3f" % [hz, count, peak_yaw, peak_toe])
+	_expect(count >= 3 and actor.position.z < -1.0 and absf(actor.rotation.y) < 0.1, "Resident did not turn and walk")
+	_expect(peak_yaw < 12.0 and peak_toe < 2.5, "Toe jerks sideways when the foot unlocks")
+	actor.route.queue_free()
+	actor.queue_free()
+	player.queue_free()
+	await process_frame
 
 
 func _trial(seconds: float) -> void:
