@@ -32,7 +32,7 @@ const KINDS := {
 # and its four approach slabs. End-grain still belongs in the market passages.
 const THROUGH_STREETS := ["MainSouth", "CrossStreet", "OuterBankStreet", "CrossStreetContinuation"]
 const STREET_NAMES := {"EastQuayLane":"НАБЕРЕЖНЫЙ ПЕР.","GardenLane":"САДОВЫЙ ПЕР.","WorkshopLane":"РЕМЕСЛЕННЫЙ ПЕР.","CrossStreetContinuation":"ПОПЕРЕЧНАЯ УЛ.","SouthQuarterStreet":"ЮЖНАЯ УЛ.","MerchantServiceLane":"КУПЕЧЕСКІЙ ПЕР.","CanalLoadingLane":"СКЛАДСКОЙ ПЕР.","LaneToMain":"ПРОѢЗДНОЙ ПЕР.","WestLaneLink":"ЗАПАДНЫЙ ПЕР."}
-const WALKS := ["SouthWalkWest","SouthWalkEast","CrossStreetFlagstones","Sidewalk","SouthStreetWalk","InlandFootway","SouthernEmbankmentFootway","WestBlockFootway","LaneWestFootway","LaneEastFootway","SouthBlockFootway","LinkStreetFootway"]
+const WALKS := ["WorkshopFootway","SouthWalkWest","SouthWalkEast","CrossStreetFlagstones","Sidewalk","SouthStreetWalk","InlandFootway","SouthernEmbankmentFootway","WestBlockFootway","LaneWestFootway","LaneEastFootway","SouthBlockFootway","LinkStreetFootway"]
 const ROOTS := ["NevskyProspekt/Avenue", "Streets", "Infill/SideStreets", "Infill/UrbanBlocks/WesternResidentialBlock", "Infill/UrbanBlocks/MainStreetWesternBlock", "Infill/SouthernPerimeterBlocks", "Infill/CompletedStreetBlocks", "QuayAndCourtyardRoutes/NevaPromenade", "EastBankQuarter", "EastBankQuarter/CraftCourtyard", "EastBankQuarter/EastMarket", "Infill/UrbanBlocks/StoneMarket"]
 var _materials: Dictionary = {}
 

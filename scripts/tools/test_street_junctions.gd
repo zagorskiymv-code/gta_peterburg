@@ -56,6 +56,17 @@ func _run() -> void:
 	_ground(Vector2(71,40), "EastBankCarriageway", 0.043)
 	_ground(Vector2(66.2,-26), "OuterBankStreet", 0)
 	# Dry pedestrian and ramp controls: cutting roads cannot remove safe walkways.
+	# Workshop frontages, their carriageway and the printworks return.
+	for z in [-33.5, -20.5]:
+		_ground(Vector2(195,z), "WorkshopLane", 0.006)
+	for z in [-50.0, 16.0]:
+		_ground(Vector2(194.6,z), "WorkshopFootway", 0.045)
+		_ground(Vector2(192.5,z), "WorkshopLane", 0.006)
+	for x in [156.0, 175.0, 188.0]:
+		_ground(Vector2(x,43), "Sidewalk", 0.045)
+		_ground(Vector2(x,46), "Sidewalk", 0.045)
+		_ground(Vector2(x,48), "SouthQuarterStreet", 0.006)
+	_ground(Vector2(190,56), "SouthStreetWalk", 0.031)
 	_ground(Vector2(119,-33.5), "Sidewalk", 0.045)
 	_ground(Vector2(-5.5,62), "SouthWalkWest", 0.065)
 	_ground(Vector2(-5.5,74), "SouthWalkWest", 0.065)

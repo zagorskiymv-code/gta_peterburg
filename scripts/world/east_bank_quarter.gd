@@ -40,8 +40,25 @@ func build(world: Node3D, paving: Material) -> void:
 	_slab(quarter, "SouthQuarterStreet", Vector2(147, 51), Vector2(113, 8), STREET_Y, paving)
 	for lane in [["EastQuayLane", 98.0], ["GardenLane", 149.0], ["WorkshopLane", 195.0]]:
 		for span: Vector2 in [Vector2(-80, -32), Vector2(-22, 47), Vector2(55, 70)]:
-			_slab(quarter, lane[0], Vector2(lane[1], (span.x + span.y) * 0.5),
-					Vector2(8, span.y - span.x), STREET_Y, paving)
+			# The eastern row starts at x=195.075. Keep a metre of flags
+			# between the narrow workshop carriageway and its doorsteps.
+			var workshop: bool = lane[0] == "WorkshopLane" and span.x < 47
+			var width := 3.05 if workshop else 8.0
+			var middle := (span.x + span.y) * 0.5
+			_slab(quarter, lane[0], Vector2(lane[1] - 4.0 + width * 0.5, middle),
+					Vector2(width, span.y - span.x), STREET_Y, paving)
+			if workshop:
+				# Flare back out at CrossStreetContinuation, keeping its full mouth.
+				var north := span.x + 3.0 if span.x == -22 else span.x
+				var south := span.y - 3.0 if span.y == -32 else span.y
+				_slab(quarter, "WorkshopFootway", Vector2(194.56, (north + south) * 0.5),
+						Vector2(1.02, south - north), 0.045, _sidewalk)
+	for z in [-33.5, -20.5]:
+		_slab(quarter, "WorkshopLane", Vector2(196.525, z), Vector2(4.95, 3), STREET_Y, paving)
+	# Paved recesses beside the printing supply shop and watch lodge.
+	for span in [Vector2(-80,-60.5), Vector2(-35.5,-35), Vector2(-19,11), Vector2(33,47)]:
+		_slab(quarter, "WorkshopFootway", Vector2(197.405, (span.x + span.y) * 0.5),
+				Vector2(4.67, span.y - span.x), 0.045, _sidewalk)
 	# Keep flagstones along the blocks, never across a side-road mouth.
 	for z in [-33.5, -20.5]:
 		for span: Vector2 in [Vector2(90.0,94.0), Vector2(102,145), Vector2(153,191), Vector2(199,199.74)]:
@@ -50,6 +67,18 @@ func build(world: Node3D, paving: Material) -> void:
 	for x in [125.0, 172.0]:
 		_slab(quarter, "NorthVerge", Vector2(x, -11.5), Vector2(34, 6), 0.008, _grass)
 		_slab(quarter, "SouthStreetWalk", Vector2(x, 56.5), Vector2(34, 3), 0.031, _sidewalk)
+	# Complete the two returns along the south street without paving over
+	# the side streets. Keep the market and workshop yard entrances clear.
+	for span in [Vector2(102,108), Vector2(142,145), Vector2(153,155), Vector2(189,191)]:
+		_slab(quarter, "SouthStreetWalk", Vector2((span.x + span.y) * 0.5, 56.5),
+				Vector2(span.y - span.x, 3), 0.031, _sidewalk)
+	_slab(quarter, "Sidewalk", Vector2(123.5, 46.725), Vector2(43, 0.55), 0.032, _sidewalk)
+	_slab(quarter, "Sidewalk", Vector2(173, 46), Vector2(36, 2), 0.045, _sidewalk)
+	_slab(quarter, "Sidewalk", Vector2(172, 43.25), Vector2(34, 3.5), 0.045, _sidewalk)
+	_slab(quarter, "Sidewalk", Vector2(154, 46.025), Vector2(2, 1.95), 0.045, _sidewalk)
+	_slab(quarter, "Sidewalk", Vector2(190, 36), Vector2(2, 18), 0.045, _sidewalk)
+	_slab(quarter, "Sidewalk", Vector2(190.5, 7), Vector2(1, 40), 0.045, _sidewalk)
+	_slab(quarter, "Sidewalk", Vector2(190, -16), Vector2(2, 6), 0.045, _sidewalk)
 	# Retain the planted west corner off the composing house. The three
 	# former turf end-caps on the new building/front-walk lots are no longer soil.
 	var verge := Rect2(155, 58, 4.5, 11)
