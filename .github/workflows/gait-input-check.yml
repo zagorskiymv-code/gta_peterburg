@@ -1,0 +1,85 @@
+name: Gait integration · isolated Godot 4.7.2 checks
+on:
+  push:
+    branches: [ 'qa/gait-release2-f2d27012' ]
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        suite: [ x11, cold, citizens, riding, poses, frequencies ]
+    timeout-minutes: 15
+    env:
+      SOURCE: 'f2d27012097b41be195851d7851e5dfd214732a9'
+      TREE: '508ed15ea0913ed6ca875ad956e60541b6eaffce'
+      SUITE: ${{ matrix.suite }}
+      GIT_TERMINAL_PROMPT: '0'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LP_NUM_THREADS: '2'
+    steps:
+      - name: Get exact public game tree, verify pinned official Godot
+        run: |
+          set -euo pipefail
+          git init -q src
+          git -C src remote add origin https://github.com/zagorskiymv-code/gta_peterburg.git
+          git -C src fetch -q --no-tags --depth=2 origin "$GITHUB_SHA"
+          test "$(git -C src rev-parse "$GITHUB_SHA^")" = "$SOURCE"
+          git -C src checkout -q --detach "$SOURCE"
+          test "$(git -C src rev-parse HEAD^{tree})" = "$TREE"
+          echo "Tests use $SOURCE / $TREE"
+          mkdir -p "$RUNNER_TEMP/godot" "$RUNNER_TEMP/profiles"
+          curl -fsSL --retry 3 --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -p "$RUNNER_TEMP/godot.zip" Godot_v4.7.2-stable_linux.x86_64 > "$RUNNER_TEMP/godot/godot"
+          chmod 755 "$RUNNER_TEMP/godot/godot"
+          "$RUNNER_TEMP/godot/godot" --version
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          if [ "$SUITE" = x11 ]; then
+            test -x /usr/bin/xvfb-run || { sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends xvfb xauth; }
+          fi
+      - name: Verify real scene, input, citizens, transitions and mounts
+        run: |
+          set -euo pipefail
+          cd src
+          if [ "$SUITE" = cold ]; then
+            python3 scripts/tools/test_humans_cold_start.py --godot "$RUNNER_TEMP/godot/godot" | tee "$RUNNER_TEMP/cold.log"
+            test "$(grep -c 'passed without editor cache' "$RUNNER_TEMP/cold.log")" = 3
+            exit 0
+          fi
+          godot --headless --path . --import > "$RUNNER_TEMP/import.log" 2>&1 || { tail -40 "$RUNNER_TEMP/import.log"; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$RUNNER_TEMP/import.log"; then exit 1; fi
+          if [ "$SUITE" = frequencies ]; then
+            for hz in 30 60 120; do
+              for name in human_locomotion walking_continuity; do
+                export XDG_DATA_HOME="$RUNNER_TEMP/profiles/$name-$hz"
+                mkdir -p "$XDG_DATA_HOME"
+                log="$RUNNER_TEMP/$name-$hz.log"
+                godot --headless --path . --fixed-fps "$hz" --script "res://scripts/tools/test_$name.gd" -- "--hz=$hz" 2>&1 | tee "$log"
+                grep -qE '(^|[ ,:])0 failures$' "$log"
+                if grep -E 'SCRIPT ERROR|^ERROR:|Parse Error|Invalid call' "$log" | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
+              done
+            done
+            exit 0
+          fi
+          case "$SUITE" in
+            x11) tests='melee citizen_combat city_walking' ;;
+            citizens) tests='citizen_behavior palace_population living_petersburg' ;;
+            riding) tests='fair_and_riding bicycle_controls horse_carriages traffic_driver_pose traffic_interactions traffic_visual_lod' ;;
+            poses) tests='human_footwork human_crowd costume_drape character_realism_lab human_roster death_sequence city_render_and_sleep immersive_world' ;;
+          esac
+          for name in $tests; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/profiles/$name"
+            mkdir -p "$XDG_DATA_HOME"
+            log="$RUNNER_TEMP/$name.log"
+            driver=(godot --headless)
+            if [ "$SUITE" = x11 ]; then
+              driver=(xvfb-run -a -s '-screen 0 960x540x24 +extension GLX +render -noreset' godot --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --resolution 960x540 --disable-render-loop)
+            fi
+            "${driver[@]}" --path . --fixed-fps 60 --script "res://scripts/tools/test_$name.gd" 2>&1 | tee "$log"
+            grep -qE '(^|[ ,:])0 failures$' "$log"
+            if grep -E 'SCRIPT ERROR|^ERROR:|Parse Error|Invalid call' "$log" | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
+          done
