@@ -5,6 +5,7 @@ extends SceneTree
 ## Use the actual CharacterBody3D controllers and two nearby independent citizens.
 ## Looking only at heel height on strike misses the last-swing knee/hip snap.
 
+const Audio = preload("res://scripts/audio/audio_manager.gd")
 const PlayerScene = preload("res://scenes/player/player.tscn")
 const CitizenScene = preload("res://scenes/npc/citizen_npc.tscn")
 const Player = preload("res://scripts/player/player_controller.gd")
@@ -156,6 +157,7 @@ func _run() -> void:
 	for seconds in [3.6, 3.75, 3.9]:
 		await _trial(seconds)
 	await _turn()
+	await _landing()
 	# Fixed simulation time can outrun the threaded audio mixer. Let it
 	# release the final cobblestone samples before the scene tree exits.
 	for frame in 36:
@@ -199,6 +201,44 @@ func _turn() -> void:
 	_expect(peak_yaw < 12.0 and peak_toe < 2.5, "Toe jerks sideways when the foot unlocks")
 	actor.route.queue_free()
 	actor.queue_free()
+	player.queue_free()
+	await process_frame
+
+
+func _landing() -> void:
+	# A soft stop must not suppress real impact. The falling clip retains
+	# a small lift on landing, even when the capsule is already grounded.
+	var player: Player = PlayerScene.instantiate()
+	root.add_child(player)
+	var visual := player.character_visual
+	var prefix := "%s:step/" % visual.get_instance_id()
+	for i in roundi(hz * 0.45):
+		await physics_frame
+	Input.action_press(&"move_forward")
+	for i in roundi(hz * 0.8):
+		await physics_frame
+	Input.action_press(&"jump")
+	await physics_frame
+	Input.action_release(&"jump")
+	var airborne := false
+	var heard := false
+	for i in hz * 2:
+		await physics_frame
+		if not player.is_on_floor():
+			airborne = true
+			continue
+		if not airborne:
+			continue
+		# Check that the mixer actually accepted the impact at the boot.
+		for point in visual._foot_placement.support:
+			if not point.is_finite():
+				continue
+			for voice in Audio.instance._voices:
+				if voice.identity.begins_with(prefix) and voice.player.global_position.distance_to(point) < 0.005:
+					heard = true
+		break
+	Input.action_release(&"move_forward")
+	_expect(airborne and heard, "Silent jump landing while walking")
 	player.queue_free()
 	await process_frame
 

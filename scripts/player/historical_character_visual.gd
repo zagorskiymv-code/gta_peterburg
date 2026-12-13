@@ -716,7 +716,8 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	if place_feet:
 		_foot_placement.sample(self, delta, normal, offsets, yaws, swing, moving, _predicted_landing)
 		for index in 2:
-			var ankle := _foot_placement.ankle_pose(index, self, lifts[index], pitches[index], use_hero_rig)
+			var ankle := _foot_placement.ankle_pose(index, self, lifts[index], pitches[index],
+					use_hero_rig, landing_time > 0.0)
 			feet[index] = Vector2(ankle.origin.z, ankle.origin.y)
 			lateral_targets[index] = ankle.origin.x
 			ankle_bases[index] = ankle.basis

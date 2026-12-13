@@ -237,7 +237,8 @@ func _settle(delta: float, targets: Array[Transform3D], grounded: Array[bool]) -
 			_step_index = -1
 
 
-func ankle_pose(index: int, visual: Node3D, lift: float, pitch: float, check_edges: bool) -> Transform3D:
+func ankle_pose(index: int, visual: Node3D, lift: float, pitch: float,
+		check_edges: bool, landing := false) -> Transform3D:
 	var contact := _soles[index]
 	var orientation := visual.global_basis.orthonormalized()
 	var basis := orientation.transposed() * contact.basis
@@ -248,7 +249,10 @@ func ankle_pose(index: int, visual: Node3D, lift: float, pitch: float, check_edg
 	var ankle := Transform3D(basis * tilt, local_point)
 	# While the gait fades into idle, a residual lift is still in flight.
 	# Snapping it to the floor 15 mm early made the last step stamp.
-	var loaded := _swing[index] <= 0.0 and _step_index != index and lift < 0.0001
+	# Keep the terrain tolerance for real plants and post-jump landings;
+	# only an idle boot finishing its swing needs the stricter cutoff.
+	var tolerance := 0.015 if _planted[index] or landing else 0.0001
+	var loaded := _swing[index] <= 0.0 and _step_index != index and lift < tolerance
 	if check_edges or not contacts[index].is_empty():
 		ankle.origin.y += _edge_clearance(visual, ankle, index, loaded) / visual.global_basis.y.length()
 	elif loaded and _grounded[index]:
