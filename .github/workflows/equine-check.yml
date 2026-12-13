@@ -24,8 +24,8 @@ jobs:
         run: |
           set -euo pipefail
           git init -q src
-          git -C src fetch -q --depth=2 --no-tags https://github.com/zagorskiymv-code/gta_peterburg.git "$GITHUB_SHA"
-          test "$(git -C src rev-parse "$GITHUB_SHA^")" = "$REV"
+          git -C src fetch -q --depth=3 --no-tags https://github.com/zagorskiymv-code/gta_peterburg.git "$GITHUB_SHA"
+          test "$(git -C src rev-parse "$GITHUB_SHA^^")" = "$REV"
           test "$(git -C src rev-parse "$REV^{tree}")" = "$PIN"
           git -C src checkout -q --detach "$REV"
           git -C src archive "$GITHUB_SHA" .github/horse-qa | tar -x -C "$RUNNER_TEMP"
