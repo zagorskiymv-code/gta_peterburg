@@ -112,12 +112,22 @@ func fit(visual: Node3D) -> void:
 			continue
 		var part := child as MeshInstance3D
 		var size := Vector3(cut.y, 1.0, cut.z)
+		if part.name == &"CoatHem":
+			size.x = maxf(size.x, 1.)
+			size.z = maxf(size.z, 1.)
 		part.position *= size
 		part.basis = part.basis.scaled(size)
 	for part_name: String in ["CoatSkirts", "GoredSkirt"]:
 		var skirt := visual.body.get_node_or_null(part_name) as MeshInstance3D
 		if skirt:
-			skirt.basis = skirt.basis.scaled(Vector3(stature.y, 1.0, cut.z))
+			# The common trouser block and boots are fixed in the IK frame.
+			# Keep the slim coat clear of that same seat and leave hand room on
+			# broad builds; floor-length gored skirts keep their original fit.
+			var ease := Vector3(stature.y, 1., cut.z)
+			if part_name == "CoatSkirts":
+				ease.x = clampf(ease.x, 1., 1.035)
+				ease.z = maxf(ease.z, 1.)
+			skirt.basis = skirt.basis.scaled(ease)
 	for arm: Node3D in visual.arms:
 		arm.position.x *= cut.x
 		arm.scale = Vector3(lerpf(cut.y, 1., .35), cut.w, lerpf(cut.z, 1., .40))

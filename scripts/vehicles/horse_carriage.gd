@@ -10,6 +10,8 @@ const Citizen = preload("res://scripts/npc/citizen_npc.gd")
 const TrafficAgent = preload("res://scripts/systems/traffic_agent.gd")
 const DRIVER := preload("res://scenes/npc/citizen_npc.tscn")
 
+const REIN_WIDTH := 0.013
+static var _rein_meshes: Dictionary[float, ArrayMesh] = {}
 static var _coach_body: ArrayMesh
 static var _mudguards: Dictionary = {}
 static var _shell: ArrayMesh
@@ -73,7 +75,7 @@ func _ready() -> void:
 		G.mesh_part(coach, "FrontSplashGuard", Vector3(side * 0.79, 0.40, 0.47), _mudguard(0.47), _iron)
 		G.mesh_part(coach, "RearSplashGuard", Vector3(side * 0.79, 0.55, 1.97), _mudguard(0.62), _iron)
 		_shafts.append(G.box(self, "WoodenShaft", Vector3.ZERO, Vector3.ONE, _wood))
-		_reins.append(G.box(self, "LeatherRein", Vector3.ZERO, Vector3.ONE, _iron))
+		_reins.append(G.mesh_part(self, "LeatherRein", Vector3.ZERO, _rein_mesh(side), _leather))
 
 	_horse = Horse.new()
 	_horse.name = "HarnessHorse"
@@ -168,7 +170,40 @@ func _links() -> void:
 				to_local(_horse.shaft_attachment(index).global_position), 0.057)
 		var grip := _coachman.visual.rein_grip(index) as Marker3D
 		_beam(_reins[index], to_local(grip.global_position),
-				to_local(_horse.bit_attachment(index).global_position), 0.013)
+				to_local(_horse.bit_attachment(index).global_position), REIN_WIDTH)
+
+
+# Keep the same exact bit and hand endpoints as the moving beam. Bow the
+# leather around the neck instead of running straight through the withers.
+# Each side shares one immutable strip across the whole coach fleet.
+static func _rein_mesh(side: float) -> ArrayMesh:
+	if _rein_meshes.has(side):
+		return _rein_meshes[side]
+	var strip := BoxMesh.new()
+	strip.subdivide_depth = 5
+	var arrays := strip.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	# The driver sits left of centre. His right rein must travel farther
+	# outboard and runs more taut to clear the croup in a tight turn.
+	var taper := 0.226 if side > 0.0 else -0.122
+	var sag := -0.006 if side > 0.0 else -0.046
+	for i in points.size():
+		var t := points[i].z + 0.5
+		var arc := 4.0 * t * (1.0 - t)
+		var slope := 4.0 - 8.0 * t
+		var width := side * (0.292 + taper * t)
+		points[i] += Vector3(width, sag, 0) * (arc / REIN_WIDTH)
+		var tangent := Vector3(slope * width + side * taper * arc, sag * slope, 0)
+		var n := normals[i]
+		n.z -= n.dot(tangent) / REIN_WIDTH
+		normals[i] = n.normalized()
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var result := ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_rein_meshes[side] = result
+	return result
 
 
 func _beam(part: MeshInstance3D, a: Vector3, b: Vector3, width: float) -> void:
