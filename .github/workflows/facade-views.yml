@@ -1,0 +1,126 @@
+name: Facade openings · pinned Godot 4.7.2
+on:
+  push:
+    branches: [ 'qa/facade-thresholds-586d2576' ]
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        suite: [ views, inside ]
+    timeout-minutes: 15
+    env:
+      SOURCE: '586d2576bc41cb6876b138badca91e0d8cdc9d15'
+      TREE: '4975b5cca9e1e1ef090c69805795bab029705bb2'
+      SUITE: ${{ matrix.suite }}
+      GIT_TERMINAL_PROMPT: '0'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LP_NUM_THREADS: '2'
+    steps:
+      - name: Get exact public game tree, verify pinned official Godot
+        run: |
+          set -euo pipefail
+          git init -q src
+          git -C src remote add origin https://github.com/zagorskiymv-code/gta_peterburg.git
+          git -C src fetch -q --no-tags --depth=2 origin "$GITHUB_SHA"
+          test "$(git -C src rev-parse "$GITHUB_SHA^")" = "$SOURCE"
+          git -C src checkout -q --detach "$SOURCE"
+          test "$(git -C src rev-parse HEAD^{tree})" = "$TREE"
+          echo "Tests use $SOURCE / $TREE"
+          mkdir -p "$RUNNER_TEMP/godot" "$RUNNER_TEMP/profiles"
+          curl -fsSL --retry 3 --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -p "$RUNNER_TEMP/godot.zip" Godot_v4.7.2-stable_linux.x86_64 > "$RUNNER_TEMP/godot/godot"
+          chmod 755 "$RUNNER_TEMP/godot/godot"
+          "$RUNNER_TEMP/godot/godot" --version
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          if [[ "$SUITE" = views || "$SUITE" = buffers || "$SUITE" = apertures || "$SUITE" = inside ]]; then
+            test -x /usr/bin/xvfb-run || { sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends xvfb xauth; }
+            if ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1; then sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends mesa-vulkan-drivers; fi
+          fi
+      - name: Inspect full game on the exact source tree
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/results"
+          cd src
+          if [ "$SUITE" = cold ]; then
+            python3 scripts/tools/test_humans_cold_start.py --godot "$RUNNER_TEMP/godot/godot" | tee "$RUNNER_TEMP/results/cold.log"
+            test "$(grep -c 'passed without editor cache' "$RUNNER_TEMP/results/cold.log")" = 3
+            exit 0
+          fi
+          godot --headless --path . --import > "$RUNNER_TEMP/import.log" 2>&1 || { tail -40 "$RUNNER_TEMP/import.log"; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$RUNNER_TEMP/import.log"; then exit 1; fi
+          if [ "$SUITE" = apertures ]; then
+            log="$RUNNER_TEMP/results/apertures.log"
+            if [ -e scripts/tools/test_facade_apertures.gd ]; then script=res://scripts/tools/test_facade_apertures.gd; else
+              script="$RUNNER_TEMP/test_facade_apertures.gd"
+              echo 'ZXh0ZW5kcyBTY2VuZVRyZWUKIyMgQ2hlY2sgdGhlIGFjdHVhbCBmYcOnYWRlIGJhdGNoZXMsIG5vdCB0aGUgcHJvamVjdGVkIGJsdWVwcmludC4gRXZlbiBoaWRkZW4KIyMgc291cmNlcyBtYXR0ZXI6IENpdHlSZW5kZXJDaHVua3MgcmV1c2VzIHRoZWlyIHRyYW5zZm9ybXMgaW4gaXRzIG5lYXIgYmF0Y2hlcy4KIyMgUnVuIHdpdGggYSByZWFsIHJlbmRlcmluZyBzZXJ2ZXIgKHNvZnR3YXJlIFZ1bGthbiBvciBHTCB3b3Jrcyk6CiMjIGdvZG90IC0tZGlzYWJsZS1yZW5kZXItbG9vcCAtLXNjcmlwdCByZXM6Ly9zY3JpcHRzL3Rvb2xzL3Rlc3RfZmFjYWRlX2FwZXJ0dXJlcy5nZApjb25zdCBESVNUUklDVCA6PSBwcmVsb2FkKCJyZXM6Ly9zY2VuZXMvd29ybGQvcGV0ZXJzYnVyZ19kaXN0cmljdC50c2NuIikKY29uc3QgUmVnaXN0cnkgOj0gcHJlbG9hZCgicmVzOi8vc2NyaXB0cy93b3JsZC9jaXR5X2J1aWxkaW5nX3JlZ2lzdHJ5LmdkIikKY29uc3QgTUFYX0RFUFRIIDo9IDAuNTQKY29uc3QgR0FQIDo9IDAuMDAwNQojIEludmVudG9yeSBvZiBzaGFyZWQgb3BlbmluZ3Mgb24gNTg2ZDI1NzsgdGhlIGhhbmQtYnVpbHQgU2luZ2VyIHN0b3JlIGFuZAojIGJlc3Bva2UgbW9udW1lbnRzIHVzZSBpbmRlcGVuZGVudCBtZXNoZXMgYW5kIGFyZSBub3QgcGFydCBvZiB0aGlzIGdlbmVyYXRvci4KY29uc3QgTUlOSU1VTSA6PSB7JiJXaW5kb3dzR2xhc3MiOjk2NTMsICYiQmFzZW1lbnRMaWdodHMiOjE1MDksICYiQXJjaGVkRmFubGlnaHRzIjozNjcsCgkmIkRvcm1lckdsYXNzIjo3MiwgJiJEb3VibGVEb29yIjoxMDIsICYiQ291cnREb29yIjo4OSwgJiJCYWxjb255RG9vckdsYXNzIjoyfQpjb25zdCBPUEVOSU5HUyA6PSBbJiJXaW5kb3dzR2xhc3MiLCAmIkJhc2VtZW50TGlnaHRzIiwgJiJBcmNoZWRGYW5saWdodHMiLAoJJiJEb3JtZXJHbGFzcyIsICYiRG91YmxlRG9vciIsICYiQ291cnREb29yIiwgJiJTaG9wRG9vciIsICYiQmFsY29ueURvb3JHbGFzcyJdCmNvbnN0IEJMT0NLRVJTIDo9IFsmIlN0b25lVHJpbSIsICYiU3RvbmVDb3Vyc2VzIiwgJiJDb3JuaWNlIiwgJiJDbGFzc2ljYWxDb2x1bW5zIiwKCSYiUGxpbnRoIiwgJiJQb3J0YWwiLCAmIkZhY2FkZU9ybmFtZW50cyIsICYiV2luZG93UmV2ZWFscyIsICYiQ3V0U3RvbmVCYXNlIiwKCSYiV2luZG93c1N1cnJvdW5kIiwgJiJTaWduYm9hcmQiLCAmIlNob3BMaW50ZWwiLCAmIkRvcm1lckNhc2luZyIsICYiQmFsY29ueVNsYWIiLAoJJiJIaXBwZWRSb29mIiwgJiJQaXRjaGVkUm9vZiJdCgoKY2xhc3MgUGFydDoKCXZhciBuYW1lOiBTdHJpbmdOYW1lCgl2YXIgaW52ZXJzZTogVHJhbnNmb3JtM0QKCXZhciBib3VuZHM6IEFBQkIKCXZhciBsb2NhbF9ib3g6IEFBQkIKCXZhciBmYWNlczogUGFja2VkVmVjdG9yM0FycmF5CgoJZnVuYyBfaW5pdChsYWJlbDogU3RyaW5nTmFtZSwgdDogVHJhbnNmb3JtM0QsIG1lc2g6IE1lc2gpIC0+IHZvaWQ6CgkJbmFtZSA9IGxhYmVsCgkJaW52ZXJzZSA9IHQuYWZmaW5lX2ludmVyc2UoKQoJCWxvY2FsX2JveCA9IG1lc2guZ2V0X2FhYmIoKQoJCWJvdW5kcyA9IHQgKiBsb2NhbF9ib3gKCQlpZiBub3QgbWVzaCBpcyBCb3hNZXNoOgoJCQlmYWNlcyA9IG1lc2guZ2V0X2ZhY2VzKCkKCglmdW5jIGJsb2NrcyhzdGFydDogVmVjdG9yMywgZW5kOiBWZWN0b3IzKSAtPiBib29sOgoJCXZhciBwIDo9IGludmVyc2UgKiBzdGFydAoJCXZhciBxIDo9IGludmVyc2UgKiBlbmQKCQlpZiBsb2NhbF9ib3guaW50ZXJzZWN0c19zZWdtZW50KHAsIHEpID09IG51bGw6CgkJCXJldHVybiBmYWxzZQoJCWlmIGZhY2VzLmlzX2VtcHR5KCk6CgkJCXJldHVybiB0cnVlCgkJIyBEbyBub3QgbWlzdGFrZSB0aGUgYm94IGFyb3VuZCBhIHBpdGNoZWQgcm9vZiAvIHRhcGVyZWQgc2hhZnQgZm9yIHN0b25lLgoJCWZvciBpIGluIHJhbmdlKDAsIGZhY2VzLnNpemUoKSwgMyk6CgkJCWlmIEdlb21ldHJ5M0Quc2VnbWVudF9pbnRlcnNlY3RzX3RyaWFuZ2xlKHAsIHEsIGZhY2VzW2ldLCBmYWNlc1tpICsgMV0sIGZhY2VzW2kgKyAyXSkgIT0gbnVsbDoKCQkJCXJldHVybiB0cnVlCgkJcmV0dXJuIGZhbHNlCgoKdmFyIF9jb3VudHMgOj0ge30KdmFyIF9jb25mbGljdHMgOj0ge30KdmFyIF9lcnJvcnMgOj0gMAp2YXIgX293bmVycyA6PSAwCnZhciBfb2JzY3VyZWQgOj0gMAoKCmZ1bmMgX2luaXRpYWxpemUoKSAtPiB2b2lkOgoJX3J1bi5jYWxsX2RlZmVycmVkKCkKCgpmdW5jIF9ydW4oKSAtPiB2b2lkOgoJaWYgRGlzcGxheVNlcnZlci5nZXRfbmFtZSgpID09ICJoZWFkbGVzcyI6CgkJcHJpbnRlcnIoIkZBQ0FERSBBUEVSVFVSRVM6IHJlbmRlcmVyIHJlcXVpcmVkOyBkdW1teSBNdWx0aU1lc2ggdHJhbnNmb3JtcyBhcmUgaWRlbnRpdHkiKQoJCXF1aXQoMikKCQlyZXR1cm4KCXNlZWQoMTg5OSkKCWNoYW5nZV9zY2VuZV90b19wYWNrZWQoRElTVFJJQ1QpCglhd2FpdCBzY2VuZV9jaGFuZ2VkCglmb3IgYnVpbGRpbmc6IE5vZGUzRCBpbiBnZXRfbm9kZXNfaW5fZ3JvdXAoUmVnaXN0cnkuR1JPVVApOgoJCWlmIGJ1aWxkaW5nLmhhc19ub2RlKCJXaW5kb3dzR2xhc3MiKToKCQkJX2F1ZGl0KGJ1aWxkaW5nKQoJIyBNaXNzaW5nLCBoaWRkZW4tYnktZGVsZXRpb24sIG9yIGVtcHR5IGZpeHR1cmVzIHNob3VsZG4ndCBtYWtlIHRoaXMgcGFzcy4KCWlmIF9vd25lcnMgPCAyNTM6CgkJcHJpbnRlcnIoIkV4cGVjdGVkIGF0IGxlYXN0IDI1MyBnZW5lcmF0ZWQgYnVpbGRpbmdzIikKCQlfZXJyb3JzICs9IDEKCWZvciBrZXkgaW4gTUlOSU1VTToKCQlpZiBfY291bnRzLmdldChrZXksIDApIDwgTUlOSU1VTVtrZXldOgoJCQlwcmludGVycigiTWlzc2luZyBvcGVuaW5ncyBmb3IgIiwga2V5KQoJCQlfZXJyb3JzICs9IDEKCXByaW50KCJGQUNBREUgQVBFUlRVUkVTOiAiLCBfb3duZXJzLCAiIGJ1aWxkaW5ncywgIiwgX2NvdW50cywgIiBjb3ZlcmVkIG9wZW5pbmdzOiAiLCBfb2JzY3VyZWQsICIsIGJsb2NrZXJzICIsIF9jb25mbGljdHMsCgkJCSIsICIsIF9lcnJvcnMsICIgZmFpbHVyZXMiKQoJcXVpdChpbnQoX2Vycm9ycyAhPSAwKSkKCgpmdW5jIF9hdWRpdChidWlsZGluZzogTm9kZTNEKSAtPiB2b2lkOgoJX293bmVycyArPSAxCgl2YXIgYmxvY2tlcnM6IEFycmF5W1BhcnRdID0gW10KCXZhciBhcGVydHVyZXM6IEFycmF5ID0gW10KCWZvciBjaGlsZCBpbiBidWlsZGluZy5nZXRfY2hpbGRyZW4oKToKCQl2YXIgbGFiZWwgOj0gU3RyaW5nTmFtZShzdHIoY2hpbGQubmFtZSkucnN0cmlwKCIwMTIzNDU2Nzg5IikpCgkJdmFyIG9wZW5pbmcgOj0gbGFiZWwgaW4gT1BFTklOR1MKCQlpZiBub3Qgb3BlbmluZyBhbmQgbGFiZWwgbm90IGluIEJMT0NLRVJTOgoJCQljb250aW51ZQoJCXZhciBtZXNoOiBNZXNoCgkJdmFyIHBvc2VzOiBBcnJheVtUcmFuc2Zvcm0zRF0gPSBbXQoJCWlmIGNoaWxkIGlzIE11bHRpTWVzaEluc3RhbmNlM0Q6CgkJCXZhciBtbTogTXVsdGlNZXNoID0gY2hpbGQubXVsdGltZXNoCgkJCW1lc2ggPSBtbS5tZXNoCgkJCWZvciBpIGluIG1tLmluc3RhbmNlX2NvdW50OgoJCQkJcG9zZXMuYXBwZW5kKGNoaWxkLnRyYW5zZm9ybSAqIG1tLmdldF9pbnN0YW5jZV90cmFuc2Zvcm0oaSkpCgkJZWxpZiBjaGlsZCBpcyBNZXNoSW5zdGFuY2UzRDoKCQkJbWVzaCA9IGNoaWxkLm1lc2gKCQkJcG9zZXMuYXBwZW5kKGNoaWxkLnRyYW5zZm9ybSkKCQlpZiBvcGVuaW5nOgoJCQlfY291bnRzW2xhYmVsXSA9IF9jb3VudHMuZ2V0KGxhYmVsLCAwKSArIHBvc2VzLnNpemUoKQoJCQlhcGVydHVyZXMuYXBwZW5kKFtsYWJlbCwgcG9zZXMsIG1lc2guZ2V0X2FhYmIoKV0pCgkJZWxzZToKCQkJZm9yIHQgaW4gcG9zZXM6CgkJCQlibG9ja2Vycy5hcHBlbmQoUGFydC5uZXcobGFiZWwsIHQsIG1lc2gpKQoJZm9yIGdyb3VwOiBBcnJheSBpbiBhcGVydHVyZXM6CgkJZm9yIHQ6IFRyYW5zZm9ybTNEIGluIGdyb3VwWzFdOgoJCQlfdHJhY2UoYnVpbGRpbmcsIGdyb3VwWzBdLCB0LCBncm91cFsyXSwgYmxvY2tlcnMpCgoKZnVuYyBfdHJhY2UoYnVpbGRpbmc6IE5vZGUzRCwgbGFiZWw6IFN0cmluZ05hbWUsIHQ6IFRyYW5zZm9ybTNELCBib3g6IEFBQkIsIGJsb2NrczogQXJyYXlbUGFydF0pIC0+IHZvaWQ6Cgl2YXIgbm9ybWFsIDo9IHQuYmFzaXMuei5ub3JtYWxpemVkKCkKCXZhciBjZW50ZXIgOj0gdCAqIChib3guZ2V0X2NlbnRlcigpICsgVmVjdG9yMy5CQUNLICogYm94LnNpemUueiAqIDAuNSkgKyBub3JtYWwgKiBHQVAKCXZhciB4IDo9IHQuYmFzaXMueCAqIGJveC5zaXplLngKCXZhciB5IDo9IHQuYmFzaXMueSAqIGJveC5zaXplLnkKCXZhciBzdGVwIDo9IG5vcm1hbCAqIE1BWF9ERVBUSAoJIyBCcm9hZCBwaGFzZSBpbiBvd25lcidzIGNvb3JkaW5hdGUgc3lzdGVtLiBFeGNsdWRlIGJhY2tpbmcgbWFzb25yeSwKCSMgaW50ZW5kZWQgY3Jvc3NiYXJzLCBmYW5saWdodCBzcG9rZXMsIGJhbGNvbnkgcmFpbGluZ3MgYW5kIGRvb3IgaGFyZHdhcmUuCgl2YXIgaGFsZiA6PSAoeC5hYnMoKSArIHkuYWJzKCkgKyBzdGVwLmFicygpKSAqIDAuNQoJdmFyIGJvdW5kcyA6PSBBQUJCKGNlbnRlciArIHN0ZXAgKiAwLjUgLSBoYWxmLCBoYWxmICogMi4wKQoJdmFyIGNvdmVyZWQgOj0gZmFsc2UKCWZvciBibG9jayBpbiBibG9ja3M6CgkJaWYgbm90IGJvdW5kcy5pbnRlcnNlY3RzKGJsb2NrLmJvdW5kcykgb3Igbm90IF9jb3ZlcmVkKGNlbnRlciwgeCwgeSwgc3RlcCwgYmxvY2ssIGxhYmVsKToKCQkJY29udGludWUKCQl2YXIga2V5IDo9ICIlcy8lcyIgJSBbbGFiZWwsIGJsb2NrLm5hbWVdCgkJaWYgX2NvbmZsaWN0cy5nZXQoa2V5LCAwKSA8IDU6CgkJCXByaW50ZXJyKCJDb3ZlcmVkICIsIGtleSwgIiBpbiAiLCBidWlsZGluZy5nZXRfcGF0aCgpLCAiIGF0ICIsIGJ1aWxkaW5nLnRvX2dsb2JhbChjZW50ZXIpKQoJCV9jb25mbGljdHNba2V5XSA9IF9jb25mbGljdHMuZ2V0KGtleSwgMCkgKyAxCgkJY292ZXJlZCA9IHRydWUKCWlmIGNvdmVyZWQ6CgkJX29ic2N1cmVkICs9IDEKCQlfZXJyb3JzICs9IDEKCgpmdW5jIF9jb3ZlcmVkKGNlbnRlcjogVmVjdG9yMywgeDogVmVjdG9yMywgeTogVmVjdG9yMywgc3RlcDogVmVjdG9yMywgcGFydDogUGFydCwgbGFiZWw6IFN0cmluZ05hbWUpIC0+IGJvb2w6CgkjIFJheXMgc3RhcnQgMC41IG1tIGJleW9uZCB0aGUgZnJvbnQgcGFuZSwgbm90IHRoZSByZWNlc3MuIFByb2JlIGl0cwoJIyBjZW50cmUgYW5kIG1hcmdpbnM7IHRoZSBhcmNoZWQgdXBwZXIgcGFuZSBoYXMgdHdvIG9wZW4gY29ybmVycy4KCWZvciB1OiBmbG9hdCBpbiBbLTAuNDUsIC0wLjIyLCAwLjAsIDAuMjIsIDAuNDVdOgoJCWZvciB2OiBmbG9hdCBpbiBbLTAuNDUsIC0wLjI1LCAwLjAsIDAuMjUsIDAuNDVdOgoJCQlpZiBsYWJlbCA9PSAmIkFyY2hlZEZhbmxpZ2h0cyIgYW5kIFZlY3RvcjIodSAqIDIuMCwgdiArIDAuNSkubGVuZ3RoX3NxdWFyZWQoKSA+IDAuOToKCQkJCWNvbnRpbnVlCgkJCXZhciBzdGFydCA6PSBjZW50ZXIgKyB4ICogdSArIHkgKiB2CgkJCWlmIHBhcnQuYmxvY2tzKHN0YXJ0LCBzdGFydCArIHN0ZXApOgoJCQkJcmV0dXJuIHRydWUKCXJldHVybiBmYWxzZQo=' | base64 --decode > "$script"
+            fi
+            result=0
+            xvfb-run -a -s '-screen 0 960x540x24 +extension GLX +render -noreset' godot --path . --display-driver x11 --rendering-method gl_compatibility --resolution 960x540 --audio-driver Dummy --disable-render-loop --fixed-fps 60 --script "$script" 2>&1 | tee "$log" || result=$?
+            if [ "$SOURCE" = '586d2576bc41cb6876b138badca91e0d8cdc9d15' ]; then
+              test "$result" = 1
+              grep -Eq 'FACADE APERTURES: 253 buildings.*covered openings: [1-9][0-9]*,' "$log"
+            else
+              test "$result" = 0
+              grep -Eq 'FACADE APERTURES: .*0 failures$' "$log"
+            fi
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|Shader error|Invalid call' "$log"; then exit 1; fi
+            exit 0
+          fi
+          if [ "$SUITE" = inside ]; then
+            log="$RUNNER_TEMP/results/nave.log"
+            export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+            echo 'ZXh0ZW5kcyBTY2VuZVRyZWUKCmZ1bmMgX2luaXRpYWxpemUoKSAtPiB2b2lkOgoJcnVuLmNhbGxfZGVmZXJyZWQoKQoKZnVuYyBfa2V5KGFjdGlvbjogS2V5KSAtPiB2b2lkOgoJZm9yIGRvd24gaW4gW3RydWUsIGZhbHNlXToKCQl2YXIgZXZlbnQgOj0gSW5wdXRFdmVudEtleS5uZXcoKQoJCWV2ZW50LnBoeXNpY2FsX2tleWNvZGUgPSBhY3Rpb24KCQlldmVudC5rZXljb2RlID0gYWN0aW9uCgkJZXZlbnQucHJlc3NlZCA9IGRvd24KCQlyb290LnB1c2hfaW5wdXQoZXZlbnQsIHRydWUpCgpmdW5jIHJ1bigpIC0+IHZvaWQ6Cgl2YXIgYXJncyA6PSBPUy5nZXRfY21kbGluZV91c2VyX2FyZ3MoKQoJaWYgYXJncy5pc19lbXB0eSgpOgoJCXF1aXQoMSkKCQlyZXR1cm4KCXNlZWQoMTg5OSkKCXJvb3Quc2l6ZSA9IFZlY3RvcjJpKDEwMjQsNTc2KQoJdmFyIGRpc3RyaWN0IDo9IHByZWxvYWQoInJlczovL3NjZW5lcy93b3JsZC9wZXRlcnNidXJnX2Rpc3RyaWN0LnRzY24iKS5pbnN0YW50aWF0ZSgpIGFzIE5vZGUzRAoJZGlzdHJpY3Quc2V0X21ldGEoJiJwZXJmb3JtYW5jZV9wcmVmZXJlbmNlcyIscHJlbG9hZCgicmVzOi8vc2NyaXB0cy91aS9nYW1lX3ByZWZlcmVuY2VzLmdkIikubmV3KCkpCglyb290LmFkZF9jaGlsZChkaXN0cmljdCkKCWN1cnJlbnRfc2NlbmUgPSBkaXN0cmljdAoJdmFyIGNhdGhlZHJhbCA6PSBkaXN0cmljdC5nZXRfbm9kZSgiTGFuZG1hcmtzL1NhaW50SXNhYWNzQ2F0aGVkcmFsIikgYXMgTm9kZTNECgl2YXIgcm9vbSA6PSBkaXN0cmljdC5nZXRfbm9kZSgiRGlzdHJpY3RJbnRlcmlvcnMvU2FpbnRJc2FhY3NJbnRlcmlvciIpIGFzIE5vZGUzRAoJdmFyIHBsYXllciA6PSBkaXN0cmljdC5nZXRfbm9kZSgiUGxheWVyU3Bhd24vUGxheWVyIikgYXMgQ2hhcmFjdGVyQm9keTNECgl2YXIgZW50cnkgOj0gY2F0aGVkcmFsLmdldF9ub2RlKCJJbnRlcmlvckRvb3IiKSBhcyBOb2RlM0QKCXZhciBpbnNpZGUgOj0gZGlzdHJpY3QuZ2V0X25vZGUoIkRpc3RyaWN0SW50ZXJpb3JzIikKCWZvciBpIGluIDY6IGF3YWl0IHBoeXNpY3NfZnJhbWUKCXBsYXllci5nbG9iYWxfcG9zaXRpb24gPSBlbnRyeS5nbG9iYWxfcG9zaXRpb24KCXBsYXllci52ZWxvY2l0eSA9IFZlY3RvcjMuWkVSTwoJcGxheWVyLnJlc2V0X3BoeXNpY3NfaW50ZXJwb2xhdGlvbigpCglmb3IgaSBpbiA4OiBhd2FpdCBwaHlzaWNzX2ZyYW1lCglfa2V5KEtFWV9GKQoJZm9yIGkgaW4gODogYXdhaXQgcGh5c2ljc19mcmFtZQoJaWYgbm90IHJvb20udmlzaWJsZSBvciBpbnNpZGUuX2N1cnJlbnRfcm9vbSAhPSByb29tOgoJCXByaW50ZXJyKCJJU0FBQyBFUlJPUjogRiBmcm9tIG1haW4gZW50cmFuY2UgZGlkIG5vdCBlbnRlciBuYXZlIikKCQlxdWl0KDEpCgkJcmV0dXJuCglwcmludCgiSVNBQUMgRU5URVJFRDogIixwbGF5ZXIuZ2xvYmFsX3Bvc2l0aW9uLCAiICIsIHJvb20uZ2xvYmFsX3Bvc2l0aW9uKQoJcGxheWVyLmdsb2JhbF9wb3NpdGlvbiA9IHJvb20udG9fZ2xvYmFsKFZlY3RvcjMoMTUuMCwgMC4wNzUsIDAuMCkpCglwbGF5ZXIudmVsb2NpdHkgPSBWZWN0b3IzLlpFUk8KCXBsYXllci5yZXNldF9waHlzaWNzX2ludGVycG9sYXRpb24oKQoJZm9yIGkgaW4gNTogYXdhaXQgcGh5c2ljc19mcmFtZQoJdmFyIHZpZXcgOj0gQ2FtZXJhM0QubmV3KCkKCXZpZXcuZW52aXJvbm1lbnQgPSByb290LmdldF9jYW1lcmFfM2QoKS5lbnZpcm9ubWVudAoJdmlldy5hZGRfdG9fZ3JvdXAoJiJpbnRlcmlvcl9jYW1lcmEiKQoJcm9vbS5hZGRfY2hpbGQodmlldykKCXZpZXcubWFrZV9jdXJyZW50KCkKCWZvciBjaGlsZCBpbiBkaXN0cmljdC5maW5kX2NoaWxkcmVuKCIqIiwiQ2FudmFzTGF5ZXIiLHRydWUsZmFsc2UpOgoJCWNoaWxkLmhpZGUoKQoJdmFyIG91dCA6PSBhcmdzWzBdCglEaXJBY2Nlc3MubWFrZV9kaXJfcmVjdXJzaXZlX2Fic29sdXRlKG91dCkKCWZvciBzZXR1cCBpbiBbCgkJCVsiSXNhYWNJbnRlcmlvciIsVmVjdG9yMygxOC40LDIuMCwwLjApLFZlY3RvcjMoMjYuMyw0LjUsMC4wKSw2OC4wXSwKCQkJWyJJc2FhY05hdmVXaW5kb3ciLFZlY3RvcjMoMTYuMCw1LjAsMjkuMCksVmVjdG9yMygxNS4wLDE2LjAsMzcuMCksNTUuMF0sCgkJCVsiSXNhYWNJbnNpZGVSZWxpZWYiLFZlY3RvcjMoMjAuNCwxLjc1LDIuMTUpLFZlY3RvcjMoMjYuMywyLjQ1LDAuNCksNjEuMF1dOgoJCXZpZXcuZm92ID0gc2V0dXBbM10KCQl2aWV3LnBvc2l0aW9uID0gc2V0dXBbMV0KCQl2aWV3Lmxvb2tfYXQocm9vbS50b19nbG9iYWwoc2V0dXBbMl0pLCBWZWN0b3IzLlVQKQoJCWZvciBpIGluIDU6IGF3YWl0IHByb2Nlc3NfZnJhbWUKCQlpZiBEaXNwbGF5U2VydmVyLmdldF9uYW1lKCkgIT0gImhlYWRsZXNzIjoKCQkJYXdhaXQgUmVuZGVyaW5nU2VydmVyLmZyYW1lX3Bvc3RfZHJhdwoJCQl2YXIgaW1nIDo9IHJvb3QuZ2V0X3RleHR1cmUoKS5nZXRfaW1hZ2UoKQoJCQlpZiBpbWcgPT0gbnVsbCBvciBpbWcuc2F2ZV9wbmcob3V0LnBhdGhfam9pbihzdHIoc2V0dXBbMF0pKyIucG5nIikpIT1PSzoKCQkJCXByaW50ZXJyKCJJU0FBQyBFUlJPUjogY2Fubm90IHNhdmUgZnJhbWUiKQoJCQkJcXVpdCgyKQoJCQkJcmV0dXJuCgkJCXByaW50KCJJU0FBQyBTQVZFRDogIixzZXR1cFswXSwiICIsaW1nLmdldF9zaXplKCkpCgkJZWxzZToKCQkJcHJpbnQoIklTQUFDIERSWSBSVU46ICIsc2V0dXBbMF0sIiAiLHZpZXcuZ2xvYmFsX3Bvc2l0aW9uKQoJdmFyIGdhbWVfY2FtZXJhOiBDYW1lcmEzRCA9IHBsYXllci5nZXRfZ2FtZV9jYW1lcmEoKQoJZ2FtZV9jYW1lcmEubWFrZV9jdXJyZW50KCkKCXBsYXllci5nbG9iYWxfcG9zaXRpb24gPSByb29tLmdldF9ub2RlKCJJbnRlcmlvckRvb3IiKS5nbG9iYWxfcG9zaXRpb24KCXBsYXllci52ZWxvY2l0eSA9IFZlY3RvcjMuWkVSTwoJcGxheWVyLnJlc2V0X3BoeXNpY3NfaW50ZXJwb2xhdGlvbigpCglmb3IgaSBpbiA4OiBhd2FpdCBwaHlzaWNzX2ZyYW1lCglfa2V5KEtFWV9GKQoJZm9yIGkgaW4gNjogYXdhaXQgcGh5c2ljc19mcmFtZQoJaWYgcm9vbS52aXNpYmxlIG9yIGluc2lkZS5fY3VycmVudF9yb29tICE9IG51bGwgb3IgcGxheWVyLmdsb2JhbF9wb3NpdGlvbi5kaXN0YW5jZV90byhlbnRyeS5nbG9iYWxfcG9zaXRpb24pPjE6CgkJcHJpbnRlcnIoIklTQUFDIEVSUk9SOiBGIGRpZCBub3QgcmV0dXJuIHBsYXllciB0byBlbnRyeSIpCgkJcXVpdCgzKQoJCXJldHVybgoJcHJpbnQoIklTQUFDIEVYSVRFRDogIixwbGF5ZXIuZ2xvYmFsX3Bvc2l0aW9uLCAiIE9LIikKCXF1aXQoKQo=' | base64 --decode > "$RUNNER_TEMP/qa_isaac_inside.gd"
+            xvfb-run -a -s '-screen 0 1024x576x24 +extension GLX +render -noreset' godot --path . --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --resolution 1024x576 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script "$RUNNER_TEMP/qa_isaac_inside.gd" -- "$RUNNER_TEMP/results" 2>&1 | tee "$log"
+            grep -q 'ISAAC EXITED: .*OK' "$log"
+            test "$(grep -c 'ISAAC SAVED:' "$log")" = 3
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|Shader error|Invalid call' "$log"; then exit 1; fi
+            exit 0
+          fi
+          if [ "$SUITE" = buffers ]; then
+            log="$RUNNER_TEMP/results/meshes.log"
+            xvfb-run -a -s '-screen 0 640x360x24 +extension GLX +render -noreset' godot --path . --display-driver x11 --rendering-method gl_compatibility --resolution 640x360 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://scripts/tools/protection/capture_rendered_multimeshes.gd -- "$RUNNER_TEMP/results/protected-render.json" 2>&1 | tee "$log"
+            grep -q 'PROTECTED GPU BUFFERS: .*failure=false' "$log"
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|Shader error|Invalid call' "$log"; then exit 1; fi
+            exit 0
+          fi
+          if [ "$SUITE" = views ]; then
+            export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+            cat > "$RUNNER_TEMP/views.json" <<'VIEWS'
+          [{"name":"37_quay_customs","eye":[26.2,1.55,6.5],"look":[30.1,1.4,7.05],"hero":[26.2,0.2,6.5],"fov":62,"minute":780},{"name":"38_quay_merchant_side","eye":[25.78,1.75,55.05],"look":[30.5,1.75,56.05],"hero":[25.78,0.2,55.05],"fov":59,"minute":780},{"name":"39_quay_lodging_side","eye":[81,1.68,-209.2],"look":[83.05,1.7,-204.6],"hero":[81,0.2,-209.2],"fov":58,"minute":780},{"name":"40_main_street_north","eye":[10.8,10.6,-20.5],"look":[14.86,7.35,-17.25],"hero":[10.8,0.2,-20.5],"fov":43,"minute":780},{"name":"41_main_street_view","eye":[9.25,2.15,-26.85],"look":[15,4.85,-18.7],"hero":[9.25,0.2,-26.85],"fov":53,"minute":780}]
+          VIEWS
+            cp "$RUNNER_TEMP/views.json" "$RUNNER_TEMP/results/"
+            echo "$SOURCE $TREE" > "$RUNNER_TEMP/results/source.txt"
+            log="$RUNNER_TEMP/results/render.log"
+            xvfb-run -a -s '-screen 0 1024x576x24 +extension GLX +render -noreset' godot --path . --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --resolution 1024x576 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://scripts/tools/benchmark_authentic_petersburg.gd -- "--views=$RUNNER_TEMP/views.json" "--out=$RUNNER_TEMP/results" --warm=3 --frames=3 --repeats=1 --preset=1 --native=1 2>&1 | tee "$log"
+            grep -q 'AP4_ENV' "$log"
+            test $(find "$RUNNER_TEMP/results" -name '*.png' | wc -l) = 5
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|Shader error|Invalid call' "$log"; then exit 1; fi
+            exit 0
+          fi
+          case "$SUITE" in
+            courtyard) tests="ap4_walkthrough courtyard_street_access courtyard_gate_batches courtyard_render_chunks" ;;
+            city) tests="nevsky_road_surfaces authentic_city isaac_bypass_clearance palace_routes" ;;
+            protected) tests="protected_ensembles protected_zone_policy" ;;
+            [a-z_0-9]*) tests="$SUITE" ;;
+          esac
+          for name in $tests; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/profiles/$name"
+            mkdir -p "$XDG_DATA_HOME"
+            log="$RUNNER_TEMP/results/$name.log"
+            godot --headless --path . --fixed-fps 60 --script "res://scripts/tools/test_$name.gd" 2>&1 | tee "$log"
+            if grep -E 'SCRIPT ERROR|^ERROR:|Parse Error|Invalid call' "$log" | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
+          done
+      - name: Archive measured outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: facade-${{ matrix.suite }}
+          path: ${{ runner.temp }}/results
+          retention-days: 4
+          if-no-files-found: error
