@@ -1,0 +1,82 @@
+name: Measure gait and record foot contacts in Forward+
+on:
+  push:
+    branches: [ "qa/gait-observer-f2d27012-final" ]
+permissions: {}
+jobs:
+  walk:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      REF: "f2d27012097b41be195851d7851e5dfd214732a9"
+      TREE: "508ed15ea0913ed6ca875ad956e60541b6eaffce"
+      GIT_TERMINAL_PROMPT: "0"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      LP_NUM_THREADS: "3"
+    steps:
+      - name: Verify source commit and tree, isolate camera observer
+        run: |
+          set -euo pipefail
+          git init -q src
+          git -C src remote add origin https://github.com/zagorskiymv-code/gta_peterburg.git
+          git -C src fetch -q --no-tags --depth=2 origin "$GITHUB_SHA"
+          test "$(git -C src rev-parse "$GITHUB_SHA^")" = "$REF"
+          test "$(git -C src rev-parse "$REF^{tree}")" = "$TREE"
+          git -C src checkout -q --detach "$REF"
+          git -C src show "$GITHUB_SHA:.github/walk-check/nevsky_walk.gd" > src/scripts/tools/nevsky_walk.gd
+          # MovieWriter reads viewport size from project settings, not the X11 window.
+          test ! -e src/override.cfg
+          printf '[display]\nwindow/size/viewport_width=1280\nwindow/size/viewport_height=720\n' > src/override.cfg
+          mkdir -p "$RUNNER_TEMP/results"
+          (printf '%s\n' "$REF" "$TREE"; sha256sum src/scripts/tools/nevsky_walk.gd) | tee "$RUNNER_TEMP/results/version.txt"
+      - name: Verify Godot 4.7.2 and software renderer
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/engine"
+          curl --fail --location --silent --show-error --retry 3 --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -p "$RUNNER_TEMP/godot.zip" Godot_v4.7.2-stable_linux.x86_64 > "$RUNNER_TEMP/engine/godot"
+          chmod 755 "$RUNNER_TEMP/engine/godot"
+          "$RUNNER_TEMP/engine/godot" --version
+          if ! test -x /usr/bin/ffmpeg || ! test -x /usr/bin/xvfb-run || ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1; then
+            sudo apt-get -qq update
+            sudo apt-get -qq install --no-install-recommends xvfb xauth mesa-vulkan-drivers ffmpeg
+          fi
+          echo "$RUNNER_TEMP/engine" >> "$GITHUB_PATH"
+      - name: Record full city, real Player and walking residents at 30 frames per simulated second
+        run: |
+          set -euo pipefail
+          export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+          export XDG_DATA_HOME="$RUNNER_TEMP/profile/data" XDG_CONFIG_HOME="$RUNNER_TEMP/profile/config" XDG_CACHE_HOME="$RUNNER_TEMP/profile/cache"
+          mkdir -p "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$RUNNER_TEMP/frames"
+          out="$RUNNER_TEMP/results"
+          godot --headless --editor --path src --import > "$out/import.log" 2>&1 || { tail -100 "$out/import.log"; exit 1; }
+          timeout 1100 xvfb-run -a -s '-screen 0 1280x720x24 +extension GLX +render -noreset' godot --path src --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --resolution 1280x720 --disable-vsync --fixed-fps 30 --write-movie "$RUNNER_TEMP/frames/walk.png" --script res://scripts/tools/nevsky_walk.gd -- "$out/footlog.csv" 2>&1 | tee "$out/godot.log"
+          grep -F 'NEVSKY WALK RESULT: OK' "$out/godot.log"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|SHADER ERROR:|ERROR: Failed to load' "$out/"*.log; then exit 1; fi
+          frames="$(find "$RUNNER_TEMP/frames" -name '*.png' -type f | wc -l)"
+          echo "RAW frames=$frames"
+          test "$frames" -ge 566
+      - name: Encode the native frame sequence and live game mix for mobile playback
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/results"
+          cd "$RUNNER_TEMP/frames"
+          wav="$(find . -name '*.wav' -type f -print -quit)"
+          audio=()
+          if test -n "$wav"; then
+            audio=(-i "$wav" -c:a aac -b:a 128k -ac 2 -af 'afade=t=in:st=0.70:d=0.08,afade=t=out:st=18.54:d=0.15,volume=12dB,alimiter=limit=0.90:level=false:latency=true')
+          fi
+          ffmpeg -hide_banner -v warning -framerate 30 -pattern_type glob -i 'walk*.png' "${audio[@]}" -ss 0.7 -t 18 -pix_fmt yuv420p -vf 'scale=out_color_matrix=bt709' -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset medium -crf 17 -maxrate 1900k -bufsize 3200k -movflags +faststart -metadata comment="Godot 4.7.2 • Forward+ • source $REF • game audio credits and licences: https://github.com/zagorskiymv-code/gta_peterburg/blob/$REF/docs/audio-licenses.md" -metadata title="Петербургъ 1899 — Походка героя и горожан" "$out/Petersburg-1899-Walking.mp4"
+          ffprobe -hide_banner -v error -show_streams -show_format -of json "$out/Petersburg-1899-Walking.mp4" | tee "$out/probe.json"
+          ffmpeg -v error -i "$out/Petersburg-1899-Walking.mp4" -f null -
+          sha256sum "$out/Petersburg-1899-Walking.mp4"
+      - name: Retain playback file and QA logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nevsky-walk-check
+          path: ${{ runner.temp }}/results
+          retention-days: 1
+          if-no-files-found: error
