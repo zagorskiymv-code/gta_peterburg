@@ -12,6 +12,7 @@ const Registry = preload("res://scripts/world/city_building_registry.gd")
 const CATALOG = preload("res://resources/architecture/frontages.tres")
 const PURPOSES := [&"tenement", &"merchant_house", &"shop", &"civic", &"warehouse"]
 const Modules := preload("res://scripts/world/frontage_modules.gd")
+const Returns := preload("res://scripts/world/frontage_returns.gd")
 const RoofSections := preload("res://scripts/world/frontage_roof.gd")
 const WINDOW := preload("res://scenes/world/props/facade_window.tscn")
 
@@ -26,6 +27,8 @@ static var drain := CylinderMesh.new()
 static var glass := Surfaces.glazing()
 static var wood := Surfaces.make(Color("#4d3528"), Finish.WOOD)
 static var window_batches: Dictionary = {}
+static var window_lintel: Transform3D
+static var window_imposts: Array[Transform3D] = []
 
 # Only finished, immutable shell materials may be shared. Surfaces.make()
 # intentionally stays a factory: interiors and landmarks edit their uniforms.
@@ -54,6 +57,16 @@ func _init() -> void:
 	drain.radial_segments = 7
 	var window_template := WINDOW.instantiate()
 	for part: MeshInstance3D in window_template.find_children("*", "MeshInstance3D", false, false):
+		if part.name == &"Lintel":
+			window_lintel = part.transform
+			# Keep the two springing blocks in the same batch as the solid
+			# lintels. Only the arched bays need a clear span between them.
+			var outer := window_lintel.basis.x.length() * 0.5
+			var inside := Modules.FANLIGHT_RADIUS + 0.01
+			var block := window_lintel.scaled_local(Vector3((outer - inside) / (outer * 2.0), 1, 1))
+			for side: float in [-1.0, 1.0]:
+				block.origin.x = side * (outer + inside) * 0.5
+				window_imposts.append(block)
 		var key := [part.mesh, part.material_override]
 		if not window_batches.has(key):
 			var pieces: Array[Transform3D] = []
@@ -105,7 +118,8 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 		Vector2(-width * 0.5, -front), Vector2(width * 0.5, -front),
 		Vector2(width * 0.5, front), Vector2(-width * 0.5, front),
 	])
-	record.main_entrance = building.to_global(Vector3(0, 0.04, front + 0.60))
+	var door_x: float = Returns.PORTALS.get(id, 0.0)
+	record.main_entrance = building.to_global(Vector3(door_x, 0.04, front + 0.60))
 	record.has_main_entrance = true
 	record.entrance_outward = building.global_basis.z.normalized()
 	var wall: Material
@@ -131,7 +145,8 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 		masonry.set_meta(&"ap4_box_size",shell.size)
 		roof_material = Modules.material("roof",variant)
 
-	Geometry.box(building, "Plinth", Vector3(0, 0.23, 0), Vector3(width + 0.13, 0.46, depth + 0.13), stone)
+	var plinth_extent := Modules.PLINTH_OUTSET * 2.0
+	Geometry.box(building, "Plinth", Vector3(0, 0.23, 0), Vector3(width + plinth_extent, 0.46, depth + plinth_extent), stone)
 	Geometry.box(building, "Cornice", Vector3(0, height - 0.10, 0), Vector3(width + 0.36, 0.28, depth + 0.36), trim)
 	var roof: Mesh
 	var pitched := PrismMesh.new()
@@ -147,10 +162,15 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	if not is_mansard and not is_hipped:
 		roof_node.rotation_degrees.y = 90
 	if is_mansard:
-		for x in [-width * 0.27, 0.0, width * 0.27]:
-			Geometry.box(building, "DormerCasing", Vector3(x,height+0.49,depth*0.5-0.34),
+		# Sample the actual trapezoid at the sill. On a very shallow lot
+		# the lower edge of the glazing otherwise disappears into the pitch.
+		var slope_z := (front + 0.10) * lerpf(1.0, 0.64, (0.51 - 0.18) / rise)
+		var dormer_z := maxf(front - 0.087, slope_z - 0.025 + 0.003)
+		for nominal_x: float in [-width * 0.27, 0.0, width * 0.27]:
+			var x := Returns.dormer(id, nominal_x)
+			Geometry.box(building, "DormerCasing", Vector3(x,height+0.49,dormer_z-0.253),
 					Vector3(0.69,0.57,0.49), trim)
-			Geometry.box(building, "DormerGlass", Vector3(x,height+0.51,depth*0.5-0.087),
+			Geometry.box(building, "DormerGlass", Vector3(x,height+0.51,dormer_z),
 					Vector3(0.42,0.36,0.05), iron)
 	var stacks: Array[Transform3D] = []
 	var caps: Array[Transform3D] = []
@@ -173,6 +193,8 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	var base_course: Array[Transform3D] = []
 	var niche_jambs: Array[Transform3D] = []
 	var ornaments: Array[Transform3D] = []
+	var regular_spacing := 2.48 if kind in [Kind.WAREHOUSE, Kind.SHOP] else 2.18
+	var arched_bays := {}
 	var balcony := cfg.is_empty() and kind == Kind.MERCHANT and width >= 10.0
 	var ap4_metal: Array[Transform3D] = []
 	var ap4_glass: Array[Transform3D] = []
@@ -185,7 +207,7 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 		if not cfg.is_empty():
 			var frame := Transform3D(orientation,orientation * Vector3(0,0,wall_depth))
 			Modules.face(frame,span,height,floors,cfg,side==0,side==0,kind==Kind.SHOP and side==0,
-					window_transforms,trim_transforms,ap4_metal,ap4_glass,fanlights)
+					window_transforms,trim_transforms,ap4_metal,ap4_glass,fanlights,arched_bays,depth,id,side)
 			continue
 		for index in 3:
 			var y := 0.08 + float(index) * 0.245
@@ -193,10 +215,8 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 					Vector3(0, y, wall_depth + 0.006), Vector3(span + 0.10, 0.211, 0.12 - index * 0.015)))
 		trim_transforms.append(side_transform * Geometry.box_transform(
 				Vector3(0, height - 0.29, wall_depth + 0.06), Vector3(span + 0.16, 0.11, 0.18)))
-		var bay_spacing := 2.48 if kind in [Kind.WAREHOUSE, Kind.SHOP] else 2.18
-		var bays := maxi(1, floori(span / bay_spacing))
-		if side == 0 and bays % 2 == 0:
-			bays -= 1
+		var bays := Modules.bay_count(span, regular_spacing, side == 0)
+		var axes := Returns.axes(id, side, span, bays)
 		var bay_width := span / bays
 		for floor_index in floors:
 			var y := 1.73 + floor_index * floor_height
@@ -207,14 +227,18 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 				if side == 0 and bay * 2 == bays - 1 and (floor_index == 0 or (balcony and floor_index == 1)):
 					if floor_index == 0 and bays == 1:
 						window_transforms.append(Transform3D(Basis.from_scale(Vector3(0.82, 0.16, 1.0)),
-								Vector3(0, 2.86, front + 0.17)))
+								Vector3(door_x, 2.86, front + 0.17)))
 					continue
-				var x := (bay + 0.5) * bay_width - span * 0.5
+				var x: float = axes.get(bay, (bay + 0.5) * bay_width - span * 0.5)
 				var dimensions := Vector3.ONE
 				if kind == Kind.WAREHOUSE:
 					dimensions = Vector3(0.82, 0.79, 1)
 				elif floor_index == 0 and kind in [Kind.MERCHANT, Kind.SHOP] and side == 0:
 					dimensions = Vector3(1.39, 1.19, 1) if kind == Kind.SHOP else Vector3(1.16, 1.12, 1)
+				# A 1.05 m strip between the corner drain and QuayLodging
+				# takes a slender service casement, including its jambs.
+				if side == 0 and id == Returns.SLENDER_RETURN and axes.has(bay):
+					dimensions.x = 0.53
 				var placement := Vector3(x, y, wall_depth)
 				window_transforms.append(Transform3D(orientation.scaled_local(dimensions), orientation * placement))
 				for jamb_side in [-1.0, 1.0]:
@@ -230,7 +254,7 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 					_window_hood(ornaments, side_transform, hood, dimensions.x, profile.ornament)
 		if side == 0 and profile.brackets:
 			for bay in bays:
-				var x := (bay + 0.5) * bay_width - span * 0.5
+				var x: float = axes.get(bay, (bay + 0.5) * bay_width - span * 0.5)
 				ornaments.append(Geometry.box_transform(Vector3(x, height - 0.32, front + 0.11),
 						Vector3(0.25, 0.32, 0.29)))
 		if profile.rusticated and side == 0:
@@ -238,12 +262,20 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 			for bay in range(1, bays):
 				var x := bay * bay_width - span * 0.5
 				var block_width := minf(0.56, bay_width - 1.53)
+				if axes.has(bay) or axes.has(bay - 1):
+					var left: float = axes.get(bay - 1, x - bay_width * 0.5)
+					var right: float = axes.get(bay, x + bay_width * 0.5)
+					x = (left + right) * 0.5
+					var reveal := 1.76 if door_x != 0.0 else 1.20
+					block_width = minf(block_width, right - left - reveal)
+					if block_width < 0.04: continue
 				for course in 6:
 					ornaments.append(Geometry.box_transform(Vector3(x, 0.93 + 0.29 * course, front + 0.035),
 							Vector3(block_width, 0.24, 0.13)))
 		if side == 0 or side == 2:
 			for sign_x in [-1, 1]:
-				var position := Vector3(sign_x * (span * 0.5 - 0.25), height * 0.5, wall_depth + 0.07)
+				var inset := 0.05 if id == Returns.SLENDER_RETURN and side == 0 and sign_x == 1 else 0.25
+				var position := Vector3(sign_x * (span * 0.5 - inset), height * 0.5, wall_depth + 0.07)
 				pipes.append(Transform3D(orientation.scaled_local(Vector3(1, height - 0.33, 1)), orientation * position))
 				if kind in [Kind.TENEMENT, Kind.MERCHANT]:
 					trim_transforms.append(Transform3D(orientation, Vector3.ZERO) * Geometry.box_transform(
@@ -258,29 +290,29 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 	Geometry.batch(building, "FacadeOrnaments", unit_box, trim, ornaments)
 	Geometry.batch(building, "Downpipes", drain, iron, pipes)
 	building.set_meta(&"facade_window_transforms", window_transforms)
-	batch_windows(building, window_transforms)
+	batch_windows(building, window_transforms, arched_bays)
 
 	var portal := 2.2 if kind == Kind.WAREHOUSE else 1.28
-	Geometry.box(building, "Portal", Vector3(0, 1.34, front + 0.08), Vector3(portal + 0.42, 2.65, 0.21), trim)
-	Geometry.box(building, "DoubleDoor", Vector3(0, 1.26, front + 0.21), Vector3(portal, 2.45, 0.13), wood)
-	Geometry.box(building, "DoorMeetingStile", Vector3(0, 1.26, front + 0.29), Vector3(0.065, 2.43, 0.05), iron)
+	Geometry.box(building, "Portal", Vector3(door_x, 1.34, front + 0.08), Vector3(portal + 0.42, 2.65, 0.21), trim)
+	Geometry.box(building, "DoubleDoor", Vector3(door_x, 1.26, front + 0.21), Vector3(portal, 2.45, 0.13), wood)
+	Geometry.box(building, "DoorMeetingStile", Vector3(door_x, 1.26, front + 0.29), Vector3(0.065, 2.43, 0.05), iron)
 	var panels: Array[Transform3D] = []
 	for x in [-portal * 0.25, portal * 0.25]:
 		for y in [0.59, 1.45, 2.00]:
-			panels.append(Geometry.box_transform(Vector3(x, y, front + 0.29), Vector3(portal * 0.36, 0.29, 0.035)))
-		panels.append(Geometry.box_transform(Vector3(x * 0.20, 1.10, front + 0.31), Vector3(0.04, 0.15, 0.055)))
+			panels.append(Geometry.box_transform(Vector3(door_x + x, y, front + 0.29), Vector3(portal * 0.36, 0.29, 0.035)))
+		panels.append(Geometry.box_transform(Vector3(door_x + x * 0.20, 1.10, front + 0.31), Vector3(0.04, 0.15, 0.055)))
 	Geometry.batch(building, "DoorPanels", unit_box, doors_panel, panels)
 	if kind == Kind.WAREHOUSE:
 		var straps: Array[Transform3D] = []
 		for x in [-portal * 0.25, portal * 0.25]:
 			for y in [0.49, 1.65, 2.22]:
-				straps.append(Geometry.box_transform(Vector3(x, y, front + 0.313),
+				straps.append(Geometry.box_transform(Vector3(door_x + x, y, front + 0.313),
 						Vector3(portal * 0.44, 0.072, 0.029)))
-			straps.append(Geometry.box_transform(Vector3(x * 0.25, 1.08, front + 0.334),
+			straps.append(Geometry.box_transform(Vector3(door_x + x * 0.25, 1.08, front + 0.334),
 					Vector3(0.13, 0.16, 0.036)))
 		Geometry.batch(building, "ForgedWarehouseDoorStraps", unit_box, iron, straps)
 
-	trim_transforms.append(Geometry.box_transform(Vector3(0, 2.68, front + 0.18), Vector3(portal + 0.62, 0.17, 0.40)))
+	trim_transforms.append(Geometry.box_transform(Vector3(door_x, 2.68, front + 0.18), Vector3(portal + 0.62, 0.17, 0.40)))
 	if cfg.is_empty() and profile.pilasters and width >= 7.0:
 		for side in [-1, 1]:
 			var x: float = side * (width * 0.5 - 0.31)
@@ -308,8 +340,28 @@ func add_building(parent: Node3D, label: String, location: Vector2, yaw: float,
 		shaft.bottom_radius = 0.20
 		shaft.height = height - 0.5
 		var colonnade: Array[Transform3D] = []
-		for x in [-0.23, -0.15, 0.15, 0.23]:
-			colonnade.append(Transform3D(Basis.IDENTITY, Vector3(x * width, height * 0.5, front + 0.36)))
+		# Keep every shaft on a pier, clear of the actual lintel even at its
+		# wider foot. Resolve each pair symmetrically around the portal.
+		var spacing := regular_spacing if cfg.is_empty() else float(cfg.module)
+		var count_bays := Modules.bay_count(width, spacing, true)
+		var cell := width / count_bays
+		var half_lintel := window_lintel.basis.x.length() * 0.5
+		# In the one- and three-bay library variants both shafts must
+		# share the same pier. Fit the pair between portal and reveal.
+		var portal_edge := (portal + 0.62) * 0.5
+		var pier := (width * 0.5 if count_bays == 1 else cell - half_lintel) - portal_edge
+		if count_bays <= 3:
+			shaft.bottom_radius = clampf((pier - 0.06) * 0.25, 0.02, shaft.bottom_radius)
+			shaft.top_radius = shaft.bottom_radius * 0.80
+		var clearance := half_lintel + shaft.bottom_radius + 0.02
+		for x: float in [-0.23, -0.15, 0.15, 0.23]:
+			var axis := x * width
+			var opening := roundf(axis / cell) * cell
+			if count_bays <= 3:
+				axis = signf(x) * (portal_edge + pier * (0.25 if absf(x) < 0.2 else 0.75))
+			elif absf(axis - opening) < clearance:
+				axis = opening + signf(x) * clearance * (1 if absf(axis) >= absf(opening) else -1)
+			colonnade.append(Transform3D(Basis.IDENTITY, Vector3(axis, height * 0.5, front + 0.36)))
 		Geometry.batch(building, "ClassicalColumns", shaft, trim, colonnade)
 		var pediment := PrismMesh.new()
 		pediment.size = Vector3(width * 0.54, 1.05, 0.45)
@@ -387,13 +439,19 @@ func _window_hood(parts: Array[Transform3D], orientation: Transform3D, at: Vecto
 		previous = point
 
 
-func batch_windows(building: Node3D, placements: Array[Transform3D]) -> void:
+func batch_windows(building: Node3D, placements: Array[Transform3D], arched_bays: Dictionary = {}) -> void:
 	for key: Array in window_batches:
 		var group: Dictionary = window_batches[key]
 		var transforms: Array[Transform3D] = []
-		for placement in placements:
+		for i in placements.size():
+			var placement := placements[i]
+			var arched := arched_bays.has(i)
 			for piece: Transform3D in group.pieces:
-				transforms.append(placement * piece)
+				if arched and piece == window_lintel:
+					for block in window_imposts:
+						transforms.append(placement * block)
+				else:
+					transforms.append(placement * piece)
 		Geometry.batch(building, group.name, key[0], key[1], transforms)
 
 
@@ -473,6 +531,7 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 	var points := PackedVector3Array([apex])
 	var moldings: Array[Transform3D] = []
 	var windows: Array[Transform3D] = []
+	var arched_bays := {}
 	for i in outline.size():
 		var a := Vector3(outline[i].x, 0, outline[i].y)
 		var next := outline[(i + 1) % outline.size()]
@@ -503,7 +562,7 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 		var has_door := (i in shop_edges and span >= 3.8) or home_door
 		if not cfg.is_empty():
 			Modules.face(Transform3D(side,mid),span,height,floors,cfg,i in street,has_door,
-					i in shop_edges,windows,moldings,metal_parts,cellar_glass,fanlights)
+					i in shop_edges,windows,moldings,metal_parts,cellar_glass,fanlights,arched_bays)
 		else:
 			for y in [0.3, height / floors, height - 0.14]:
 				moldings.append(Transform3D(side.scaled_local(Vector3(span, 0.17, 0.17)),
@@ -555,7 +614,7 @@ func add_polygon_building(parent: Node3D, label: String, outline: PackedVector2A
 		Geometry.batch(building,"ArchedFanlights",Modules.fanlight_mesh(),glass,fanlights)
 	Geometry.mesh_part(building, "HippedRoof", Vector3.ZERO, roof_surface.commit(), roof_mat)
 	Geometry.batch(building, "StoneCourses", unit_box, trim, moldings)
-	batch_windows(building, windows)
+	batch_windows(building, windows, arched_bays)
 	Geometry.box(building, "Chimney", apex + Vector3.UP * 0.26, Vector3(0.54, 0.84, 0.60), brick_stack)
 	var body := StaticBody3D.new()
 	body.name = "PolygonMasonryCollision"
