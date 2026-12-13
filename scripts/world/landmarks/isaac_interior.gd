@@ -8,6 +8,8 @@ const ALTAR_GLASS := preload("res://resources/textures/isaac_altar_stained_glass
 const STONE := preload("res://materials/isaac_interior_stone.gdshader")
 const HALF_WIDTH := 27.0
 const HALF_LENGTH := 38.0
+const PORTAL_HALF_WIDTH := 3.3
+const PORTAL_HEIGHT := 9.8
 const CROSSING := 11.6
 const DOME_RADIUS := 10.9
 
@@ -37,7 +39,7 @@ func build(room: Node3D) -> void:
 		_wall(wall, 76.0, side == 1)
 		var end := G.group(room, "EndWall", Vector3(0, 0, side * HALF_LENGTH))
 		end.rotation_degrees.y = 180.0 if side == 1 else 0.0
-		_wall(end, 54.0, false)
+		_wall(end, 54.0, false, true)
 		_side_aisle(room, side)
 		for z in [-12.7, 12.7]:
 			_pier(room, Vector3(side * 12.7, 0, z), true)
@@ -66,17 +68,36 @@ func build(room: Node3D) -> void:
 		_light(room, Vector3(0, y, 0), Color("#d4e4ee"), 2.7, 36.0)
 
 
-func _wall(wall: Node3D, span: float, has_door: bool) -> void:
+func _wall(wall: Node3D, span: float, has_door: bool, end_wall := false) -> void:
 	G.box(wall, "MarbleWall", Vector3(0, 13.0, 0), Vector3(span, 26.0, 0.54), _ivory, true)
-	for y in [0.35, 2.38, 9.6, 18.0, 23.9]:
-		G.box(wall, "ContinuousCornice", Vector3(0, y, 0.33), Vector3(span, 0.38, 0.62), _red if y < 3.0 else _gold)
+	for y: float in [0.35, 2.38, 9.6, 18.0, 23.9]:
+		var finish: Material = _red if y < 3.0 else _gold
+		if has_door and y - 0.19 < PORTAL_HEIGHT:
+			var run := span * 0.5 - PORTAL_HALF_WIDTH
+			for side in [-1, 1]:
+				G.box(wall, "CorniceReturn", Vector3(side * (PORTAL_HALF_WIDTH + run * 0.5), y, 0.33),
+						Vector3(run, 0.38, 0.62), finish)
+		else:
+			G.box(wall, "ContinuousCornice", Vector3(0, y, 0.33), Vector3(span, 0.38, 0.62), finish)
 	var count := roundi(span / 9.4)
+	var bay := span / count
 	for index in count:
 		var x := span * (float(index + 0.5) / count - 0.5)
-		_column(wall, "MarblePilaster", Vector3(x - 3.43, 0.3, 0.49), 12.2, 0.43, _green)
-		if not has_door or absf(x) > 4.0:
-			_mosaic(wall, Vector3(x, 5.2, 0.52), 3.8, 5.2, index)
-		_window_frame(wall, Vector3(x, 13.3, 0.48), 2.05, 5.6)
+		var pilaster_x := x - 3.43
+		var panel_x := x
+		if has_door and absf(x) < bay:
+			# Mirror the two entrance bays around the bronze portal. The regular
+			# rhythm would put one marble shaft through the right-hand leaf.
+			pilaster_x = signf(x) * (PORTAL_HALF_WIDTH + 0.68)
+			panel_x = signf(x) * (PORTAL_HALF_WIDTH + 3.3)
+		_column(wall, "MarblePilaster", Vector3(pilaster_x, 0.3, 0.49), 12.2, 0.43, _green)
+		_mosaic(wall, Vector3(panel_x, 5.2, 0.52), 3.8, 5.2, index)
+		# At the ends the first aisle lights must clear both the spring
+		# course (outer edge 13.35 m) and the coffers above its return.
+		var window_x := x
+		if end_wall and absf(absf(x) - CROSSING) < bay * 0.5:
+			window_x = signf(x) * (CROSSING + 4.0)
+		_window_frame(wall, Vector3(window_x, 13.3, 0.48), 2.05, 5.6)
 
 
 func _side_aisle(room: Node3D, side: int) -> void:
@@ -337,7 +358,8 @@ func _solea_rail(screen: Node3D) -> void:
 func _portal(room: Node3D, at: Vector3, yaw: float) -> void:
 	var door := G.group(room, "SouthBronzePortal", at)
 	door.rotation.y = yaw
-	G.box(door, "PortalArchitrave", Vector3(0, 4.9, 0.04), Vector3(6.6, 9.8, 0.53), _gold)
+	G.box(door, "PortalArchitrave", Vector3(0, PORTAL_HEIGHT * 0.5, 0.04),
+			Vector3(2.0 * PORTAL_HALF_WIDTH, PORTAL_HEIGHT, 0.53), _gold)
 	for x in [-1.4, 1.4]:
 		G.box(door, "BronzeLeaf", Vector3(x, 4.65, 0.36), Vector3(2.76, 9.30, 0.24), _bronze)
 		for y in [1.65, 4.5, 7.4]:

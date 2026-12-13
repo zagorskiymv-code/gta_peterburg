@@ -34,7 +34,7 @@ roughness = 0.88
 metallic = 0
 
 [sub_resource type="BoxMesh" id="BoxMesh_3"]
-size = Vector3(43.26, 0.2, 49.36)
+size = Vector3(18.57, 0.2, 21.62)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_4"]
 resource_name = "trim"
@@ -64,7 +64,7 @@ size = Vector3(3.585, 0.84, 49.9)
 size = Vector3(1.63, 0.84, 48.42)
 
 [sub_resource type="BoxMesh" id="BoxMesh_11"]
-size = Vector3(38.445, 0.38, 49.62)
+size = Vector3(18.52, 0.38, 21.57)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_12"]
 resource_name = "quoin"
@@ -73,10 +73,10 @@ roughness = 0.88
 metallic = 0
 
 [sub_resource type="BoxMesh" id="BoxMesh_13"]
-size = Vector3(3.445, 0.38, 49.62)
+size = Vector3(3.445, 0.38, 21.57)
 
 [sub_resource type="BoxMesh" id="BoxMesh_14"]
-size = Vector3(1.63, 0.38, 48.14)
+size = Vector3(13.445, 0.38, 21.57)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_15"]
 size = Vector3(43, 19.2, 48.06)
@@ -536,8 +536,23 @@ position = Vector3(0, 10.19, 0)
 mesh = SubResource("BoxMesh_1")
 material_override = SubResource("StandardMaterial3D_2")
 
-[node name="LowerStringcourse" type="MeshInstance3D" parent="."]
-position = Vector3(0, 3.18, 0)
+[node name="LowerStringcourseNW" type="MeshInstance3D" parent="."]
+position = Vector3(-12.345, 3.18, -13.87)
+mesh = SubResource("BoxMesh_3")
+material_override = SubResource("StandardMaterial3D_4")
+
+[node name="LowerStringcourseNE" type="MeshInstance3D" parent="."]
+position = Vector3(12.345, 3.18, -13.87)
+mesh = SubResource("BoxMesh_3")
+material_override = SubResource("StandardMaterial3D_4")
+
+[node name="LowerStringcourseSW" type="MeshInstance3D" parent="."]
+position = Vector3(-12.345, 3.18, 13.87)
+mesh = SubResource("BoxMesh_3")
+material_override = SubResource("StandardMaterial3D_4")
+
+[node name="LowerStringcourseSE" type="MeshInstance3D" parent="."]
+position = Vector3(12.345, 3.18, 13.87)
 mesh = SubResource("BoxMesh_3")
 material_override = SubResource("StandardMaterial3D_4")
 
@@ -566,19 +581,29 @@ position = Vector3(17.5, 0.42, -0.74)
 mesh = SubResource("BoxMesh_10")
 material_override = SubResource("StandardMaterial3D_8")
 
-[node name="BaseMouldingLeft" type="MeshInstance3D" parent="."]
-position = Vector3(-2.5375, 1.25, 0)
+[node name="BaseMouldingNW" type="MeshInstance3D" parent="."]
+position = Vector3(-12.5, 1.25, -14.025)
 mesh = SubResource("BoxMesh_11")
 material_override = SubResource("StandardMaterial3D_12")
 
-[node name="BaseMouldingRight" type="MeshInstance3D" parent="."]
-position = Vector3(20.0375, 1.25, 0)
-mesh = SubResource("BoxMesh_13")
+[node name="BaseMouldingNE" type="MeshInstance3D" parent="."]
+position = Vector3(12.5, 1.25, -14.025)
+mesh = SubResource("BoxMesh_11")
 material_override = SubResource("StandardMaterial3D_12")
 
-[node name="BaseMouldingBacking" type="MeshInstance3D" parent="."]
-position = Vector3(17.5, 1.25, -0.74)
+[node name="BaseMouldingSW" type="MeshInstance3D" parent="."]
+position = Vector3(-12.5, 1.25, 14.025)
+mesh = SubResource("BoxMesh_11")
+material_override = SubResource("StandardMaterial3D_12")
+
+[node name="BaseMouldingServiceLeft" type="MeshInstance3D" parent="."]
+position = Vector3(9.9625, 1.25, 14.025)
 mesh = SubResource("BoxMesh_14")
+material_override = SubResource("StandardMaterial3D_12")
+
+[node name="BaseMouldingServiceRight" type="MeshInstance3D" parent="."]
+position = Vector3(20.0375, 1.25, 14.025)
+mesh = SubResource("BoxMesh_13")
 material_override = SubResource("StandardMaterial3D_12")
 
 [node name="MasonryCollision" type="StaticBody3D" parent="."]
