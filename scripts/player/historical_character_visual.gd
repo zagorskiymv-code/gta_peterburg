@@ -916,7 +916,12 @@ func _place_hips(delta: float, hip: float, lateral_shift: float,
 	# Follow the planned rise before the next heel pass rather than
 	# holding the previous compression through mid-stance.
 	var follow := 23.0 + movement_blend * (1.0 - run_blend) * 35.0
-	body.position.y = minf(lerpf(body.position.y, hip, 1.0 - exp(-delta * follow)), hip)
+	var planned := minf(lerpf(body.position.y, hip, 1.0 - exp(-delta * follow)), hip)
+	# A foot left behind in a sharp turn can stretch the leg to its limit.
+	# Recover progressively on release; never delay a required descent.
+	if _foot_placement.unwinding_turn and run_blend < 0.1 and airborne_blend < 0.01:
+		planned = minf(planned, body.position.y + 0.95 * delta)
+	body.position.y = planned
 
 
 func _bend_elbow(index: int, angle: float) -> void:

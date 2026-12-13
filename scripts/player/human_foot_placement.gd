@@ -12,6 +12,10 @@ var settling: bool:
 	get:
 		return _step_index != -1 or _step_progress > 0.0
 
+var unwinding_turn: bool:
+	get:
+		return _release_yaw.length_squared() > 0.25 * 0.25
+
 # Reuse the two slots across poses. contacts are impulses; support is sustained.
 var contacts: Array[Dictionary] = [NONE, NONE]
 var support: Array[Vector3] = [Vector3.INF, Vector3.INF]
