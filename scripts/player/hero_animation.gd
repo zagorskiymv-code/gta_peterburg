@@ -14,11 +14,11 @@ const SOLE_LENGTH := Foot.HEEL.z - Foot.TOE.z
 # the boot into the strike. Defining each end avoids a vertical kink as the
 # pivot switches from toe to heel midway through the swing.
 const WALK_CLEARANCE: Array[Vector2] = [
-	Vector2(0.121, 0.015),
-	Vector2(0.165, 0.000), Vector2(0.178, 0.015), Vector2(0.165, 0.052),
-	Vector2(0.136, 0.087), Vector2(0.104, 0.098), Vector2(0.069, 0.086),
-	Vector2(0.036, 0.067), Vector2(0.011, 0.045), Vector2(0.000, 0.033),
-	Vector2(0.011, 0.045),
+	Vector2(0.108, 0.021),
+	Vector2(0.165, 0.000), Vector2(0.193, 0.021), Vector2(0.187, 0.064),
+	Vector2(0.147, 0.093), Vector2(0.097, 0.083), Vector2(0.056, 0.060),
+	Vector2(0.028, 0.046), Vector2(0.009, 0.039), Vector2(0.000, 0.033),
+	Vector2(0.009, 0.039),
 ]
 
 const RUN_STANCE := 0.33
@@ -260,8 +260,8 @@ func _stride_keys(run: bool) -> Array:
 		var cycle := float(i) / 32.0
 		# The pelvis yields after contact and rises over the supporting leg.
 		var compression := cos((cycle - (0.13 if run else 0.04)) * TAU * 2.0)
-		var left := _arm(cycle, RUN_LEFT_ARM if run else WALK_LEFT_ARM, run)
-		var right := _arm(cycle, RUN_RIGHT_ARM if run else WALK_RIGHT_ARM, run)
+		var left := _arm(cycle, RUN_LEFT_ARM if run else WALK_LEFT_ARM, run, -1.0)
+		var right := _arm(cycle, RUN_RIGHT_ARM if run else WALK_RIGHT_ARM, run, 1.0)
 		var torso_profile := RUN_TORSO if run else WALK_TORSO
 		var scaled := cycle * torso_profile.size()
 		var index := floori(scaled)
@@ -289,7 +289,7 @@ static func gait_foot(cycle: float, stride: float, stance: float, gait: float, r
 		var pitch := asin(WALK_CLEARANCE[9].y / SOLE_LENGTH) * (1.0 - smoothstep(0.0, 0.22, support))
 		# Continue lifting the heel into swing, keeping the toe pinned until
 		# release. The roll rate at toe-off follows the first swing tangent.
-		var rolling := smoothstep(0.68, 1.10, support) / smoothstep(0.68, 1.10, 1.0)
+		var rolling := smoothstep(0.68, 1.22, support) / smoothstep(0.68, 1.22, 1.0)
 		pitch -= asin(WALK_CLEARANCE[1].x / SOLE_LENGTH) * rolling
 		if gait > 0.0:
 			var run_pitch := 0.035 * (1.0 - smoothstep(0.0, 0.16, support))
@@ -300,7 +300,11 @@ static func gait_foot(cycle: float, stride: float, stance: float, gait: float, r
 	# Match the support-foot velocity at lift-off and landing. The leg trails
 	# briefly before swinging forward, then retracts into the next contact.
 	var follow_through := swing * (1.0 - swing) * (1.0 - 2.0 * swing)
-	var travel := lerpf(push_off, landing, smoothstep(0.0, 1.0, swing))
+	# Bring the knee through early, then give the shin time to extend before
+	# touchdown. This bell has zero slope at both contacts.
+	var arc := 4.0 * swing * (1.0 - swing)
+	var progress := smoothstep(0.0, 1.0, swing) + 0.13 * arc * arc * (1.0 - gait)
+	var travel := lerpf(push_off, landing, progress)
 	travel += follow_through * stride * (1.0 - stance)
 	var sample := swing * 8.0
 	var index := mini(floori(sample), 7) + 1
@@ -324,7 +328,10 @@ static func pelvic_rotation(torso: Vector3, phase: float, gait: float, weight: f
 	var end := lerpf(0.49, 0.33, gait)
 	var load := smoothstep(0.0, 0.15, support) * (1.0 - smoothstep(0.20, end, support))
 	var roll := load * (-0.024 if phase < 0.5 else 0.024)
-	return Vector3(0.0, -torso.y * lerpf(0.86, 0.66, gait), roll) * weight
+	# The leading hip is already forward at heel strike. The thorax and
+	# arms finish their counter-swing later, after the load has transferred.
+	var twist := -0.085 * cos(TAU * (phase - 0.015))
+	return Vector3(0.0, lerpf(twist, -torso.y * 0.66, gait), roll) * weight
 
 
 static func suspension(phase: float, stance: float) -> float:
@@ -336,10 +343,18 @@ static func suspension(phase: float, stance: float) -> float:
 	return 4.0 * time * (1.0 - time)
 
 
-func _arm(cycle: float, profile: Array[Vector2], run: bool) -> Vector3:
+func _arm(cycle: float, profile: Array[Vector2], run: bool, side: float) -> Vector3:
 	var count := profile.size()
 	var scaled := cycle * count
 	var index := floori(scaled)
 	var angles := profile[index % count].cubic_interpolate(profile[(index + 1) % count],
 			profile[posmod(index - 1, count)], profile[(index + 2) % count], scaled - index)
-	return Vector3(angles.x, angles.y, 0.075 if run else 0.052)
+	if run:
+		return Vector3(angles.x, angles.y, 0.075)
+	# Retarget the short captured swing to the hanging arms of this rig.
+	# A bent forearm puts the hand ahead of the shoulder even at zero pitch.
+	# Let the elbow open on the backswing and fold as the hand comes forward.
+	var sweep := side * cos(TAU * cycle)
+	var pitch := angles.x * 0.80 + sweep * 0.14 - 0.085
+	var flex := angles.y * 0.85 + 0.075 * sweep
+	return Vector3(pitch, flex, 0.072 - 0.025 * sweep)

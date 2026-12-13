@@ -80,6 +80,8 @@ var cache_driver_pose := false
 var _driver_steering := INF
 const GaitProfile = preload("res://scripts/npc/gait_profile.gd")
 var gait_profile: GaitProfile
+var carry_arm := -1
+var _walk_extension := 1.0
 var character_lod := 0
 var _attention_yaw := 0.0
 var _presence_clock := 0.0
@@ -666,6 +668,12 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	var reach := _balance.catch_step * (1.0 - airborne_blend)
 	var recover := minf(reach.length() * 8.0, 1.0)
 	var axis := _balance.direction
+	var walk := grounded_motion * (1.0 - run_blend) * free_pose
+	var span := minf(1.0, stride * stride_scale / HeroAnimation.WALK_STRIDE)
+	# A short shuffle rolls less onto the toe. Filter the change in stride
+	# so braking cannot abruptly flatten a boot that is still in flight.
+	_walk_extension = lerpf(_walk_extension, smoothstep(0.28, 0.94, span), 1.0 - exp(-delta * 8.0))
+	var extension := lerpf(1.0, _walk_extension, walk)
 	var gait_strength := gait_profile.pelvis if gait_profile else 1.0
 	for index in 2:
 		var side := -1.0 if index == 0 else 1.0
@@ -673,8 +681,8 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		var cycle := fposmod(phase + index * 0.5, 1.0)
 		var bias := side * gait_profile.asymmetry if gait_profile else 0.0
 		var gait := HeroAnimation.gait_foot(cycle, stride, stance, run_blend, run_foot_lift * 1.9) * grounded_motion
-		foot.y += gait.y * (1.0 + bias) + suspension * HeroAnimation.FLIGHT_FOOT_LIFT
-		foot.z += gait.z * -axis.z
+		foot.y += gait.y * (1.0 + bias) * lerpf(0.68, 1.0, extension) + suspension * HeroAnimation.FLIGHT_FOOT_LIFT
+		foot.z += gait.z * -axis.z * lerpf(0.50, 1.0, extension)
 		swing[index] = maxf(0.0, (cycle - stance) / (1.0 - stance))
 		var track := _foot_track(index, swing[index], track_movement)
 		offsets[index] = Vector3(track.x, 0.0, foot.x * stride_scale) - axis * gait.x * stride_scale
@@ -693,6 +701,11 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		if gait_profile:
 			arm.x *= lerpf(1.0, gait_profile.arm_swing, grounded_motion) * (1.0 + bias)
 			arm.y *= 1.0 + bias * grounded_motion
+		# Short steps need less arm travel. Keep a carried bag near the hip
+		# without damping the other arm or the gestures applied below.
+		var restraint := walk * (0.68 if index == carry_arm else 0.52 * (1.0 - _walk_extension))
+		arm.x = lerpf(arm.x, -0.055, restraint)
+		arm.y = lerpf(arm.y, 0.17, restraint)
 		arm.x *= lerpf(1.0, -axis.z, grounded_motion)
 		arm.z += absf(axis.x) * 0.085 * grounded_motion
 		arm.x += (reach.z * 1.1 - side * _balance.turn * 0.12) * free_pose
@@ -735,21 +748,22 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		hip += upright * (HERO_STANDING_HIP - HIP_HEIGHT + _hero_motion.hip_drop * 0.65)
 	# Anticipate double support: without a timed descent the ankle hits
 	# the reach clamp during late swing, pulling the whole body down at once.
-	var walk := grounded_motion * (1.0 - run_blend) * free_pose
-	var span := minf(1.0, stride * stride_scale / HeroAnimation.WALK_STRIDE)
-	var step_distance := absf(fposmod(phase + 0.25, 0.5) - 0.25)
+	var step_distance := absf(fposmod(phase - 0.025 + 0.25, 0.5) - 0.25)
 	var absorb := 1.0 - smoothstep(0.0, 0.205, step_distance)
-	var walking_height := 0.944 - 0.045 * absorb * span * span
+	var walking_height := 0.944 - 0.034 * absorb * span * span
 	# Replace just the walking height; preserve balance, braking and breath.
 	var clip_height := (HERO_STANDING_HIP - _hero_motion.hip_drop * 0.35
 			if redesigned_hero else HIP_HEIGHT - _hero_motion.hip_drop)
 	hip += (walking_height - clip_height) * walk
 	hip += suspension * HeroAnimation.FLIGHT_PELVIS_RISE
-	var transfer := cos((phase - 0.17) * TAU) * lerpf(0.028, 0.015, run_blend) * grounded_motion
+	# Cross the midline during double support, not before heel strike.
+	var peak := lerpf(0.285, 0.17, run_blend)
+	var transfer := cos((phase - peak) * TAU) * lerpf(0.033, 0.015, run_blend) * grounded_motion
 	transfer *= gait_strength
 	hip -= _damage_weight * 0.078 + 0.035 * recover + absf(_balance.turn) * 0.016
 	var pelvis := HeroAnimation.pelvic_rotation(_hero_motion.torso, phase, run_blend,
 			grounded_motion * free_pose * gait_strength)
+	pelvis.y *= lerpf(0.52, 1.0, extension)
 	pelvis.y += _balance.turn * 0.095 * free_pose
 	body.rotation = pelvis
 	var weight_shift := _hero_motion.melee_torso.z * _melee_weight * 0.20 + _damage_direction.x * _damage_weight * 0.067
@@ -767,6 +781,9 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	# The AnimationTree's thorax samples are expressed in actor space.
 	# Subtract the parent twist so the hips and shoulders rotate in opposition.
 	torso_pose.y += _balance.turn * 0.145 - pelvis.y
+	# Roll the shoulders slightly toward the loaded side as the opposite
+	# leg swings through. Stabilize the gaze independently below.
+	torso_pose.z += walk * (0.026 * cos(TAU * (phase - 0.24)) - 0.65 * _hero_motion.torso.z)
 	torso_pose.z -= pelvis.z * 0.75
 	torso_pose.z -= clampf(turn_error, -0.75, 0.75) * 0.10 * movement_blend
 	torso_pose = torso_pose.lerp(_hero_motion.melee_torso, _melee_weight) + _melee_reaction

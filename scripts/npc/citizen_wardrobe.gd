@@ -112,6 +112,7 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 	visual.scale = Vector3.ONE * float(preset[1])
 	visual.apply_stature()
 	var heavy := outfit in [Outfit.LADY_IN_CAPE, Outfit.MERCHANT, Outfit.OVERCOAT, Outfit.SENTRY]
+	visual.carry_arm = visual.elbows.find(_accessory.get_parent()) if _accessory else -1
 	visual._cloth = Drape.new(heavy, skirt, _accessory, visual.body.has_node("CoatSkirts"))
 	return preset[0]
 

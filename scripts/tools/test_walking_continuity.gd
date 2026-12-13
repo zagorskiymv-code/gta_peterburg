@@ -37,6 +37,10 @@ class Track:
 	var loaded_gap := 0.0
 	var contacts := 0
 	var landing_errors := 0
+	var backswing := Vector2(-INF, -INF)
+	var forward_swing := Vector2(-INF, -INF)
+	var weight_shift := Vector2(-INF, -INF)
+	var early_flexion := Vector2.ZERO
 
 	func sample(visual: Visual, rate: int, steady: bool, braking: bool) -> void:
 		var hip := visual.body.global_position.y
@@ -68,6 +72,19 @@ class Track:
 			peak_knee = maxf(peak_knee, knee_speed)
 			swing[leg] = maxf(swing[leg], minf(heel.y, toe.y))
 			var phase := fposmod(visual.phase + leg * 0.5, 1.0)
+			# Measure actual hand travel in the actor frame. The hand on
+			# the striking side should trail while its partner swings ahead.
+			var hand := visual.elbows[leg].get_node("Hand") as Node3D
+			var depth := visual.to_local(hand.global_position).z
+			if phase < 0.12:
+				backswing[leg] = maxf(backswing[leg], depth)
+			if phase >= 0.50 and phase < 0.62:
+				forward_swing[leg] = maxf(forward_swing[leg], -depth)
+			if phase >= 0.30 and phase < 0.40:
+				var side := -1.0 if leg == 0 else 1.0
+				weight_shift[leg] = maxf(weight_shift[leg], side * visual.body.position.x)
+			if phase >= 0.70 and phase < 0.76:
+				early_flexion[leg] = maxf(early_flexion[leg], absf(knee))
 			if not visual._foot_placement.contacts[leg].is_empty():
 				strikes[leg] += 1
 				peak_strike = maxf(peak_strike, absf(heel_rate))
@@ -129,7 +146,18 @@ func _resident(identity: int, x: float, shopper := false) -> Citizen:
 	return actor
 
 
-func _verify(label: String, track: Track) -> void:
+func _verify(label: String, track: Track, carrying: int) -> void:
+	var sweep := track.backswing + track.forward_swing
+	print("POSE ", label, " behind=", track.backswing, " ahead=", track.forward_swing,
+			" shift=", track.weight_shift, " knee=", track.early_flexion)
+	for side in 2:
+		_expect(track.weight_shift[side] > 0.020, label + ": mass does not reach supporting side")
+		_expect(track.early_flexion[side] > deg_to_rad(50.0), label + ": late knee recovery")
+		if side == carrying:
+			_expect(sweep[side] < sweep[1 - side] * 0.65, label + ": bag swings like a free hand")
+		else:
+			_expect(track.backswing[side] > 0.05 and track.forward_swing[side] > 0.10,
+					label + ": free arm does not counter the leading leg")
 	print("WALK %dHz %s knee=%.3f hip=%.3f landing=%.3f stop_knee=%.3f free_drop=%.3f stop_touch=%.3f slip_mm=%.4f gap_mm=%.3f strikes=%s" % [
 			hz, label, track.peak_knee, track.peak_hip, track.peak_strike, track.stop_knee, track.stop_drop, track.worst_landing,
 			track.slip * 1000, track.loaded_gap * 1000, track.strikes])
@@ -156,6 +184,7 @@ func _run() -> void:
 	# actor's phase or reposition its legs to make a good contact.
 	for seconds in [3.6, 3.75, 3.9]:
 		await _trial(seconds)
+	await _trial(3.75, true)
 	await _turn()
 	await _landing()
 	# Fixed simulation time can outrun the threaded audio mixer. Let it
@@ -243,14 +272,16 @@ func _landing() -> void:
 	await process_frame
 
 
-func _trial(seconds: float) -> void:
+func _trial(seconds: float, shopper := false) -> void:
 	var player: Player = PlayerScene.instantiate()
 	root.add_child(player)
 	var left := _resident(71, -3.0)
-	var right := _resident(343, 3.0)
+	var right := _resident(343, 3.0, shopper)
 	var actors: Array[CharacterBody3D] = [player, left, right]
 	var visuals: Array[Visual] = [player.character_visual, left.visual, right.visual]
 	var tracks := [Track.new(), Track.new(), Track.new()]
+	# The workers carry a bag in their right hand. The shopper wears a waist pouch.
+	var carrying := [-1, 1, -1 if shopper else 1]
 	var stop := roundi(hz * seconds)
 	for tick in range(-roundi(hz * 0.4), roundi(hz * (seconds + 1.8))):
 		if tick == 0:
@@ -269,7 +300,7 @@ func _trial(seconds: float) -> void:
 				_expect(-actors[i].velocity.z > 1.0 and (i != 0 or absf(-player.velocity.z - Player.WALK_SPEED) < 0.01),
 						"Walk speed or route lost")
 	for i in actors.size():
-		_verify("%s@%.2f" % [actors[i].name, seconds], tracks[i])
+		_verify("%s@%.2f" % [actors[i].name, seconds], tracks[i], carrying[i])
 		_expect(actors[i].velocity.length() < 0.01 and visuals[i].is_motion_settled(), "Did not finish stopping")
 		actors[i].queue_free()
 	left.route.queue_free()
