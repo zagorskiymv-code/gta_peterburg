@@ -36,8 +36,12 @@ var _hidden_parts: Array[MeshInstance3D] = []
 var _costume: MeshInstance3D
 var _hand_surface := -1
 var _hand_bones: Array[int] = []
-var _finger_bones: Array[int] = []
-var _citizen_fingers: Array[int] = []
+var _palms: Array[int] = []
+var _redesigned := false
+var _left_upper_arm: int
+var _digits: Array[PackedInt32Array] = []
+var _curl := Vector2(-1, -1)
+var _wrist_adjusted := [false, false]
 var _right_hand_equipment: BoneAttachment3D
 var _stowed_equipment: Dictionary[int, Node3D] = {}
 var _weapon_belt: BoneAttachment3D
@@ -76,6 +80,7 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 				Vector3(sign_x * 0.10, 0.44, 0))
 		var upper_arm := _joint(side + "UpperArm", arm_socket, arm)
 		if i == 0:
+			_left_upper_arm = upper_arm
 			_steering_bones.append(upper_arm)
 		var lower_arm := _joint(side + "LowerArm", upper_arm, elbow)
 		upper_arms.append(upper_arm)
@@ -115,12 +120,9 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		var head_rest := get_bone_global_rest(head_bone)
 		var neckline := Vector2(0.012, 0.064) + Vector2.ONE * head_rest.origin.y
 		_add_geometry(HeroCostume.NECK, head_rest, HeroCostume.skin_material(), head_bone, neck, neckline)
+		_redesigned = true
 		for i in 2:
-			var side := "Left" if i == 0 else "Right"
-			var finger := _joint(side + "Fingers", _hand_bones[i], visual.elbows[i],
-					Vector3(0.010 if i == 0 else -0.010, -0.299, -0.017))
-			_finger_bones.append(finger)
-			_bind_hero_limbs(i, upper_arms[i], forearms[i], _hand_bones[i], finger, boots[i])
+			_bind_hero_limbs(i, upper_arms[i], forearms[i], boots[i])
 		for panel in HeroCostume.body_panels():
 			_add_geometry(panel.mesh, get_bone_global_rest(hips),
 					panel.material, chest, hips, Vector2(1.02, 1.17))
@@ -129,18 +131,12 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 				hips, -1, Vector2.ZERO, -1, 1.0, trouser_bones)
 
 	else:
-		# Same wrist hierarchy as the hero, but below a closed cuff. Keep the
-		# two finger groups separate from the hero's costume-specific sockets.
 		for i in 2:
-			var finger := _joint("LeftFingers" if i == 0 else "RightFingers",
-					_hand_bones[i], visual.elbows[i], Vector3(.010 if i == 0 else -.010, -.299, -.017))
-			_citizen_fingers.append(finger)
 			var wrist: MeshInstance3D = visual.elbows[i].get_node("AnatomicalHand")
 			var material: Material = visual.elbows[i].get_node("Hand").material_override
-			_add_geometry(wrist.mesh, get_bone_global_rest(forearms[i]), material, forearms[i],
-					-1, Vector2.ZERO, -1, 1., PackedInt32Array([forearms[i], _hand_bones[i], finger]))
+			_bind_hand(i, forearms[i], wrist.mesh, material)
 			_hidden_parts.append(wrist)
-		set_grip(.16, .19)
+		set_grip(0.70 if visual.carry_arm == 0 else 0.16, 0.70 if visual.carry_arm == 1 else 0.19)
 
 	var tails: MeshInstance3D = visual.upper_body.get_node("CoatHem")
 	# Keep dress weights on child joints, separate from procedural leg IK.
@@ -210,12 +206,10 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 	return portrait
 
 
-func _bind_hero_limbs(index: int, upper_arm: int, forearm: int, hand: int, fingers: int, foot: int) -> void:
+func _bind_hero_limbs(index: int, upper_arm: int, forearm: int, foot: int) -> void:
 	_add_geometry(HeroCostume.rolled_sleeve(index), get_bone_global_rest(upper_arm),
 			HeroCostume.shirt_material(), upper_arm, forearm, Vector2.ZERO)
-	_add_geometry(HeroCostume.forearm(index), get_bone_global_rest(forearm),
-			HeroCostume.skin_material(), forearm, -1, Vector2.ZERO, -1, 1.0,
-			PackedInt32Array([forearm, hand, fingers]))
+	_bind_hand(index, forearm, HeroCostume.forearm(index), HeroCostume.skin_material())
 	for panel in HeroCostume.boot_panels(index):
 		_add_geometry(panel.mesh, get_bone_global_rest(foot), panel.material, foot, -1, Vector2.ZERO)
 
@@ -225,11 +219,80 @@ func set_hand_material(material: Material) -> void:
 		_costume.set_surface_override_material(_hand_surface, material)
 
 
+# The visual palm is a child of the original socket. Finger motion never
+# moves attachments or affects gameplay. Offsets are in forearm bind space.
+func _bind_hand(index: int, forearm: int, mesh: ArrayMesh, material: Material) -> void:
+	var side := "Left" if index == 0 else "Right"
+	var hand := _hand_bones[index]
+	var palm := _joint(side + "Fingers", hand, _drivers[hand], _offsets[hand])
+	_palms.append(palm)
+	var joints: PackedVector3Array = mesh.get_meta("phalanges")
+	var digits := PackedInt32Array()
+	for name in ["Index", "Middle", "Ring", "Pinky", "Thumb"]:
+		var parent := palm
+		for segment in 3:
+			parent = _joint(side + name + str(segment + 1), parent, _drivers[hand], joints[digits.size()])
+			digits.append(parent)
+	_digits.append(digits)
+	var mapping := PackedInt32Array([forearm, palm])
+	mapping.append_array(digits)
+	_add_geometry(mesh, get_bone_global_rest(forearm), material, forearm, -1, Vector2.ZERO, -1, 1.0, mapping)
+
+
+# The source already has a slight bend. Close the fan at the knuckles and
+# let the little finger curl more than the index in a relaxed hand.
+const FAN := [-0.265, 0.06, 0.24, 0.365]
+const RELAXED := [
+	Vector3(-0.14, 0.01, 0.02), Vector3(-0.19, 0.05, 0.06),
+	Vector3(-0.11, 0.09, 0.07), Vector3(-0.09, 0.13, 0.10),
+]
+const CLOSED := [
+	Vector3(0.81, 1.05, 0.58), Vector3(0.78, 1.15, 0.66),
+	Vector3(0.85, 1.18, 0.75), Vector3(0.86, 1.20, 0.78),
+]
+
+
 func set_grip(left: float, right: float) -> void:
-	var digits := _citizen_fingers if _finger_bones.is_empty() else _finger_bones
-	if digits.size() == 2:
-		set_bone_pose_rotation(digits[0], Quaternion(Vector3.BACK, left * 1.57))
-		set_bone_pose_rotation(digits[1], Quaternion(Vector3.BACK, -right * 1.57))
+	for i in 2:
+		var curl := clampf(left if i == 0 else right, 0.0, 1.0)
+		var sign_x := 1.0 if i == 0 else -1.0
+		var changed := not is_equal_approx(_curl[i], curl)
+		if _wrist_adjusted[i] or changed:
+			set_bone_pose(_palms[i], Transform3D(Basis(Vector3.BACK, sign_x * curl * 0.09), Vector3.ZERO))
+			_wrist_adjusted[i] = false
+		if not changed:
+			continue
+		_curl[i] = curl
+		var digits := _digits[i]
+		for finger in 4:
+			var angles: Vector3 = RELAXED[finger].lerp(CLOSED[finger], curl)
+			for segment in 3:
+				var rotation := Quaternion(Vector3.BACK, sign_x * angles[segment])
+				if segment == 0:
+					rotation = rotation * Quaternion(Vector3.RIGHT, FAN[finger])
+				set_bone_pose_rotation(digits[3 * finger + segment], rotation)
+		# The thumb opposes the palm on a different axis from the fingers.
+		var opposition := Quaternion(Vector3.UP, -sign_x * 1.10 * curl)
+		var thumb := Quaternion(Vector3.RIGHT, -0.48 + 1.44 * curl) * opposition
+		set_bone_pose_rotation(digits[12], thumb)
+		set_bone_pose_rotation(digits[13], Quaternion(Vector3.RIGHT, -0.24 - 0.51 * curl))
+		set_bone_pose_rotation(digits[14], Quaternion(Vector3.RIGHT, -0.53 * curl))
+
+
+# Shoulder protraction takes up the remaining reach of the support arm.
+# sync_pose restores the authored shoulder every frame.
+func reach_left(shift: Vector3) -> void:
+	var upper := _left_upper_arm
+	var parent := _drivers[upper].get_parent() as Node3D
+	set_bone_pose_position(upper, get_bone_pose_position(upper) + parent.global_basis.inverse() * shift)
+
+
+func pose_palm(index: int, orientation: Basis, offset: Vector3, weight: float) -> void:
+	var palm := _palms[index]
+	var local := _drivers[_hand_bones[index]].global_basis.orthonormalized().inverse() * orientation
+	var target := Transform3D(local * Basis(Vector3.RIGHT, PI * 0.5), local * offset)
+	set_bone_pose(palm, get_bone_pose(palm).interpolate_with(target, weight))
+	_wrist_adjusted[index] = true
 
 
 func fist_position(index: int) -> Vector3:
@@ -251,7 +314,7 @@ func right_hand_equipment_socket() -> BoneAttachment3D:
 func stowed_equipment_socket(slot: int) -> Node3D:
 	if not _stowed_equipment.has(slot):
 		var back := slot == 2
-		if not back and not _finger_bones.is_empty():
+		if not back and _redesigned:
 			if _weapon_belt == null:
 				_weapon_belt = BoneAttachment3D.new()
 				_weapon_belt.name = "WeaponBelt"
@@ -267,9 +330,8 @@ func stowed_equipment_socket(slot: int) -> Node3D:
 		var socket := Node3D.new()
 		attachment.add_child(socket)
 		if back:
-			var coatless := not _finger_bones.is_empty()
-			socket.position = Vector3(-0.08, 0.034, 0.180) if coatless else Vector3(-0.08, 0.07, 0.24)
-			socket.basis = Basis(Vector3.BACK, -0.57 if coatless else -0.40) * Basis(Vector3.RIGHT, 1.37)
+			socket.position = Vector3(-0.08, 0.034, 0.180) if _redesigned else Vector3(-0.08, 0.07, 0.24)
+			socket.basis = Basis(Vector3.BACK, -0.57 if _redesigned else -0.40) * Basis(Vector3.RIGHT, 1.37)
 		else:
 			socket.position = Vector3(0.255 if slot == 1 else -0.215, -0.085, 0.035)
 			socket.rotation = Vector3(-1.43, 0, 0)

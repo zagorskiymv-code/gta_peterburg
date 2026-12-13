@@ -118,6 +118,7 @@ var _blood_marks: Array[MeshInstance3D] = []
 var _hidden_head_parts: Array[Node3D] = []
 var _neck_cap: MeshInstance3D
 var weapon_pose: Array = []
+const Slot = preload("res://scripts/items/weapon_definition.gd").Slot
 const WeaponPose = preload("res://scripts/player/weapon_pose.gd")
 
 
@@ -605,14 +606,48 @@ func _sync_hero_rig() -> void:
 		if redesigned_hero:
 			var left := lerpf(0.26, 1.0, _melee_weight)
 			var right := left
-			if not weapon_pose.is_empty() and weapon_pose[0] != 0:
+			if not weapon_pose.is_empty():
 				var weight: float = weapon_pose[1]
-				right = lerpf(right, 0.90, weight)
-				if weapon_pose[0] == 2:
-					left = lerpf(left, 0.75, weight)
-				elif weapon_pose[0] == 1:
-					left = lerpf(left, 0.64, weight * weapon_pose[2])
+				match weapon_pose[0]:
+					Slot.RIFLE:
+						right = lerpf(right, 0.83, weight)
+						left = lerpf(left, 0.66, weight)
+					Slot.PISTOL:
+						right = lerpf(right, 0.84, weight)
+						left = lerpf(left, 0.48, weight * weapon_pose[2])
+					Slot.KNIFE:
+						right = lerpf(right, 0.96, weight)
 			_hero_rig.set_grip(left, right)
+
+
+# Sample the prop after its final animation for this frame. Only the skin
+# follows this correction, never the attachment that supplies the transform.
+func pose_held_item(model: Node3D) -> void:
+	if not redesigned_hero or not _hero_rig or weapon_pose.is_empty() or not model.visible:
+		return
+	var weight: float = weapon_pose[1]
+	if weight <= 0.0:
+		return
+	var wrist := weapon_grip_transform()
+	var frame := (wrist.basis * model.basis).orthonormalized()
+	match weapon_pose[0]:
+		Slot.PISTOL:
+			_hero_rig.pose_palm(1, frame, Vector3(0.035, -0.006, -0.006), weight)
+			_hero_rig.pose_palm(0, frame, Vector3(0.014, 0.024, -0.033), weight * weapon_pose[2])
+		Slot.RIFLE:
+			_hero_rig.pose_palm(1, frame, Vector3(0.043, -0.020, -0.006), weight)
+			# Share the remaining gap between shoulder and wrist instead of
+			# stretching the fingers when the elbow reaches full extension.
+			var left := elbows[0].get_node("Hand") as Node3D
+			var target := wrist.origin + frame * Vector3(-0.043, -0.009, -0.118)
+			var reach := (target - left.global_position).limit_length(0.102)
+			var follow: float = weight * (1.0 - weapon_pose[5])
+			_hero_rig.reach_left(reach * 0.60 * follow)
+			var palm := frame * Basis(Vector3.BACK, 0.58)
+			_hero_rig.pose_palm(0, palm, palm.inverse() * reach * 0.40, follow)
+		Slot.KNIFE:
+			var palm := frame * Basis(Vector3.RIGHT, -1.35)
+			_hero_rig.pose_palm(1, palm, Vector3(0.019, 0.004, 0.006), weight * (1.0 - _melee_weight))
 
 
 func _foot_track(index: int, swing: float, movement: float) -> Vector2:

@@ -250,6 +250,9 @@ func _physics_process(delta: float) -> void:
 		if point_weapon or _rifle_view > 0.0:
 			view = Vector3.FORWARD.rotated(Vector3.RIGHT, camera_pitch).rotated(Vector3.UP, camera_yaw)
 		firearm.orient_and_fire(self, _camera, view, character_visual.weapon_grip_transform().origin)
+	var held := equipment.held_model()
+	if held:
+		character_visual.pose_held_item(held)
 
 
 func _can_melee() -> bool:

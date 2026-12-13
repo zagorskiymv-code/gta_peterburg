@@ -208,6 +208,8 @@ static func rolled_sleeve(index: int) -> ArrayMesh:
 	var side := -1.0 if index == 0 else 1.0
 	var rows: Array[PackedVector3Array] = []
 	var levels := [
+		# Turn the fabric inward so a bent elbow cannot expose an open tube.
+		Vector4(-0.270, 0.029, 0.030, 0.0), Vector4(-0.277, 0.049, 0.049, 0.0),
 		Vector4(-0.276, 0.057, 0.057, 0.0), Vector4(-0.270, 0.063, 0.063, 0.0),
 		Vector4(-0.257, 0.065, 0.066, 0.0), Vector4(-0.247, 0.062, 0.061, 0.0),
 		Vector4(-0.240, 0.063, 0.065, 0.0), Vector4(-0.229, 0.066, 0.069, 0.0),

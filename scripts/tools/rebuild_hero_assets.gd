@@ -8,6 +8,8 @@ var arm_frames: Array[Basis] = []
 var elbows: Array[Vector3] = []
 var arm_lengths: Array[float] = []
 var head_normals := {}
+var hand_joints: Array[PackedVector3Array] = []
+var hand_maps: Array[Dictionary] = []
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -49,6 +51,26 @@ func _run() -> void:
 		elbows.append(elbow)
 		arm_lengths.append(elbow.distance_to(wrist))
 	var source := model.find_child("male_muscle_13290Mesh", true, false) as MeshInstance3D
+	# Keep the original three phalanges of each digit. Mesh indices 0 and 1
+	# are the forearm and palm, followed by five chains.
+	for arm in 2:
+		var suffix := "_l" if arm == 0 else "_r"
+		var joints := PackedVector3Array()
+		var mapping := {rig.find_bone("hand" + suffix): 1}
+		for digit in ["index", "middle", "ring", "pinky", "thumb"]:
+			for segment in range(1, 4):
+				var joint := rig.find_bone("%s_0%d%s" % [digit, segment, suffix])
+				assert(joint >= 0)
+				mapping[joint] = 2 + joints.size()
+				joints.append(_arm_point(rig.get_bone_global_rest(joint).origin, arm))
+		var remap := {}
+		for bind in source.skin.get_bind_count():
+			var bone := source.skin.get_bind_bone(bind)
+			if bone < 0:
+				bone = rig.find_bone(source.skin.get_bind_name(bind))
+			remap[bind] = mapping.get(bone, 0)
+		hand_maps.append(remap)
+		hand_joints.append(joints)
 	var head := _make_mesh(source.mesh, "head_core", 0).surface_get_arrays(0)
 	var positions: PackedVector3Array = head[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = head[Mesh.ARRAY_NORMAL]
@@ -114,17 +136,7 @@ func _make_mesh(mesh: Mesh, region: String, arm: int) -> ArrayMesh:
 			if not unique.has(index):
 				var point := positions[index]
 				if region == "arm":
-					point = arm_frames[arm] * (point - elbows[arm])
-					point *= Vector3(0.094, 0.222 / arm_lengths[arm], 0.094)
-					# Curl the distal fingers toward the palm and align the grip origin.
-					var fingers := 1.0 - smoothstep(-0.355, -0.273, point.y)
-					var outside := -1.0 if arm == 0 else 1.0
-					point.y += fingers * 0.036
-					point.x += outside * fingers * 0.007
-					point.z += (1.0 - smoothstep(-0.281, -0.216, point.y)) * 0.019
-					var under_cuff := smoothstep(-0.080, 0.012, point.y)
-					point.x *= 1.0 - under_cuff * 0.20
-					point.z *= 1.0 - under_cuff * 0.18
+					point = _arm_point(point, arm)
 				elif region == "trousers":
 					point = _trouser_point(point)
 				else:
@@ -150,9 +162,11 @@ func _make_mesh(mesh: Mesh, region: String, arm: int) -> ArrayMesh:
 		if region == "trousers":
 			_bind_trousers(base)
 		elif region == "arm":
-			_bind_hand(base)
+			_bind_hand(base, arrays, unique, arm)
 		var mesh_out := ArrayMesh.new()
 		mesh_out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, base)
+		if region == "arm":
+			mesh_out.set_meta("phalanges", hand_joints[arm])
 		return mesh_out
 	var closed := PackedVector3Array(base[Mesh.ARRAY_VERTEX])
 	for i in closed.size():
@@ -243,13 +257,47 @@ func _bind_trousers(arrays: Array) -> void:
 	arrays[Mesh.ARRAY_BONES] = bones
 	arrays[Mesh.ARRAY_WEIGHTS] = weights
 
-func _bind_hand(arrays: Array) -> void:
+func _arm_point(position: Vector3, arm: int) -> Vector3:
+	var point := arm_frames[arm] * (position - elbows[arm])
+	point *= Vector3(0.094, 0.222 / arm_lengths[arm], 0.094)
+	# Fit the wrist to the existing socket without shortening the fingers.
+	var palm := smoothstep(0.208, 0.295, -point.y)
+	point.x += (-0.009 if arm == 0 else 0.009) * palm
+	point.z += 0.004 * palm
+	var under_cuff := smoothstep(-0.080, 0.012, point.y)
+	point.x *= 1.0 - under_cuff * 0.20
+	point.z *= 1.0 - under_cuff * 0.18
+	return point
+
+
+func _bind_hand(arrays: Array, source: Array, unique: Dictionary, arm: int) -> void:
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
-	for point: Vector3 in arrays[Mesh.ARRAY_VERTEX]:
-		var forearm := smoothstep(-0.249, -0.204, point.y)
-		var fingers := (1.0 - forearm) * (1.0 - smoothstep(-0.324, -0.284, point.y))
-		bones.append_array(PackedInt32Array([0, 1, 2, 0]))
-		weights.append_array(PackedFloat32Array([forearm, 1.0 - forearm - fingers, fingers, 0.0]))
+	var stride: int = source[Mesh.ARRAY_BONES].size() / source[Mesh.ARRAY_VERTEX].size()
+	for index: int in unique:
+		var point: Vector3 = arrays[Mesh.ARRAY_VERTEX][unique[index]]
+		var influences := {}
+		for j in range(index * stride, (index + 1) * stride):
+			var weight: float = source[Mesh.ARRAY_WEIGHTS][j]
+			if weight <= 0.0:
+				continue
+			var bone: int = hand_maps[arm][source[Mesh.ARRAY_BONES][j]]
+			influences[bone] = influences.get(bone, 0.0) + weight
+		# Blend wrist rotations across a band instead of a single crease.
+		var wrist: float = influences.get(0, 0.0) + influences.get(1, 0.0)
+		if wrist > 0.0:
+			influences[1] = wrist * smoothstep(0.187, 0.258, -point.y)
+			influences[0] = wrist - influences[1]
+		# FBX may carry eight weights. TailoredCostume uses four per vertex.
+		var ranked := influences.keys()
+		ranked.sort_custom(func(a, b): return influences[a] > influences[b])
+		ranked.resize(mini(4, ranked.size()))
+		var total := 0.0
+		for bone in ranked:
+			total += influences[bone]
+		assert(total > 0.0)
+		for j in 4:
+			bones.append(ranked[j] if j < ranked.size() else 0)
+			weights.append(influences[ranked[j]] / total if j < ranked.size() else 0.0)
 	arrays[Mesh.ARRAY_BONES] = bones
 	arrays[Mesh.ARRAY_WEIGHTS] = weights

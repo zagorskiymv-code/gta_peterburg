@@ -23,6 +23,8 @@ func _initialize() -> void:
 		return
 	for side: String in ["left", "right"]:
 		var hand := ArrayMesh.new()
+		var arm := load(INPUT + side + "_arm.res") as ArrayMesh
+		hand.set_meta("phalanges", arm.get_meta("phalanges"))
 		var tiers := _reduce(side + "_arm", 900, true)
 		hand.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, tiers.base, [], tiers.lods)
 		if not _save(hand, side + "_hand"):

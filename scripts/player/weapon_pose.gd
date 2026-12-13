@@ -26,9 +26,7 @@ static func apply(arms: Array, elbows: Array, slot: int, weight: float, aim: flo
 			right += Vector3(0.024, -0.018, 0.055) * action
 	_solve(arms[1], elbows[1], right, 1.0, weight)
 	if rifle or (slot == 1 and (aim > 0.0 or reload > 0.0)):
-		var support := Vector3(-0.17, -0.040, -0.16) if rifle else Vector3(-0.068, -0.052, 0.047)
-		if rifle:
-			support = support.lerp(Vector3(-0.035, -0.051, -0.115), aim)
+		var support := Vector3(-0.038, -0.025, -0.078) if rifle else Vector3(-0.068, -0.052, 0.047)
 		support = support.rotated(Vector3.RIGHT, pitch * 0.85)
 		support = support.lerp(Vector3(-0.06, 0.085, -0.15), reload)
 		if rifle:

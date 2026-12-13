@@ -6,6 +6,7 @@ const Appearance = preload("res://scripts/player/human_appearance.gd")
 const Portrait = preload("res://scripts/player/character_head.gd")
 const Wardrobe = preload("res://scripts/npc/citizen_wardrobe.gd")
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
+const PLAYER := preload("res://scenes/player/player.tscn")
 const CITIZEN := preload("res://scenes/npc/citizen_npc.tscn")
 const LINEUP := preload("res://scenes/npc/citizen_lineup.tscn")
 const BARANOV := preload("res://scenes/npc/baranov.tscn")
@@ -37,6 +38,7 @@ func _expect(condition: bool, description: String) -> void:
 
 func _run() -> void:
 	_expect(Appearance.Role == Wardrobe.Outfit, "Wardrobe and human casting role keys stay synchronized")
+	_verify_player_hands()
 	var selected := {}
 	var by_build := {}
 	for i in range(1, 513):
@@ -232,6 +234,7 @@ func _verify_bind(actor: Citizen) -> void:
 	_expect(valid and influence.x > 50 and influence.y > 50, "Normalized influences include both fingers")
 	var hand := v.right_hand_equipment_socket()
 	var grip := rig.get_bone_global_pose(hand.bone_idx)
+	_verify_digits(rig)
 	var old := rig.get_bone_global_pose(digits[1])
 	rig.set_grip(.67, .68)
 	_expect(not old.is_equal_approx(rig.get_bone_global_pose(digits[1]))
@@ -258,3 +261,55 @@ func _compare_heads() -> void:
 				squared += a[k].distance_squared_to(b[k])
 			_minimum_rms = minf(_minimum_rms, sqrt(squared/a.size()))
 	_expect(_minimum_rms > .0008, "Even nearest two casts differ in geometry, not merely pigment")
+
+
+func _verify_digits(rig: Skeleton3D) -> void:
+	var chains := true
+	var weighted := {}
+	var skin := rig.get_node("TailoredCostume") as MeshInstance3D
+	for surface in skin.mesh.get_surface_count():
+		var arrays := skin.mesh.surface_get_arrays(surface)
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		for j in weights.size():
+			if weights[j] > 0.1:
+				weighted[bones[j]] = true
+	for side in ["Left", "Right"]:
+		for digit in ["Index", "Middle", "Ring", "Pinky", "Thumb"]:
+			var parent := rig.find_bone(side + "Fingers")
+			for segment in range(1, 4):
+				var bone := rig.find_bone(side + digit + str(segment))
+				chains = chains and weighted.has(bone) and rig.get_bone_parent(bone) == parent
+				parent = bone
+	_expect(chains, "Three weighted joints per digit on both hands")
+
+
+func _verify_player_hands() -> void:
+	var actor := PLAYER.instantiate()
+	root.add_child(actor)
+	var visual = actor.character_visual
+	var rig := visual.get_node("HeroSkeleton") as Skeleton3D
+	_verify_digits(rig)
+	var socket := rig.find_bone("RightHand")
+	var palm := rig.find_bone("RightFingers")
+	var index := rig.find_bone("RightIndex2")
+	var pinky := rig.find_bone("RightPinky2")
+	var prop := Marker3D.new()
+	visual.right_hand_equipment_socket().add_child(prop)
+	prop.rotation.x = 0.27
+	var original := prop.transform
+	var relaxed := rig.get_bone_pose(palm)
+	for slot in [1, 2, 3]:
+		visual.weapon_pose = [slot, 1.0, 0.8, 0.0, 0.0, 0.0, false, 0.0]
+		visual.animate(1.0 / 60.0, Vector3.ZERO, Vector3.ZERO, true, Vector3.UP, 0.0, false)
+		var wrist := rig.get_bone_global_pose(socket)
+		visual.pose_held_item(prop)
+		_expect(wrist.is_equal_approx(rig.get_bone_global_pose(socket)) and original == prop.transform,
+				"Visual grip must leave the attachment unchanged")
+		_expect(rig.get_bone_pose(palm).origin.length() > 0.01 and
+				rig.get_bone_pose_rotation(index).angle_to(rig.get_bone_pose_rotation(pinky)) > 0.05,
+				"Palm follows prop with independent finger flexion")
+	visual.weapon_pose = []
+	visual.animate(1.0 / 60.0, Vector3.ZERO, Vector3.ZERO, true, Vector3.UP, 0.0, false)
+	_expect(rig.get_bone_pose(palm).is_equal_approx(relaxed), "Release restores the resting wrist")
+	actor.free()
