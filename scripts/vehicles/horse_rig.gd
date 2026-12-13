@@ -155,14 +155,15 @@ func _build_meshes() -> void:
 		Vector4(-0.520, 1.799, 0.094, 0.051), Vector4(-0.417, 1.744, 0.072, 0.038),
 		Vector4(-0.318, 1.676, 0.008, 0.008)], 12)
 	_append(hair, mane, Transform3D(Basis.IDENTITY, Vector3(0.035, 0, 0)), _mane_weights)
-	# Tapered locks on the right side of the crest, not separate scene nodes.
+	# Overlapping wisps follow the crest. Alternate their fall, length and
+	# rake, all inside the existing hair draw and sharing the poll weights.
 	var lock := Sections.build([
-		Vector4(0.0, 0, 0.024, 0.037), Vector4(0.06, 0, 0.035, 0.069),
-		Vector4(0.16, 0.031, 0.026, 0.046), Vector4(0.27, 0.084, 0.002, 0.003)], 8)
-	for i in 6:
-		var p := Vector3(0.079, 2.045 - 0.034 * i - 0.0048 * i * i, -0.979 + 0.094 * i)
-		var sweep := Basis(Vector3.BACK, 0.37 + i * 0.038) * Basis(Vector3.RIGHT, PI * 0.5)
-		var length := 0.77 + float((i * 5) % 3) * 0.075
+		Vector4(0.0, 0, 0.009, 0.032), Vector4(0.07, 0, 0.018, 0.068),
+		Vector4(0.146, 0.034, 0.017, 0.052), Vector4(0.24, 0.096, 0.002, 0.004)], 6)
+	for i in 8:
+		var p := Vector3(0.061, 2.052 - 0.026 * i - 0.0034 * i * i, -0.975 + 0.066 * i)
+		var sweep := Basis(Vector3.BACK, 0.40 + 0.029 * i) * Basis(Vector3.RIGHT, 1.39 + 0.13 * sin(i * 2.8))
+		var length := 0.66 + 0.21 * sin(i * 4.82) + 0.022 * i
 		_append(hair, lock, Transform3D(sweep.scaled_local(Vector3(1, 1, length)), p), _mane_weights_at.bind(p.z))
 	var tail := Sections.build([
 		Vector4(-0.036, 0.015, 0.053, 0.043), Vector4(0.04, 0.088, 0.063, 0.064),
@@ -173,12 +174,11 @@ func _build_meshes() -> void:
 	_append(hair, tail, dock, _tail_weights)
 	var legs := SurfaceTool.new()
 	legs.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var fore := Anatomy.leg(true)
-	var hind := Anatomy.leg(false)
 	for i in _leg_bones.size():
 		var bone := _leg_bones[i]
 		var rest := get_bone_global_rest(bone).rotated_local(Vector3.RIGHT, PI * 0.5)
-		_append(legs, fore if i < 2 else hind, rest, _leg_weights.bind(bone, _muscles[i]))
+		var leg := Anatomy.leg(i < 2, -1.0 if i % 2 == 0 else 1.0)
+		_append(legs, leg, rest, _leg_weights.bind(bone, _muscles[i]))
 	_meshes = [body.commit(), hair.commit(), legs.commit()]
 
 

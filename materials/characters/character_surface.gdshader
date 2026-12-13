@@ -201,7 +201,9 @@ void fragment() {
 		if (finish == 0 || finish == 5 || finish == 9 || finish == 10) {
 			vec2 cloth_uv = grain_uv * (finish == 5 ? 3.2 : 2.45);
 			if (finish == 10) {
-				cloth_uv *= vec2(.74, 1.23); // Uneven, longer warp on linen and work aprons.
+				// 32 repeats in the weave tile. Keep its uneven warp, but fit
+				// a small 3.5 x 2.6 mm repeat instead of 17 mm checker squares.
+				cloth_uv = grain_uv * vec2(8.9, 12.);
 			}
 			vec3 textile = texture(wool_albedo, cloth_uv).rgb;
 			vec2 fabric_channels = texture(wool_ao_roughness, cloth_uv).rg;

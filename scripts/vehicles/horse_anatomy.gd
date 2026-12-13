@@ -56,10 +56,10 @@ static func head() -> ArrayMesh:
 		[-0.076, 0.107, 0.062, -0.111, 0.117],
 		[-0.016, 0.079, 0.074, -0.051, 0.085],
 		[0.050, 0.018, 0.053, 0.009, 0.004]
-	], 24)
+	], 20)
 
 
-static func _loft(rows: Array, sides: int) -> ArrayMesh:
+static func _loft(rows: Array, sides: int, side := 0.0, drop := 0.0) -> ArrayMesh:
 	# Build the wrap twice for the UV discontinuity, but calculate both
 	# normals with the same neighbours. No dependence on SurfaceTool reindexing.
 	var vertices := PackedVector3Array()
@@ -75,6 +75,12 @@ static func _loft(rows: Array, sides: int) -> ArrayMesh:
 			var y := lerpf(row[3], row[1], t)
 			var z := lerpf(row[2], row[0], t)
 			var x: float = row[4] * cos(angle)
+			# Curl the pad over the barrel. At the top of each limb, bury
+			# the muscle attachment inside the chest or pelvis instead of
+			# ending in a conical point on the outside of the coat.
+			y -= drop * cos(angle) * cos(angle)
+			if side != 0.0:
+				x -= side * 0.055 * (1.0 - smoothstep(-0.16, 0.27, z))
 			uv.append(Vector2(float(i) / sides, float(j) / (rows.size() - 1)))
 			vertices.append(Vector3(x, y, z))
 	for j in rows.size():
@@ -87,7 +93,14 @@ static func _loft(rows: Array, sides: int) -> ArrayMesh:
 			var after := a + stride if j < rows.size() - 1 else a
 			var around := vertices[next] - vertices[prev]
 			var along := vertices[after] - vertices[before]
-			normals.append(around.cross(along).normalized())
+			var normal := around.cross(along).normalized()
+			if side != 0.0:
+				# Feather the upper outside into the normal of the ribcage.
+				var point := vertices[a]
+				var fade := smoothstep(0.0, 0.071, point.x * side) * (1.0 - smoothstep(0.045, 0.35, point.z))
+				var trunk := Vector3(side, point.y * 1.8, point.z * 1.9).normalized()
+				normal = normal.lerp(trunk, fade * 0.86).normalized()
+			normals.append(normal)
 			if i < sides and j < rows.size() - 1:
 				indices.append_array([a, a + stride, a + 1, a + 1, a + stride, a + stride + 1])
 	var arrays := []
@@ -101,7 +114,14 @@ static func _loft(rows: Array, sides: int) -> ArrayMesh:
 	return result
 
 
-static func leg(fore: bool) -> ArrayMesh:
+static func _rings(profile: Array[Vector4], sides: int, side := 0.0, drop := 0.0) -> ArrayMesh:
+	var rows: Array = []
+	for r in profile:
+		rows.append([r.x, r.y + r.w, r.x, r.y - r.w, r.z])
+	return _loft(rows, sides, side, drop)
+
+
+static func leg(fore: bool, side: float) -> ArrayMesh:
 	# Local Z points down. The forearm bends back under the chest, whereas
 	# the stifle points forwards and the tarsus has a projecting rear point.
 	var thigh: Array[Vector4]
@@ -127,15 +147,15 @@ static func leg(fore: bool) -> ArrayMesh:
 		Vector4(1.155, 0.012, 0.053, 0.065), Vector4(1.189, 0.007, 0.050, 0.053),
 		Vector4(1.232, 0.000, 0.038, 0.042), Vector4(1.280, -0.001, 0.043, 0.045),
 		Vector4(1.318, -0.002, 0.053, 0.053), Vector4(1.341, -0.008, 0.038, 0.037)])
-	return Sections.build(thigh, 12)
+	return _rings(thigh, 10, side)
 
 
 static func hoof() -> ArrayMesh:
 	# The two extremes of the bearing edge match the heel/toe rocker used by IK.
-	return Sections.build([
+	return _rings([
 		Vector4(-0.019, -0.003, 0.038, 0.042), Vector4(-0.004, -0.006, 0.054, 0.053),
 		Vector4(0.009, -0.005, 0.056, 0.055), Vector4(0.070, -0.018, 0.065, 0.074),
-		Vector4(0.087, -0.0195, 0.066, 0.0765), Vector4(0.087, -0.0195, 0.044, 0.051),
+		Vector4(0.087, -0.0195, 0.066, 0.0765),
 		Vector4(0.080, -0.0195, 0.001, 0.001)], 12)
 
 
@@ -143,17 +163,17 @@ static func ear() -> ArrayMesh:
 	return Sections.build([
 		Vector4(-0.029, 0, 0.022, 0.020), Vector4(0.011, 0, 0.036, 0.032),
 		Vector4(0.052, 0.015, 0.044, 0.028), Vector4(0.103, 0.023, 0.038, 0.023),
-		Vector4(0.145, 0.029, 0.025, 0.016), Vector4(0.177, 0.037, 0.011, 0.008),
-		Vector4(0.192, 0.041, 0.001, 0.001)], 10)
+		Vector4(0.139, 0.029, 0.026, 0.016), Vector4(0.159, 0.037, 0.014, 0.008),
+		Vector4(0.171, 0.041, 0.001, 0.001)], 8)
 
 
 static func noseband() -> ArrayMesh:
 	# Cut the strap on a bias following the bridge and the contact at the bit.
 	return _loft([
-		[-0.424, -0.186, -0.326, -0.384, 0.121],
+		[-0.413, -0.195, -0.326, -0.376, 0.113],
 		[-0.421, -0.177, -0.319, -0.382, 0.125],
 		[-0.400, -0.145, -0.290, -0.359, 0.119],
-		[-0.395, -0.144, -0.285, -0.353, 0.110]], 20)
+		[-0.391, -0.150, -0.285, -0.350, 0.104]], 20)
 
 
 static func backstrap() -> ArrayMesh:
@@ -164,16 +184,16 @@ static func backstrap() -> ArrayMesh:
 
 
 static func blanket() -> ArrayMesh:
-	return Sections.build([
-		Vector4(-0.278, 1.548, 0.241, 0.068), Vector4(-0.255, 1.539, 0.279, 0.109),
-		Vector4(-0.117, 1.487, 0.308, 0.153), Vector4(0.074, 1.474, 0.307, 0.154),
-		Vector4(0.248, 1.507, 0.271, 0.141), Vector4(0.269, 1.523, 0.247, 0.097)], 16)
+	return _rings([
+		Vector4(-0.278, 1.642, 0.267, 0.004), Vector4(-0.255, 1.643, 0.293, 0.025),
+		Vector4(-0.117, 1.616, 0.310, 0.027), Vector4(0.074, 1.607, 0.309, 0.028),
+		Vector4(0.248, 1.637, 0.303, 0.023), Vector4(0.269, 1.631, 0.271, 0.004)], 20, 0.0, 0.191)
 
 
 static func saddle() -> ArrayMesh:
-	return Sections.build([
-		Vector4(-0.224, 1.670, 0.041, 0.021), Vector4(-0.193, 1.675, 0.141, 0.069),
+	return _rings([
+		Vector4(-0.224, 1.670, 0.010, 0.003), Vector4(-0.193, 1.675, 0.141, 0.069),
 		Vector4(-0.143, 1.652, 0.187, 0.078), Vector4(-0.053, 1.659, 0.157, 0.049),
 		Vector4(0.061, 1.649, 0.171, 0.052), Vector4(0.141, 1.665, 0.205, 0.068),
 		Vector4(0.186, 1.688, 0.214, 0.082), Vector4(0.210, 1.689, 0.155, 0.054),
-		Vector4(0.217, 1.673, 0.029, 0.018)], 16)
+		Vector4(0.217, 1.673, 0.008, 0.002)], 16, 0.0, 0.056)

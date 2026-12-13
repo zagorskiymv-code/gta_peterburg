@@ -205,6 +205,13 @@ func sample(i: int, rest: Vector3) -> Step:
 		if motion < 1.0:
 			foot.center = rest.lerp(foot.center, motion)
 		foot.center.z = clampf(foot.center.z, rest.z - 0.89, rest.z + 0.89)
+	# When the hindquarters pivot in place, lift the free hoof around its
+	# opposite instead of sweeping both through the midline on braking.
+	if not fore and not foot.planted and absf(_drive) < 0.7:
+		var outer := signf(rest.x)
+		var pivot := 1.0 - smoothstep(0.15, 0.7, absf(_drive))
+		var apex := smoothstep(0.0, 0.22, swing) * (1.0 - smoothstep(0.83, 1.0, swing))
+		foot.center.x += outer * maxf(0.0, 0.11 - outer * foot.center.x) * pivot * apex
 	# A bend can take a planted forefoot across the new line of travel.
 	# Lead the free hind shoe around it, fading the correction in on approach.
 	if not fore and passing > 0.0 and not (was_down and foot.planted):

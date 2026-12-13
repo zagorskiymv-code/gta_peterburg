@@ -112,6 +112,9 @@ func fit(visual: Node3D) -> void:
 			continue
 		var part := child as MeshInstance3D
 		var size := Vector3(cut.y, 1.0, cut.z)
+		if part.name == &"CoatHem":
+			size.x = maxf(size.x, 1.)
+			size.z = maxf(size.z, 1.)
 		part.position *= size
 		part.basis = part.basis.scaled(size)
 	for part_name: String in ["CoatSkirts", "GoredSkirt"]:

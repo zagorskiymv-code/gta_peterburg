@@ -294,6 +294,36 @@ static func shoe(side: int, fine: bool) -> ArrayMesh:
 	return _cache[key]
 
 
+static func purse() -> ArrayMesh:
+	return profile("reticule", [
+			Vector4(-.50,.146,.118,0), Vector4(-.46,.334,.312,0),
+			Vector4(-.30,.469,.461,0), Vector4(-.11,.504,.502,0),
+			Vector4(.03,.478,.450,0), Vector4(.07,.496,.513,-.027),
+			Vector4(.20,.447,.463,-.022), Vector4(.31,.349,.378,-.016),
+			Vector4(.37,.260,.225,0), Vector4(.49,.228,.142,.196)], .024,.76)
+
+
+# A bent leather handle runs from the two gussets into the carried grip.
+# Coordinates are local to the bag so the loop follows its secondary sway.
+static func carry_loop(label: String, grip: Vector3) -> ArrayMesh:
+	var key := "handle:" + label
+	if _cache.has(key):
+		return _cache[key]
+	var rows: Array[PackedVector3Array] = []
+	for i in 9:
+		var angle := PI * i / 8.
+		var lift := sin(angle)
+		var centre := Vector3(.0, .425, -.314 * cos(angle)) + (grip - Vector3(.0,.425,.0)) * lift
+		var along := Vector3(0., -sin(angle), cos(angle))
+		var row := PackedVector3Array()
+		for j in 8:
+			var a := TAU * j / 8.
+			row.append(centre + Vector3.RIGHT * (.076 * cos(a)) + along * (.037 * sin(a)))
+		rows.append(row)
+	_cache[key] = Rings.mesh_rings(rows)
+	return _cache[key]
+
+
 static func bag() -> ArrayMesh:
 	return profile("gusset bag", [
 		Vector4(-.5,.402,.402,0), Vector4(-.44,.475,.472,0), Vector4(.07,.5,.486,0),
