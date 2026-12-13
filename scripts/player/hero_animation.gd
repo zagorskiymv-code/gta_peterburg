@@ -5,6 +5,22 @@ extends Node
 const WALK_STRIDE := 1.28
 const RUN_STRIDE := 2.34
 const WALK_STANCE := 0.62
+const WALK_LEAD := 0.38
+const Foot = preload("res://scripts/player/human_foot_placement.gd")
+const SOLE_LENGTH := Foot.HEEL.z - Foot.TOE.z
+
+# Height of heel and forefoot above the ground in metres over eight equal
+# swing intervals. Padding sets the take-off tangent and eases both ends of
+# the boot into the strike. Defining each end avoids a vertical kink as the
+# pivot switches from toe to heel midway through the swing.
+const WALK_CLEARANCE: Array[Vector2] = [
+	Vector2(0.121, 0.015),
+	Vector2(0.165, 0.000), Vector2(0.178, 0.015), Vector2(0.165, 0.052),
+	Vector2(0.136, 0.087), Vector2(0.104, 0.098), Vector2(0.069, 0.086),
+	Vector2(0.036, 0.067), Vector2(0.011, 0.045), Vector2(0.000, 0.033),
+	Vector2(0.011, 0.045),
+]
+
 const RUN_STANCE := 0.33
 const FLIGHT_FOOT_LIFT := 0.052
 const FLIGHT_PELVIS_RISE := 0.028
@@ -264,16 +280,21 @@ static func gait_foot(cycle: float, stride: float, stance: float, gait: float, r
 	var support_travel := stance * stride
 	# In the running capture the ankle lands closer to the pelvis than it
 	# leaves it. Most of the extension comes from pushing behind the body.
-	var landing := -support_travel * lerpf(0.45, 0.34, gait)
+	var landing := -support_travel * lerpf(WALK_LEAD, 0.34, gait)
 	var push_off := landing + support_travel
-	var strike := lerpf(0.18, 0.035, gait)
-	var toe_off := lerpf(0.46, 0.60, gait)
 	if cycle < stance:
 		var support := cycle / stance
 		# First roll onto the sole, hold it flat under load, then roll off the
 		# metatarsals. The heel and forefoot pivots stay fixed in world space.
-		var pitch := strike * (1.0 - smoothstep(0.0, lerpf(0.22, 0.16, gait), support))
-		pitch -= toe_off * smoothstep(0.52, 1.0, support)
+		var pitch := asin(WALK_CLEARANCE[9].y / SOLE_LENGTH) * (1.0 - smoothstep(0.0, 0.22, support))
+		# Continue lifting the heel into swing, keeping the toe pinned until
+		# release. The roll rate at toe-off follows the first swing tangent.
+		var rolling := smoothstep(0.68, 1.10, support) / smoothstep(0.68, 1.10, 1.0)
+		pitch -= asin(WALK_CLEARANCE[1].x / SOLE_LENGTH) * rolling
+		if gait > 0.0:
+			var run_pitch := 0.035 * (1.0 - smoothstep(0.0, 0.16, support))
+			run_pitch -= 0.60 * smoothstep(0.52, 1.0, support)
+			pitch = lerpf(pitch, run_pitch, gait)
 		return Vector3(landing + cycle * stride, 0.0, pitch)
 	var swing := (cycle - stance) / (1.0 - stance)
 	# Match the support-foot velocity at lift-off and landing. The leg trails
@@ -281,13 +302,19 @@ static func gait_foot(cycle: float, stride: float, stance: float, gait: float, r
 	var follow_through := swing * (1.0 - swing) * (1.0 - 2.0 * swing)
 	var travel := lerpf(push_off, landing, smoothstep(0.0, 1.0, swing))
 	travel += follow_through * stride * (1.0 - stance)
-	# Heel recovery precedes the passing knee; the last part of swing is a
-	# controlled extension, not a symmetric sine. Running recovers earlier.
-	var apex := lerpf(0.45, 0.34, gait)
-	var lift := smoothstep(0.0, apex, swing) * (1.0 - smoothstep(apex + 0.18 * gait, 1.0, swing))
-	var pitch := lerpf(-toe_off, strike, smoothstep(0.05, lerpf(0.72, 0.82, gait), swing))
-	pitch += 0.048 * smoothstep(0.57, 0.82, swing) * (1.0 - smoothstep(0.82, 1.0, swing))
-	return Vector3(travel, lift * lerpf(0.105, run_lift, gait), pitch)
+	var sample := swing * 8.0
+	var index := mini(floori(sample), 7) + 1
+	var ends := WALK_CLEARANCE[index].cubic_interpolate(WALK_CLEARANCE[index + 1],
+			WALK_CLEARANCE[index - 1], WALK_CLEARANCE[index + 2], sample - float(index - 1))
+	var pitch := asin((ends.y - ends.x) / SOLE_LENGTH)
+	var lift := minf(ends.x, ends.y)
+	if gait > 0.0:
+		var flight := smoothstep(0.0, 0.34, swing) * (1.0 - smoothstep(0.52, 1.0, swing))
+		var run_pitch := lerpf(-0.60, 0.035, smoothstep(0.05, 0.82, swing))
+		run_pitch += 0.048 * smoothstep(0.57, 0.82, swing) * (1.0 - smoothstep(0.82, 1.0, swing))
+		lift = lerpf(lift, flight * run_lift, gait)
+		pitch = lerpf(pitch, run_pitch, gait)
+	return Vector3(travel, lift, pitch)
 
 
 static func pelvic_rotation(torso: Vector3, phase: float, gait: float, weight: float) -> Vector3:

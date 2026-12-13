@@ -208,13 +208,15 @@ func _settle(delta: float, targets: Array[Transform3D], grounded: Array[bool]) -
 		_step_progress = 0.0
 		if _step_index != -1:
 			_step_from = _soles[_step_index]
-			_step_lift = minf(0.085, 0.022 + largest_error * 0.35)
-			_turn_duration = lerpf(STEP_TIME, 0.155, smoothstep(0.12, 0.44, largest_error))
+			# A small return step, not another full walking swing.
+			_step_lift = minf(0.032, 0.010 + largest_error * 0.10)
+			_turn_duration = lerpf(STEP_TIME, 0.195, smoothstep(0.12, 0.44, largest_error))
 	if _step_index != -1:
 		_step_progress = minf(_step_progress + delta / _turn_duration, 1.0)
 		_soles[_step_index] = _step_from.interpolate_with(targets[_step_index],
 				smoothstep(0.0, 1.0, _step_progress))
-		_soles[_step_index].origin.y += sin(PI * _step_progress) * _step_lift
+		# Start and finish at zero vertical velocity.
+		_soles[_step_index].origin.y += (1.0 - cos(TAU * _step_progress)) * 0.5 * _step_lift
 		if _step_progress >= 1.0:
 			_step_index = -1
 
@@ -228,7 +230,9 @@ func ankle_pose(index: int, visual: Node3D, lift: float, pitch: float, check_edg
 	var offset := Vector3.UP * (ANKLE_HEIGHT + lift) + pivot - tilt * pivot
 	var local_point := visual.to_local(contact.origin) + basis * offset
 	var ankle := Transform3D(basis * tilt, local_point)
-	var loaded := _swing[index] <= 0.0 and _step_index != index and lift < 0.015
+	# While the gait fades into idle, a residual lift is still in flight.
+	# Snapping it to the floor 15 mm early made the last step stamp.
+	var loaded := _swing[index] <= 0.0 and _step_index != index and lift < 0.0001
 	if check_edges or not contacts[index].is_empty():
 		ankle.origin.y += _edge_clearance(visual, ankle, index, loaded) / visual.global_basis.y.length()
 	elif loaded and _grounded[index]:

@@ -684,7 +684,7 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 			offsets[index] += reach
 		yaws[index] = track.y - axis.x * 0.18 * track_movement
 		if place_feet and moving and swing[index] > 0.0:
-			var remaining := 1.0 - cycle + stance * lerpf(0.45, 0.34, run_blend)
+			var remaining := 1.0 - cycle + stance * lerpf(HeroAnimation.WALK_LEAD, 0.34, run_blend)
 			_predicted_landing[index] = Vector3(track.x, 0.0, 0.0) + axis * remaining * stride * stride_scale * grounded_motion
 		pitches[index] = foot.z
 		lifts[index] = foot.y * stride_scale
@@ -732,6 +732,17 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		var upright := (1.0 - run_blend) * (1.0 - airborne_blend) * (1.0 - impact_weight)
 		upright *= 1.0 - _melee_weight
 		hip += upright * (HERO_STANDING_HIP - HIP_HEIGHT + _hero_motion.hip_drop * 0.65)
+	# Anticipate double support: without a timed descent the ankle hits
+	# the reach clamp during late swing, pulling the whole body down at once.
+	var walk := grounded_motion * (1.0 - run_blend) * free_pose
+	var span := minf(1.0, stride * stride_scale / HeroAnimation.WALK_STRIDE)
+	var step_distance := absf(fposmod(phase + 0.25, 0.5) - 0.25)
+	var absorb := 1.0 - smoothstep(0.0, 0.205, step_distance)
+	var walking_height := 0.944 - 0.045 * absorb * span * span
+	# Replace just the walking height; preserve balance, braking and breath.
+	var clip_height := (HERO_STANDING_HIP - _hero_motion.hip_drop * 0.35
+			if redesigned_hero else HIP_HEIGHT - _hero_motion.hip_drop)
+	hip += (walking_height - clip_height) * walk
 	hip += suspension * HeroAnimation.FLIGHT_PELVIS_RISE
 	var transfer := cos((phase - 0.17) * TAU) * lerpf(0.028, 0.015, run_blend) * grounded_motion
 	transfer *= gait_strength
@@ -902,7 +913,10 @@ func _place_hips(delta: float, hip: float, lateral_shift: float,
 		var margin := 0.014 * movement_blend
 		var overlap := maxf(margin - absf(hip - limit), 0.0)
 		hip = minf(hip, limit) - overlap * overlap / maxf(0.0001, margin * 4.0)
-	body.position.y = minf(lerpf(body.position.y, hip, 1.0 - exp(-delta * 23.0)), hip)
+	# Follow the planned rise before the next heel pass rather than
+	# holding the previous compression through mid-stance.
+	var follow := 23.0 + movement_blend * (1.0 - run_blend) * 35.0
+	body.position.y = minf(lerpf(body.position.y, hip, 1.0 - exp(-delta * follow)), hip)
 
 
 func _bend_elbow(index: int, angle: float) -> void:
