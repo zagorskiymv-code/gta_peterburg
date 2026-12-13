@@ -4,6 +4,9 @@ extends SceneTree
 ## Real CharacterBody/Jolt steps on the same Citizen scene used by the district.
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
 const Gait = preload("res://scripts/npc/gait_profile.gd")
+const Outfit = preload("res://scripts/npc/citizen_wardrobe.gd").Outfit
+const Motion = preload("res://scripts/player/hero_animation.gd")
+const Foot = preload("res://scripts/player/human_foot_placement.gd")
 const Agent = preload("res://scripts/systems/traffic_agent.gd")
 const SCENE := preload("res://scenes/npc/citizen_npc.tscn")
 
@@ -25,6 +28,8 @@ func _run() -> void:
 		brake_times.append(await _brake(rate))
 		await _arena()
 		await _pass(rate)
+		await _arena()
+		await _walk_in_long_clothes(rate)
 	Engine.physics_ticks_per_second = original_rate
 	brake_times.sort()
 	_expect(brake_times[-1] - brake_times[0] < 0.065, "Braking time agrees across tick rates")
@@ -67,9 +72,11 @@ func _box(origin: Vector3, size: Vector3) -> void:
 	_world.add_child(body)
 
 
-func _person(label: String, identity: int, start: Vector3, end := Vector3.INF) -> Citizen:
+func _person(label: String, identity: int, start: Vector3, end := Vector3.INF,
+		outfit := Outfit.DEFAULT) -> Citizen:
 	var actor: Citizen = SCENE.instantiate()
 	actor.name = label
+	actor.outfit = outfit
 	actor.variation_seed = identity
 	actor.position = start + Vector3.UP * 0.035
 	actor.activity_radius = 100.0
@@ -133,6 +140,59 @@ func _pass(rate: int) -> void:
 	_expect(closest >= 0.70 and a_shift >= 0.30 and b_shift >= 0.30, "Clear reciprocal pass at %d Hz" % rate)
 	_expect(a._last_stop == 1 and b._last_stop == 1 and greatest_step * rate < 1.8, "Reach both ends without warping")
 	_expect(absf(a.position.x) < 0.1 and absf(b.position.x) < 0.1, "Return to authored pavement")
+
+
+func _walk_in_long_clothes(rate: int) -> void:
+	# Actual wardrobe, steering and skeleton; measure phase against travel,
+	# not just the nominal speed or a static outfit coefficient.
+	for cut in [Outfit.TOWNSWOMAN, Outfit.MERCHANT, Outfit.OVERCOAT]:
+		var walker := _person("Hem%d" % cut, 91 + cut, Vector3.BACK * 5, Vector3.FORWARD * 16, cut)
+		walker.walk_speed = 1.28
+		for tick in rate:
+			await physics_frame
+		var start := walker.position
+		var visual := walker.visual
+		var previous := visual.phase
+		var cycles := 0.0
+		var strikes := 0
+		var gap := 0.0
+		var slip := 0.0
+		var anchors := [Vector3.ZERO, Vector3.ZERO]
+		var pivots := Vector2i.ZERO
+		for tick in rate * 2:
+			await physics_frame
+			cycles += fposmod(visual.phase - previous, 1.0)
+			previous = visual.phase
+			for leg in 2:
+				if not visual._foot_placement.contacts[leg].is_empty():
+					strikes += 1
+				var phase := fposmod(visual.phase + leg * 0.5, 1.0)
+				if phase >= Motion.WALK_STANCE:
+					pivots[leg] = 0
+					continue
+				var pivot := 1 if phase < Motion.WALK_STANCE * 0.5 else 2
+				var point := visual.ankles[leg].to_global(Foot.HEEL if pivot == 1 else Foot.TOE)
+				gap = maxf(gap, absf(point.y))
+				if pivots[leg] == pivot:
+					slip = maxf(slip, point.distance_to(anchors[leg]))
+				else:
+					anchors[leg] = point
+					pivots[leg] = pivot
+		var travel := walker.position.distance_to(start)
+		var steps_per_minute := cycles * 60.0
+		print("LONG WALK %d Hz outfit %d: %.1f steps/min, %.3f m, %d strikes, gap %.2f mm, slip %.3f mm" %
+				[rate, cut, steps_per_minute, travel, strikes, gap * 1000.0, slip * 1000.0])
+		_expect(travel > 2.3 and travel < 2.85 and steps_per_minute > 100.0 and steps_per_minute < 165.0,
+				"Walk at a natural cadence without slowing the itinerary")
+		_expect(strikes >= 3 and strikes <= 6 and gap < 0.012 and slip < 0.002, "Grounded garment stride")
+		walker.set_city_pursuit(Vector3.FORWARD * 16)
+		for tick in roundi(rate * 0.5):
+			await physics_frame
+		_expect(walker.gait_profile.kind == Gait.Kind.URGENT and is_equal_approx(
+				walker.stride_scale, walker._wardrobe_stride * walker.gait_profile.stride),
+				"Urgent pace restores the original cut")
+		walker.queue_free()
+		await physics_frame
 
 
 func _obstacle() -> void:
