@@ -210,7 +210,19 @@ static func _fit_sleeve(arm: Node3D, elbow: Node3D, side: float) -> void:
 	elbow.get_node("ForeSleeve").hide()
 
 
-static func _weighted_sleeve(joint_y: float, side: float) -> ArrayMesh:
+enum Sleeve { JACKET, DAY_DRESS, SHIRT, OUTERWEAR, TUNIC }
+
+
+# One pair per pattern, not per person. The stock jacket (including the hero's)
+# and NPC variants use exactly the same wrist, shoulder and elbow bind.
+static func sleeve(cut: Sleeve, side: float, elbow_y: float) -> ArrayMesh:
+	var key := "sleeve:%d:%d:%s" % [cut, int(side), elbow_y]
+	if not _meshes.has(key):
+		_meshes[key] = _weighted_sleeve(elbow_y, side, cut)
+	return _meshes[key]
+
+
+static func _weighted_sleeve(joint_y: float, side: float, cut := Sleeve.JACKET) -> ArrayMesh:
 	var sections := [
 		Vector4(-.492,.035,.036,0), Vector4(-.463,.046,.048,-.002),
 		Vector4(-.415,.050,.052,-.003), Vector4(-.325,.053,.054,-.003),
@@ -227,8 +239,27 @@ static func _weighted_sleeve(joint_y: float, side: float) -> ArrayMesh:
 			var point := _ring(section,segment,16)
 			point.x -= side*.034*smoothstep(-.22,.069,point.y)
 			var angle := TAU*segment/16.0
+			# Ease is released above the elbow. The fitted cuff has no gathers.
+			var ease := smoothstep(-.46, -.36, point.y) * (1. - smoothstep(.02, .07, point.y))
+			var crown := smoothstep(-.21, -.05, point.y) * (1. - smoothstep(.024, .07, point.y))
+			var gathers := sin(7. * angle + side * point.y * 4.)
+			var allowance := 0.
+			match cut:
+				Sleeve.DAY_DRESS:
+					# A restrained, gathered late-1890s head above a close forearm.
+					allowance = crown * (.021 + .005 * gathers) - .006 * ease
+					point.y += crown * (.012 + .004 * gathers)
+					point.x += side * .010 * crown
+				Sleeve.SHIRT:
+					allowance = ease * (.007 + .004 * gathers)
+					allowance += .006 * exp(-pow((point.y + .415) / .018, 2.))
+				Sleeve.OUTERWEAR:
+					allowance = .006 * ease + .003 * crown
+				Sleeve.TUNIC:
+					allowance = -.003 * ease + .006 * crown
 			var elbow_fold := exp(-pow((point.y-joint_y)/.063, 2.0))
 			var crease := .0032 * elbow_fold * sin(point.y*128.0 + 1.8*cos(angle))
+			crease += allowance
 			point += Vector3(cos(angle)*crease, 0, sin(angle)*crease)
 			row.append(point)
 		rows.append(row)
