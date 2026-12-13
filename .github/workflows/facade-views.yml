@@ -1,0 +1,91 @@
+name: Facade openings · pinned Godot 4.7.2
+on:
+  push:
+    branches: [ 'qa/facade-before-586d2576' ]
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        suite: [ views ]
+    timeout-minutes: 15
+    env:
+      SOURCE: '586d2576bc41cb6876b138badca91e0d8cdc9d15'
+      TREE: '4975b5cca9e1e1ef090c69805795bab029705bb2'
+      SUITE: ${{ matrix.suite }}
+      GIT_TERMINAL_PROMPT: '0'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LP_NUM_THREADS: '2'
+    steps:
+      - name: Get exact public game tree, verify pinned official Godot
+        run: |
+          set -euo pipefail
+          git init -q src
+          git -C src remote add origin https://github.com/zagorskiymv-code/gta_peterburg.git
+          git -C src fetch -q --no-tags --depth=2 origin "$GITHUB_SHA"
+          test "$(git -C src rev-parse "$GITHUB_SHA^")" = "$SOURCE"
+          git -C src checkout -q --detach "$SOURCE"
+          test "$(git -C src rev-parse HEAD^{tree})" = "$TREE"
+          echo "Tests use $SOURCE / $TREE"
+          mkdir -p "$RUNNER_TEMP/godot" "$RUNNER_TEMP/profiles"
+          curl -fsSL --retry 3 --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -p "$RUNNER_TEMP/godot.zip" Godot_v4.7.2-stable_linux.x86_64 > "$RUNNER_TEMP/godot/godot"
+          chmod 755 "$RUNNER_TEMP/godot/godot"
+          "$RUNNER_TEMP/godot/godot" --version
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          if [ "$SUITE" = views ]; then
+            test -x /usr/bin/xvfb-run || { sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends xvfb xauth; }
+            if ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1; then sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends mesa-vulkan-drivers; fi
+          fi
+      - name: Inspect full game on the exact source tree
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/results"
+          cd src
+          if [ "$SUITE" = cold ]; then
+            python3 scripts/tools/test_humans_cold_start.py --godot "$RUNNER_TEMP/godot/godot" | tee "$RUNNER_TEMP/results/cold.log"
+            test "$(grep -c 'passed without editor cache' "$RUNNER_TEMP/results/cold.log")" = 3
+            exit 0
+          fi
+          godot --headless --path . --import > "$RUNNER_TEMP/import.log" 2>&1 || { tail -40 "$RUNNER_TEMP/import.log"; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$RUNNER_TEMP/import.log"; then exit 1; fi
+          if [ "$SUITE" = views ]; then
+            export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+            cat > "$RUNNER_TEMP/views.json" <<'VIEWS'
+          [{"name":"01_isaac_south","eye":[-48.2,2.45,-114.05],"look":[-48.2,3.85,-121.84],"hero":[-48.2,0.2,-114.05],"fov":68,"minute":780},{"name":"02_isaac_east","eye":[-20.2,2.45,-145.6],"look":[-27.12,3.65,-145.6],"hero":[-20.2,0.2,-145.6],"fov":68,"minute":780},{"name":"03_isaac_north","eye":[-48.2,2.45,-177.3],"look":[-48.2,3.85,-169.2],"hero":[-48.2,0.2,-177.3],"fov":68,"minute":780},{"name":"04_isaac_west","eye":[-76.3,2.45,-145.6],"look":[-69.19,3.65,-145.6],"hero":[-76.3,0.2,-145.6],"fov":68,"minute":780},{"name":"05_isaac_service","eye":[-29.6,1.65,-115.7],"look":[-30.7,1.4,-121.8],"hero":[-29.6,0.2,-115.7],"fov":55,"minute":780},{"name":"06_isaac_window","eye":[-33,4,-113.25],"look":[-30.7,7.3,-121.61],"hero":[-33,0.2,-113.25],"fov":64,"minute":780},{"name":"07_winter","eye":[17,2.2,-252.3],"look":[17,3.1,-258.2],"hero":[17,0.2,-252.3],"fov":52,"minute":780},{"name":"08_south_lower","eye":[-2,1.55,40.2],"look":[-7.9,0.95,40.2],"hero":[-2,0.2,40.2],"fov":55,"minute":780},{"name":"09_south_hood","eye":[-1.5,3.6,37],"look":[-8,4.8,37],"hero":[-1.5,0.2,37],"fov":65,"minute":780},{"name":"10_hall","eye":[26,2,-46],"look":[26,3,-57],"hero":[26,0.2,-46],"fov":58,"minute":780},{"name":"11_sixth","eye":[0,1.5,14],"look":[7.5,1.5,14],"hero":[0,0.2,14],"fov":54,"minute":780},{"name":"12_isaac_approach","eye":[-43.2,1.65,-103.2],"look":[-48.2,5.8,-121.8],"hero":[-43.2,0.2,-103.2],"fov":50,"minute":780},{"name":"13_isaac_dusk","eye":[-48.5,2.45,-114],"look":[-48.2,3.85,-121.84],"hero":[-48.5,0.2,-114],"fov":66,"minute":1135}]
+          VIEWS
+            cp "$RUNNER_TEMP/views.json" "$RUNNER_TEMP/results/"
+            echo "$SOURCE $TREE" > "$RUNNER_TEMP/results/source.txt"
+            log="$RUNNER_TEMP/results/render.log"
+            xvfb-run -a -s '-screen 0 1024x576x24 +extension GLX +render -noreset' godot --path . --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --resolution 1024x576 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://scripts/tools/benchmark_authentic_petersburg.gd -- "--views=$RUNNER_TEMP/views.json" "--out=$RUNNER_TEMP/results" --warm=3 --frames=3 --repeats=1 --preset=1 --native=1 2>&1 | tee "$log"
+            grep -q 'AP4_ENV' "$log"
+            test $(find "$RUNNER_TEMP/results" -name '*.png' | wc -l) = 13
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|Shader error|Invalid call' "$log"; then exit 1; fi
+            exit 0
+          fi
+          case "$SUITE" in
+            courtyard) tests="ap4_walkthrough courtyard_street_access courtyard_gate_batches courtyard_render_chunks" ;;
+            city) tests="nevsky_road_surfaces authentic_city isaac_bypass_clearance palace_routes" ;;
+            protected) tests="protected_ensembles protected_zone_policy" ;;
+            [a-z_0-9]*) tests="$SUITE" ;;
+          esac
+          for name in $tests; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/profiles/$name"
+            mkdir -p "$XDG_DATA_HOME"
+            log="$RUNNER_TEMP/results/$name.log"
+            godot --headless --path . --fixed-fps 60 --script "res://scripts/tools/test_$name.gd" 2>&1 | tee "$log"
+            if grep -E 'SCRIPT ERROR|^ERROR:|Parse Error|Invalid call' "$log" | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
+          done
+      - name: Archive measured outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: facade-${{ matrix.suite }}
+          path: ${{ runner.temp }}/results
+          retention-days: 4
+          if-no-files-found: error
