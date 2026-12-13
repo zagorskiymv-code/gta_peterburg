@@ -13,13 +13,26 @@ const COLONNADE:="scripts/world/landmarks/isaac_colonnade.gd"
 const CONTRACT_CAMERA:="58d0dba81ec54217df5d241cf435161788e21d50d783b8a4f545daffdb094b88"
 const UPSTREAM_CAMERA:="81780c7c2097f96323557aa3d1e9de8e64789a86ca61d44cbb784b0d3293aa33"
 
-# Saint Isaac’s door surrounds, interior exit and four window spring courses.
+# Saint Isaac’s doorway and window trim, Winter Palace gate course, and
+# the decoration shared by the General Staff and its arch subtree.
 # Match BOTH editions, not an allow-list: the fixture stays immutable, and
 # neither the old intrusions nor a different change may ship on this path.
 const OPENING_OWNERS := {
 	"Landmarks/SaintIsaacsCathedral": [
 		{"count": 4521, "sha256": "55c499bd871edb2374ea8eb497f80a932086a086e478b1739b34c98b5585936b"},
 		{"count": 4526, "sha256": "4bc504aca0e26afa64ab4ae12a09f4c9af1c6855d8e56a9832b32c6f96705a7f"},
+	],
+	"Landmarks/WinterPalace": [
+		{"count": 30, "sha256": "d2bf65dce083ffc414baa486e8cdf52f3398d781daac43336d8e03ef1d3ca3b2"},
+		{"count": 30, "sha256": "178861b371b1259b0c939698011319cddf88b225409500c776bfaa5e32fe95e1"},
+	],
+	"Landmarks/GeneralStaff/TriumphalArch": [
+		{"count": 36, "sha256": "8e6ac07c0579e5e6b075f3d585329296e785a56166a6925b6f7b1ce1933ee4f6"},
+		{"count": 36, "sha256": "832ab476a1a153c8caadf72bba29078f4827f7514a8adb63f555d53abaa87579"},
+	],
+	"Landmarks/GeneralStaff": [
+		{"count": 305, "sha256": "f7620d8bd5e4b9fb0271d8e430a7a94bbab3424dd7700af86f4f3fce7bbd8472"},
+		{"count": 305, "sha256": "3165159833883c19199de18d231678f413098a179b5b7482ad6a98949690ad43"},
 	],
 }
 const OPENING_SOURCES := {
@@ -30,6 +43,14 @@ const OPENING_SOURCES := {
 	"scripts/world/landmarks/isaac_interior.gd": [
 		"0543fb1acf2eaa9055d8fa4184aeb63f1f6b26cdb6eb33f0e3cc093bcfd1141e",
 		"57e29264e00b7f49b63c3f04ee704c4004ffcaef4f66c993360693ed19607534",
+	],
+	"scripts/world/petersburg_landmarks.gd": [
+		"704dd61ebea2dfdd5a1f3006744690b5149d3616efd97477f5de9b2e8df157f4",
+		"759227ae13cd76e1b97e4deaf6fceeba5b0d376f01d30171777a8202ad06a20f",
+	],
+	"scripts/world/landmarks/general_staff.gd": [
+		"d560bc74e8406ed761e59f100b8d641597b0b1e31dff585a5f110e029e742dfe",
+		"d679f68af9b65dd04c58821912a6c1d90f26212a6f0eb7f5f6ff12a11b0f76c9",
 	],
 }
 

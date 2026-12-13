@@ -145,7 +145,8 @@ func _palace(palace: Node3D) -> void:
 	var roof := Surfaces.make(Color("#565451"), Finish.SHEET_METAL)
 	Geometry.box(palace, "WinterPalaceMasonry", Vector3(0, 6.3, 0), Vector3(102, 12.6, 25), plaster, true)
 	Geometry.box(palace, "RusticatedGroundFloor", Vector3(0, 1.94, 0), Vector3(102.35, 3.88, 25.35), trim)
-	for y in [3.95, 11.82, 12.42]:
+	Geometry.mesh_part(palace, "ContinuousCornice", Vector3(0, 3.95, 0), _palace_gate_course(), trim)
+	for y in [11.82, 12.42]:
 		Geometry.box(palace, "ContinuousCornice", Vector3(0, y, 0), Vector3(102.7, 0.29, 25.7), trim)
 	Geometry.box(palace, "Roof", Vector3(0, 12.54, 0), Vector3(101.8, 0.25, 24.8), roof)
 	var windows: Array[Transform3D] = []
@@ -205,6 +206,26 @@ func _palace(palace: Node3D) -> void:
 		arch.radial_segments = 18
 		Geometry.mesh_part(palace, "GateArch", Vector3(x, 3.0, 12.73), arch, shadow).rotation_degrees.x = 90
 	_gate_details(palace, trim)
+
+
+func _palace_gate_course() -> ArrayMesh:
+	# Stop the projection at the three gate surrounds. Keep the whole river
+	# face and both wings, but return to the wall behind the arch stones.
+	const HALF_WIDTH := 51.35
+	const DEPTH := 25.7
+	const GATE_EDGE := 2.86 + 1.14 + 0.15 # outer axis + stone radius + joint clearance
+	const REBATE := 0.23
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var center := BoxMesh.new()
+	center.size = Vector3(GATE_EDGE * 2, 0.29, DEPTH - REBATE)
+	surface.append_from(center, 0, Transform3D(Basis.IDENTITY, Vector3(0, 0, -REBATE * 0.5)))
+	var wing := BoxMesh.new()
+	wing.size = Vector3(HALF_WIDTH - GATE_EDGE, 0.29, DEPTH)
+	for side in [-1, 1]:
+		var x: float = side * (HALF_WIDTH + GATE_EDGE) * 0.5
+		surface.append_from(wing, 0, Transform3D(Basis.IDENTITY, Vector3(x, 0, 0)))
+	return surface.commit()
 
 
 func _pediment(angular: bool) -> ArrayMesh:
