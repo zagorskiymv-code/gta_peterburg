@@ -21,7 +21,7 @@ uniform bool use_tanned_leather = false;
 varying vec3 object_metres;
 varying vec3 object_normal;
 varying vec3 anatomy;
-varying float has_bind_cloth_uv;
+varying float cloth_layout;
 
 float grain_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -84,7 +84,8 @@ void vertex() {
 	object_metres = VERTEX * dimensions;
 	anatomy = VERTEX;
 	object_normal = NORMAL;
-	has_bind_cloth_uv = 1.0 - step(0.75, COLOR.a);
+	// 0 = rigid trim, 1 = bound swatch, 2 = unrolled, sewn panel.
+	cloth_layout = 2.0 - step(.375, COLOR.a) - step(.75, COLOR.a);
 }
 
 void fragment() {
@@ -152,8 +153,15 @@ void fragment() {
 		albedo *= 1.0 + pores * .08;
 		rough += pores * .12;
 	} else {
-		vec3 p = object_metres;
-		vec2 grain_uv = vec2(p.x + p.z * .71, p.y + p.z * .55);
+		float bound = min(cloth_layout, 1.0);
+		// VERTEX is already posed. Pin not only the PBR maps but also their
+		// grain, dye and hide patina to the same rest-pose fibres.
+		vec2 projection = object_metres.xy + object_metres.z * vec2(.71, .55);
+		vec2 grain_uv = mix(projection, UV2, bound);
+		float low = bound * (1. - smoothstep(.20, .52, UV2.y));
+		float wet = clamp(district_rain * .78 + low * district_wetness * .54, 0., 1.);
+		float grazing = 1. - clamp(dot(NORMAL, VIEW), 0., 1.);
+		float sheen = grazing * grazing * (1. - wet * .60);
 		float scale = finish == 5 ? 320.0 : (finish == 3 ? 170.0 : 235.0);
 		float grain = cloth_grain(grain_uv * scale);
 		albedo *= 1.0 + grain * (finish == 0 ? .034 : .017);
@@ -163,13 +171,25 @@ void fragment() {
 			albedo *= 1.0 + patina*.23 + grain*.14;
 			rough += patina * .19;
 			if (use_tanned_leather) {
-				vec2 hide_uv = mix(grain_uv, UV2, has_bind_cloth_uv) * 4.0;
+				vec2 hide_uv = grain_uv * 4.0;
 				vec3 dye = texture(tanned_leather_albedo, hide_uv).rgb;
 				float grain_value = dot(dye, vec3(.299, .587, .114));
 				if (OUTPUT_IS_SRGB) grain_value *= .45;
 				albedo *= mix(.74, 1.24, smoothstep(.16, .37, grain_value));
 				rough += .07 + (grain_value - .24) * .28;
 			}
+		}
+		if (finish == 8 || finish == 11) {
+			// Soft felt versus combed silk plush on top hats and narrow ribbons.
+			// Silk catches a broader, brighter grazing highlight. Filter the
+			// horizontal ribs away before they can shimmer on distant hats.
+			if (finish == 11) {
+				float rib = grain_uv.y * 1990.;
+				float ribbing = sin(rib) * (1. - smoothstep(.5, 3., fwidth(rib)));
+				albedo *= 1. + .047 * ribbing;
+				rough += .06 * ribbing;
+			}
+			albedo = mix(albedo, sqrt(albedo), sheen * (finish == 11 ? .22 : .051));
 		}
 		if (finish == 9) {
 			float line = UV.x * 30.0;
@@ -179,13 +199,15 @@ void fragment() {
 			albedo = mix(albedo, albedo * vec3(1.16, 1.15, 1.13), stripe);
 		}
 		if (finish == 0 || finish == 5 || finish == 9 || finish == 10) {
-			vec2 cloth_uv = mix(grain_uv, UV2, has_bind_cloth_uv) * (finish == 5 ? 3.2 : 2.45);
+			vec2 cloth_uv = grain_uv * (finish == 5 ? 3.2 : 2.45);
 			if (finish == 10) {
-				cloth_uv *= vec2(.74, 1.23); // Uneven, longer warp on linen and work aprons.
+				// 32 repeats in the weave tile. Keep its uneven warp, but fit
+				// a small 3.5 x 2.6 mm repeat instead of 17 mm checker squares.
+				cloth_uv = grain_uv * vec2(8.9, 12.);
 			}
 			vec3 textile = texture(wool_albedo, cloth_uv).rgb;
 			vec2 fabric_channels = texture(wool_ao_roughness, cloth_uv).rg;
-			float dye = sin(p.y * 19.0 + p.z * 13.0) * sin(p.x * 17.0 - p.y * 7.0);
+			float dye = sin(grain_uv.y * 19.) * sin(grain_uv.x * 17. - grain_uv.y * 7.);
 			float weave = dot(textile, vec3(.299, .587, .114));
 			// These PBR maps contain no garment dye. Normalize each to its own
 			// measured reflectance; GL Compatibility returns sRGB, not linear.
@@ -202,11 +224,24 @@ void fragment() {
 			float nap = clamp(.35 + .27 * dye + weave, 0., 1.) * wear;
 			albedo = mix(albedo, albedo * .89 + tint.rgb * .20, nap);
 			rough += .06 * nap;
+			// Light scattered by the wool nap lifts folds without turning dark
+			// broadcloth into polished leather. A plain weave stays more matte.
+			albedo *= 1. + sheen * (plain ? .10 : .31);
+			if (cloth_layout > 1.5) {
+				// UV measures signed distance from the side seam and height above
+				// the turned hem. Press in the join and bring up the raised edge.
+				vec2 footprint = fwidth(UV);
+				vec2 dist = abs(UV - vec2(0., .014));
+				float edge = min(dist.x, dist.y);
+				float px = dist.x < dist.y ? footprint.x : footprint.y;
+				float visible = 1. - smoothstep(.006, .024, px);
+				float seam = 1. - smoothstep(.0008, .003 + px, edge);
+				float roll = 1. - smoothstep(.001, .005 + px, abs(edge - .006));
+				float rim = 1. - smoothstep(0., .016, UV.y);
+				albedo *= 1. + visible * (.105 * roll - .235 * seam - .13 * rim);
+				occlusion *= 1. - .18 * visible * seam;
+			}
 		}
-		// Only boots and low hems pick up surface damp; upper layers respond
-		// to active rain. UV2.y is the stored *bind* projection, stable as legs move.
-		float low = has_bind_cloth_uv * (1. - smoothstep(.20, .52, UV2.y));
-		float wet = clamp(district_rain * .78 + low * district_wetness * .54, 0., 1.);
 		albedo *= 1. - wet * (finish == 3 ? .13 : .22);
 		rough -= wet * (finish == 3 ? .18 : .11);
 	}

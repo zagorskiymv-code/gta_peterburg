@@ -192,10 +192,20 @@ static func _shape(surface: int, key: String, id: int) -> ArrayMesh:
 				var fringe := (1. - smoothstep(.033, .061, absf(v.x))) * smoothstep(.045, .081, -v.z)
 				v.y += maxf(.239 - v.y, 0.) * fringe
 				v.z += .016 * fringe
+				# Only the forelock needs to tuck so tightly. At the nape the
+				# old box clamp buried the hair behind the skull, exposing bare
+				# patches between the collar and the bottom edge of the hat.
+				var nape := smoothstep(.030, .072, v.z) * smoothstep(.151, .175, v.y)
 				var tucked := smoothstep(.196, .234, v.y)
 				v.z = lerpf(v.z, clampf(v.z, -.074, .076), tucked)
 				v.x = lerpf(v.x, clampf(v.x, -.074, .074), tucked)
-				v.y -= maxf(v.y - .227, 0.) * .68
+				v.y -= maxf(v.y - .227, 0.) * lerpf(.68, .35, nape)
+				# Follow the measured occipital curve with a little stand-off,
+				# then narrow under the hat. Keep the original atlas and LODs.
+				if nape > 0.:
+					var depth := .106 - .004 * smoothstep(.190, .211, v.y) - .022 * smoothstep(.209, .250, v.y)
+					var contour := sqrt(maxf(0., depth * depth - 1.14 * v.x * v.x))
+					v.z += nape * maxf(0., contour - v.z)
 		elif key == "eyebrows":
 			v.z -= .001
 			v.y += ((id % 5) - 2.) * .00075
