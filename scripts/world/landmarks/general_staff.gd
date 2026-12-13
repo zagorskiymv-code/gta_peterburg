@@ -177,15 +177,18 @@ func _arch(parent: Node3D) -> void:
 		# Fit both decorative columns on the solid pier between the outer
 		# voussoir (x=4.559) and first sloping hood (x=5.634). The earlier
 		# outer order ran through three storeys of windows on each side.
-		for x in [4.83, 5.37]:
+		# The second pair sits on the curved wing. Bring it forward of
+		# the two projecting stringcourses, not just the wall surface.
+		for axis: Vector2 in [Vector2(4.83, -0.30), Vector2(5.37, -0.58)]:
+			var foot := Vector3(side * axis.x, 0, axis.y)
 			var shaft := CylinderMesh.new()
 			shaft.radial_segments = 20
 			shaft.height = 7.2
 			shaft.bottom_radius = 0.22
 			shaft.top_radius = 0.185
-			G.mesh_part(arch, "TriumphalColumn", Vector3(side*x, 4.5, -0.30), shaft, stone)
-			G.box(arch, "ColumnPlinth", Vector3(side * x, 0.85, -0.30), Vector3(0.50, 0.26, 0.78), stone)
-			G.box(arch, "ColumnCapital", Vector3(side * x, 8.19, -0.30), Vector3(0.48, 0.29, 0.71), stone)
+			G.mesh_part(arch, "TriumphalColumn", foot + Vector3.UP * 4.5, shaft, stone)
+			G.box(arch, "ColumnPlinth", foot + Vector3.UP * 0.85, Vector3(0.50, 0.26, 0.78), stone)
+			G.box(arch, "ColumnCapital", foot + Vector3.UP * 8.19, Vector3(0.48, 0.29, 0.71), stone)
 	G.box(arch, "TriumphalEntablature", Vector3(0, 9.13, -0.12), Vector3(11.24, 0.53, 1.0), stone)
 	G.box(arch, "CentralAttic", Vector3(0, 11.4, 2.0), Vector3(14.2, 1.75, 4.25), ochre)
 	G.box(arch, "AtticCornice", Vector3(0, 12.32, 2.0), Vector3(14.55, 0.23, 4.46), stone)

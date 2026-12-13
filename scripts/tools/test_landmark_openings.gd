@@ -61,6 +61,10 @@ func _staff(staff: Node3D) -> void:
 			var half := box.size.x * 0.5
 			_check(edge - half > 4.56 and edge + half < 5.63,
 					"Arch trim outside the clear pier: " + str(part.name))
+			# Wing courses at y=3.63 and 7.27 reach z=-0.577 across
+			# the outer shafts. Their visible half must remain in front.
+			if kind == "TriumphalColumn" and edge > 5.2:
+				_check(box.get_center().z < -0.577, "Stringcourse cuts the outer column")
 			if box.get_center().x < 0:
 				left += 1
 		_check(left == 2, "Not a pair on either side of arch: " + kind)

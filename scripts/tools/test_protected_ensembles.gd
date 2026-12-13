@@ -28,11 +28,11 @@ const OPENING_OWNERS := {
 	],
 	"Landmarks/GeneralStaff/TriumphalArch": [
 		{"count": 36, "sha256": "8e6ac07c0579e5e6b075f3d585329296e785a56166a6925b6f7b1ce1933ee4f6"},
-		{"count": 36, "sha256": "832ab476a1a153c8caadf72bba29078f4827f7514a8adb63f555d53abaa87579"},
+		{"count": 36, "sha256": "0ddf99ddc52350b13cc78414f06561e64c6af8edb8fb965ed113cd856a3f610b"},
 	],
 	"Landmarks/GeneralStaff": [
 		{"count": 305, "sha256": "f7620d8bd5e4b9fb0271d8e430a7a94bbab3424dd7700af86f4f3fce7bbd8472"},
-		{"count": 305, "sha256": "3165159833883c19199de18d231678f413098a179b5b7482ad6a98949690ad43"},
+		{"count": 305, "sha256": "4154278ee2add9374032cfa30abe5a88588749a7bffc4b491699e34e5364a7cb"},
 	],
 }
 const OPENING_SOURCES := {
@@ -50,7 +50,7 @@ const OPENING_SOURCES := {
 	],
 	"scripts/world/landmarks/general_staff.gd": [
 		"d560bc74e8406ed761e59f100b8d641597b0b1e31dff585a5f110e029e742dfe",
-		"d679f68af9b65dd04c58821912a6c1d90f26212a6f0eb7f5f6ff12a11b0f76c9",
+		"9e6218e1c500043c6923c54eb2e536cdb043cab236220a22e194625ad9e9639b",
 	],
 }
 
