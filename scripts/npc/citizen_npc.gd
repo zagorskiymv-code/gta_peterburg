@@ -133,6 +133,7 @@ var gait_profile: GaitProfile
 var _daily_gait: GaitProfile
 var _urgent_gait: GaitProfile
 var _wardrobe_stride := 1.0
+var _pose_stride := 1.0
 var _identity := 0
 var _preview_lod := -1
 var _lod_check := 0.0
@@ -181,6 +182,7 @@ func _ready() -> void:
 	_wardrobe_stride = Wardrobe.new().dress(visual, selected, hat, coat_color, waistcoat_color, trousers_color, portrait_seed)
 	visual.enable_skeletal_visual()
 	set_gait_kind(-1)
+	_pose_stride = stride_scale
 	visual.seed_presence(gait_profile.phase_offset)
 	_spacing.configure(self, gait_profile.phase_offset)
 	if crowd_lod:
@@ -228,7 +230,13 @@ func set_gait_kind(kind: int) -> void:
 func _set_gait(profile: GaitProfile) -> void:
 	gait_profile = profile
 	visual.gait_profile = profile
-	stride_scale = _wardrobe_stride * profile.stride
+	# Keep a cut-specific allowance: weighted hems can follow a normal walk.
+	# Applying the full sprint restriction here forced 170–210 steps/min
+	# on Nevsky. Preserve the more restrictive cut for urgent movement.
+	var allowance := lerpf(1.0, _wardrobe_stride, 0.22)
+	if profile.kind == GaitProfile.Kind.URGENT:
+		allowance = _wardrobe_stride
+	stride_scale = allowance * profile.stride
 
 
 func set_preview_lod(level: int) -> void:
@@ -521,8 +529,13 @@ func _physics_process(delta: float) -> void:
 				phase_start = Time.get_ticks_usec()
 			if combat_step:
 				combat.animate(visual, _animation_time)
+			# Ease a mid-step switch in either direction without changing travel.
+			var target_stride := stride_scale
+			if combat_step or avoiding_danger:
+				target_stride = _wardrobe_stride * gait_profile.stride
+			_pose_stride = move_toward(_pose_stride, target_stride, _animation_time * 1.8)
 			visual.animate(_animation_time, _animation_travel, Vector3.ZERO, is_on_floor(),
-					get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, fleeing, stride_scale,
+					get_floor_normal() if is_on_floor() else Vector3.UP, velocity.y, fleeing, _pose_stride,
 					full_animation or (distance <= _full_simulation_distance and visual.character_lod < 2), false,
 					combat_step or visual.is_damage_reacting())
 			if combat_step:
