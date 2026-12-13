@@ -1,6 +1,6 @@
 extends RefCounted
 
-enum Finish { WOOL, SKIN, HAIR, LEATHER, METAL, COTTON, EYE, FACE, FELT, STRIPED_WOOL, LINEN }
+enum Finish { WOOL, SKIN, HAIR, LEATHER, METAL, COTTON, EYE, FACE, FELT, STRIPED_WOOL, LINEN, SILK }
 
 const SURFACE := preload("res://materials/characters/character_surface.gdshader")
 const PORTRAIT := preload("res://resources/textures/characters/portrait_albedo.png")
@@ -19,8 +19,8 @@ const WEAVE_MAP := preload("res://resources/characters/hero/shirt_weave_albedo.p
 const WEAVE_NORMAL := preload("res://resources/characters/hero/shirt_weave_normal.png")
 const WEAVE_CHANNELS := preload("res://resources/characters/hero/shirt_weave_ao_roughness.png")
 const LEATHER_MAP := preload("res://resources/characters/hero/boot_leather_albedo.png")
-const ROUGHNESS := [0.90, 0.86, 0.91, 0.58, 0.42, 0.94, 0.29, 0.86, 0.94, 0.91, 0.87]
-const SPECULAR := [0.12, 0.15, 0.13, 0.28, 0.52, 0.10, 0.30, 0.15, 0.12, 0.12, 0.14]
+const ROUGHNESS := [0.90, 0.86, 0.91, 0.58, 0.42, 0.94, 0.29, 0.86, 0.94, 0.91, 0.87, 0.53]
+const SPECULAR := [0.12, 0.15, 0.13, 0.28, 0.52, 0.10, 0.30, 0.15, 0.12, 0.12, 0.14, 0.32]
 
 static var _materials: Dictionary = {}
 

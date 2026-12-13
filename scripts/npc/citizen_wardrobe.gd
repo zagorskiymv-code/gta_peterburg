@@ -6,6 +6,7 @@ enum Outfit { DEFAULT, FROCK_COAT, OVERCOAT, LADY_IN_DRESS, LADY_IN_CAPE, SENTRY
 enum Hat { BOWLER, CAP, BARE, TOP_HAT, LADIES_HAT, BONNET, FORAGE_CAP }
 
 const G = preload("res://scripts/world/district_geometry.gd")
+const Detail = preload("res://scripts/player/character_detail.gd")
 const Patterns = preload("res://scripts/player/tailor_patterns.gd")
 const Drape = preload("res://scripts/player/cloth_drape.gd")
 const Head = preload("res://scripts/player/character_head.gd")
@@ -73,14 +74,20 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 	if outfit in [Outfit.WORKER, Outfit.VENDOR, Outfit.ELDER]:
 		_condition += 2
 	_cloth = Materials.get_material(coat_tint, Materials.Finish.WOOL, _condition)
-	var accent_finish := Materials.Finish.LINEN if outfit == Outfit.WORKER else Materials.Finish.WOOL
+	var accent_finish := Materials.Finish.WOOL
+	if outfit == Outfit.WORKER:
+		accent_finish = Materials.Finish.LINEN
+	elif outfit in [Outfit.MERCHANT, Outfit.LADY_IN_DRESS]:
+		accent_finish = Materials.Finish.SILK
 	_accent = Materials.get_material(accent_tint, accent_finish, _condition)
+	var formal := outfit == Outfit.FROCK_COAT or (outfit == Outfit.CLERK and not student)
+	var suiting := Materials.Finish.STRIPED_WOOL if formal else Materials.Finish.WOOL
 	var upper := visual.upper_body
 	var replacements := {
 		upper.get_node("CoatTorso").material_override: _cloth,
 		upper.get_node("LeftLapel").material_override: Materials.get_material(coat_tint.lightened(0.035), Materials.Finish.WOOL, _condition),
 		upper.get_node("Waistcoat").material_override: _accent,
-		visual.legs[0].get_node("Thigh").material_override: Materials.get_material(trousers_tint, Materials.Finish.WOOL, _condition),
+		visual.legs[0].get_node("Thigh").material_override: Materials.get_material(trousers_tint, suiting, _condition),
 	}
 	for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
 		if mesh.material_override in replacements:
@@ -102,6 +109,12 @@ func dress(visual: Visual, outfit: Outfit, hat_override: int, coat: Color, vest:
 	for button in ["LeftBackButton", "RightBackButton"]:
 		upper.get_node(button).position.z = .134
 	var skirt := outfit in [Outfit.LADY_IN_DRESS, Outfit.LADY_IN_CAPE, Outfit.TOWNSWOMAN]
+	if not student and outfit in [Outfit.FROCK_COAT, Outfit.MERCHANT, Outfit.CLERK, Outfit.ELDER]:
+		_day_coat(upper)
+	_fit_collar(visual, outfit, student)
+	_fit_sleeves(visual, outfit, student)
+	if upper.get_node("CoatHem").visible:
+		_fit_waist(visual, outfit)
 	for i in 2:
 		var shoe: MeshInstance3D = visual.ankles[i].get_node("BootUpper")
 		shoe.mesh = Patterns.shoe(i, skirt or outfit in [Outfit.CLERK, Outfit.FROCK_COAT])
@@ -126,58 +139,78 @@ func _headwear(head: Node3D, style: Hat, outfit: Outfit) -> void:
 	var brim: MeshInstance3D = head.get_node("BowlerBrim")
 	var crown: MeshInstance3D = head.get_node("BowlerCrown")
 	var band: MeshInstance3D = head.get_node("BowlerBand")
-	if style in [Hat.CAP, Hat.FORAGE_CAP]:
-		brim.mesh = brim.get_meta(&"solid_brim")
 	match style:
 		Hat.TOP_HAT:
-			brim.scale = Vector3(0.27, 0.025, 0.29)
+			brim.position = Vector3(0, .236, .001)
+			brim.scale = Vector3(.256, .021, .275)
 			var coachman := outfit == Outfit.COACHMAN
+			var height := .116 if coachman else .162
 			var silk := Patterns.profile("silk hat", [
-					Vector4(-.5,.090,.097,0), Vector4(-.41,.092,.097,.001),
-					Vector4(-.12,.087,.094,.002), Vector4(.31,.093,.098,.003),
+					Vector4(-.5,.100,.104,0), Vector4(-.41,.098,.102,.001),
+					Vector4(-.12,.090,.096,.002), Vector4(.31,.093,.098,.003),
 					Vector4(.46,.099,.102,.004), Vector4(.50,.097,.101,.004)])
-			var top := G.mesh_part(head, "SilkTopHat", Vector3(0, 0.315 if coachman else 0.345, 0.003),
-					silk, Materials.get_material(Color("#2c2b2c"), Materials.Finish.FELT))
-			top.scale.y = .124 if coachman else .202
+			var top := G.mesh_part(head, "SilkTopHat", Vector3(0, .235 + height * .5, .001),
+					silk, Materials.get_material(Color("#2c2b2c"), Materials.Finish.SILK))
+			top.scale.y = height
 			crown.hide()
-			band.scale = Vector3(0.184, 0.030, 0.184)
-			band.position = Vector3(0, 0.260, 0.003)
+			band.scale = Vector3(.204, .026, .214)
+			band.position = Vector3(0, .251, .001)
 			if coachman:
-				G.box(head, "HatBuckle", Vector3(0, 0.267, -0.095), Vector3(0.031, 0.023, 0.009), _brass)
+				G.box(head, "HatBuckle", Vector3(0, .249, -.106), Vector3(.031, .023, .009), _brass)
 		Hat.CAP, Hat.FORAGE_CAP:
 			var service := style == Hat.FORAGE_CAP
 			crown.hide()
 			band.hide()
-			var crown_shape := Patterns.profile("service top" if service else "work cap", [
-					Vector4(-.5,.094,.100,0), Vector4(-.15,.099,.103,0),
-					Vector4(.23,.113,.116,-.004 if service else -.017),
-					Vector4(.39,.115,.117,-.005 if service else -.020),
-					Vector4(.46,.110,.112,-.005 if service else -.016),
-					Vector4(.50,.074,.079,-.006)], 0. if service else .0036)
-			var cap := G.mesh_part(head, "CapCrown", Vector3(0, .275, .002), crown_shape, _cloth)
-			cap.scale.y = .084 if service else .063
-			cap.rotation.x = -.12 if not service else .0
+			# Both crowns fold back under the wearer’s temple line. The
+			# work cap has a slouched front, not a second service cylinder.
+			var shape: ArrayMesh
 			if service:
-				_cylinder(head, "ColoredCapBand", Vector3(0, 0.241, 0), 0.039, 0.096, 0.094, _accent)
-				var cockade := _cylinder(head, "Cockade", Vector3(0, .255, -.101), .008, .012, .012, _brass)
+				shape = Patterns.profile("service top", [
+						Vector4(.249,.097,.099,0), Vector4(.257,.098,.101,0),
+						Vector4(.286,.110,.114,.001), Vector4(.292,.114,.119,-.003),
+						Vector4(.302,.107,.112,-.004), Vector4(.306,.073,.078,-.005)])
+			else:
+				shape = Patterns.profile("work cap", [
+						Vector4(.220,.108,.110,0), Vector4(.224,.110,.111,0),
+						Vector4(.235,.105,.107,0), Vector4(.239,.105,.108,-.003),
+						Vector4(.242,.111,.122,-.015), Vector4(.253,.114,.123,-.017),
+						Vector4(.271,.105,.113,-.008), Vector4(.286,.086,.092,.001),
+						Vector4(.293,.055,.062,.005), Vector4(.295,.027,.034,.003)], .0021)
+			G.mesh_part(head, "CapCrown", Vector3.ZERO, shape, _cloth)
+			if service:
+				# Ease the lower band over the swept hair above both ears.
+				var welt := Patterns.profile("faced cap band", [
+						Vector4(.220,.108,.109,0), Vector4(.223,.109,.110,0),
+						Vector4(.227,.108,.109,0), Vector4(.237,.105,.107,0),
+						Vector4(.251,.101,.103,0), Vector4(.256,.100,.102,0)])
+				G.mesh_part(head, "ColoredCapBand", Vector3.ZERO, welt, _accent)
+				var cockade := _cylinder(head, "Cockade", Vector3(0, .249, -.105), .008, .012, .012, _brass)
 				cockade.rotation.x = PI * .5
 				# The sentry wears a visorless lower-rank forage cap.
 				brim.visible = outfit in [Outfit.PATROLMAN, Outfit.CLERK]
-			brim.position.z = -0.082
-			brim.scale = Vector3(0.181, 0.022, 0.143)
+			if brim.visible:
+				brim.transform = Transform3D.IDENTITY
+				brim.mesh = Patterns.cap_peak()
+				brim.material_override = _leather if service else _cloth
 		Hat.LADIES_HAT, Hat.BONNET:
 			brim.material_override = _accent
-			brim.rotation.z = -0.12
-			brim.scale = Vector3(0.38, 0.064, 0.35) if style == Hat.LADIES_HAT else Vector3(0.23, 0.055, 0.27)
+			brim.mesh = Patterns.turned_brim()
+			brim.position = Vector3(0, .239, 0)
+			brim.scale = Vector3.ONE if style == Hat.LADIES_HAT else Vector3(.68, .78, .79)
 			crown.material_override = _cloth
-			crown.scale = Vector3(0.179, 0.126, 0.18)
+			crown.position.y = .289
+			crown.scale = Vector3(.203, .116, .211)
 			band.hide()
 			if style == Hat.LADIES_HAT:
 				_hat_bow(head)
-				var ribbon := _cylinder(head, "GrosgrainBand", Vector3(0, .263, 0), .023, .087, .094, _linen)
-				ribbon.rotation.z = -.12
+				_cylinder(head, "GrosgrainBand", Vector3(0, .256, 0), .023, .100, .104, _linen, 1.027)
 			else:
-				_cylinder(head, "BonnetBack", Vector3(0, 0.175, 0.065), 0.179, 0.085, 0.067, _cloth)
+				var hood := Patterns.profile("gathered bonnet", [
+						Vector4(.092,.043,.025,.086), Vector4(.102,.068,.031,.088),
+						Vector4(.118,.065,.032,.090), Vector4(.146,.078,.043,.085),
+						Vector4(.181,.085,.048,.075), Vector4(.214,.092,.049,.054),
+						Vector4(.237,.090,.041,.053), Vector4(.250,.065,.032,.047)], .0037)
+				G.mesh_part(head, "BonnetBack", Vector3.ZERO, hood, _cloth)
 		Hat.BARE:
 			brim.hide()
 			crown.hide()
@@ -185,15 +218,109 @@ func _headwear(head: Node3D, style: Hat, outfit: Outfit) -> void:
 
 
 func _hat_bow(head: Node3D) -> void:
-	var mesh := SphereMesh.new()
-	mesh.radial_segments = 16
-	mesh.rings = 8
+	var ribbon := Materials.get_material(Color("#c7bda5"), Materials.Finish.SILK)
+	var mesh := Patterns.profile("pinched silk bow", [
+			Vector4(-.5,.007,.007,0), Vector4(-.3,.011,.009,.002),
+			Vector4(.18,.019,.013,.002), Vector4(.44,.018,.010,0),
+			Vector4(.50,.012,.006,-.002)], .001, .64, 12)
 	for side in [-1.0, 1.0]:
-		var loop := G.mesh_part(head, "RibbonLoop", Vector3(.079 + side*.026, .285 + side*.011, -.060), mesh, _linen)
-		loop.scale = Vector3(.070, .033, .031)
-		loop.rotation.z = .4 + side*.19
-	var knot := G.mesh_part(head, "RibbonKnot", Vector3(.079, .285, -.073), mesh, _accent)
-	knot.scale = Vector3(.024, .031, .025)
+		var loop := G.mesh_part(head, "RibbonLoop", Vector3(.079 + side*.025, .276 + side*.011, -.067), mesh, ribbon)
+		loop.scale.y = .058
+		loop.rotation.z = .37 - side * PI * .43
+	var knot := G.mesh_part(head, "RibbonKnot", Vector3(.079, .276, -.079), mesh, _accent)
+	knot.scale = Vector3(.67, .028, .91)
+	knot.rotation.z = 2.87
+
+
+func _fit_collar(visual: Visual, outfit: Outfit, student: bool) -> void:
+	# A stock is sewn to the shoulders, not rigidly to the nodding head.
+	# Uniforms and outerwear already have their own high, closed neck.
+	visual.head.get_node("ShirtCollar").hide()
+	if student or outfit in [Outfit.SENTRY, Outfit.PATROLMAN, Outfit.COACHMAN, Outfit.OVERCOAT]:
+		return
+	var stock := Patterns.profile("linen stock", [
+			Vector4(.509,.104,.092,-.010), Vector4(.537,.083,.080,-.012),
+			Vector4(.552,.076,.077,-.012), Vector4(.565,.071,.071,-.013),
+			Vector4(.567,.068,.069,-.013)], .0006)
+	var cloth := _accent if outfit == Outfit.WORKER else _linen
+	if outfit == Outfit.LADY_IN_CAPE:
+		cloth = _cloth
+	G.mesh_part(visual.upper_body, "NeckStock", Vector3.ZERO, stock, cloth)
+
+
+func _fit_sleeves(visual: Visual, outfit: Outfit, student: bool) -> void:
+	var cut := Detail.Sleeve.JACKET
+	match outfit:
+		Outfit.LADY_IN_DRESS, Outfit.TOWNSWOMAN:
+			cut = Detail.Sleeve.DAY_DRESS
+		Outfit.SENTRY, Outfit.PATROLMAN, Outfit.LADY_IN_CAPE:
+			cut = Detail.Sleeve.TUNIC
+		Outfit.WORKER, Outfit.VENDOR:
+			cut = Detail.Sleeve.SHIRT
+		Outfit.OVERCOAT, Outfit.MERCHANT, Outfit.COACHMAN, Outfit.ELDER:
+			cut = Detail.Sleeve.OUTERWEAR
+	if student:
+		cut = Detail.Sleeve.TUNIC
+	if cut == Detail.Sleeve.JACKET:
+		return
+	for i in 2:
+		var elbow: Node3D = visual.elbows[i]
+		var sleeve: MeshInstance3D = visual.arms[i].get_node("UpperSleeve")
+		sleeve.mesh = Detail.sleeve(cut, -1. if i == 0 else 1., elbow.position.y)
+		var cuff: MeshInstance3D = elbow.get_node("Cuff")
+		cuff.material_override = sleeve.material_override
+		if cut == Detail.Sleeve.SHIRT:
+			cuff.scale = Vector3(.105, .059, .109)
+			cuff.position.y = -.211
+		elif cut == Detail.Sleeve.DAY_DRESS:
+			cuff.scale = Vector3(.101, .033, .103)
+			cuff.material_override = _accent
+
+
+func _day_coat(upper: Node3D) -> void:
+	upper.get_node("CoatTorso").mesh = Patterns.fitted(Patterns.Cut.LOUNGE)
+	var vest: MeshInstance3D = upper.get_node("Waistcoat")
+	vest.transform = Transform3D.IDENTITY
+	vest.mesh = Patterns.inset("waistcoat", [
+			Vector4(.058,.039,-.119,.010), Vector4(.100,.058,-.121,.010),
+			Vector4(.150,.071,-.124,.013), Vector4(.198,.076,-.129,.014),
+			Vector4(.247,.078,-.133,.016), Vector4(.296,.083,-.137,.018),
+			Vector4(.333,.092,-.138,.021), Vector4(.418,.104,-.127,.022),
+			Vector4(.482,.111,-.104,.023)])
+	var shirt: MeshInstance3D = upper.get_node("ShirtFront")
+	shirt.transform = Transform3D.IDENTITY
+	shirt.mesh = Patterns.inset("linen bib", [
+			Vector4(.336,.002,-.142,.0), Vector4(.419,.036,-.138,.004),
+			Vector4(.483,.061,-.119,.006), Vector4(.505,.071,-.104,.008),
+			Vector4(.550,.052,-.071,.011)], .0016)
+	for i in 4:
+		var button: MeshInstance3D = upper.get_node("WaistcoatButton%d" % i)
+		button.position.z = [-.127, -.132, -.136, -.140][i]
+	for side in [-1.,1.]:
+		var lapel: MeshInstance3D = upper.get_node("LeftLapel" if side < 0. else "RightLapel")
+		lapel.mesh = Patterns.notched_lapel(side)
+
+
+func _fit_waist(visual: Visual, outfit: Outfit) -> void:
+	var upper := visual.upper_body
+	var lower: MeshInstance3D = upper.get_node("CoatHem")
+	if outfit == Outfit.WORKER:
+		# Tucked linen over high-waisted trousers. A rounded, split seat
+		# joins the two leg meshes; a workman no longer wears a frock tail.
+		lower.position = Vector3.ZERO
+		lower.scale = Vector3.ONE
+		lower.mesh = Patterns.trouser_seat()
+		lower.material_override = visual.legs[0].get_node("Thigh").material_override
+		var band := Patterns.profile("trouser band", [Vector4(.059,.188,.149,.008),
+				Vector4(.063,.192,.153,.008), Vector4(.092,.192,.154,.008),
+				Vector4(.097,.189,.151,.008)])
+		G.mesh_part(upper, "Waistband", Vector3.ZERO, band, lower.material_override)
+	else:
+		# In the NPC rig these are metres at the hip, with drape below.
+		# Do not apply the legacy box-hip expansion on top of this fit.
+		var hem_length := .237 if outfit in [Outfit.CLERK, Outfit.VENDOR] else .293
+		lower.scale = Vector3(.477, hem_length, .344)
+		lower.position = Vector3(0., .082 - .50 * hem_length, .012)
 
 
 func _dress(visual: Visual, outfit: Outfit) -> void:
@@ -205,8 +332,17 @@ func _dress(visual: Visual, outfit: Outfit) -> void:
 
 	var bodice: MeshInstance3D = upper.get_node("CoatTorso")
 	bodice.mesh = Patterns.fitted(Patterns.Cut.BODICE)
-	_buttons(upper, "covered stud", [Vector3(0,.154,-.136), Vector3(0,.208,-.139),
-			Vector3(0,.268,-.148), Vector3(0,.328,-.155)], .0058, _accent)
+	_hide_parts(upper, ["ShirtFront", "LeftCollar", "RightCollar"])
+	if outfit != Outfit.LADY_IN_CAPE:
+		# Gathered, high-necked chemisette follows the bust instead of
+		# reusing the men's open shirt and collar wings.
+		var yoke := Patterns.inset("pintucked yoke", [
+				Vector4(.366,.012,-.162,.001), Vector4(.401,.057,-.156,.009),
+				Vector4(.433,.088,-.144,.017), Vector4(.480,.091,-.119,.016),
+				Vector4(.514,.074,-.103,.012), Vector4(.551,.057,-.077,.009)], .0025)
+		G.mesh_part(upper, "Chemisette", Vector3.ZERO, yoke, _linen)
+		_buttons(upper, "covered stud", [Vector3(0,.154,-.131), Vector3(0,.208,-.137),
+				Vector3(0,.268,-.148), Vector3(0,.328,-.159), Vector3(0,.376,-.163)], .0067, _accent)
 	bodice.scale.x = 0.365
 	upper.get_node("CoatShoulders").hide()
 	upper.get_node("CoatShoulders").scale.x = 0.365
@@ -223,16 +359,17 @@ func _dress(visual: Visual, outfit: Outfit) -> void:
 		skirt_color = Materials.get_material(Color("#635567"))
 	var skirt := Patterns.gored_skirt(outfit == Outfit.LADY_IN_DRESS, outfit == Outfit.TOWNSWOMAN)
 	G.mesh_part(visual.body, "GoredSkirt", Vector3(0, .091, .006), skirt, skirt_color).rotation.x = PI * .5
-	_cylinder(upper, "WaistSash", Vector3(0, 0.084, 0), 0.059, 0.180, 0.181, _accent, 0.94)
+	var sash := Patterns.profile("gathered sash", [
+			Vector4(.054,.182,.157,.009), Vector4(.059,.181,.158,.009),
+			Vector4(.074,.166,.146,.008), Vector4(.083,.165,.147,.007),
+			Vector4(.093,.161,.140,.007), Vector4(.105,.160,.137,.007),
+			Vector4(.108,.156,.134,.007)], .0015,.0,32)
+	G.mesh_part(upper, "WaistSash", Vector3.ZERO, sash, _accent)
 	if outfit == Outfit.LADY_IN_CAPE:
 		# The buttoned cape overlaps the shirt, not the other way around.
-		_hide_parts(upper, ["ShirtFront", "LeftCollar", "RightCollar"])
-		var cape := Patterns.profile("capelet", [Vector4(-.173,.274,.193,.013),
-				Vector4(-.163,.282,.195,.012), Vector4(-.146,.281,.192,.012),
-				Vector4(.025,.258,.168,.008), Vector4(.091,.227,.139,.007),
-				Vector4(.133,.164,.109,.0), Vector4(.172,.083,.081,.0)], .006, .0, 32)
-		G.mesh_part(upper, "ShoulderCape", Vector3(0, .389, .0), cape, _cloth)
-		_buttons(upper, "cape clasp", [Vector3(.0, .411, -.165)], .014, _brass)
+		G.mesh_part(upper, "ShoulderCape", Vector3.ZERO, Patterns.mantle(false), _cloth)
+		G.mesh_part(upper, "CapeBinding", Vector3.ZERO, Patterns.mantle(true), _accent)
+		_buttons(upper, "cape clasp", [Vector3(.0, .411, -.168)], .014, _brass)
 	elif outfit == Outfit.TOWNSWOMAN:
 		_bag(upper, "HouseholdPouch", Vector3(.111, .050, -.137), Vector3(.111,.115,.051), _leather)
 	else:
@@ -249,9 +386,9 @@ func _uniform(visual: Visual, sentry: bool) -> void:
 	upper.get_node("CoatShoulders").hide()
 	_hide_parts(upper, ["LeftLapel", "RightLapel", "LeftCollar", "RightCollar", "Cravat", "Waistcoat",
 			"ShirtFront", "WaistcoatButton0", "WaistcoatButton1", "WaistcoatButton2", "WaistcoatButton3"])
-	_cylinder(upper, "StandCollar", Vector3(0, 0.505, 0), 0.091, 0.069, 0.081, _accent, 0.9)
-	_cylinder(upper, "LeatherBelt", Vector3(0, 0.094, 0.008), 0.063, 0.172, 0.17, _leather, 0.84)
-	G.box(upper, "Buckle", Vector3(0, 0.095, -0.143), Vector3(0.070, 0.048, 0.024), _brass)
+	_cylinder(upper, "StandCollar", Vector3(0, .545, -.007), .064, .077, .105, _accent)
+	_cylinder(upper, "LeatherBelt", Vector3(0, .095, .008), .057, .182, .201, _leather, .81)
+	G.box(upper, "Buckle", Vector3(0, .095, -.148), Vector3(.070, .044, .012), _brass)
 	for sign_x in [-1.0, 1.0]:
 		var board := G.mesh_part(upper, "ShoulderStrap", Vector3(sign_x * .149, .512, .005),
 				Patterns.profile("shoulder board", [Vector4(-.006,.060,.031,0),
@@ -306,8 +443,8 @@ func _civilian(visual: Visual, outfit: Outfit) -> void:
 			kaftan.mesh = Patterns.fitted(Patterns.Cut.KAFTAN)
 			_buttons(upper, "kaftan", [Vector3(-.043,.171,-.136), Vector3(-.043,.238,-.139),
 					Vector3(-.043,.327,-.144), Vector3(-.043,.407,-.134)], .0075, _brass)
-			_cylinder(upper, "KaftanCollar", Vector3(0, 0.515, 0), 0.081, 0.069, 0.08, _cloth, 0.88)
-			_cylinder(upper, "BroadSash", Vector3(0, 0.097, 0.006), 0.073, 0.167, 0.178, _accent, 0.89)
+			_cylinder(upper, "KaftanCollar", Vector3(0, .541, -.008), .068, .082, .118, _cloth, 0.88)
+			_cylinder(upper, "BroadSash", Vector3(0, .097, .008), .065, .193, .202, _accent, .81)
 			_gloves(visual)
 		Outfit.ELDER:
 			_cylinder(upper, "WoolScarf", Vector3(0, 0.484, 0), 0.095, 0.088, 0.107, _accent)
@@ -319,7 +456,7 @@ func _university_coat(visual: Visual) -> void:
 			"LeftCollar", "RightCollar", "Waistcoat", "ShirtFront", "WaistcoatButton0",
 			"WaistcoatButton1", "WaistcoatButton2", "WaistcoatButton3"])
 	upper.get_node("CoatTorso").mesh = Patterns.fitted(Patterns.Cut.TUNIC)
-	_cylinder(upper, "UniversityCollar", Vector3(0, .505, 0), .08, .069, .081, _accent, .9)
+	_cylinder(upper, "UniversityCollar", Vector3(0, .545, -.007), .064, .077, .105, _accent)
 	var silver := Materials.get_material(Color("#a8a8a1"), Materials.Finish.METAL)
 	_buttons(upper, "student", [Vector3(0, .168, -.134), Vector3(0, .239, -.139),
 			Vector3(0, .31, -.146), Vector3(0, .381, -.141), Vector3(0, .452, -.124)], .008, silver)
@@ -347,14 +484,23 @@ func _vendor_apron(upper: Node3D) -> void:
 						section.z + .052*u*u + folds))
 			rows.append(row)
 		_apron_mesh = Head.mesh_rings(rows, true, false, false)
-	_hide_parts(upper, ["Cravat", "LeftLapel", "RightLapel", "LeftPocketWelt", "RightPocketWelt"])
+	_hide_parts(upper, ["Cravat", "LeftLapel", "RightLapel", "LeftPocketWelt", "RightPocketWelt",
+			"CoatShoulders", "Waistcoat", "WaistcoatButton0", "WaistcoatButton1",
+			"WaistcoatButton2", "WaistcoatButton3", "ShirtFront"])
+	upper.get_node("CoatTorso").mesh = Patterns.fitted(Patterns.Cut.BLOUSE)
 	var canvas := Materials.get_material(Color("#b1a184"), Materials.Finish.LINEN, _condition)
 	G.mesh_part(upper, "GatheredApron", Vector3.ZERO, _apron_mesh, canvas)
 	_cylinder(upper, "ApronTies", Vector3(0, .105, .004), .021, .171, .170, _accent, .89)
 	for side in [-1.0, 1.0]:
-		var strap := G.box(upper, "ApronStrap", Vector3(side*.096, .429, -.138),
-				Vector3(.024, .100, .014), canvas)
-		strap.rotation = Vector3(.56, 0, side*.24)
+		var strap := Patterns.ribbon("apron:%s" % side, [
+				Vector3(side*.083,.378,-.141), Vector3(side*.092,.418,-.132),
+				Vector3(side*.114,.477,-.103), Vector3(side*.114,.519,-.055),
+				Vector3(side*.115,.541,-.042), Vector3(side*.115,.555,.016),
+				Vector3(side*.115,.542,.079), Vector3(side*.113,.510,.086),
+				Vector3(side*.089,.435,.142), Vector3(side*.055,.322,.157),
+				Vector3(side*.020,.109,.157)], .014, upper.get_node("CoatTorso"))
+		G.mesh_part(upper, "ApronStrapLeft" if side < 0. else "ApronStrapRight",
+				Vector3.ZERO, strap, canvas)
 	var pocket := G.box(upper, "ApronPocket", Vector3(.047, -.075, -.212), Vector3(.115, .101, .012), _linen)
 	pocket.rotation = Vector3(-.17, .14, -.04)
 
@@ -405,12 +551,14 @@ func _work_shirt(visual: Visual) -> void:
 		arm.get_node("UpperSleeve").material_override = _accent
 	for side: float in [-1., 1.]:
 		var strip := Patterns.ribbon("braces:%s" % side, [
-				Vector3(side*.095,.081,-.124), Vector3(side*.104,.148,-.122),
-				Vector3(side*.116,.263,-.123), Vector3(side*.132,.351,-.120),
-				Vector3(side*.143,.447,-.097), Vector3(side*.142,.500,-.061),
-				Vector3(side*.143,.511,.001), Vector3(side*.142,.50,.063),
-				Vector3(side*.094,.445,.121), Vector3(side*.050,.321,.153),
-				Vector3(-side*.048,.206,.152), Vector3(-side*.111,.073,.125)], .015)
+				Vector3(side*.095,.086,-.124), Vector3(side*.100,.102,-.122),
+				Vector3(side*.112,.217,-.123), Vector3(side*.127,.333,-.120),
+				Vector3(side*.135,.419,-.097), Vector3(side*.133,.481,-.061),
+				Vector3(side*.127,.523,-.054), Vector3(side*.122,.540,-.039),
+				Vector3(side*.121,.553,.012), Vector3(side*.122,.544,.066),
+				Vector3(side*.126,.523,.082), Vector3(side*.122,.481,.097),
+				Vector3(side*.091,.419,.121), Vector3(side*.046,.333,.153),
+				Vector3(-side*.041,.217,.152), Vector3(-side*.111,.086,.125)], .014, blouse)
 		G.mesh_part(upper, "WorkSuspenderLeft" if side < 0. else "WorkSuspenderRight", Vector3.ZERO, strip, _leather)
 	_buttons(upper, "work shirt", [Vector3(.0,.173,-.136), Vector3(.0,.248,-.141),
 			Vector3(.0,.331,-.148), Vector3(.0,.413,-.133)], .0055, _linen)
@@ -421,10 +569,16 @@ func _overcoat(upper: Node3D) -> void:
 	_hide_parts(upper, ["Waistcoat", "ShirtFront", "WaistcoatButton0", "WaistcoatButton1",
 			"WaistcoatButton2", "WaistcoatButton3", "CoatShoulders"])
 	upper.get_node("CoatTorso").mesh = Patterns.fitted(Patterns.Cut.GREATCOAT)
-	var collar := Patterns.profile("turned collar", [Vector4(-.063,.179,.139,.003),
-			Vector4(-.057,.192,.141,0), Vector4(.005,.163,.126,0), Vector4(.043,.104,.102,0),
-			Vector4(.081,.085,.086,0), Vector4(.072,.076,.077,0)], .002)
-	G.mesh_part(upper, "TurnedOvercoatCollar", Vector3(0,.462,0), collar, _accent)
+	_hide_parts(upper, ["Cravat", "LeftCollar", "RightCollar"])
+	for side in [-1.,1.]:
+		var lapel: MeshInstance3D = upper.get_node("LeftLapel" if side < 0. else "RightLapel")
+		lapel.mesh = Patterns.notched_lapel(side)
+		lapel.scale = Vector3(1.07, 1., 1.085)
+	var collar := Patterns.profile("turned collar", [
+			Vector4(.475,.198,.126,-.005), Vector4(.487,.196,.125,.0),
+			Vector4(.525,.176,.116,.0), Vector4(.553,.114,.099,-.006),
+			Vector4(.564,.086,.083,-.009)], .002)
+	G.mesh_part(upper, "TurnedOvercoatCollar", Vector3.ZERO, collar, _cloth)
 	var fasteners := []
 	for side: float in [-1.,1.]:
 		fasteners.append_array([Vector3(.051*side,.126,-.135), Vector3(.054*side,.201,-.136),

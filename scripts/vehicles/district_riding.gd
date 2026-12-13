@@ -8,11 +8,13 @@ const G = preload("res://scripts/world/district_geometry.gd")
 const Player = preload("res://scripts/player/player_controller.gd")
 const Bike = preload("res://scripts/vehicles/penny_farthing.gd")
 const Horse = preload("res://scripts/vehicles/riding_horse.gd")
+const RiderTack = preload("res://scripts/vehicles/rider_tack.gd")
 const Visual = preload("res://scripts/player/historical_character_visual.gd")
 
 var player: Player
 var stable: Node3D
 var _mounted: Horse
+var _tack: RiderTack
 var _arm: SpringArm3D
 var _camera: Camera3D
 var _visual: Visual
@@ -105,6 +107,7 @@ func _pose_rider() -> void:
 
 func _follow_saddle(pose: Transform3D) -> void:
 	_visual.transform = pose
+	_tack.sync(pose)
 
 
 func _spawn_bicycles() -> void:
@@ -277,6 +280,9 @@ func _mount(target: Node3D) -> void:
 	if _mounted.bicycle:
 		_visual.transform = Transform3D(Basis.IDENTITY, Vector3(0, 1.49, -0.08))
 	else:
+		_tack = RiderTack.new()
+		_mounted.add_child(_tack)
+		_tack.fit(_mounted.horse.head, _visual)
 		_mounted.horse.saddle_pose_changed.connect(_follow_saddle)
 	_pose_rider()
 	_arm = SpringArm3D.new()
@@ -317,6 +323,8 @@ func _entrance() -> Vector3:
 func _dismount(at: Vector3) -> void:
 	if not _mounted.bicycle:
 		_mounted.horse.saddle_pose_changed.disconnect(_follow_saddle)
+		_tack.queue_free()
+		_tack = null
 	_mounted.set_ridden(false)
 	_mounted = null
 	_arm.queue_free()

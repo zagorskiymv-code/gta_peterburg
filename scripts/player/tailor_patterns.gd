@@ -5,7 +5,7 @@ extends RefCounted
 const Rings = preload("res://scripts/player/character_head.gd")
 const Detail = preload("res://scripts/player/character_detail.gd")
 
-enum Cut { TUNIC, BLOUSE, KAFTAN, BODICE, GREATCOAT }
+enum Cut { TUNIC, BLOUSE, KAFTAN, BODICE, GREATCOAT, LOUNGE }
 static var _cache: Dictionary = {}
 
 
@@ -16,10 +16,18 @@ static func fitted(cut: Cut) -> ArrayMesh:
 	if _cache.has(key):
 		return _cache[key]
 	var rows: Array[PackedVector3Array] = []
-	for section: Vector4 in Detail.COAT_RINGS:
+	# Open the two quarters down to the waist, exposing the vest only
+	# between their edges. The lining sits an additional layer behind it.
+	var open := cut == Cut.LOUNGE
+	var opening := [.15, .22, .265, .34, .44, .52, .52, .58]
+	for row in Detail.COAT_RINGS.size():
+		var section: Vector4 = Detail.COAT_RINGS[row]
 		var ring := PackedVector3Array()
-		for i in 32:
+		for i in (33 if open else 32):
 			var a := TAU * i / 32.0
+			if open:
+				var slit: float = opening[row]
+				a = -.5 * PI + slit + (TAU - 2. * slit) * i / 32.
 			var side := cos(a)
 			var front := -sin(a)
 			var waist := 1.0 - smoothstep(-.42, .14, section.x)
@@ -29,11 +37,20 @@ static func fitted(cut: Cut) -> ArrayMesh:
 			var depth := section.z
 			match cut:
 				Cut.BODICE:
-					x *= 1.0 - .112 * waist
-					depth += maxf(front, 0.0) * (.057 + pleat * .013) * (1.0 - waist) * (1.0 - shoulder)
+					var dart := smoothstep(.93, 1., cos(10. * a))
+					x *= 1.0 - .15 * waist
+					depth += maxf(front, 0.) * (.065 + .013 * pleat) * (1. - waist) * (1. - shoulder)
+					depth -= .016 * waist * dart
+				Cut.LOUNGE:
+					x *= 1. - .045 * waist
 				Cut.BLOUSE:
+					# Gather the shirt into the waistband instead of letting
+					# the loose shirttail project through it.
 					x += .020 * pleat * waist
 					depth += .027 * pleat * (1.0 - shoulder)
+					if row == 0:
+						x *= .88
+						depth *= .86
 				Cut.GREATCOAT:
 					x *= 1.025
 					depth += .023 * (1.0 - shoulder)
@@ -48,7 +65,51 @@ static func fitted(cut: Cut) -> ArrayMesh:
 			depth += .010 * sin(31. * section.x + a) * smoothstep(.6, .97, absf(side))
 			ring.append(Vector3(side * x, section.x, section.w - front * depth))
 		rows.append(ring)
-	_cache[key] = Rings.mesh_rings(rows, true, true)
+	_cache[key] = Rings.mesh_rings(rows, true, not open, not open)
+	return _cache[key]
+
+
+# A pressed front insert. Sections run from waist to collar and give height,
+# half-width, centre depth and the turn back at the side seams, in metres.
+static func inset(key: String, sections: Array, gathers := .0) -> ArrayMesh:
+	if _cache.has(key):
+		return _cache[key]
+	var rows: Array[PackedVector3Array] = []
+	for section: Vector4 in sections:
+		var row := PackedVector3Array()
+		for i in 17:
+			var u := i / 8. - 1.
+			var tuck := gathers * cos(4. * PI * u) * (1. - u * u)
+			row.append(Vector3(u * section.y, section.x, section.z + section.w * u * u + tuck))
+		rows.append(row)
+	_cache[key] = Rings.mesh_rings(rows, true, false, false)
+	return _cache[key]
+
+
+# Roll the lapel over the actual opening. A narrow return at the free edge
+# makes the notch readable in profile rather than drawing a triangle on top.
+static func notched_lapel(side: float) -> ArrayMesh:
+	var key := "lapel:%d" % int(side)
+	if _cache.has(key):
+		return _cache[key]
+	var rows: Array[PackedVector3Array] = []
+	# y, fold line x, edge x, z at fold
+	for level: Vector4 in [
+			Vector4(.180,.042,.047,-.129), Vector4(.240,.044,.068,-.137),
+			Vector4(.333,.050,.100,-.144), Vector4(.417,.062,.140,-.135),
+			Vector4(.453,.065,.145,-.123), Vector4(.459,.066,.106,-.119),
+			Vector4(.470,.067,.124,-.116), Vector4(.516,.060,.109,-.092),
+			Vector4(.545,.052,.076,-.062)]:
+		var row := PackedVector3Array()
+		for u: float in [.0,.08,.46,.93,1.]:
+			var x := lerpf(level.y, level.z, u)
+			var setback := 1.72 * (x * x - level.y * level.y)
+			var fold := .004 * sin(PI * u)
+			row.append(Vector3(side * x, level.x, level.w + setback - fold))
+		if side < 0.:
+			row.reverse()
+		rows.append(row)
+	_cache[key] = Rings.mesh_rings(rows, true, false, false)
 	return _cache[key]
 
 
@@ -61,8 +122,8 @@ static func coat_panels(heavy: bool, full: bool) -> ArrayMesh:
 	var rows: Array[PackedVector3Array] = []
 	# Distance down, half-width, depth, front cutaway.
 	for section: Vector4 in [
-			Vector4(0, .178, .151, .025), Vector4(.052, .207, .161, .031),
-			Vector4(.22, .228, .186, .06), Vector4(.46, .232, .211, .11),
+			Vector4(0, .176, .136, .025), Vector4(.052, .197, .155, .031),
+			Vector4(.139, .215, .178, .042), Vector4(.22, .224, .193, .06), Vector4(.46, .232, .211, .11),
 			Vector4(.71, .237, .226, .16), Vector4(.96, .251, .253, .24),
 			Vector4(1., .254, .256, .25), Vector4(.994, .247, .249, .25)]:
 		var row := PackedVector3Array()
@@ -72,15 +133,24 @@ static func coat_panels(heavy: bool, full: bool) -> ArrayMesh:
 			var back := smoothstep(.37, .98, sin(a))
 			var box_pleat := maxf(0., cos(8.0 * a)) * back
 			var gathers := section.x * (.009 * sin(7. * a) - .022 * box_pleat)
+			gathers += .009 * smoothstep(.17, .79, section.x) * back * cos(16. * a)
 			# Press the quarters over each kneecap rather than raising the
 			# radius around the entire hem (right under the hands).
-			var ease := smoothstep(.0, .31, section.x) * smoothstep(.10, .60, -sin(a))
-			var y := sin(a) * (section.z + gathers + (.015 if heavy else 0.0)) - ease * .041
-			var width := section.y + gathers * .6 + (.011 if full else 0.)
+			var ease := smoothstep(.0, .26, section.x) * smoothstep(.08, .58, -sin(a))
+			var y := sin(a) * (section.z + gathers + (.015 if heavy else 0.0)) - ease * .055
+			var width := section.y + gathers * .6 + (.007 if full else 0.)
 			var hem := section.x - .056 * section.x * smoothstep(.7, .99, -sin(a))
 			row.append(Vector3(cos(a) * width, y + .012 * section.x, hem))
+		# Continue round the cut edge and back along the inside lining.
+		# Joining the two windings keeps the back visible through the vent.
+		for j in range(row.size()-1, -1, -1):
+			var p := row[j]
+			row.append(Vector3(.985 * p.x, .985 * p.y, p.z))
 		rows.append(row)
-	_cache[key] = Rings.mesh_rings(rows, true, false, false)
+	_cache[key] = Rings.mesh_rings(rows, true)
+	# The front parts track the knee. The long back vent hangs from
+	# the hip instead of getting pulled through a folding calf.
+	_cache[key].set_meta(&"rear_drape", .49)
 	return _cache[key]
 
 
@@ -91,27 +161,63 @@ static func gored_skirt(gored: bool, walking: bool) -> ArrayMesh:
 	var rows: Array[PackedVector3Array] = []
 	# Fitted hip yoke, flare, second band at the foot and a real turned hem.
 	for level: Vector4 in [
-			Vector4(0., .003, .153, .143), Vector4(.04, .005, .181, .154),
-			Vector4(.16, .009, .208, .179), Vector4(.30, .018, .234, .204),
-			Vector4(.50, .020, .257, .248), Vector4(.63, .024, .281, .283),
+			Vector4(0., .003, .144, .132), Vector4(.04, .005, .166, .149),
+			Vector4(.16, .009, .205, .179), Vector4(.30, .018, .222, .204),
+			Vector4(.50, .020, .249, .248), Vector4(.63, .024, .280, .283),
 			Vector4(.689, .024, .303, .296), Vector4(.696, .025, .308, .304),
 			Vector4(.706, .026, .308, .305), Vector4(.71, .026, .304, .302),
 			Vector4(.798, .026, .338, .331), Vector4(.81, .026, .339, .33),
 			Vector4(.805, .026, .324, .314)]:
 		var ring := PackedVector3Array()
-		for i in 40:
-			var a := -TAU * i / 40.0
+		for i in 48:
+			var a := -TAU * i / 48.0
 			var down := level.x / .81
 			var panels := 8.0 if gored else 6.0
-			var fold := cos(a * panels + .38 * down) * (.011 + .010 * smoothstep(0., 1., sin(a)))
-			var flare := down * down * (.013 if gored else -.004)
-			var width := level.z + fold * down + flare
-			var rear := smoothstep(.10, 1., sin(a))
-			var length := level.x * (.966 if walking else 1.) + down * (.023 * rear - .009)
-			ring.append(Vector3(cos(a) * width,
-					level.y + sin(a) * (level.w + .7 * fold * down + .025 * rear * down), length))
+			# Quiet flat front, narrow fan pleats opening to either side
+			# of the centre back; the skirt clears the hands before flaring.
+			var rear := smoothstep(-.4, .96, sin(a))
+			var phase := a * panels + .34 * down + .48 * sin(3. * a)
+			var release := smoothstep(.22, .94, down)
+			var fold := (.011 + .016 * rear) * release * cos(phase)
+			fold -= .009 * smoothstep(.11,.46,down) * rear * cos(2. * phase)
+			var flare := release * (.036 if gored else (.003 if walking else .021))
+			var width := level.z + fold + flare
+			var length := level.x * (.966 if walking else 1.) + down * (.031 * rear - .008)
+			var sweep := level.w + .78 * fold + (.042 * rear + .012) * down
+			ring.append(Vector3(cos(a) * width, level.y + sin(a) * sweep,
+					length - fold * .16 * down))
 		rows.append(ring)
 	_cache[key] = Rings.mesh_rings(rows, true)
+	# The back of the hem is carried by the trailing heel on recovery.
+	_cache[key].set_meta(&"rear_drape", .61)
+	return _cache[key]
+
+
+# A shoulder mantle falls from the neck, not from a horizontal disc.
+# The clasp closes the two fronts at the chest; below it they swing apart.
+static func mantle(binding: bool) -> ArrayMesh:
+	var key := "mantle:%s" % binding
+	if _cache.has(key):
+		return _cache[key]
+	var rows: Array[PackedVector3Array] = []
+	for section: Vector4 in [Vector4(.204,.294,.196,.395), Vector4(.211,.295,.197,.373),
+			Vector4(.221,.292,.194,.343), Vector4(.275,.280,.185,.219),
+			Vector4(.411,.256,.169,.018), Vector4(.467,.237,.149,.012),
+			Vector4(.511,.204,.126,.009), Vector4(.537,.157,.098,.008),
+			Vector4(.561,.084,.081,.008)]:
+		if binding and section.x > .222:
+			break
+		var row := PackedVector3Array()
+		for j in 41:
+			var a := -.5 * PI + section.w + (TAU - 2. * section.w) * j / 40.
+			var fall := 1. - smoothstep(.213, .519, section.x)
+			var fold := fall * (.010 * cos(9. * a) + .004 * cos(17. * a))
+			var radius := fold + (.0025 if binding else .0)
+			var sweep := .060 * fall * smoothstep(.2, 1., -sin(a))
+			row.append(Vector3(cos(a) * (section.y + radius), section.x + sweep - .22 * fold,
+					sin(a) * (section.z + radius) + .006))
+		rows.append(row)
+	_cache[key] = Rings.mesh_rings(rows, true, false, false)
 	return _cache[key]
 
 
@@ -131,6 +237,26 @@ static func profile(key: String, sections: Array, crease := .0, angular := 0., s
 				x = signf(x) * pow(absf(x), angular)
 				z = signf(z) * pow(absf(z), angular)
 			row.append(Vector3(x * (layer.y + fold), layer.x, z * (layer.z + fold) + layer.w))
+		rows.append(row)
+	_cache[key] = Rings.mesh_rings(rows, true, true)
+	return _cache[key]
+
+
+static func trouser_seat() -> ArrayMesh:
+	var key := "trouser seat"
+	if _cache.has(key):
+		return _cache[key]
+	var rows: Array[PackedVector3Array] = []
+	for section: Vector4 in [Vector4(-.052,.19,.100,.016), Vector4(-.023,.204,.121,.017),
+			Vector4(.016,.207,.135,.014), Vector4(.053,.196,.141,.010),
+			Vector4(.079,.185,.144,.008), Vector4(.095,.184,.140,.008)]:
+		var row := PackedVector3Array()
+		for i in 32:
+			var a := TAU * i / 32.
+			var centre := 1. - smoothstep(0., .67, absf(cos(a)))
+			var split := (1. - smoothstep(-.057,.012,section.x)) * centre
+			row.append(Vector3(cos(a) * section.y, section.x - .061 * split,
+					sin(a) * (section.z - .048 * split) + section.w))
 		rows.append(row)
 	_cache[key] = Rings.mesh_rings(rows, true, true)
 	return _cache[key]
@@ -176,17 +302,44 @@ static func bag() -> ArrayMesh:
 
 
 # Swept tape with an inset at the folded edges. Also used for sash and lapel piping.
-static func ribbon(key: String, path: Array, half_width: float) -> ArrayMesh:
+static func ribbon(key: String, path: Array, half_width: float, shell: MeshInstance3D = null) -> ArrayMesh:
 	if _cache.has(key):
 		return _cache[key]
 	var rows: Array[PackedVector3Array] = []
+	var blouse := PackedVector3Array()
+	if shell:
+		blouse = shell.transform * shell.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	for centre: Vector3 in path:
 		var row := PackedVector3Array()
 		for across: float in [-1., -.83, .83, 1.]:
-			row.append(centre + Vector3(across * half_width, 0., absf(across) * .002))
+			var p := centre + Vector3(across * half_width, 0., absf(across) * .002)
+			if shell and p.y <= .524:
+				p.z = _over_shirt(blouse, p, .006 - absf(across) * .0015)
+			row.append(p)
 		rows.append(row)
 	_cache[key] = Rings.mesh_rings(rows, false, false, false)
 	return _cache[key]
+
+
+# Trace each edge of the braces on the same closed sections as fitted().
+# Cost is paid once per pattern, not per walker, pose or rendered frame.
+static func _over_shirt(blouse: PackedVector3Array, p: Vector3, allowance: float) -> float:
+	const SIDES := 32
+	for level in Detail.COAT_RINGS.size() - 1:
+		var base := level * SIDES
+		var low := blouse[base].y
+		var high := blouse[base + SIDES].y
+		if p.y < low or p.y > high:
+			continue
+		var height := inverse_lerp(low, high, p.y)
+		var start := 0 if p.z > 0. else SIDES / 2
+		for i in range(start, start + SIDES / 2):
+			var next := (i + 1) % SIDES
+			var a := blouse[base+i].lerp(blouse[base+i+SIDES], height)
+			var b := blouse[base+next].lerp(blouse[base+next+SIDES], height)
+			if p.x >= minf(a.x,b.x) and p.x <= maxf(a.x,b.x):
+				return lerpf(a.z, b.z, inverse_lerp(a.x, b.x, p.x)) + signf(p.z) * allowance
+	return p.z
 
 
 static func button_row(key: String, centres: Array, radius: float) -> ArrayMesh:
@@ -209,3 +362,42 @@ static func button_row(key: String, centres: Array, radius: float) -> ArrayMesh:
 	tool.index()
 	_cache[key] = tool.commit()
 	return _cache[key]
+
+
+# Bent, turned-over edge and underside of the peak. The side tips bury
+# themselves inside the band; the raised centre clears the eyebrows.
+static func cap_peak() -> ArrayMesh:
+	if _cache.has("peak"):
+		return _cache["peak"]
+	var rows: Array[PackedVector3Array] = []
+	for lip: Vector2 in [Vector2(0., -.006), Vector2(.90, -.006), Vector2(1., -.004),
+			Vector2(1., -.001), Vector2(.87, 0.), Vector2(0., 0.)]:
+		var row := PackedVector3Array()
+		for i in 17:
+			var a := (i - 8) * .160
+			var front := cos(a)
+			var forward := lip.x * front * front
+			row.append(Vector3(sin(a) * (.094 + .022 * forward),
+					.227 + front * .009 - forward * .017 + lip.y, -front * (.088 + .059 * forward)))
+		rows.append(row)
+	_cache["peak"] = Rings.mesh_rings(rows, false, false, false)
+	return _cache["peak"]
+
+
+# The inner edge tucks under the crown. Scaling a man's bowler brim to
+# this width leaves a visible ring of daylight around the hat.
+static func turned_brim() -> ArrayMesh:
+	if _cache.has("turned brim"):
+		return _cache["turned brim"]
+	var rows: Array[PackedVector3Array] = []
+	for p: Vector3 in [Vector3(.073,.077,.003), Vector3(.113,.103,.003),
+			Vector3(.172,.151,.009), Vector3(.177,.156,.012), Vector3(.178,.157,.006),
+			Vector3(.172,.151,.002), Vector3(.112,.106,-.004), Vector3(.073,.077,-.003)]:
+		var row := PackedVector3Array()
+		for i in 32:
+			var a := -TAU * i / 32.
+			var curl := smoothstep(.08, .172, p.x) * (.014 * cos(a) + .008 * cos(2. * a))
+			row.append(Vector3(cos(a) * p.x, p.z + curl, sin(a) * p.y))
+		rows.append(row)
+	_cache["turned brim"] = Rings.mesh_rings(rows, true)
+	return _cache["turned brim"]

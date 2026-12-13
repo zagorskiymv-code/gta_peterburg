@@ -61,7 +61,8 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 			"Cravat", "LeftLapel", "RightLapel", "LeftCollar", "RightCollar"]:
 		var part: MeshInstance3D = visual.upper_body.get_node(part_name)
 		# The waist and tails follow the hips toward the hem. Lapels and shirt follow the chest.
-		var lower := hips if part_name == "CoatTorso" else chest
+		var crosses_waist: bool = part_name == "CoatTorso" or (visual._cloth and part_name in ["Waistcoat", "CoatShoulders"])
+		var lower := hips if crosses_waist else chest
 		_add_part(part, chest, lower, Vector2(0.96, 1.17))
 
 	var thighs: Array[int] = []
@@ -153,13 +154,20 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 		visual._cloth.bind(self, drape[0], drape[1])
 		for trim: Node in visual.upper_body.get_children():
 			if trim is MeshInstance3D and (trim.name in [&"TailoredButtons",
-					&"LeftPocketWelt", &"RightPocketWelt", &"LeftBackButton", &"RightBackButton"]
+					&"LeftPocketWelt", &"RightPocketWelt", &"LeftBackButton", &"RightBackButton",
+					&"NeckStock", &"Chemisette", &"ShoulderCape", &"CapeBinding",
+					&"LeatherBelt", &"Buckle", &"BroadSash", &"WaistSash", &"Waistband",
+					&"SatchelStrap", &"ApronStrapLeft", &"ApronStrapRight", &"ApronTies"]
 					or trim.name.begins_with("WaistcoatButton") or trim.name.begins_with("WorkSuspender")):
-				_add_part(trim, chest, hips, Vector2(.99, 1.14))
+				# The insert and its fastenings must share the torso's exact
+				# blend. Rigid child nodes slide over the waist on every step.
+				_add_part(trim, chest, hips, Vector2(.96, 1.17))
 	if tails.visible:
 		var tails_bind := global_transform.affine_inverse() * tails.global_transform
-		tails_bind.basis = tails_bind.basis.scaled_local(Vector3(1.13, 1.0, 1.19))
-		_add_geometry(tails.mesh, tails_bind, tails.material_override, hips, drape[0], Vector2(0.78, 0.94), drape[1])
+		if not visual._cloth:
+			tails_bind.basis = tails_bind.basis.scaled_local(Vector3(1.13, 1.0, 1.19))
+		_add_geometry(tails.mesh, tails_bind, tails.material_override, hips, drape[0],
+				Vector2(0.78, 0.94), drape[1], 1.0, PackedInt32Array(), true)
 		_hidden_parts.append(tails)
 	for garment_name: String in ["CoatSkirts", "GoredSkirt"]:
 		var garment := visual.body.get_node_or_null(garment_name) as MeshInstance3D
@@ -168,7 +176,7 @@ func build(visual: Node3D, player_costume: bool) -> BoneAttachment3D:
 			var skirt := garment_name == "GoredSkirt"
 			var rise := Vector2(.27, .79) if skirt else Vector2(.62, .985)
 			_add_geometry(garment.mesh, garment_bind, garment.material_override, hips, drape[0],
-					rise, drape[1], .44 if skirt else .92)
+					rise, drape[1], .44 if skirt else .92, PackedInt32Array(), true)
 			_hidden_parts.append(garment)
 	for part_name: String in ["GatheredApron", "ApronPocket"]:
 		var apron := visual.upper_body.get_node_or_null(part_name) as MeshInstance3D
@@ -398,13 +406,15 @@ func _add_part(part: MeshInstance3D, primary: int, secondary := -1, blend_range 
 		return
 	var surface_mesh := part.mesh
 	var bind := global_transform.affine_inverse() * part.global_transform
-	_add_geometry(surface_mesh, bind, part.material_override, primary, secondary, blend_range)
+	var sewn := part.name == &"CoatTorso" or part.name == &"UpperSleeve"
+	_add_geometry(surface_mesh, bind, part.material_override, primary, secondary, blend_range,
+			-1, 1.0, PackedInt32Array(), sewn)
 	_hidden_parts.append(part)
 
 
 func _add_geometry(mesh: Mesh, bind: Transform3D, material: Material, primary: int,
 		secondary: int, blend_range: Vector2, right_secondary := -1, blend_strength := 1.0,
-		bone_map := PackedInt32Array()) -> void:
+		bone_map := PackedInt32Array(), sewn := false) -> void:
 	var slot := _swatches.find(material)
 	if slot == -1:
 		slot = _swatches.size()
@@ -415,8 +425,8 @@ func _add_geometry(mesh: Mesh, bind: Transform3D, material: Material, primary: i
 	var grid := Vector3.ONE * .0001
 	_fittings.append([mesh.get_instance_id(), bind.origin.snapped(grid),
 			bind.basis.x.snapped(grid), bind.basis.y.snapped(grid), bind.basis.z.snapped(grid),
-			slot, primary, secondary, blend_range, right_secondary, blend_strength, bone_map])
-	_cuts.append([mesh, bind, slot, primary, secondary, blend_range, right_secondary, blend_strength, bone_map])
+			slot, primary, secondary, blend_range, right_secondary, blend_strength, bone_map, sewn])
+	_cuts.append([mesh, bind, slot, primary, secondary, blend_range, right_secondary, blend_strength, bone_map, sewn])
 
 
 func _assemble() -> ArrayMesh:
@@ -430,7 +440,7 @@ func _assemble() -> ArrayMesh:
 	for swatch in _swatches:
 		buffers.append(SwatchBuffer.new())
 	for cut in _cuts:
-		buffers[cut[2]].stitch(cut[0], cut[1], cut[3], cut[4], cut[5], cut[6], cut[7], cut[8])
+		buffers[cut[2]].stitch(cut[0], cut[1], cut[3], cut[4], cut[5], cut[6], cut[7], cut[8], cut[9])
 	var mesh := ArrayMesh.new()
 	for buffer in buffers:
 		buffer.commit(mesh)
@@ -440,8 +450,8 @@ func _assemble() -> ArrayMesh:
 
 
 # One temporary buffer per material, not one GDScript → SurfaceTool call
-# per attribute per vertex. The topology, UV projection, joint order and
-# float32 weights are unchanged; each actor still gets its own Skin.
+# per attribute per vertex. Surface batches, topology, joint order and
+# weights are independent of the cloth projection. Each actor retains its Skin.
 class SwatchBuffer:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -450,11 +460,16 @@ class SwatchBuffer:
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
 	var indices := PackedInt32Array()
+	var panels: Array[Vector2i] = []
 
 	func commit(mesh: ArrayMesh) -> void:
 		var colors := PackedColorArray()
 		colors.resize(vertices.size())
 		colors.fill(Color(1.0, 1.0, 1.0, 0.5))
+		# Reuse the bind flag: sewn panels have both cloth and seam coordinates.
+		for span in panels:
+			for i in range(span.x, span.y):
+				colors[i] = Color(1.0, 1.0, 1.0, 0.25)
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -469,7 +484,7 @@ class SwatchBuffer:
 
 	func stitch(mesh: Mesh, bind: Transform3D, primary: int,
 			secondary: int, blend_range: Vector2, right_secondary: int, blend_strength: float,
-			bone_map: PackedInt32Array) -> void:
+			bone_map: PackedInt32Array, sewn: bool) -> void:
 		var base := vertices.size()
 		var arrays := mesh.surface_get_arrays(0)
 		var points: PackedVector3Array = bind * arrays[Mesh.ARRAY_VERTEX]
@@ -487,29 +502,55 @@ class SwatchBuffer:
 			for joint in arrays[Mesh.ARRAY_BONES]:
 				bones.append(bone_map[joint])
 			weights.append_array(source_weights)
-		if source_uv != null and not source_uv.is_empty():
-			uv.append_array(source_uv)
+		var authored: bool = source_uv != null and not source_uv.is_empty()
+		if sewn and not authored:
+			panels.append(Vector2i(base, base + points.size()))
+			_cut_panel(arrays[Mesh.ARRAY_VERTEX], points, bind, mesh.get_aabb())
 		else:
-			uv.resize(base + points.size())
-		for i in points.size():
-			var point := points[i]
-			normals.append((normal_basis * source_normals[i]).normalized())
-			uv2.append(Vector2(point.x + point.z * 0.71, point.y + point.z * 0.55))
+			if authored:
+				uv.append_array(source_uv)
+			else:
+				uv.resize(base + points.size())
+			for point in points:
+				uv2.append(Vector2(point.x + point.z * 0.71, point.y + point.z * 0.55))
+		for normal in source_normals:
+			normals.append((normal_basis * normal).normalized())
 		_append_indices(source_indices, base, points.size())
 		if remap:
 			return
+		var rear: float = mesh.get_meta(&"rear_drape", blend_strength)
 		for i in points.size():
 			var blend := 0.0
 			if has_weights:
 				blend = source_weights[i * 4 + 1]
 			elif blend_range.y > blend_range.x:
-				blend = (1.0 - smoothstep(blend_range.x, blend_range.y, points[i].y)) * blend_strength
+				var strength := blend_strength
+				if rear != blend_strength:
+					strength = lerpf(blend_strength, rear, smoothstep(.08, .21, points[i].z))
+				blend = (1.0 - smoothstep(blend_range.x, blend_range.y, points[i].y)) * strength
 			var right := blend * smoothstep(-0.09, 0.09, points[i].x) if right_secondary >= 0 else 0.0
 			bones.append_array(joint_ids)
 			weights.append(1.0 - blend)
 			weights.append(blend - right)
 			weights.append(right)
 			weights.append(0.0)
+
+	# The two cloth panels turn at their side seams. Unroll each half from
+	# its centre line in metres, rather than projecting diagonally through
+	# the whole body. A fitted sleeve follows its own axis. A gored skirt
+	# is cut with Z down and rotated onto the hips. Only run on cache misses.
+	func _cut_panel(raw: PackedVector3Array, points: PackedVector3Array,
+			bind: Transform3D, bounds: AABB) -> void:
+		var centre := bounds.get_center()
+		var scale_m := bind.basis.get_scale().abs()
+		var skirt := absf(bind.basis.z.normalized().y) > .7
+		for i in raw.size():
+			var offset := (raw[i] - centre) * scale_m
+			var depth := offset.y if skirt else offset.z
+			var rise := (bounds.end.z - raw[i].z) * scale_m.z if skirt else (raw[i].y - bounds.position.y) * scale_m.y
+			var arc := atan2(offset.x, absf(depth)) * Vector2(offset.x, depth).length()
+			uv.append(Vector2(depth, rise))
+			uv2.append(Vector2(arc, points[i].y))
 
 	func _append_indices(source_indices: Variant, base: int, count: int) -> void:
 		if source_indices == null or source_indices.is_empty():
