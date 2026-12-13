@@ -1,0 +1,108 @@
+name: Facade openings · pinned Godot 4.7.2
+on:
+  push:
+    branches: [ 'qa/facade-interior-586d2576' ]
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        suite: [ views, inside ]
+    timeout-minutes: 15
+    env:
+      SOURCE: '586d2576bc41cb6876b138badca91e0d8cdc9d15'
+      TREE: '4975b5cca9e1e1ef090c69805795bab029705bb2'
+      SUITE: ${{ matrix.suite }}
+      GIT_TERMINAL_PROMPT: '0'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LP_NUM_THREADS: '2'
+    steps:
+      - name: Get exact public game tree, verify pinned official Godot
+        run: |
+          set -euo pipefail
+          git init -q src
+          git -C src remote add origin https://github.com/zagorskiymv-code/gta_peterburg.git
+          git -C src fetch -q --no-tags --depth=2 origin "$GITHUB_SHA"
+          test "$(git -C src rev-parse "$GITHUB_SHA^")" = "$SOURCE"
+          git -C src checkout -q --detach "$SOURCE"
+          test "$(git -C src rev-parse HEAD^{tree})" = "$TREE"
+          echo "Tests use $SOURCE / $TREE"
+          mkdir -p "$RUNNER_TEMP/godot" "$RUNNER_TEMP/profiles"
+          curl -fsSL --retry 3 --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          printf '%s  %s\n' 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4' "$RUNNER_TEMP/godot.zip" | sha256sum --check
+          unzip -p "$RUNNER_TEMP/godot.zip" Godot_v4.7.2-stable_linux.x86_64 > "$RUNNER_TEMP/godot/godot"
+          chmod 755 "$RUNNER_TEMP/godot/godot"
+          "$RUNNER_TEMP/godot/godot" --version
+          echo "$RUNNER_TEMP/godot" >> "$GITHUB_PATH"
+          if [[ "$SUITE" = views || "$SUITE" = buffers || "$SUITE" = apertures || "$SUITE" = inside ]]; then
+            test -x /usr/bin/xvfb-run || { sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends xvfb xauth; }
+            if ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1; then sudo apt-get -qq update; sudo apt-get -qq install --no-install-recommends mesa-vulkan-drivers; fi
+          fi
+      - name: Inspect full game on the exact source tree
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/results"
+          cd src
+          if [ "$SUITE" = cold ]; then
+            python3 scripts/tools/test_humans_cold_start.py --godot "$RUNNER_TEMP/godot/godot" | tee "$RUNNER_TEMP/results/cold.log"
+            test "$(grep -c 'passed without editor cache' "$RUNNER_TEMP/results/cold.log")" = 3
+            exit 0
+          fi
+          godot --headless --path . --import > "$RUNNER_TEMP/import.log" 2>&1 || { tail -40 "$RUNNER_TEMP/import.log"; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' "$RUNNER_TEMP/import.log"; then exit 1; fi
+          if [ "$SUITE" = inside ]; then
+            log="$RUNNER_TEMP/results/nave.log"
+            export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+            echo 'ZXh0ZW5kcyBTY2VuZVRyZWUKCmZ1bmMgX2luaXRpYWxpemUoKSAtPiB2b2lkOgoJcnVuLmNhbGxfZGVmZXJyZWQoKQoKZnVuYyBfa2V5KGFjdGlvbjogS2V5KSAtPiB2b2lkOgoJZm9yIGRvd24gaW4gW3RydWUsIGZhbHNlXToKCQl2YXIgZXZlbnQgOj0gSW5wdXRFdmVudEtleS5uZXcoKQoJCWV2ZW50LnBoeXNpY2FsX2tleWNvZGUgPSBhY3Rpb24KCQlldmVudC5rZXljb2RlID0gYWN0aW9uCgkJZXZlbnQucHJlc3NlZCA9IGRvd24KCQlyb290LnB1c2hfaW5wdXQoZXZlbnQsIHRydWUpCgpmdW5jIHJ1bigpIC0+IHZvaWQ6Cgl2YXIgYXJncyA6PSBPUy5nZXRfY21kbGluZV91c2VyX2FyZ3MoKQoJaWYgYXJncy5pc19lbXB0eSgpOgoJCXF1aXQoMSkKCQlyZXR1cm4KCXNlZWQoMTg5OSkKCXJvb3Quc2l6ZSA9IFZlY3RvcjJpKDEwMjQsNTc2KQoJdmFyIGRpc3RyaWN0IDo9IHByZWxvYWQoInJlczovL3NjZW5lcy93b3JsZC9wZXRlcnNidXJnX2Rpc3RyaWN0LnRzY24iKS5pbnN0YW50aWF0ZSgpIGFzIE5vZGUzRAoJZGlzdHJpY3Quc2V0X21ldGEoJiJwZXJmb3JtYW5jZV9wcmVmZXJlbmNlcyIscHJlbG9hZCgicmVzOi8vc2NyaXB0cy91aS9nYW1lX3ByZWZlcmVuY2VzLmdkIikubmV3KCkpCglyb290LmFkZF9jaGlsZChkaXN0cmljdCkKCWN1cnJlbnRfc2NlbmUgPSBkaXN0cmljdAoJdmFyIGNhdGhlZHJhbCA6PSBkaXN0cmljdC5nZXRfbm9kZSgiTGFuZG1hcmtzL1NhaW50SXNhYWNzQ2F0aGVkcmFsIikgYXMgTm9kZTNECgl2YXIgcm9vbSA6PSBkaXN0cmljdC5nZXRfbm9kZSgiRGlzdHJpY3RJbnRlcmlvcnMvU2FpbnRJc2FhY3NJbnRlcmlvciIpIGFzIE5vZGUzRAoJdmFyIHBsYXllciA6PSBkaXN0cmljdC5nZXRfbm9kZSgiUGxheWVyU3Bhd24vUGxheWVyIikgYXMgQ2hhcmFjdGVyQm9keTNECgl2YXIgZW50cnkgOj0gY2F0aGVkcmFsLmdldF9ub2RlKCJJbnRlcmlvckRvb3IiKSBhcyBOb2RlM0QKCXZhciBpbnNpZGUgOj0gZGlzdHJpY3QuZ2V0X25vZGUoIkRpc3RyaWN0SW50ZXJpb3JzIikKCWZvciBpIGluIDY6IGF3YWl0IHBoeXNpY3NfZnJhbWUKCXBsYXllci5nbG9iYWxfcG9zaXRpb24gPSBlbnRyeS5nbG9iYWxfcG9zaXRpb24KCXBsYXllci52ZWxvY2l0eSA9IFZlY3RvcjMuWkVSTwoJcGxheWVyLnJlc2V0X3BoeXNpY3NfaW50ZXJwb2xhdGlvbigpCglmb3IgaSBpbiA4OiBhd2FpdCBwaHlzaWNzX2ZyYW1lCglfa2V5KEtFWV9GKQoJZm9yIGkgaW4gODogYXdhaXQgcGh5c2ljc19mcmFtZQoJaWYgbm90IHJvb20udmlzaWJsZSBvciBpbnNpZGUuX2N1cnJlbnRfcm9vbSAhPSByb29tOgoJCXByaW50ZXJyKCJJU0FBQyBFUlJPUjogRiBmcm9tIG1haW4gZW50cmFuY2UgZGlkIG5vdCBlbnRlciBuYXZlIikKCQlxdWl0KDEpCgkJcmV0dXJuCglwcmludCgiSVNBQUMgRU5URVJFRDogIixwbGF5ZXIuZ2xvYmFsX3Bvc2l0aW9uLCAiICIsIHJvb20uZ2xvYmFsX3Bvc2l0aW9uKQoJcGxheWVyLmdsb2JhbF9wb3NpdGlvbiA9IHJvb20udG9fZ2xvYmFsKFZlY3RvcjMoMTUuMCwgMC4wNzUsIDAuMCkpCglwbGF5ZXIudmVsb2NpdHkgPSBWZWN0b3IzLlpFUk8KCXBsYXllci5yZXNldF9waHlzaWNzX2ludGVycG9sYXRpb24oKQoJZm9yIGkgaW4gNTogYXdhaXQgcGh5c2ljc19mcmFtZQoJdmFyIHZpZXcgOj0gQ2FtZXJhM0QubmV3KCkKCXZpZXcuZW52aXJvbm1lbnQgPSByb290LmdldF9jYW1lcmFfM2QoKS5lbnZpcm9ubWVudAoJdmlldy5hZGRfdG9fZ3JvdXAoJiJpbnRlcmlvcl9jYW1lcmEiKQoJcm9vbS5hZGRfY2hpbGQodmlldykKCXZpZXcubWFrZV9jdXJyZW50KCkKCWZvciBjaGlsZCBpbiBkaXN0cmljdC5maW5kX2NoaWxkcmVuKCIqIiwiQ2FudmFzTGF5ZXIiLHRydWUsZmFsc2UpOgoJCWNoaWxkLmhpZGUoKQoJdmFyIG91dCA6PSBhcmdzWzBdCglEaXJBY2Nlc3MubWFrZV9kaXJfcmVjdXJzaXZlX2Fic29sdXRlKG91dCkKCWZvciBzZXR1cCBpbiBbCgkJCVsiSXNhYWNJbnRlcmlvciIsVmVjdG9yMygxOC40LDIuMCwwLjApLFZlY3RvcjMoMjYuMyw0LjUsMC4wKSw2OC4wXSwKCQkJWyJJc2FhY0luc2lkZVJlbGllZiIsVmVjdG9yMygyMC40LDEuNzUsMi4xNSksVmVjdG9yMygyNi4zLDIuNDUsMC40KSw2MS4wXV06CgkJdmlldy5mb3YgPSBzZXR1cFszXQoJCXZpZXcucG9zaXRpb24gPSBzZXR1cFsxXQoJCXZpZXcubG9va19hdChyb29tLnRvX2dsb2JhbChzZXR1cFsyXSksIFZlY3RvcjMuVVApCgkJZm9yIGkgaW4gNTogYXdhaXQgcHJvY2Vzc19mcmFtZQoJCWlmIERpc3BsYXlTZXJ2ZXIuZ2V0X25hbWUoKSAhPSAiaGVhZGxlc3MiOgoJCQlhd2FpdCBSZW5kZXJpbmdTZXJ2ZXIuZnJhbWVfcG9zdF9kcmF3CgkJCXZhciBpbWcgOj0gcm9vdC5nZXRfdGV4dHVyZSgpLmdldF9pbWFnZSgpCgkJCWlmIGltZyA9PSBudWxsIG9yIGltZy5zYXZlX3BuZyhvdXQucGF0aF9qb2luKHN0cihzZXR1cFswXSkrIi5wbmciKSkhPU9LOgoJCQkJcHJpbnRlcnIoIklTQUFDIEVSUk9SOiBjYW5ub3Qgc2F2ZSBmcmFtZSIpCgkJCQlxdWl0KDIpCgkJCQlyZXR1cm4KCQkJcHJpbnQoIklTQUFDIFNBVkVEOiAiLHNldHVwWzBdLCIgIixpbWcuZ2V0X3NpemUoKSkKCQllbHNlOgoJCQlwcmludCgiSVNBQUMgRFJZIFJVTjogIixzZXR1cFswXSwiICIsdmlldy5nbG9iYWxfcG9zaXRpb24pCgl2YXIgZ2FtZV9jYW1lcmE6IENhbWVyYTNEID0gcGxheWVyLmdldF9nYW1lX2NhbWVyYSgpCglnYW1lX2NhbWVyYS5tYWtlX2N1cnJlbnQoKQoJcGxheWVyLmdsb2JhbF9wb3NpdGlvbiA9IHJvb20uZ2V0X25vZGUoIkludGVyaW9yRG9vciIpLmdsb2JhbF9wb3NpdGlvbgoJcGxheWVyLnZlbG9jaXR5ID0gVmVjdG9yMy5aRVJPCglwbGF5ZXIucmVzZXRfcGh5c2ljc19pbnRlcnBvbGF0aW9uKCkKCWZvciBpIGluIDg6IGF3YWl0IHBoeXNpY3NfZnJhbWUKCV9rZXkoS0VZX0YpCglmb3IgaSBpbiA2OiBhd2FpdCBwaHlzaWNzX2ZyYW1lCglpZiByb29tLnZpc2libGUgb3IgaW5zaWRlLl9jdXJyZW50X3Jvb20gIT0gbnVsbCBvciBwbGF5ZXIuZ2xvYmFsX3Bvc2l0aW9uLmRpc3RhbmNlX3RvKGVudHJ5Lmdsb2JhbF9wb3NpdGlvbik+MToKCQlwcmludGVycigiSVNBQUMgRVJST1I6IEYgZGlkIG5vdCByZXR1cm4gcGxheWVyIHRvIGVudHJ5IikKCQlxdWl0KDMpCgkJcmV0dXJuCglwcmludCgiSVNBQUMgRVhJVEVEOiAiLHBsYXllci5nbG9iYWxfcG9zaXRpb24sICIgT0siKQoJcXVpdCgpCg==' | base64 --decode > "$RUNNER_TEMP/qa_isaac_inside.gd"
+            xvfb-run -a -s '-screen 0 1024x576x24 +extension GLX +render -noreset' godot --path . --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --resolution 1024x576 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script "$RUNNER_TEMP/qa_isaac_inside.gd" -- "$RUNNER_TEMP/results" 2>&1 | tee "$log"
+            grep -q 'ISAAC EXITED: .*OK' "$log"
+            test "$(grep -c 'ISAAC SAVED:' "$log")" = 2
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|Shader error|Invalid call' "$log"; then exit 1; fi
+            exit 0
+          fi
+          if [ "$SUITE" = buffers ]; then
+            log="$RUNNER_TEMP/results/meshes.log"
+            xvfb-run -a -s '-screen 0 640x360x24 +extension GLX +render -noreset' godot --path . --display-driver x11 --rendering-method gl_compatibility --resolution 640x360 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://scripts/tools/protection/capture_rendered_multimeshes.gd -- "$RUNNER_TEMP/results/protected-render.json" 2>&1 | tee "$log"
+            grep -q 'PROTECTED GPU BUFFERS: .*failure=false' "$log"
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|Shader error|Invalid call' "$log"; then exit 1; fi
+            exit 0
+          fi
+          if [ "$SUITE" = views ]; then
+            export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+            cat > "$RUNNER_TEMP/views.json" <<'VIEWS'
+          [{"name":"23_admiralty","eye":[7,4.7,-138.2],"look":[11.4,4.9,-138.2],"hero":[7,0.2,-138.2],"fov":47,"minute":780},{"name":"24_dyers","eye":[181,4.8,-292],"look":[181,5.3,-286.4],"hero":[181,0.2,-292],"fov":53,"minute":780},{"name":"25_sixth_door","eye":[2.2,1.4,12],"look":[7.5,0.3,10.66],"hero":[2.2,0.2,12],"fov":66,"minute":780},{"name":"26_dormer_face","eye":[2,9.5,15],"look":[7.58,8.89,14],"hero":[2,0.2,15],"fov":45,"minute":780},{"name":"27_isaac_full","eye":[-48.2,1.65,-94],"look":[-48.2,16.5,-131.84],"hero":[-48.2,0.2,-94],"fov":68,"minute":780},{"name":"28_quay_detail","eye":[27,1.6,3.5],"look":[30.6,2,4.27],"hero":[27,0.2,3.5],"fov":58,"minute":780}]
+          VIEWS
+            cp "$RUNNER_TEMP/views.json" "$RUNNER_TEMP/results/"
+            echo "$SOURCE $TREE" > "$RUNNER_TEMP/results/source.txt"
+            log="$RUNNER_TEMP/results/render.log"
+            xvfb-run -a -s '-screen 0 1024x576x24 +extension GLX +render -noreset' godot --path . --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --resolution 1024x576 --audio-driver Dummy --disable-vsync --fixed-fps 60 --script res://scripts/tools/benchmark_authentic_petersburg.gd -- "--views=$RUNNER_TEMP/views.json" "--out=$RUNNER_TEMP/results" --warm=3 --frames=3 --repeats=1 --preset=1 --native=1 2>&1 | tee "$log"
+            grep -q 'AP4_ENV' "$log"
+            test $(find "$RUNNER_TEMP/results" -name '*.png' | wc -l) = 6
+            if grep -E 'SCRIPT ERROR|Parse Error|Failed to load|Shader error|Invalid call' "$log"; then exit 1; fi
+            exit 0
+          fi
+          case "$SUITE" in
+            courtyard) tests="ap4_walkthrough courtyard_street_access courtyard_gate_batches courtyard_render_chunks" ;;
+            city) tests="nevsky_road_surfaces authentic_city isaac_bypass_clearance palace_routes" ;;
+            protected) tests="protected_ensembles protected_zone_policy" ;;
+            [a-z_0-9]*) tests="$SUITE" ;;
+          esac
+          for name in $tests; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/profiles/$name"
+            mkdir -p "$XDG_DATA_HOME"
+            log="$RUNNER_TEMP/results/$name.log"
+            godot --headless --path . --fixed-fps 60 --script "res://scripts/tools/test_$name.gd" 2>&1 | tee "$log"
+            if grep -E 'SCRIPT ERROR|^ERROR:|Parse Error|Invalid call' "$log" | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
+          done
+      - name: Archive measured outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: facade-${{ matrix.suite }}
+          path: ${{ runner.temp }}/results
+          retention-days: 4
+          if-no-files-found: error
