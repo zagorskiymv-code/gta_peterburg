@@ -46,11 +46,11 @@ static func muzzle(source: Node3D, point: Vector3, sound: AudioStream, rifle: bo
 			if simulation:
 				simulation.report_discharge(source)
 		if GameAudio.instance.audible(point, 35.0):
-			GameAudio.instance.play_event(&"action", source, point, -7.0, &"Combat", 15)
+			GameAudio.instance.play_event(&"action", source, point, -13.0, &"Combat", 15)
 			var camera := source.get_viewport().get_camera_3d()
 			var inside := camera != null and camera.is_in_group(&"interior_camera")
 			GameAudio.instance.play_event(&"room_tail" if inside else &"report_tail", source, point,
-					-2.0 if rifle else -5.0, &"Combat", 16)
+					-9.0 if rifle else -12.0, &"Combat", 16)
 		effects._puff(point, (direction + Vector3.UP * 0.55).normalized() if rifle else Vector3.UP,
 				Color("#b5aaa0"), 5 if rifle else 3, 0.29)
 		if rifle:

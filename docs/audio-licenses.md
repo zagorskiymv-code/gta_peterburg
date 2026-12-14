@@ -6,7 +6,7 @@
 
 | Ресурс | Автор и источник | Условия и обработка |
 | --- | --- | --- |
-| Шаги, копыта, лапы, ткань, упряжь, механика, кузова, двигатели, колесо, торможение, интерфейс, колокол и акустические слои | Оригинальный процедурный дизайн для проекта. [AudioSamples](../scripts/audio/audio_samples.gd), [AudioLibrary](../scripts/audio/audio_library.gd) | Внешние записи отсутствуют в процедурной части. Моно PCM 24 кГц, фиксированные seed, огибающие и фильтрация. |
+| Копыта, лапы, ткань, упряжь, кузова, качение колёс, электрический привод, торможение, интерфейс, колокол и акустические слои | Оригинальный процедурный дизайн для проекта. [AudioSamples](../scripts/audio/audio_samples.gd), [AudioLibrary](../scripts/audio/audio_library.gd) | Внешние записи отсутствуют в процедурной части. Моно PCM 24 кГц, фиксированные seed, огибающие и фильтрация. |
 | `wind.ogg`, `water.ogg`, `rain.ogg`, `rain_heavy.ogg` | Оригинальные процедурные стереофоны. [Генератор](../scripts/tools/render_audio_beds.gd) | Стерео 24 кГц, сведение двух каналов, огибающая стыка, Ogg Vorbis. |
 | `salon.ogg`, `promenade.ogg`, `resolution.ogg` | Оригинальный вальсовый мотив и вариации. [Партитура и генератор](../scripts/tools/render_audio_score.py) | Синтез стереофортепиано 44,1 кГц, Ogg Vorbis. |
 
@@ -14,7 +14,11 @@
 
 | Файл в `resources/audio` | Автор и источник | Лицензия и изменения |
 | --- | --- | --- |
-| `ambience/city.ogg` | Записи речи Andrey672, DoctorandusManhattan и Tatiana Kerbush из таблицы ниже, шаги Gravity Sound и оригинальный синтез копыт и деревянных колёс. [Генератор](../scripts/tools/render_city_bed.py) | Сведение под [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Фильтрация, изменение скорости, стереопанорама, 32-секундная петля, Vorbis. |
+| `ambience/city.ogg` | eguobyte, [Large Crowd Medium Distance Stereo](https://commons.wikimedia.org/wiki/File:360703_eguobyte_large-crowd-medium-distance-stereo.wav) и unfa, [Another Crowd](https://commons.wikimedia.org/wiki/File:211146_unfa_another-crowd.flac) | [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Фильтрация, сведение и плавный стык двух записей, стерео Vorbis 32 кГц. [Генератор](../scripts/tools/render_city_bed.py). |
+| `foley/heel.wav` | stephan, PDSounds, [Church, People Walking, Steps with Reverb](https://commons.wikimedia.org/wiki/File:Church_people_walking_steps_with_reverb.ogg) | Public domain. Восемь фрагментов с обрезанными отражениями. Основа всех банков `procedural/step_*.res`. |
+| `foley/grit.wav` | Gravity Sound, [Footstep on Gravel](https://commons.wikimedia.org/wiki/File:Footstep_on_Gravel_(Gravity_Sound).mp3) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Фрагмент имеющейся в игре записи с фильтрацией для гравия, песка, грунта и травы. |
+| `foley/snow.wav` | Lukas Beck, [Walking through snow](https://commons.wikimedia.org/wiki/File:Walking_through_snow.mp3) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Восемь шагов, фильтрация и сокращение затухания. Слой хруста для рыхлых и влажных поверхностей, снега и льда. |
+| `foley/slow.wav`, `foley/fast.wav` | Work With Sounds / Museum of Municipal Engineering, [Lanz Bulldog HL 12](https://commons.wikimedia.org/wiki/File:WWS_TractorLanzBuldogHL12engineinoperation.ogg) и [Ursus C 342](https://commons.wikimedia.org/wiki/File:WWS_TractorUrsusC342engine.ogg) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Фрагменты от 163,028 и 10,011 с соответственно. Выделены циклы по 4096 отсчётов, изменены скорость и спектр. В банках `procedural/victoria_*.res` и `procedural/racer_*.res` они звучат вместе с синтезированными импульсами. |
 | `animals/dog_1.ogg` | Amada44, [Barking of a dog](https://commons.wikimedia.org/wiki/File:Barking_of_a_dog.ogg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Исходный монофайл без изменений. |
 | `animals/dog_2.ogg` | Amada44, [Barking of a dog 2](https://commons.wikimedia.org/wiki/File:Barking_of_a_dog_2.ogg) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Исходный монофайл без изменений. |
 | `animals/cat_1.ogg` | Heismark, [Meow of a pleading cat](https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga) | Public domain. Монтаж одного мяуканья 0,25–1,65 с, сглаживание краёв, Vorbis. |
@@ -36,10 +40,10 @@
 
 | Файл в `resources/audio/voices` | Автор и источник | Лицензия и изменения |
 | --- | --- | --- |
-| `greeting_andrey.wav` | Andrey672, Lingua Libre, [«Добрый день!»](https://commons.wikimedia.org/wiki/File:LL-Q7737_(rus)-Andrey672-%D0%94%D0%BE%D0%B1%D1%80%D1%8B%D0%B9_%D0%B4%D0%B5%D0%BD%D1%8C!.wav) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Исходная запись. |
-| `greeting_doctorandus.wav` | DoctorandusManhattan, Lingua Libre, [«добрый день»](https://commons.wikimedia.org/wiki/File:LL-Q7737_(rus)-DoctorandusManhattan-%D0%B4%D0%BE%D0%B1%D1%80%D1%8B%D0%B9_%D0%B4%D0%B5%D0%BD%D1%8C.wav) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Исходная запись. |
-| `greeting_kerbush.wav` | Tatiana Kerbush, Lingua Libre, [«добрый день»](https://commons.wikimedia.org/wiki/File:LL-Q7737_(rus)-Tatiana_Kerbush-%D0%B4%D0%BE%D0%B1%D1%80%D1%8B%D0%B9_%D0%B4%D0%B5%D0%BD%D1%8C.wav) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Исходная запись. |
-| `caution.ogg` | The Shtooka Project, диктор не указан в источнике, [«осторожно»](https://commons.wikimedia.org/wiki/File:Ru-%D0%BE%D1%81%D1%82%D0%BE%D1%80%D0%BE%D0%B6%D0%BD%D0%BE.ogg) | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). Исходная запись. |
+| `greeting_andrey.wav` | Andrey672, Lingua Libre, [«Добрый день!»](https://commons.wikimedia.org/wiki/File:LL-Q7737_(rus)-Andrey672-%D0%94%D0%BE%D0%B1%D1%80%D1%8B%D0%B9_%D0%B4%D0%B5%D0%BD%D1%8C!.wav) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Моно, удаление низкочастотного гула и пауз, обработка динамики и выравнивание громкости. |
+| `greeting_doctorandus.wav` | DoctorandusManhattan, Lingua Libre, [«добрый день»](https://commons.wikimedia.org/wiki/File:LL-Q7737_(rus)-DoctorandusManhattan-%D0%B4%D0%BE%D0%B1%D1%80%D1%8B%D0%B9_%D0%B4%D0%B5%D0%BD%D1%8C.wav) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Моно, удаление низкочастотного гула и пауз, обработка динамики и выравнивание громкости. |
+| `greeting_kerbush.wav` | Tatiana Kerbush, Lingua Libre, [«добрый день»](https://commons.wikimedia.org/wiki/File:LL-Q7737_(rus)-Tatiana_Kerbush-%D0%B4%D0%BE%D0%B1%D1%80%D1%8B%D0%B9_%D0%B4%D0%B5%D0%BD%D1%8C.wav) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Моно, удаление низкочастотного гула и пауз, обработка динамики и выравнивание громкости. |
+| `caution.ogg` | The Shtooka Project, диктор не указан в источнике, [«осторожно»](https://commons.wikimedia.org/wiki/File:Ru-%D0%BE%D1%81%D1%82%D0%BE%D1%80%D0%BE%D0%B6%D0%BD%D0%BE.ogg) | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/). Моно, удаление низкочастотного гула и пауз, обработка динамики и выравнивание громкости. |
 
 ## Музыка
 
@@ -49,6 +53,10 @@
 | `glinka_trio.ogg` | М. И. Глинка, «Патетическое трио» ре минор, 1832. Ноты в общественном достоянии. | William McColl (кларнет), Arthur Grossman (фагот), Stanley Chapple (фортепиано), коллекция Al Goldstein / Pandora Music, [Trio Pathetique](https://commons.wikimedia.org/wiki/File:Mikhail_Glinka_-_Trio_Pathetique.ogg), [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) через EFF Open Audio License. Первые 48 с, сглаживание краёв, стерео Vorbis. |
 | `mussorgsky_promenade.ogg` | М. П. Мусоргский, «Картинки с выставки», 1874. Ноты в общественном достоянии. | Bernd Krueger, [Promenade – Gnomus](https://commons.wikimedia.org/wiki/File:Mussorgsky_Pictures_at_an_Exhibition_Part1.ogg), [CC BY-SA 2.0 DE](https://creativecommons.org/licenses/by-sa/2.0/de/). Цифровое фортепиано из MIDI. Первые 29 с, сглаживание краёв, стерео Vorbis. |
 
+## Звуковые эффекты
+
+Для `resources/weapons/audio/revolver.wav` и `rifle.wav` использованы фрагменты театрального эффекта aradlaw, PDSounds №698, [Gunshots 8](https://commons.wikimedia.org/wiki/File:Gunshots_8.ogg), Public domain. В оригинале использованы лопающиеся воздушные шары. В игре добавлены синтезированные импульсы, фильтрация, короткие отражения и затухание. Моно PCM 44,1 кГц.
+
 ## Ранее существовавшие файлы
 
-Имеющиеся `resources/weapons/audio/*.wav` сохранены побайтно. В исходной версии проекта происхождение и лицензия WAV не документированы. Для дальнейшего распространения этих исходных файлов требуется проверка у владельца репозитория.
+Остальные файлы `resources/weapons/audio/*.wav` сохранены побайтно. В исходной версии проекта происхождение и лицензия WAV не документированы. Для дальнейшего распространения этих исходных файлов требуется проверка у владельца репозитория.

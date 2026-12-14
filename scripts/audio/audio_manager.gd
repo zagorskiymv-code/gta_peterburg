@@ -88,9 +88,10 @@ func play_surface(kind: StringName, source: Node3D, point: Vector3, collider: No
 	if not audible(point, 33.0 if kind == &"hoof" else 23.0):
 		return
 	var surface := Library.material_at(collider, wetness())
-	play_event(StringName("%s/%s" % [kind, surface]), source, point, gain,
-			&"", 14 if source.get_parent() != null and source.get_parent().is_in_group(&"district_explorer") else -1,
-			pitch)
+	var hero := source.get_parent() != null and source.get_parent().is_in_group(&"district_explorer")
+	if kind == &"step":
+		gain += 6.0 if hero else -4.0
+	play_event(StringName("%s/%s" % [kind, surface]), source, point, gain, &"", 14 if hero else -1, pitch)
 
 
 func probe_ground(source: Node3D, point: Vector3) -> Dictionary:
@@ -110,21 +111,30 @@ func play_event(key: StringName, source: Node3D, point: Vector3, gain := 0.0,
 func speak(profile: VoiceProfile, key: StringName, source: Node3D, urgent := false) -> void:
 	if profile == null or not profile.lines.get(key) or not audible(source.global_position, profile.distance):
 		return
+	# A crowd can share one line across many actors. Suppress echoes of that
+	# recording, independently of each actor's own cooldown.
+	var line := profile.lines[key] as AudioStream
+	var line_id := "line:%s" % line.get_instance_id()
+	if _cooldowns.get(line_id, 0.0) > _time:
+		return
 	var town_voice_count := 0
 	for voice in _voices:
 		if voice.event != null and voice.player.bus == &"Voices":
 			town_voice_count += 1
-			if town_voice_count == 2:
+			if not urgent or town_voice_count >= 2:
 				return
 	var event := Event.new()
-	event.variants.append(profile.lines[key])
+	event.variants.append(line)
 	event.category = &"Voices"
-	event.volume_db = -12.0
-	event.pitch_variation = 0.02
+	event.volume_db = -8.0 if urgent else -10.0
+	event.unit_size = 3.6
+	event.gain_variation_db = 0.5
+	event.pitch_variation = 0.008
 	event.max_distance = profile.distance
 	event.cooldown = profile.cooldown
-	_start(event, "%s:voice" % source.get_instance_id(), source.global_position + Vector3.UP * 1.4,
-			0.0, &"", 17 if urgent else 11)
+	var identity := "%s:%s" % [source.get_instance_id(), "urgent" if urgent else "voice"]
+	if _start(event, identity, source.global_position + Vector3.UP * 1.4, 0.0, &"", 17 if urgent else 11):
+		_cooldowns[line_id] = _time + (3.0 if urgent else 8.0)
 
 
 func play_stream(sound: AudioStream, point: Vector3, gain: float, priority := 18, bus: StringName = &"Combat") -> void:
@@ -313,7 +323,11 @@ func _physics_process(delta: float) -> void:
 				or not audible(player.global_position, voice.event.max_distance + 2.0))):
 			_clear(voice)
 			continue
-		voice.gain_db = move_toward(voice.gain_db, voice.target_db, delta * 125.0)
+		if voice.event.looping:
+			# Smooth in amplitude so a new rev band reaches the mix before the
+			# outgoing one has faded, even during rapid acceleration.
+			var level := lerpf(db_to_linear(voice.gain_db), db_to_linear(voice.target_db), 1.0 - exp(-delta * 22.0))
+			voice.gain_db = linear_to_db(level)
 		voice.occlusion = move_toward(voice.occlusion, voice.blocked, delta * 4.0)
 		player.volume_db = voice.gain_db - voice.occlusion * 9.0
 		player.attenuation_filter_cutoff_hz = lerpf(14000.0, 1150.0, voice.occlusion)

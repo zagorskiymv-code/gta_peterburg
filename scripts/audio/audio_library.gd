@@ -163,7 +163,10 @@ func get_event(key: StringName) -> Event:
 		else:
 			if not _restore(event, key, 1):
 				var spec: Array = LOOPS[key]
-				event.variants.append(Samples.render(hash(key), 2.0, spec[0], 0.0, spec[1], spec[2], true, spec[3]))
+				if key == &"rain_metal":
+					event.variants.append(Samples.render(hash(key), 2.0, spec[0], 0.0, spec[1], spec[2], true, spec[3]))
+				else:
+					event.variants.append(Samples.mechanical(key, spec))
 			if key == &"rain_metal":
 				event.category = &"Weather"
 				event.max_distance = 24.0
@@ -175,12 +178,15 @@ func get_event(key: StringName) -> Event:
 		var known_surface := MATERIALS.has(surface) and String(key).count("/") == 1
 		event.category = &"Animals" if hoof else &"Footsteps"
 		event.max_distance = 33.0 if hoof else 23.0
-		event.volume_db = -12.0 if hoof else -16.0
+		event.volume_db = -12.0 if hoof else -11.0
+		if not hoof:
+			event.pitch_variation = 0.033
+			event.gain_variation_db = 1.0
 		event.max_voices = 8
 		if not known_surface or not _restore(event, key, 8):
 			for i in 8:
-				if key == &"step/gravel" and i == 0:
-					event.variants.append(load("res://resources/audio/footsteps/gravel_recording.wav"))
+				if not hoof and known_surface:
+					event.variants.append(Samples.footstep(surface, spec, i))
 					continue
 				event.variants.append(Samples.render(hash(key) + i, 0.18 + i * 0.006,
 						spec.x * (0.89 + 0.033 * i) * (0.69 if hoof else 1.0),

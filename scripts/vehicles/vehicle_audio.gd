@@ -36,7 +36,7 @@ func update_audio(engine: Powertrain, speed: float, roughness: float, slip: floa
 			var suffix := "crank" if engine.running else ("stall" if engine.stalled else "stop")
 			var key := StringName(("racer_" if racing else "victoria_") + suffix)
 			var pitch := 1.0 if engine.running else lerpf(0.94, 1.35, _last_revs)
-			GameAudio.instance.play_event(key, self, global_position, 2.0, &"Vehicles", -1, pitch)
+			GameAudio.instance.play_event(key, self, global_position, 0.0, &"Vehicles", -1, pitch)
 	elif near and not electric and engine.running and gear_changed:
 		_shift_direction = signf(engine.gear - _gear)
 		GameAudio.instance.play_event(&"gear_engage", self, global_position, 5.0 if racing else 2.5, &"Vehicles", 12)
@@ -55,7 +55,7 @@ func update_audio(engine: Powertrain, speed: float, roughness: float, slip: floa
 		var clutch := smoothstep(0.0, 0.22, engine.shift_left)
 		_mix_combustion(rpm_ratio, engine.throttle, health, clutch, delta)
 		GameAudio.instance.set_loop(&"transmission", self,
-				minf(speed * 0.017, 0.145) * float(engine.gear != 0) * (1.0 - clutch * 0.72), 0.70 + speed * 0.054)
+				minf(speed * 0.011, 0.085) * float(engine.gear != 0) * (1.0 - clutch * 0.72), 0.70 + speed * 0.054)
 		GameAudio.instance.set_loop(&"overrun", self,
 				smoothstep(0.25, 0.82, rpm_ratio) * (1.0 - smoothstep(0.02, 0.24, engine.throttle))
 				* float(engine.running) * (0.25 if racing else 0.13), 0.80 + 0.42 * rpm_ratio)
@@ -67,7 +67,7 @@ func update_audio(engine: Powertrain, speed: float, roughness: float, slip: floa
 	elif kind in [Surface.Kind.DIRT, Surface.Kind.MUD, Surface.Kind.GRASS, Surface.Kind.SAND]:
 		tire_kind = &"wheel_soft"
 	for key in ROAD:
-		GameAudio.instance.set_loop(key, self, clampf(speed * roughness * 0.043, 0.0, 0.34) if key == tire_kind else 0.0,
+		GameAudio.instance.set_loop(key, self, clampf(speed * roughness * 0.032, 0.0, 0.24) if key == tire_kind else 0.0,
 				0.72 + speed * 0.062)
 	GameAudio.instance.set_loop(&"slide", self, clampf(speed * (slip * 0.079 + float(braking) * 0.013), 0.0, 0.33),
 			lerpf(0.64, 1.05, clampf(slip, 0.0, 1.0)))
@@ -77,15 +77,20 @@ func _mix_combustion(rpm_ratio: float, throttle: float, health: float, clutch: f
 	_phase = fposmod(_phase + delta * (5.0 + rpm_ratio * 10.0), TAU)
 	var misfire := 1.0 - (1.0 - smoothstep(0.16, 0.64, health)) * pow(maxf(0.0, sin(_phase)), 5.0) * 0.76
 	var catch_up := 1.0 - smoothstep(0.05, 0.48, _cranking)
-	var engine_gain := lerpf(0.38, 0.76, throttle) if racing else lerpf(0.25, 0.56, throttle)
+	var engine_gain := lerpf(0.32, 0.62, throttle) if racing else lerpf(0.21, 0.46, throttle)
 	var load_gain := engine_gain * (1.0 - clutch * 0.68) * misfire * catch_up * float(_running)
 	var stage := rpm_ratio * 3.0
 	var tuning := (1.0 - clutch * _shift_direction * 0.13) * lerpf(0.86, 1.0, health)
 	var layers := RACER if racing else VICTORIA
+	var lower := mini(floori(stage), layers.size() - 2)
+	var desired := lerpf(GameAudio.Library.ENGINE_PULSES[layers[lower]],
+			GameAudio.Library.ENGINE_PULSES[layers[lower + 1]], stage - lower)
 	for index in layers.size():
-		var blend := 1.0 - smoothstep(0.0, 1.0, absf(stage - index))
-		GameAudio.instance.set_loop(layers[index], self, load_gain * blend, pow(1.48, stage - index) * tuning)
-	GameAudio.instance.set_loop(&"valves", self, load_gain * (0.14 + rpm_ratio * 0.2),
+		# Keep equal power between bands and match their pulse rates.
+		var blend := cos(minf(1.0, absf(stage - index)) * PI * 0.5)
+		var rate := float(GameAudio.Library.ENGINE_PULSES[layers[index]])
+		GameAudio.instance.set_loop(layers[index], self, load_gain * blend, desired / rate * tuning)
+	GameAudio.instance.set_loop(&"valves", self, load_gain * (0.10 + rpm_ratio * 0.10),
 			lerpf(0.76, 1.37, rpm_ratio) * tuning)
 
 

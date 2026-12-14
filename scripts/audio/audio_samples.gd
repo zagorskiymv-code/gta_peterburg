@@ -1,5 +1,5 @@
 extends RefCounted
-## Deterministic, original procedural Foley. Frequencies are resonances in Hz.
+## Deterministic Foley and mechanical layers. Frequencies are resonances in Hz.
 
 const RATE := 24000
 
@@ -58,50 +58,168 @@ static func stereo_bed(seed_value: int, frequency: float, texture: float, color:
 	return left
 
 
-## Shared, mono exhaust samples. Integer pulse counts make the running loops periodic.
+# Each take in the source strips occupies 300 ms. Read only during a bank
+# rebuild (or when the corresponding bank is missing from an export).
+const TAKE := 7200
+const FOLEY := "res://resources/audio/foley/"
+
+static func _read(data: PackedByteArray, frame: float) -> float:
+	var offset := int(frame)
+	if offset < 0 or (offset + 1) * 2 > data.size():
+		return 0.0
+	return lerpf(data.decode_s16(2 * offset), data.decode_s16((2 * offset + 2) % data.size()), frame - offset) / 32768.0
+
+
+static func _master(samples: PackedFloat32Array, target: float, loop := false) -> AudioStreamWAV:
+	var energy := 0.0
+	var mean := 0.0
+	for value in samples:
+		mean += value
+	mean /= samples.size()
+	for i in samples.size():
+		var fade := 1.0 if loop else smoothstep(0, 24, i) * smoothstep(0, 480, samples.size() - i)
+		samples[i] = (samples[i] - mean) * fade
+		energy += samples[i] * samples[i]
+	var gain := target / maxf(0.00001, sqrt(energy / samples.size()))
+	var pcm := PackedByteArray()
+	pcm.resize(samples.size() * 2)
+	for i in samples.size():
+		pcm.encode_s16(2 * i, roundi(30400.0 * tanh(samples[i] * gain)))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.data = pcm
+	if loop:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_end = samples.size()
+	return stream
+
+
+static func footstep(surface: StringName, spec: Vector4, take: int) -> AudioStreamWAV:
+	var heels := (load(FOLEY + "heel.wav") as AudioStreamWAV).data
+	var grit := (load(FOLEY + "grit.wav") as AudioStreamWAV).data
+	var snow := (load(FOLEY + "snow.wav") as AudioStreamWAV).data
+	var soft := surface in [&"grass", &"mud", &"sand", &"snow", &"dirt"]
+	var board := surface in [&"stairs", &"wood", &"parquet"]
+	var wet := surface in [&"wet_cobble", &"mud", &"puddle"]
+	var loose := surface in [&"gravel", &"sand", &"dirt", &"grass"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(surface) + take
+	var speed := rng.randf_range(0.91, 1.06)
+	var roll := rng.randf_range(0.045, 0.093)
+	var resonance := spec.x * rng.randf_range(0.92, 1.06)
+	var samples := PackedFloat32Array()
+	samples.resize(TAKE)
+	var sole := 0.0
+	var spray := 0.0
+	for i in TAKE:
+		var t := float(i) / RATE
+		var frame := minf(TAKE - 2, i * speed)
+		var heel := _read(heels, take * TAKE + frame)
+		var toe := maxf(0, t - roll)
+		if toe > 0:
+			heel += 0.39 * _read(heels, ((take + 3) % 8) * TAKE + toe * RATE * 0.91)
+		sole = lerpf(sole, heel, spec.w * (0.55 if soft else 1.24))
+		var impact := 0.19 * sin(TAU * (77 * t - 0.41 * exp(-t * 180))) * exp(-47 * t)
+		var ring := sin(TAU * resonance * t) + 0.33 * sin(TAU * resonance * 2.64 * t)
+		var weight := 0.13 if board else (0.072 if surface == &"metal" else 0.035)
+		var mix := sole * (0.23 if soft else 0.83) + impact + weight * ring * exp(-spec.y * t)
+		if loose or wet or surface in [&"ice", &"snow"]:
+			var crunch := _read(snow, ((take + 1) % 8) * TAKE + frame)
+			mix += crunch * (0.81 if surface == &"snow" else 0.28)
+		if loose:
+			mix += _read(grit, frame * (0.8 if surface == &"grass" else 1.0)) * (0.83 if surface == &"gravel" else 0.28)
+		if wet:
+			spray = lerpf(spray, rng.randf_range(-1, 1), 0.53)
+			var splash := sin(TAU * (590.0 + 5800.0 * t) * t)
+			mix += (spray + 0.18 * splash) * (0.16 if surface == &"puddle" else 0.057) * exp(-t * 24)
+		samples[i] = mix
+	return _master(samples, 0.067 if soft else 0.084)
+
+
+# The mechanical recordings are divided into 4096-frame cycles. The seam
+# crossfades to a cycle from the start, without a dip to silence each lap.
 static func combustion(race: bool, pulse_count: int, transition: StringName = &"") -> AudioStreamWAV:
 	var looping := transition == &""
-	var duration := 1.0 if looping else (0.95 if transition == &"crank" else 0.62)
-	var count := roundi(RATE * duration)
-	var bytes := PackedByteArray()
-	bytes.resize(count * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(Vector2i(pulse_count, int(race))) + hash(transition)
+	var duration := 2.0 if looping else (0.95 if transition == &"crank" else 0.62)
+	var samples := PackedFloat32Array()
+	samples.resize(roundi(RATE * duration))
+	var fast := pulse_count >= 15
+	var texture := (load(FOLEY + ("fast.wav" if fast else "slow.wav")) as AudioStreamWAV).data
+	var cycles := texture.size() / 8192.0
 	var phase := 0.0
-	var muffled := 0.0
-	for index in count:
-		var t := float(index) / count
+	var low := _read(texture, 0.0)
+	for i in samples.size():
+		var t := float(i) / samples.size()
 		var rate := float(pulse_count)
 		var gain := 1.0
 		if transition == &"crank":
-			rate *= lerpf(0.35, 1.08, smoothstep(0.24, 0.76, t))
-			gain = 0.38 + 0.58 * smoothstep(0.32, 0.79, t)
+			rate *= lerpf(0.36, 1.05, smoothstep(0.21, 0.81, t))
+			gain = 0.3 + 0.7 * smoothstep(0.3, 0.79, t)
 		elif not looping:
-			rate *= lerpf(1.0, 0.22, t)
-			gain = pow(1.0 - t, 1.9 if transition == &"stall" else 0.95)
+			rate *= lerpf(1.0, 0.19, t)
+			gain = pow(1.0 - t, 1.8 if transition == &"stall" else 0.85)
 		phase += rate / RATE
-		var phase_in_pulse := fposmod(phase, 1.0)
-		var burst := smoothstep(0.0, 0.027, phase_in_pulse) * exp(-phase_in_pulse * (5.0 if race else 7.7))
-		var rattle := exp(-phase_in_pulse * 17.0) * sin(TAU * phase_in_pulse * (10.0 if race else 14.0))
-		var cadence := 0.87 + 0.13 * cos(TAU * t * 3.0) if looping else 1.0
-		var white := rng.randf_range(-1.0, 1.0)
-		muffled = lerpf(muffled, white, 0.14 if race else 0.08)
-		var resonance := sin(TAU * phase * 3.0) * 0.18 + sin(TAU * phase * 5.0) * 0.12
-		var gate := smoothstep(0.0, 0.023, minf(t, 1.0 - t))
-		var sample := burst * (0.68 + resonance + muffled * 0.56 + white * (0.17 if race else 0.085))
-		sample += rattle * (0.105 if race else 0.125) + resonance * 0.20
-		# Remove the pulse's DC offset and taper the noise at the loop boundary.
-		sample = (sample - 0.10) * (gate if looping else 1.0) + resonance * 0.20 * (1.0 - gate)
-		bytes.encode_s16(index * 2, roundi(clampf(sample * cadence * gain * (1.0 if looping else gate),
-				-0.98, 0.98) * 32767.0))
-	var wave := AudioStreamWAV.new()
-	wave.format = AudioStreamWAV.FORMAT_16_BITS
-	wave.mix_rate = RATE
-	wave.data = bytes
-	if looping:
-		wave.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wave.loop_end = count
-	return wave
+		var p := phase + 0.021 * sin(TAU * 3 * t) + 0.012 * sin(TAU * 7 * t)
+		var u := fposmod(p, 1.0)
+		var age := u / pulse_count
+		var hit := smoothstep(0.0, 0.055, u) * (1.0 - smoothstep(0.73, 1.0, u))
+		var note := (104.0 if race else 77.0) + pulse_count * 0.86
+		var exhaust := sin(TAU * (note * age - 0.22 * exp(-120 * age)))
+		exhaust += 0.47 * sin(TAU * note * 1.89 * age)
+		exhaust *= hit * exp(-age * (35.0 if race else 26.0))
+		var noise := _read(texture, fposmod(p, cycles) * 4096)
+		if looping and t > 0.83:
+			var start := _read(texture, fposmod(p - pulse_count * duration, cycles) * 4096)
+			noise = lerpf(noise, start, smoothstep(0.83, 1.0, t))
+		low = lerpf(low, noise, 0.48 if race else 0.31)
+		var body := 0.09 * sin(TAU * p * 4) + 0.042 * sin(TAU * p * 7)
+		samples[i] = (low * 1.25 + exhaust * 0.42 + body) * gain
+	return _master(samples, 0.151 if race else 0.137, looping)
+
+
+# The tyre bed is filtered rolling contact. Gears retain a narrow, quieter
+# harmonic component. Overlap the end with preroll instead of fading to zero.
+static func mechanical(key: StringName, spec: Array) -> AudioStreamWAV:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key)
+	var track := PackedFloat32Array()
+	var length := RATE * 2
+	var overlap := 2400
+	track.resize(length + overlap)
+	var deep := 0.0
+	var low := 0.0
+	var high := 0.0
+	var wobble := 0.0
+	var road := String(key).begins_with("wheel") or key == &"slide"
+	var electric := key == &"romanov_motor"
+	var frequency := float(spec[0])
+	var pulse := float(spec[3])
+	for i in track.size():
+		var t := float(i) / RATE
+		var raw := rng.randf_range(-1, 1)
+		high = lerpf(high, raw, float(spec[2]) * 0.74)
+		low = lerpf(low, high, 0.074)
+		deep = lerpf(deep, low, 0.014)
+		wobble = lerpf(wobble, raw, 0.002)
+		var phase := TAU * frequency * t + 0.16 * sin(TAU * 3 * t)
+		var tread := fposmod(t * pulse + 0.066 * sin(TAU * 4.5 * t), 1.0)
+		var bump := smoothstep(0.0, 0.038, tread) * exp(-7 * tread)
+		var bed := low - deep
+		if road:
+			var tread_gain := 0.6 + 0.26 * sin(TAU * 2.5 * t) + 0.2 * sin(TAU * 6 * t)
+			bed = bed * (0.86 + wobble * 5) + 0.19 * (high - low)
+			bed += bump * tread_gain * (0.11 * sin(phase) + 0.4 * high)
+		elif electric:
+			bed = sin(phase) * 0.084 + sin(phase * 3) * 0.035 + sin(phase * 6) * 0.012 + bed * 0.27
+		else:
+			bed = (bed * 0.55 + high * 0.17 + 0.07 * sin(phase)) * (0.22 + bump)
+		track[i] = bed
+	for i in overlap:
+		var blend := smoothstep(0, overlap, i)
+		track[i] = lerpf(track[i + length], track[i], blend)
+	track.resize(length)
+	return _master(track, 0.076 if road else 0.103, true)
 
 
 ## Original four-bar street phrase, synthesized from a bowed-string harmonic series.
