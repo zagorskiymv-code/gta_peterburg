@@ -154,7 +154,8 @@ func resolve(attacker: CharacterBody3D, visual: Visual, only_target: CharacterBo
 	var first := maxf(_previous_time, attack.hit_open)
 	var last := minf(_elapsed, attack.hit_close)
 	if _previous_time < attack.hit_open and _elapsed >= attack.hit_open and fist.is_finite() and GameAudio.instance.audible(fist, 18.0):
-		GameAudio.instance.play_event(&"swing", attacker, fist, -8.0, &"Combat")
+		var swing_db := -13.0 if damage_reason == &"unarmed" else -8.0
+		GameAudio.instance.play_event(&"swing", attacker, fist, swing_db, &"Combat")
 	# The guard can intercept steel before it reaches a body capsule.
 	if fencing and not _landed and _elapsed >= attack.hit_open - 0.07 and _previous_time < attack.hit_close \
 			and _previous_fist.is_finite() and fist.is_finite():
@@ -229,7 +230,10 @@ func resolve(attacker: CharacterBody3D, visual: Visual, only_target: CharacterBo
 				else:
 					get_tree().call_group(&"contact_effects", &"show_contact", health.get_parent(), contact,
 							facing, strength, health.is_dead(), normal, damage_reason)
-					if strike_sound:
+					if punch and zone != &"":
+						var gain := clampf((strength - 0.45) * 9.0, -2.0, 3.0)
+						GameAudio.instance.play_event(StringName("boxing/" + zone), attacker, contact, gain)
+					elif strike_sound:
 						WorldEffects.play_at(attacker, contact, strike_sound, -13.0)
 					else:
 						GameAudio.instance.play_event(&"body", attacker, contact, attack.reaction_strength * 3.5, &"Combat", 16)
@@ -348,7 +352,7 @@ func blocks(incoming: Node, point: Vector3, from: Vector3, to: Vector3, strength
 		_angular_speed = incoming._angular_speed * 0.46
 		WorldEffects.play_at(get_parent(), point, CLANG, -6.0)
 	elif incoming.damage_reason == &"unarmed":
-		GameAudio.instance.play_event(&"body", get_parent(), point, -6, &"Combat")
+		GameAudio.instance.play_event(&"boxing/block", get_parent(), point, strength * 3.0)
 	else:
 		return false
 	_rebound = 1.0

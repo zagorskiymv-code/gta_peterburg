@@ -42,6 +42,10 @@ func _check_contact(pitch: float, zone: StringName, low: float, high: float) -> 
 		if not contacts.is_empty():
 			break
 	_expect(contacts.size() == 1 and contacts[0] == zone, "Actual hit region: " + zone)
+	var impact := ImmersiveAudio.instance.library.get_event(StringName("boxing/" + zone))
+	var at_contact := func(voice):
+		return voice.event == impact and voice.player.global_position.is_equal_approx(location)
+	_expect(ImmersiveAudio.instance._voices.any(at_contact), "Audio at contact: " + zone)
 	_expect(location.y >= low and location.y <= high, "Height of " + zone)
 	await _frames(5)
 	_expect(rival.visual.punch_zone == zone and rival.visual.is_damage_reacting(), "Reaction: " + zone)
