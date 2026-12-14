@@ -50,6 +50,8 @@ func reset() -> void:
 
 
 func advance(visual: Node3D, delta: float, speed: float) -> void:
+	if _extra and visual.carry_arm >= 0:
+		_extra.visible = visual._melee_weight <= 0.001
 	# Dress allowance is a floor for relaxed abduction, not an additive
 	# rotation. This keeps the hand outside the cloth without feedback, and
 	# respects the existing hand targets for gestures, mounts and equipment.

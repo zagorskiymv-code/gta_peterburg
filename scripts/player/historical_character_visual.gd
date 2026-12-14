@@ -111,6 +111,9 @@ var _melee_clip := 0
 var _melee_time := 0.0
 var _melee_reaction := Vector3.ZERO
 var _damage_direction := Vector3.ZERO
+var punch_zone: StringName
+var _punch_side := 0.0
+var _punch_force := 0.0
 var _damage_elapsed := DAMAGE_REACTION_TIME
 var _damage_weight := 0.0
 var _firearm_hit := false
@@ -300,6 +303,7 @@ func reset_locomotion() -> void:
 	air_time = 0.0
 	_landing_strength = 0.0
 	_braking = 0.0
+	punch_zone = &""
 	_damage_elapsed = DAMAGE_REACTION_TIME
 	_damage_weight = 0.0
 	_foot_placement.reset()
@@ -429,7 +433,16 @@ func set_melee_reaction(rotation_offset: Vector3) -> void:
 	_melee_reaction = rotation_offset
 
 
+func react_to_punch(zone: StringName, direction: Vector3, contact: Vector3, force: float) -> void:
+	react_to_damage(direction)
+	punch_zone = zone
+	var side := to_local(contact).x
+	_punch_side = clampf(side * 6.0 + _damage_direction.x, -1.0, 1.0)
+	_punch_force = clampf(0.58 + force * 0.76, 0.6, 1.25)
+
+
 func react_to_damage(direction: Vector3, firearm_hit := false) -> void:
+	punch_zone = &""
 	var local := (global_basis.inverse() * direction).slide(Vector3.UP)
 	_damage_direction = local.normalized() if not local.is_zero_approx() else Vector3.BACK
 	# Restart the impulse from the current weight instead of accumulating joint offsets.
@@ -588,6 +601,8 @@ func _sample_damage_reaction(delta: float) -> void:
 	_damage_elapsed = minf(_damage_elapsed + delta, DAMAGE_REACTION_TIME)
 	var peak := 0.022 if _firearm_hit else 0.042
 	_damage_weight = smoothstep(0.0, peak, _damage_elapsed) * (1.0 - smoothstep(0.055, DAMAGE_REACTION_TIME, _damage_elapsed))
+	if _damage_elapsed >= DAMAGE_REACTION_TIME:
+		punch_zone = &""
 
 
 func _apply_firearm_flinch() -> void:
@@ -618,6 +633,9 @@ func _sync_hero_rig() -> void:
 					Slot.KNIFE:
 						right = lerpf(right, 0.96, weight)
 			_hero_rig.set_grip(left, right)
+		elif enable_melee_animation:
+			_hero_rig.set_grip(lerpf(0.70 if carry_arm == 0 else 0.16, 1.0, _melee_weight),
+					lerpf(0.70 if carry_arm == 1 else 0.19, 1.0, _melee_weight))
 
 
 # Sample the prop after its final animation for this frame. Only the skin
@@ -756,6 +774,8 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 			arm_response = lerpf(arm_blend, 1.0, _melee_weight)
 			arms[index].rotation.y = _hero_motion.melee_yaw[index] * _melee_weight
 		var damage := _damage_weight
+		if punch_zone == &"abdomen":
+			arm = arm.lerp(Vector3(0.24, 1.16, 0.14), damage)
 		if damage > 0.0:
 			arm.x += damage * (-_damage_direction.z * 0.30 + _damage_direction.x * side * 0.24)
 			arm.y += damage * 0.29
@@ -781,6 +801,16 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 			feet[index] = Vector2(ankle.origin.z, ankle.origin.y)
 			lateral_targets[index] = ankle.origin.x
 			ankle_bases[index] = ankle.basis
+	# Transfer weight over the planted foot. Subtract the same offset from
+	# the ankle targets so the leg solver keeps both soles in world space.
+	var punch := _melee_weight if _melee_clip in [0, 1, 2] else 0.0
+	var drive := smoothstep(0.19, 0.48, _melee_time) * (1.0 - smoothstep(0.53, 0.88, _melee_time))
+	var windup := sin(PI * clampf(_melee_time / 0.30, 0.0, 1.0))
+	body.position.z = punch * (0.036 * windup - 0.108 * drive)
+	var impact := _damage_weight * _punch_force if punch_zone != &"" else 0.0
+	body.position.z += impact * (0.095 if punch_zone == &"abdomen" else 0.057) * _damage_direction.z
+	for index in 2:
+		feet[index].x -= body.position.z
 	var hip := HIP_HEIGHT + sin(breath) * 0.003 - _hero_motion.hip_drop - _braking * 0.047
 	if redesigned_hero:
 		var upright := (1.0 - run_blend) * (1.0 - airborne_blend) * (1.0 - impact_weight)
@@ -807,6 +837,9 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	pelvis.y += _balance.turn * 0.095 * free_pose
 	body.rotation = pelvis
 	hip -= _melee_weight * (0.045 + absf(_hero_motion.melee_torso.x) * 0.13)
+	hip -= punch * (0.036 * windup + (0.046 if _melee_clip == 1 else 0.0) * drive)
+	if punch_zone == &"abdomen":
+		hip -= 0.085 * impact
 	var weight_shift := _hero_motion.melee_torso.z * _melee_weight * 0.20 + _damage_direction.x * _damage_weight * 0.067
 	weight_shift += 0.038 * _foot_placement.pressure
 	weight_shift += (_balance.inertia.x * 0.032 + reach.x * 0.17) * free_pose
@@ -828,13 +861,29 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	torso_pose.z -= pelvis.z * 0.75
 	torso_pose.z -= clampf(turn_error, -0.75, 0.75) * 0.10 * movement_blend
 	torso_pose = torso_pose.lerp(_hero_motion.melee_torso, _melee_weight) + _melee_reaction
-	torso_pose += Vector3(_damage_direction.z * 0.35, _damage_direction.x * 0.13, -_damage_direction.x * 0.31) * _damage_weight
+	# Delayed torso follow-through, with the head responding first on a high contact.
+	var snap := Vector3.ZERO
+	match punch_zone:
+		&"face":
+			snap = Vector3(0.39 * _damage_direction.z, -0.46 * _punch_side, -0.23 * _punch_side) * impact
+			torso_pose += Vector3(0.16 * _damage_direction.z, -0.10 * _punch_side, -0.08 * _punch_side) * impact * smoothstep(0, 0.11, _damage_elapsed)
+		&"abdomen":
+			torso_pose += Vector3(-0.54, -0.16 * _punch_side, 0.13 * _punch_side) * impact
+			snap.x = -0.23 * impact
+		&"chest":
+			torso_pose += Vector3(0.33 * _damage_direction.z, -0.38 * _punch_side, -0.15 * _punch_side) * impact
+			snap.x = -0.18 * impact
+		_:
+			torso_pose += Vector3(_damage_direction.z * 0.35, _damage_direction.x * 0.13, -_damage_direction.x * 0.31) * _damage_weight
 	upper_body.rotation = torso_pose
 	var look := turn_error * 0.18 * movement_blend + _balance.turn * 0.18
 	var head_angles := head.rotation
 	head_angles.x = lerpf(head_angles.x, -torso_pose.x * 0.32 + _damage_weight * 0.15, arm_blend)
 	head_angles.y = lerpf(head_angles.y, look - (torso_pose.y + pelvis.y) * 0.48, arm_blend)
 	head_angles.z = _damage_direction.x * _damage_weight * 0.12 - (torso_pose.z + pelvis.z) * 0.45
+	head_angles.x += snap.x * arm_blend
+	head_angles.y += snap.y * arm_blend
+	head_angles.z += snap.z
 	head.rotation = head_angles
 	var knee_response := 1.0 - exp(-delta * 16.0)
 	for index in 2:
