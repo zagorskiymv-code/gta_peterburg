@@ -14,10 +14,15 @@ const CONTRACT_CAMERA:="58d0dba81ec54217df5d241cf435161788e21d50d783b8a4f545daff
 const UPSTREAM_CAMERA:="81780c7c2097f96323557aa3d1e9de8e64789a86ca61d44cbb784b0d3293aa33"
 
 # Saint Isaac’s doorway and window trim, Winter Palace gate course, and
-# the decoration shared by the General Staff and its arch subtree.
+# the decoration shared by the General Staff and its arch subtree, plus the
+# New Hermitage portico, facade, and sculpted Atlantes.
 # Match BOTH editions, not an allow-list: the fixture stays immutable, and
 # neither the old intrusions nor a different change may ship on this path.
 const OPENING_OWNERS := {
+	"Landmarks/NewHermitage": [
+		{"count": 53, "sha256": "57653a33831b54f68364823f5e44c641cd06ea59358cd1a6c016e87b8c4d9ebf"},
+		{"count": 50, "sha256": "5b7e079bc41447e80730eee38ac1b6bfddc64acee5b354d3540f396ec0bfabd9"},
+	],
 	"Landmarks/SaintIsaacsCathedral": [
 		{"count": 4521, "sha256": "55c499bd871edb2374ea8eb497f80a932086a086e478b1739b34c98b5585936b"},
 		{"count": 4526, "sha256": "4bc504aca0e26afa64ab4ae12a09f4c9af1c6855d8e56a9832b32c6f96705a7f"},
@@ -36,6 +41,10 @@ const OPENING_OWNERS := {
 	],
 }
 const OPENING_SOURCES := {
+	"scripts/world/landmark_sculpture.gd": [
+		"d7ed68920c1c3845aa94d886ddb0660a8727e8a26254d200923fc70d2613db84",
+		"6016b0b6b72b4eebc0f37e9fee088a7cbbad5cd415c7f8ea3bf7adab30cf535e",
+	],
 	"scenes/world/landmarks/isaac/cathedral.tscn": [
 		"66f22de3136088cf532113422853c1161935587ed9b90b59eddc7518c2dac31f",
 		"20714fbf484eb19577d6538ae20afdcaa487daeb8dfa976cec0976726ed55b0f",
@@ -46,7 +55,7 @@ const OPENING_SOURCES := {
 	],
 	"scripts/world/petersburg_landmarks.gd": [
 		"704dd61ebea2dfdd5a1f3006744690b5149d3616efd97477f5de9b2e8df157f4",
-		"759227ae13cd76e1b97e4deaf6fceeba5b0d376f01d30171777a8202ad06a20f",
+		"f67ea6aa3326c5f3dd1d41375a74879f8439c6177ca3d927d21e07cadd860c95",
 	],
 	"scripts/world/landmarks/general_staff.gd": [
 		"d560bc74e8406ed761e59f100b8d641597b0b1e31dff585a5f110e029e742dfe",
@@ -54,7 +63,18 @@ const OPENING_SOURCES := {
 	],
 }
 
+# The original fixture predates these resources. Check them separately so
+# changes to the shared mesh or distant levels of detail also fail the audit.
+const HERMITAGE_FILES := {
+	"res://scripts/world/landmarks/new_hermitage.gd": "67a5dd7673af2b6ef13acd074c4ef5652699d8be7527b5ca5dede7bf2232d9d6",
+	"res://materials/hermitage_granite.gdshader": "561342a255f2a8ad621fb0c3f06835e0056bcf0581b0cd2653f45ea6fa10fc62",
+	"res://resources/architecture/atlas.res": "0a420814dfe28587e9f684e948e665805b395d5ceaf702c073ce0ac9511ab684",
+}
+
 static func _expect_openings(reference: Dictionary, failed: Array) -> void:
+	for path in HERMITAGE_FILES:
+		if FileAccess.get_sha256(path) != HERMITAGE_FILES[path]:
+			failed.append("Hermitage resource:" + path)
 	for key in OPENING_OWNERS:
 		var frozen: Dictionary = reference.owners.get(key, {})
 		var first: Dictionary = OPENING_OWNERS[key][0]

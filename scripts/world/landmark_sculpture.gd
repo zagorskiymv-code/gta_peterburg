@@ -48,21 +48,6 @@ func horse_and_rider() -> Mesh:
 	return sculpt.commit()
 
 
-func atlas() -> Mesh:
-	var sculpt := SurfaceTool.new()
-	sculpt.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for side in [-1, 1]:
-		_link(sculpt, Vector3(side * 0.19, 0.19, 0), Vector3(side * 0.18, 1.66, 0), 0.31, 0.39)
-		_oval(sculpt, Vector3(side * 0.19, 0.14, 0.09), Vector3(0.32, 0.23, 0.53))
-		_link(sculpt, Vector3(side * 0.33, 2.43, 0), Vector3(side * 0.63, 2.65, 0), 0.33, 0.24)
-		_link(sculpt, Vector3(side * 0.63, 2.65, 0), Vector3(side * 0.49, 3.20, 0.04), 0.24, 0.18)
-		_oval(sculpt, Vector3(side * 0.49, 3.21, 0.04), Vector3(0.25, 0.21, 0.23))
-	_oval(sculpt, Vector3(0, 1.51, 0), Vector3(0.71, 0.57, 0.45))
-	_oval(sculpt, Vector3(0, 2.09, 0), Vector3(0.83, 1.06, 0.49))
-	_oval(sculpt, Vector3(0, 2.75, 0.07), Vector3(0.38, 0.50, 0.38))
-	return sculpt.commit()
-
-
 func angel() -> Mesh:
 	var sculpt := SurfaceTool.new()
 	sculpt.begin(Mesh.PRIMITIVE_TRIANGLES)
