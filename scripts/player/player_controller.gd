@@ -322,6 +322,10 @@ func _try_step_up(motion: Vector3) -> bool:
 	return CharacterStep.try_step(self, motion, _capsule_radius, _step_collision, _tread_probe)
 
 
+func walk_motion_strength() -> float:
+	return _walk_camera
+
+
 func set_walk_camera(value: float) -> void:
 	_walk_camera = clampf(value, 0.0, 1.0)
 	if _walk_camera == 0.0:

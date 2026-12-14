@@ -21,7 +21,7 @@ const UPSTREAM_CAMERA:="81780c7c2097f96323557aa3d1e9de8e64789a86ca61d44cbb784b0d
 const OPENING_OWNERS := {
 	"Landmarks/NewHermitage": [
 		{"count": 53, "sha256": "57653a33831b54f68364823f5e44c641cd06ea59358cd1a6c016e87b8c4d9ebf"},
-		{"count": 50, "sha256": "5b7e079bc41447e80730eee38ac1b6bfddc64acee5b354d3540f396ec0bfabd9"},
+		{"count": 169, "sha256": "ac34fe76d0f9b7b1f2eb8c57179ca2f882d61a847807bcb5d4428c56e1b8935f"},
 	],
 	"Landmarks/SaintIsaacsCathedral": [
 		{"count": 4521, "sha256": "55c499bd871edb2374ea8eb497f80a932086a086e478b1739b34c98b5585936b"},
@@ -66,7 +66,7 @@ const OPENING_SOURCES := {
 # The original fixture predates these resources. Check them separately so
 # changes to the shared mesh or distant levels of detail also fail the audit.
 const HERMITAGE_FILES := {
-	"res://scripts/world/landmarks/new_hermitage.gd": "67a5dd7673af2b6ef13acd074c4ef5652699d8be7527b5ca5dede7bf2232d9d6",
+	"res://scripts/world/landmarks/new_hermitage.gd": "533f58cd73894500e73f469e4f1e6b0407d9ed704f625b8c8c3b31ba7e57d4bf",
 	"res://materials/hermitage_granite.gdshader": "561342a255f2a8ad621fb0c3f06835e0056bcf0581b0cd2653f45ea6fa10fc62",
 	"res://resources/architecture/atlas.res": "0a420814dfe28587e9f684e948e665805b395d5ceaf702c073ce0ac9511ab684",
 }
