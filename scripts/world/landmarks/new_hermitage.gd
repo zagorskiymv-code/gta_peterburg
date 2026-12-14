@@ -103,17 +103,23 @@ func _entrance() -> void:
 func _portico(museum: Node3D) -> void:
 	Geometry.box(museum, "PorticoPlatform", Vector3(0, -0.27, 11.52),
 			Vector3(12.2, 0.96, 5.25), limestone, true)
-	blocks.append(Geometry.box_transform(Vector3(0, 4.83, 11.61), Vector3(12.24, 0.83, 4.68)))
+	# Split the 26 cm rise so a walking player can reach the statues on foot.
+	Geometry.box(museum, "PorticoStep", Vector3(0, -0.03, 11.75),
+			Vector3(13.12, 0.22, 5.71), limestone, true)
+	var canopy := Geometry.group(museum, "PorticoRoof")
+	var mouldings: Array[Transform3D] = []
+	var beam: Array[Transform3D] = []
+	beam.append(Geometry.box_transform(Vector3(0, 4.83, 11.61), Vector3(12.24, 0.83, 4.68)))
 	for profile: Vector3 in [Vector3(4.45, 0.12, 12.39), Vector3(4.59, 0.08, 12.48),
 			Vector3(5.14, 0.09, 12.55), Vector3(5.38, 0.15, 12.83), Vector3(5.51, 0.09, 13.0)]:
-		trim.append(Geometry.box_transform(Vector3(0, profile.x, 11.61),
+		mouldings.append(Geometry.box_transform(Vector3(0, profile.x, 11.61),
 				Vector3(profile.z, profile.y, profile.z - 7.5)))
 	for i in 41:
-		trim.append(Geometry.box_transform(Vector3((i - 20) * 0.308, 5.24, 14.06), Vector3(0.15, 0.16, 0.27)))
+		mouldings.append(Geometry.box_transform(Vector3((i - 20) * 0.308, 5.24, 14.06), Vector3(0.15, 0.16, 0.27)))
 	# Recessed ceiling panels between the front beam and the entrance.
 	for i in range(-3, 4):
 		for z in [10.57, 11.99]:
-			trim.append(Geometry.box_transform(Vector3(i * 1.54, 4.376, z), Vector3(1.39, 0.04, 1.25)))
+			mouldings.append(Geometry.box_transform(Vector3(i * 1.54, 4.376, z), Vector3(1.39, 0.04, 1.25)))
 	var inscription := TextMesh.new()
 	# Isolate glyph generation from the shared shop sign font cache.
 	inscription.font = preload("res://resources/fonts/OldStandard-Regular.ttf").duplicate()
@@ -121,7 +127,9 @@ func _portico(museum: Node3D) -> void:
 	inscription.font_size = 96
 	inscription.pixel_size = 0.005
 	inscription.depth = 0.034
-	Geometry.mesh_part(museum, "Inscription", Vector3(0, 4.84, 13.96), inscription, walnut)
+	Geometry.mesh_part(canopy, "Inscription", Vector3(0, 4.84, 13.96), inscription, walnut)
+	Geometry.batch(canopy, "PorticoBeam", BoxMesh.new(), sandstone, beam)
+	Geometry.batch(canopy, "PorticoRelief", BoxMesh.new(), limestone, mouldings)
 	var figures: Array[Transform3D] = []
 	for side in [-1, 1]:
 		for i in 4:
@@ -133,9 +141,14 @@ func _portico(museum: Node3D) -> void:
 				Vector3(0.68, 0.5, 0.91), Vector3(0.96, 0.06, 1.0), Vector3(1.03, 0.08, 1.08)]:
 			bases.append(Geometry.box_transform(Vector3(placement.origin.x, profile.x, placement.origin.z),
 					Vector3(profile.z, profile.y, profile.z)))
-		Geometry.collider(museum, "AtlasPedestal", placement.origin + Vector3.UP * 0.33, Vector3(0.88, 2.14, 0.78))
+		Geometry.collider(museum, "AtlasPedestal", placement.origin - Vector3.UP * 0.43, Vector3(1.02, 0.86, 1.02))
 		# Keep the elbows clear of adjoining figures at the existing bay spacing.
 		figures[i] = placement.scaled_local(Vector3(0.925, 1, 1))
 	var stone := ShaderMaterial.new()
 	stone.shader = preload("res://materials/hermitage_granite.gdshader")
 	Geometry.batch(museum, "TenGraniteAtlantes", ATLAS, stone, figures)
+	if not Engine.is_editor_hint():
+		var event := preload("res://scripts/world/landmarks/atlantes_event.gd").new()
+		event.name = "AtlantesEvent"
+		museum.add_child(event)
+		event.setup(figures, canopy, museum.get_node("TenGraniteAtlantes"))
