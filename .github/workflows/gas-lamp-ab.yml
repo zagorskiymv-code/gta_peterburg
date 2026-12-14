@@ -1,0 +1,103 @@
+name: Street lamp A/B (Godot 4.7.2, Mesa)
+on:
+  push:
+    branches: [ 'qa/gas-lamp-066ee8de' ]
+permissions: {}
+jobs:
+  lights:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        sample: [forward-head, gl-head, forward-base, gl-base, budget]
+    env:
+      SAMPLE: ${{ matrix.sample }}
+      BASE: 315bbaec04d41029b2166508fe7d8a8c9f46efce
+      ORIGINAL: 4d8439833fcb03b60e695de6f371608c25be73e3
+      REV: 066ee8def2b99c3c0f8f74566481c6d47e9007e0
+      TREE: 74db6f9f31713be24389754b531dd1fc756ff1a0
+      GIT_TERMINAL_PROMPT: '0'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LP_NUM_THREADS: '3'
+    steps:
+      - name: Pin source trees and renderer, without check-out credentials
+        run: |
+          set -euo pipefail
+          git init -q src
+          git -C src fetch -q --no-tags --depth=14 https://github.com/zagorskiymv-code/gta_peterburg.git "$GITHUB_SHA"
+          test "$(git -C src rev-parse "$GITHUB_SHA^")" = "$REV"
+          test "$(git -C src rev-parse "$REV^{tree}")" = "$TREE"
+          test "$(git -C src rev-parse "$BASE^{tree}")" = "$ORIGINAL"
+          git -C src merge-base --is-ancestor "$BASE" "$REV"
+          git -C src diff --check "$BASE" "$REV"
+          git -C src show "$GITHUB_SHA":.github/lamp-visual.gd > "$RUNNER_TEMP/visual.gd"
+          if [ "$SAMPLE" = 'budget' ]; then
+            git -C src show "$GITHUB_SHA":.github/lamp-budget.gd > "$RUNNER_TEMP/budget.gd"
+          fi
+          mkdir -p "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 --proto '=https' --tlsv1.2 -o godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum --check
+          unzip -p godot.zip Godot_v4.7.2-stable_linux.x86_64 > godot
+          chmod 755 godot
+          ./godot --version
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          if ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1 || ! test -x /usr/bin/xvfb-run; then
+            sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3 -qq update
+            sudo apt-get -qq install --no-install-recommends xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri
+          fi
+      - name: Matched near, street and distant captures at 960x540 with fixed 60 Hz simulation
+        shell: bash
+        run: |
+          set -euo pipefail
+          export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+          method=forward_plus
+          driver=vulkan
+          script=visual
+          if [[ "$SAMPLE" == gl* ]]; then method=gl_compatibility; driver=opengl3; fi
+          if [ "$SAMPLE" = 'budget' ]; then script=budget; fi
+          rc=0
+          sides=(base head)
+          if [[ "$SAMPLE" = *-* ]]; then sides=("${SAMPLE##*-}"); fi
+          for side in "${sides[@]}"; do
+            rev="$BASE"
+            if [ "$side" = head ]; then rev="$REV"; fi
+            dir="$RUNNER_TEMP/$side"
+            git -C src worktree add --quiet --detach "$dir" "$rev"
+            export XDG_DATA_HOME="$RUNNER_TEMP/user-$side"
+            export XDG_CACHE_HOME="$RUNNER_TEMP/cache-$side"
+            out="$RUNNER_TEMP/results/$side"
+            mkdir -p "$out"
+            echo "$side $rev $(git -C "$dir" rev-parse HEAD^{tree}) $method $driver" | tee "$out/commit.txt"
+            godot --headless --editor --path "$dir" --import > "$out/import.log" 2>&1 || { tail -35 "$out/import.log"; exit 1; }
+            cmd=(xvfb-run -a -s '-screen 0 1280x900x24 +extension GLX +render -noreset' godot --path "$dir" --display-driver x11 --rendering-method "$method" --rendering-driver "$driver" --audio-driver Dummy --disable-vsync --resolution 960x540 --fixed-fps 60)
+            timeout 620 "${cmd[@]}" --script "$RUNNER_TEMP/$script.gd" -- "--out=$out" 2>&1 | tee "$out/scene.log" || rc=1
+            test -n "$(find "$out" -name '*.json' -type f -size +0c -print -quit)" || rc=1
+            if [ "$script" = visual ]; then
+              test -n "$(find "$out" -name '*.png' -type f -size +0c -print -quit)" || rc=1
+              for test in distant_gas rain_contact; do
+                timeout 100 "${cmd[@]}" --script "res://scripts/tools/test_${test}_pixels.gd" 2>&1 | tee "$out/$test.log" || rc=1
+              done
+              grep 'DISTANT GAS PIXELS' "$out/distant_gas.log" || rc=1
+            fi
+            if grep -RI -E --include='*.log' 'SCRIPT ERROR|Parse Error|SHADER ERROR|Shader compilation failed|^ERROR:' "$out"; then rc=1; fi
+          done
+          exit "$rc"
+      - name: Baseline logs, counters and frames
+        if: always() && !endsWith(matrix.sample, '-head')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lamps-${{ matrix.sample }}-base
+          path: ${{ runner.temp }}/results/base
+          retention-days: 3
+          if-no-files-found: warn
+      - name: Candidate logs, counters and frames
+        if: always() && !endsWith(matrix.sample, '-base')
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lamps-${{ matrix.sample }}-head
+          path: ${{ runner.temp }}/results/head
+          retention-days: 3
+          if-no-files-found: warn
