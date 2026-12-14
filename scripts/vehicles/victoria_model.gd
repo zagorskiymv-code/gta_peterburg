@@ -13,6 +13,10 @@ const FRONT_AXLE := -1.04
 const REAR_AXLE := 1.02
 const FRONT_RADIUS := 0.43
 const REAR_RADIUS := 0.56
+const SPOKE_COUNT := 12
+const SPOKE_PITCH := TAU / SPOKE_COUNT
+const TRUE_STEP := SPOKE_PITCH / 3.0
+const STEP_MARGIN := SPOKE_PITCH / 10.0
 
 const RACE_SEAT := Vector3(-0.245, 1.005, 0.53)
 const RACE_FRONT_AXLE := -1.18
@@ -45,6 +49,10 @@ var _headlight_beams: Array[SpotLight3D] = []
 var _front: Array[Node3D] = []
 var _axles: Array[Node3D] = []
 var _radii: Array[float] = []
+var _spokes: Array[Node3D] = []
+var _bolts: Array[Node3D] = []
+var _roll_frame := -1
+var _frame_arc := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 var _tiller: Node3D
 var _pivots: Array[Node3D] = []
 var _body_parts: Array[Node3D] = []
@@ -131,7 +139,7 @@ func wheelbase() -> float:
 func animate_running_gear(distance: float, steering: float, rear_locked := false) -> void:
 	var rolling_wheels := _front.size() if rear_locked else _axles.size()
 	for index in rolling_wheels:
-		_axles[index].rotate_x(-distance / _radii[index])
+		_roll(index, -distance / _radii[index])
 	var curvature := tan(steering) / wheelbase()
 	for pivot in _front:
 		var wheel_angle := atan2(tan(steering), 1.0 + pivot.position.x * curvature)
@@ -153,7 +161,39 @@ func animate_wheels(speeds: PackedFloat32Array, steering: float, lock: float, de
 	animate_running_gear(0.0, steering)
 	for index in _axles.size():
 		var roll := speeds[index] * (1.0 - smoothstep(0.0, 0.55, lock) if index >= 2 else 1.0)
-		_axles[index].rotate_x(-roll * delta / _radii[index])
+		_roll(index, -roll * delta / _radii[index])
+
+
+# A regular twelve-spoke wheel appears to turn backwards past 15 degrees per
+# displayed frame. Ease only its repeating detail towards 13 degrees. The tyre,
+# felloe and hub still roll through the complete signed distance.
+static func _spoke_step(arc: float) -> float:
+	var excess := absf(arc) - TRUE_STEP
+	if excess <= 0.0:
+		return arc
+	return signf(arc) * (TRUE_STEP + STEP_MARGIN * excess / (STEP_MARGIN + excess))
+
+
+func _roll(index: int, arc: float) -> void:
+	if arc == 0.0:
+		return
+	_axles[index].rotate_x(arc)
+	# Several physics ticks can precede one render, and distant AI can deliver
+	# multiple ticks of travel at once. Apply the limit once to the total.
+	var frame := Engine.get_process_frames()
+	if frame != _roll_frame:
+		_roll_frame = frame
+		_frame_arc.fill(0.0)
+	var before := _frame_arc[index]
+	var after := before + arc
+	_frame_arc[index] = after
+	if absf(before) <= TRUE_STEP and absf(after) <= TRUE_STEP:
+		return
+	var correction := _spoke_step(after) - _spoke_step(before) - arc
+	var axis := _spokes[index].basis.y
+	var offset := Basis(Vector3.RIGHT, atan2(axis.z, axis.y) + correction)
+	_spokes[index].basis = offset
+	_bolts[index].basis = offset
 
 
 func _build_chassis(parent: Node3D) -> void:
@@ -235,8 +275,8 @@ func _wheel(at: Vector3, radius: float, front: bool) -> void:
 	G.mesh_part(wheel, "PaintedFelloe", Vector3.ZERO, felloe, _lacquer).rotation.z = PI / 2.0
 	var spokes: Array[Transform3D] = []
 	var length := radius - 0.135
-	for index in 12:
-		var turn := Basis(Vector3.RIGHT, TAU * float(index) / 12.0)
+	for index in SPOKE_COUNT:
+		var turn := Basis(Vector3.RIGHT, SPOKE_PITCH * index)
 		spokes.append(Transform3D(turn.scaled_local(Vector3(0.036, length, 0.033)),
 				turn * Vector3(0, length * 0.5 + 0.059, 0)))
 	if racing:
@@ -246,9 +286,12 @@ func _wheel(at: Vector3, radius: float, front: bool) -> void:
 		spoke.height = 1.0
 		spoke.radial_segments = 8
 		G.batch(wheel, "TaperedAshSpokes", spoke, _racing_ash, spokes)
-		(wheel.get_node("TaperedAshSpokes") as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	else:
 		G.batch(wheel, "AshSpokes", BoxMesh.new(), _ash, spokes)
+	var batch := wheel.get_node("TaperedAshSpokes" if racing else "AshSpokes") as MultiMeshInstance3D
+	if racing:
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_spokes.append(batch)
 	_cylinder(wheel, "IronHub", Vector3.ZERO, 0.087, 0.15, _steel).rotation.z = PI / 2.0
 	var outside := signf(at.x)
 	_cylinder(wheel, "BrassHubCap", Vector3(outside * 0.084, 0, 0), 0.051, 0.034, _brass).rotation.z = PI / 2.0
@@ -259,6 +302,7 @@ func _wheel(at: Vector3, radius: float, front: bool) -> void:
 		bolts.append(G.box_transform(Vector3(outside * 0.082, cos(angle) * 0.068, sin(angle) * 0.068),
 				Vector3(0.021, 0.017, 0.017)))
 	G.batch(wheel, "HubBolts", BoxMesh.new(), _brass, bolts)
+	_bolts.append(wheel.get_node("HubBolts") as MultiMeshInstance3D)
 
 
 func _fender(parent: Node3D, side: float, wheel_radius: float, z: float) -> void:
