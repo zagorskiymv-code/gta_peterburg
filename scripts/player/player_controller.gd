@@ -34,7 +34,8 @@ const AIM_FOV := 55.0
 const RIFLE_FOV := 58.0
 const RIFLE_EYE_NEAR := 0.024
 const HERO_PORTRAIT_LAYER := 20
-const PLAYER_REACH_BONUS := 0.12
+const KNIFE_REACH_BONUS := 0.12
+const FIST_REACH_BONUS := 0.055
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
@@ -78,7 +79,7 @@ var _rifle_eye_set := false
 func _ready() -> void:
 	add_to_group(&"pedestrian_camera")
 	_fist_combo = melee.combo.duplicate()
-	melee.reach_bonus = PLAYER_REACH_BONUS
+	melee.reach_bonus = FIST_REACH_BONUS
 	equipment.configure(inventory, character_visual)
 	firearm.configure(inventory, equipment)
 	equipment.weapon_attack_requested.connect(_on_weapon_attack)
@@ -124,7 +125,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					(equipment.equipped != null and equipment.equipped.is_firearm())):
 			var facing := Vector3.FORWARD.rotated(Vector3.UP, camera_yaw)
 			if not equipment.request_weapon_attack(facing):
-				melee.request_attack(facing)
+				var opening := 1 if camera_pitch < deg_to_rad(-38) else (2 if camera_pitch < deg_to_rad(-25) else 0)
+				melee.request_attack(facing, opening)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
 			and _camera.is_current() and (is_physics_processing() or passenger_view):
@@ -195,12 +197,13 @@ func _physics_process(delta: float) -> void:
 
 	var start := global_position
 	melee.apply_push(self, delta)
+	var push := global_position - start
 	var stepped := grounded and velocity.y <= 0.0 and _try_step_up(horizontal * delta)
 	move_and_slide()
 	if stepped:
 		apply_floor_snap()
 	var travel := global_position - start
-	var facing := travel.slide(Vector3.UP)
+	var facing := (travel - push).slide(Vector3.UP)
 	if facing.length_squared() < pow(0.8 * delta, 2.0) and not direction.is_zero_approx():
 		facing = direction
 	if melee.is_attacking() and (not _can_melee() or not is_on_floor() or sprinting):
@@ -295,7 +298,9 @@ func _on_equipment_changed(definition: Definition, _slot: int) -> void:
 	melee.combo = definition.strikes if blade else _fist_combo
 	melee.damage = definition.damage if blade else 1
 	melee.fencing = blade and definition.is_duel_blade()
-	melee.reach_bonus = 0.0 if melee.fencing else PLAYER_REACH_BONUS
+	melee.reach_bonus = FIST_REACH_BONUS
+	if blade:
+		melee.reach_bonus = 0.0 if melee.fencing else KNIFE_REACH_BONUS
 	melee.damage_reason = definition.id if melee.fencing else (&"knife" if blade else &"unarmed")
 	melee.strike_sound = definition.shot_sound if blade else null
 

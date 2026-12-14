@@ -182,6 +182,8 @@ func animate(visual: Visual, delta: float) -> void:
 		melee.facing = facing
 	melee.advance(delta, _block_left > 0 and state == State.FIGHT, is_active() and state != State.RETURN)
 	var weight := smoothstep(0.0, REACTION_LENGTH, _reaction_left)
+	if visual.punch_zone != &"":
+		weight *= 0.24
 	melee.apply_animation(visual, Vector3(0.21, _reaction_side * 0.24, -_reaction_side * 0.085) * weight)
 
 

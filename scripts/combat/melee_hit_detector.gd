@@ -8,6 +8,7 @@ const SOLID_LAYERS := 1 | 8 | TARGET_LAYERS
 var _sweep := CapsuleShape3D.new()
 var _query := PhysicsShapeQueryParameters3D.new()
 var _ray := PhysicsRayQueryParameters3D.new()
+var contact_zone: StringName
 var contact_position := Vector3.INF
 var contact_normal := Vector3.ZERO
 
@@ -21,7 +22,8 @@ func _init() -> void:
 
 
 func find_target(attacker: CharacterBody3D, facing: Vector3, reach: float,
-		from: Vector3, to: Vector3, only_target: CharacterBody3D = null) -> Health:
+		from: Vector3, to: Vector3, only_target: CharacterBody3D = null, punch := false) -> Health:
+	contact_zone = &""
 	contact_position = Vector3.INF
 	contact_normal = Vector3.ZERO
 	var space := attacker.get_world_3d().direct_space_state
@@ -56,8 +58,53 @@ func find_target(attacker: CharacterBody3D, facing: Vector3, reach: float,
 			ray_hit = space.intersect_ray(_ray)
 		if not ray_hit.is_empty() and ray_hit.collider != target:
 			continue
+		var visual := target.get_node_or_null("CharacterVisual")
+		if punch and visual and visual.has_method(&"head_hit_center"):
+			if not _check_punch(visual, from, to, facing):
+				continue
+			best = separation
+			selected = health
+			continue
 		best = separation
 		selected = health
 		contact_position = ray_hit.position if not ray_hit.is_empty() else from.lerp(to, 0.5)
 		contact_normal = ray_hit.normal if not ray_hit.is_empty() else -facing
 	return selected
+
+
+# Character capsules are for locomotion. Refine their broad-phase result
+# against the animated head and two short, torso-local capsule segments.
+func _check_punch(visual: Node, from: Vector3, to: Vector3, facing: Vector3) -> bool:
+	var torso: Node3D = visual.upper_body
+	var scale := torso.global_basis.y.length()
+	var head: Vector3 = visual.head_hit_center()
+	var nearest := INF
+	var zone: StringName
+	var point := Vector3.ZERO
+	var normal := Vector3.ZERO
+	for region in [&"face", &"chest", &"abdomen"]:
+		var a := head
+		var b := head
+		var radius: float = visual.head_hit_radius()
+		if region != &"face":
+			var high: bool = region == &"chest"
+			a = torso.to_global(Vector3.UP * (0.26 if high else 0.02))
+			b = torso.to_global(Vector3.UP * (0.40 if high else 0.13))
+			radius = (0.176 if high else 0.153) * scale
+		var pair := Geometry3D.get_closest_points_between_segments(from, to, a, b)
+		var separation := pair[0] - pair[1]
+		var gap := separation.length() - radius
+		if gap > FIST_RADIUS or gap >= nearest:
+			continue
+		nearest = gap
+		zone = region
+		# A sample ending inside a hurt volume must still mark the entry side.
+		var entry := from - pair[1]
+		normal = entry.normalized() if entry.dot(facing) < -0.04 else -facing
+		point = pair[1] + normal * radius
+	if zone == &"":
+		return false
+	contact_zone = zone
+	contact_position = point
+	contact_normal = normal
+	return true

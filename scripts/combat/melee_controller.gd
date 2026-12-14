@@ -2,6 +2,7 @@ extends Node
 
 const GameAudio = preload("res://scripts/audio/audio_manager.gd")
 
+signal punch_landed(target: Node, zone: StringName, point: Vector3)
 signal defended(point: Vector3, steel: bool)
 signal attack_started(clip_index: int)
 signal hit_landed(target: Node, attack: Attack)
@@ -64,13 +65,13 @@ func remaining_duration() -> float:
 	return combo[_index].duration() - _elapsed if is_attacking() else 0.0
 
 
-func request_attack(direction: Vector3) -> void:
+func request_attack(direction: Vector3, opening := 0) -> void:
 	if _stun > 0.0:
 		return
 	if not is_attacking():
 		if not combo.is_empty():
 			facing = direction
-			_start_attack(0)
+			_start_attack(clampi(opening, 0, combo.size() - 1))
 		return
 	var attack := combo[_index]
 	if _index + 1 < combo.size() and _elapsed >= attack.chain_open and _elapsed <= attack.chain_close:
@@ -156,7 +157,8 @@ func resolve(attacker: CharacterBody3D, visual: Visual, only_target: CharacterBo
 		var to := _previous_fist.lerp(fist, inverse_lerp(_previous_time, _elapsed, last)) + facing * reach_bonus
 		var speed := _previous_fist.distance_to(fist) / (_elapsed - _previous_time)
 		var strength := attack.reaction_strength * clampf(0.72 + speed * 0.07, 0.75, 1.32)
-		var health := _detector.find_target(attacker, facing, attack.reach + reach_bonus, from, to, only_target)
+		var punch := damage_reason == &"unarmed"
+		var health := _detector.find_target(attacker, facing, attack.reach + reach_bonus, from, to, only_target, punch)
 		if health == null and blade_base.is_finite() and _previous_heel.is_finite():
 			# Sample the entire rotating segment, clipping both endpoints to the contact window.
 			var steps := clampi(ceili(from.distance_to(to) / HitDetector.FIST_RADIUS), 1, 24)
@@ -169,6 +171,7 @@ func resolve(attacker: CharacterBody3D, visual: Visual, only_target: CharacterBo
 					break
 		var contact := _detector.contact_position
 		var normal := _detector.contact_normal
+		var zone := _detector.contact_zone
 		var defender: Node
 		if health:
 			defender = health.get_parent().get_node_or_null("Melee")
@@ -193,9 +196,15 @@ func resolve(attacker: CharacterBody3D, visual: Visual, only_target: CharacterBo
 			# The first hit may have created the citizen's counterattack controller.
 			if not defender:
 				defender = health.get_parent().get_node_or_null("Counterattack")
+			if punch and zone != &"":
+				_rebound = minf(0.68, strength)
+				if not health.is_dead():
+					var victim := health.get_parent().get_node("CharacterVisual")
+					victim.react_to_punch(zone, facing, contact, strength)
+				punch_landed.emit(health.get_parent(), zone, contact)
 			if defender and not health.is_dead():
-				defender.absorb(facing, strength)
-			_stance_hold = 0.76
+				defender.absorb(facing, strength, zone)
+			_stance_hold = 1.9 if punch else 0.76
 			if attacker.is_inside_tree() and is_instance_valid(health):
 				if health.get_parent().is_in_group(&"practice_target"):
 					WorldEffects.surface_hit(attacker, contact, normal, true, false)
@@ -240,14 +249,22 @@ func _bounce() -> void:
 	_landed = true
 	_queued = false
 	_rebound = 1.0
+	_stance_hold = 1.4
 	_impulse = -facing * 0.58
 
 
-func absorb(direction: Vector3, strength: float) -> void:
+func absorb(direction: Vector3, strength: float, zone: StringName = &"") -> void:
 	_impulse = direction * clampf(0.31 + strength * 1.55, 0.4, 1.9)
+	if zone == &"chest":
+		_impulse *= 1.15
+	elif zone == &"abdomen":
+		_impulse *= 0.56
+		guard_energy = maxf(0, guard_energy - strength * 0.36)
+	if damage_reason == &"unarmed":
+		_stance_hold = 1.9
 	_guard_lock = 0.15
 	guarding = false
-	_stun = 0.08 + 0.13 * strength
+	_stun = (0.23 if zone == &"abdomen" else 0.08) + 0.13 * strength
 	if is_attacking() and not is_recovering():
 		_end_attack()
 

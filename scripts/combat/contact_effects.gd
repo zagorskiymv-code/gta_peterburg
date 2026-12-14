@@ -18,6 +18,7 @@ var _stains: Array[MeshInstance3D] = []
 var _drop_mesh: QuadMesh
 var _stain_mesh: QuadMesh
 var _clothing_stain_mesh: QuadMesh
+var _bruise_mesh: QuadMesh
 var _stain_material: StandardMaterial3D
 var _particle_fade: Gradient
 var _floor_ray := PhysicsRayQueryParameters3D.new()
@@ -56,7 +57,7 @@ func show_contact(target: CharacterBody3D, at: Vector3, direction: Vector3, stre
 	var power := clampf(strength + (0.25 if lethal else 0.0), 0.0, 1.0)
 	if _drop_mesh == null:
 		_build_resources()
-	_launch_burst(at, travel, outward, power, kind)
+	_launch_burst(at, travel, outward, power, kind, lethal)
 	_mark_character(target, at, outward, power, kind)
 	if lethal and quality == Quality.FULL:
 		_mark_floor(target, at + travel * 0.21, power)
@@ -76,6 +77,10 @@ func _build_resources() -> void:
 	_clothing_stain_mesh.size = Vector2(0.18, 0.17)
 	_clothing_stain_mesh.material = _material(STAIN, Color(0.43, 0.035, 0.057, 0.94))
 
+	_bruise_mesh = QuadMesh.new()
+	_bruise_mesh.size = Vector2(0.086, 0.066)
+	_bruise_mesh.material = _material(STAIN, Color(0.25, 0.067, 0.10, 0.91))
+
 	_particle_fade = Gradient.new()
 	_particle_fade.offsets = PackedFloat32Array([0.0, 0.32, 1.0])
 	_particle_fade.colors = PackedColorArray([Color(1, 1, 1, 0.82), Color(1, 1, 1, 0.67), Color(1, 1, 1, 0)])
@@ -91,7 +96,7 @@ func _material(texture: Texture2D, tint: Color) -> StandardMaterial3D:
 	return material
 
 
-func _launch_burst(at: Vector3, travel: Vector3, outward: Vector3, power: float, kind: StringName) -> void:
+func _launch_burst(at: Vector3, travel: Vector3, outward: Vector3, power: float, kind: StringName, lethal: bool) -> void:
 	var limit := MAX_BURSTS if quality == Quality.FULL else MAX_LOW_BURSTS
 	if _bursts.size() >= limit:
 		_remove_burst(_bursts.front())
@@ -114,6 +119,13 @@ func _launch_burst(at: Vector3, travel: Vector3, outward: Vector3, power: float,
 	burst.color_ramp = _particle_fade
 	burst.explosiveness = 0.97
 	var count := 96 if headshot else (58 if firearm_hit else (46 if blade_hit else 34))
+	if kind == &"unarmed" and not lethal:
+		count = 5 + roundi(power * 8)
+		burst.scale_amount_min = 0.07
+		burst.scale_amount_max = 0.24
+		burst.initial_velocity_min = 0.32
+		burst.initial_velocity_max = 1.4 + power
+		burst.gravity = Vector3(0, -4.6, 0)
 	burst.amount = count if quality == Quality.FULL else mini(22, roundi(float(count) / 3.0))
 	burst.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	burst.emission_sphere_radius = 0.10 if headshot else 0.046
@@ -145,7 +157,7 @@ func _mark_character(target: CharacterBody3D, at: Vector3, outward: Vector3, pow
 		return
 	var stain := MeshInstance3D.new()
 	stain.name = "BloodMark"
-	stain.mesh = _clothing_stain_mesh
+	stain.mesh = _bruise_mesh if kind == &"unarmed" else _clothing_stain_mesh
 	stain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var scale_factor := lerpf(0.85, 1.38, power)
 	if kind == &"headshot":

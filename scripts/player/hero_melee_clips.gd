@@ -4,7 +4,7 @@ const NAMES: Array[StringName] = [&"LeftJab", &"RightCross", &"LeftHook", &"Knif
 const CHANNELS := ["melee_left_arm", "melee_right_arm", "melee_torso", "melee_yaw"]
 const REST := [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector2.ZERO]
 const GUARD := [
-	Vector3(0.82, 1.36, 0.12), Vector3(0.66, 1.48, 0.12),
+	Vector3(0.99, 1.54, 0.10), Vector3(0.91, 1.68, 0.11),
 	Vector3(-0.035, -0.13, -0.035), Vector2(-0.15, 0.20),
 ]
 
@@ -21,22 +21,28 @@ const COVER := [
 # the two shoulder yaws. Attack definitions map their windows to these keys.
 const STRIKES := [
 	[
-		[0.24, [Vector3(0.58, 1.42, 0.13), GUARD[1], Vector3(0.02, 0.04, 0.03), Vector2(-0.10, 0.21)]],
-		[0.42, [Vector3(1.43, 0.23, 0.045), GUARD[1], Vector3(-0.12, -0.27, -0.05), Vector2(-0.11, 0.30)]],
-		[0.50, [Vector3(1.55, 0.12, 0.05), GUARD[1], Vector3(-0.15, -0.35, -0.055), Vector2(-0.09, 0.35)]],
-		[0.58, [Vector3(1.27, 0.48, 0.08), GUARD[1], Vector3(-0.08, -0.22, -0.04), Vector2(-0.14, 0.26)]],
+		[0.18, [Vector3(0.73, 1.64, 0.13), GUARD[1], Vector3(0.01, 0.03, 0.03), Vector2(-0.10, 0.21)]],
+		[0.34, [Vector3(1.32, 0.98, 0.08), GUARD[1], Vector3(-0.06, -0.22, -0.04), Vector2(-0.10, 0.25)]],
+		[0.43, [Vector3(1.93, 0.29, 0.06), GUARD[1], Vector3(-0.13, -0.33, -0.06), Vector2(0.06, 0.27)]],
+		[0.50, [Vector3(2.08, 0.10, 0.05), GUARD[1], Vector3(-0.16, -0.39, -0.07), Vector2(0.14, 0.33)]],
+		[0.63, [Vector3(1.36, 0.97, 0.09), GUARD[1], Vector3(-0.09, -0.24, -0.06), Vector2(-0.06, 0.26)]],
+		[0.82, [Vector3(0.79, 1.60, 0.16), GUARD[1], GUARD[2], GUARD[3]]],
 	],
 	[
-		[0.24, [GUARD[0], Vector3(0.43, 1.47, 0.22), Vector3(0.02, -0.48, -0.10), Vector2(-0.33, 0.22)]],
-		[0.42, [GUARD[0], Vector3(1.38, 0.27, 0.12), Vector3(-0.16, 0.33, 0.07), Vector2(-0.27, 0.22)]],
-		[0.50, [GUARD[0], Vector3(1.52, 0.12, 0.09), Vector3(-0.20, 0.44, 0.12), Vector2(-0.32, 0.12)]],
-		[0.58, [GUARD[0], Vector3(1.28, 0.51, 0.10), Vector3(-0.12, 0.33, 0.08), Vector2(-0.26, 0.16)]],
+		[0.22, [GUARD[0], Vector3(0.36, 1.30, 0.26), Vector3(-0.04, -0.45, -0.09), Vector2(-0.33, 0.22)]],
+		[0.35, [GUARD[0], Vector3(0.76, 0.74, 0.14), Vector3(-0.17, -0.11, 0.01), Vector2(-0.26, 0.33)]],
+		[0.43, [GUARD[0], Vector3(1.11, 0.32, 0.08), Vector3(-0.25, 0.29, 0.08), Vector2(-0.31, 0.06)]],
+		[0.51, [GUARD[0], Vector3(1.29, 0.10, 0.06), Vector3(-0.28, 0.44, 0.11), Vector2(-0.32, -0.11)]],
+		[0.65, [GUARD[0], Vector3(0.94, 0.88, 0.14), Vector3(-0.18, 0.25, 0.10), Vector2(-0.29, 0.12)]],
+		[0.82, [GUARD[0], Vector3(0.69, 1.37, 0.15), Vector3(-0.09, -0.04, 0.01), GUARD[3]]],
 	],
 	[
-		[0.24, [Vector3(0.93, 1.04, 0.37), GUARD[1], Vector3(0.04, 0.42, 0.12), Vector2(0.86, 0.13)]],
-		[0.42, [Vector3(1.08, 0.61, 0.26), GUARD[1], Vector3(-0.12, 0.06, 0.03), Vector2(0.29, 0.23)]],
-		[0.50, [Vector3(1.23, 0.75, 0.075), GUARD[1], Vector3(-0.17, -0.37, -0.095), Vector2(-0.28, 0.29)]],
-		[0.58, [Vector3(1.31, 1.00, -0.035), GUARD[1], Vector3(-0.13, -0.54, -0.12), Vector2(-0.53, 0.36)]],
+		[0.23, [Vector3(0.84, 1.27, 0.42), GUARD[1], Vector3(-0.02, 0.26, 0.12), Vector2(0.30, 0.14)]],
+		[0.38, [Vector3(1.17, 0.85, 0.33), GUARD[1], Vector3(-0.10, 0.07, 0.04), Vector2(0.31, 0.21)]],
+		[0.47, [Vector3(1.31, 0.55, 0.20), GUARD[1], Vector3(-0.16, -0.29, -0.07), Vector2(0.15, 0.27)]],
+		[0.53, [Vector3(1.38, 0.64, 0.11), GUARD[1], Vector3(-0.20, -0.49, -0.11), Vector2(-0.02, 0.35)]],
+		[0.64, [Vector3(1.25, 1.03, 0.08), GUARD[1], Vector3(-0.13, -0.53, -0.10), Vector2(-0.29, 0.36)]],
+		[0.82, [Vector3(0.89, 1.41, 0.18), GUARD[1], Vector3(-0.04, -0.20, -0.05), GUARD[3]]],
 	],
 	[
 		[0.24, [GUARD[0], Vector3(1.13, 0.85, 0.40), Vector3(0, -0.37, 0), Vector2(-0.15, -0.58)]],

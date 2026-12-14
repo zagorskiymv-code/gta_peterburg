@@ -1,4 +1,4 @@
-[gd_resource type="Resource" load_steps=5 format=3]
+[gd_resource type="Resource" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/npc/citizen_combat_profile.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/combat/melee_attack.gd" id="2"]
@@ -22,6 +22,15 @@ recovery = 0.36
 reach = 1.04
 reaction_strength = 0.50
 
+[sub_resource type="Resource" id="Hook"]
+script = ExtResource("2")
+clip_index = 2
+windup = 0.24
+hit_open = 0.32
+hit_close = 0.46
+recovery = 0.37
+reaction_strength = 0.48
+
 [resource]
 script = ExtResource("1")
-strikes = Array[ExtResource("2")]([SubResource("Jab"), SubResource("Cross")])
+strikes = Array[ExtResource("2")]([SubResource("Jab"), SubResource("Cross"), SubResource("Hook")])
