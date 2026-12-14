@@ -52,6 +52,16 @@ func build(world: Node3D, font: Font) -> void:
 					_project_footprint(footprint, mesh.global_transform, layers)
 					continue
 			_project(mesh.mesh, mesh.global_transform, layers, layer)
+	var east := world.get_node_or_null("EastBirmingham")
+	if east:
+		var unit := BoxMesh.new()
+		for pose: Transform3D in east.footprints:
+			_project(unit, east.global_transform * pose, layers, Ink.BUILDING)
+		for rect: Rect2 in [Rect2(0,-6,244,12), Rect2(64,40,180,8), Rect2(64,-48,180,8),
+				Rect2(82,-90,8,180), Rect2(138,-90,12,180), Rect2(206,-90,8,180)]:
+			var center := rect.get_center()
+			var pose := Transform3D(Basis.from_scale(Vector3(rect.size.x,1,rect.size.y)), Vector3(center.x,0,center.y))
+			_project(unit, east.global_transform * pose, layers, Ink.STREET)
 	# The rows across the river and just beyond the district use instancing.
 	var near := world.get_node_or_null("BackgroundCity/Near")
 	if near:

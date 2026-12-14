@@ -87,7 +87,8 @@ func build(world: Node3D, paving: Material) -> void:
 				var offset := (point - verge.get_center()) / (verge.size * 0.5)
 				return 0.008 + 0.18 * (1.0 - smoothstep(0.0, 1.0, offset.length())),
 			_grass)
-	_wall(quarter, Vector3(200, 1.15, -5), Vector3(0.52, 2.4, 152))
+	_wall(quarter, Vector3(200, 1.15, -56.5), Vector3(0.52, 2.4, 49))
+	_wall(quarter, Vector3(200, 1.15, 24.5), Vector3(0.52, 2.4, 93))
 	for z in [-80.8, 70.7]:
 		_wall(quarter, Vector3(144.85, 1.15, z), Vector3(110.3, 2.4, 0.52))
 

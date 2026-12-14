@@ -112,6 +112,7 @@ func _ready() -> void:
 	RouteLinks.new().build(self, paving, flagstone)
 	preload("res://scripts/world/authentic_street_life.gd").new().build(self)
 	if not Engine.is_editor_hint():
+		add_child(preload("res://scenes/world/east_birmingham.tscn").instantiate())
 		$Lighting.index_street_lamps(self)
 		var registry := BuildingRegistry.new()
 		registry.name = "CityBuildingRegistry"
