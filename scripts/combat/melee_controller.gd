@@ -30,6 +30,9 @@ var blade_tip := Vector3.INF
 var _previous_heel := Vector3.INF
 var _deflection := 0.0
 var _angular_speed := 0.0
+var _blocked_phase := -1.0
+var _cover_blend := 0.0
+var _body_cover := 0.0
 var _rebound := 0.0
 var _stun := 0.0
 var _cover_side := 0.0
@@ -84,6 +87,7 @@ func advance(delta: float, guard := false, ready := false) -> void:
 	_stance_hold = maxf(0, _stance_hold - delta)
 	guarding = guard and not exhausted and not is_attacking() and _guard_lock == 0 and _stun == 0
 	_guard_time = _guard_time + delta if guarding else 0.0
+	_cover_blend = move_toward(_cover_blend, 1.0 if guarding else 0.0, delta * 10.0)
 	if not guarding and _guard_lock == 0:
 		guard_energy = minf(1.0, guard_energy + delta * 0.38)
 		if guard_energy >= 0.24:
@@ -98,15 +102,23 @@ func advance(delta: float, guard := false, ready := false) -> void:
 		remaining -= dt
 	# Track the incoming arc while the guard is up. The wrist cannot catch up instantly.
 	var lateral := 0.0
-	if guarding and fencing:
+	var cover_height := 0.0
+	if guarding:
 		for other in get_tree().get_nodes_in_group(&"melee_controllers"):
-			if other == self or not other.fencing or not other.is_attacking() or other.is_recovering():
+			if other == self or other.fencing != fencing or not other.is_attacking() or other.is_recovering():
 				continue
 			var offset: Vector3 = other.get_parent().global_position - get_parent().global_position
-			if offset.length_squared() < 5.0 and facing.dot(offset.normalized()) > 0.72 \
-					and other.combo[other._index].clip_index == 6:
+			if facing.dot(offset.normalized()) <= 0.72:
+				continue
+			var clip: int = other.combo[other._index].clip_index
+			if not fencing and other.damage_reason == &"unarmed" and offset.length_squared() < 1.65:
+				# Drop the forearms into the incoming line before contact.
+				if other.facing.dot(facing) < -0.56:
+					cover_height = maxf(cover_height, 1.0 if clip == 1 else (0.55 if clip == 2 else 0.0))
+			elif fencing and offset.length_squared() < 5.0 and clip == 6:
 				lateral = -0.17
 				break
+	_body_cover = move_toward(_body_cover, cover_height, delta * (11.0 if cover_height > _body_cover else 6.0))
 	_cover_side = move_toward(_cover_side, lateral, delta * 1.6)
 	var in_stance := ready or guarding or fencing or is_attacking() or _stance_hold > 0
 	stance_weight = move_toward(stance_weight, 1.0 if in_stance else 0.0,
@@ -119,12 +131,18 @@ func advance(delta: float, guard := false, ready := false) -> void:
 func apply_animation(visual: Visual, flinch := Vector3.ZERO) -> void:
 	if is_attacking():
 		var attack := combo[_index]
-		visual.set_melee_pose(attack.clip_index, attack.clip_time(_elapsed), stance_weight)
+		var phase := attack.clip_time(_elapsed)
+		if _blocked_phase >= 0.0:
+			# Return along the interrupted path. The recovery timer still runs,
+			# so a blocked attack cannot be cancelled into another strike.
+			var back := smoothstep(_blocked_phase, 0.90, phase)
+			phase = _blocked_phase * (1.0 - back)
+		visual.set_melee_pose(attack.clip_index, phase, stance_weight)
 	else:
 		if fencing:
 			visual.set_melee_pose(5, 0.0, stance_weight)
 		else:
-			visual.set_melee_pose(7, minf(_guard_time * 3.2, 0.5), stance_weight)
+			visual.set_melee_pose(7, _cover_blend * 0.32, stance_weight, _body_cover)
 	visual.set_melee_reaction(flinch + Vector3(0.14, _deflection * 0.18, 0.08) * _rebound)
 
 
@@ -246,6 +264,8 @@ func blade_basis(wrist: Basis, rest: Basis) -> Basis:
 
 
 func _bounce() -> void:
+	if damage_reason == &"unarmed":
+		_blocked_phase = combo[_index].clip_time(_elapsed)
 	_landed = true
 	_queued = false
 	_rebound = 1.0
@@ -352,6 +372,8 @@ func restore_guard() -> void:
 func cancel(keep_stance := false) -> void:
 	guarding = false
 	_guard_time = 0.0
+	_cover_blend = 0.0
+	_body_cover = 0.0
 	_cover_side = 0.0
 	_stance_hold = 0.0
 	blade_heel = Vector3.INF
@@ -369,6 +391,7 @@ func cancel(keep_stance := false) -> void:
 func _start_attack(index: int) -> void:
 	guarding = false
 	_guard_time = 0.0
+	_blocked_phase = -1.0
 	_index = index
 	_elapsed = 0.0
 	_previous_time = 0.0

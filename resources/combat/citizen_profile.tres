@@ -5,30 +5,30 @@
 
 [sub_resource type="Resource" id="Jab"]
 script = ExtResource("2")
-windup = 0.21
-hit_open = 0.29
-hit_close = 0.38
-recovery = 0.31
+windup = 0.155
+hit_open = 0.245
+hit_close = 0.325
+recovery = 0.275
 reaction_strength = 0.32
 
 [sub_resource type="Resource" id="Cross"]
 script = ExtResource("2")
 clip_index = 1
 hand = 1
-windup = 0.25
-hit_open = 0.33
-hit_close = 0.43
-recovery = 0.36
+windup = 0.18
+hit_open = 0.28
+hit_close = 0.38
+recovery = 0.3
 reach = 1.04
 reaction_strength = 0.50
 
 [sub_resource type="Resource" id="Hook"]
 script = ExtResource("2")
 clip_index = 2
-windup = 0.24
-hit_open = 0.32
-hit_close = 0.46
-recovery = 0.37
+windup = 0.2
+hit_open = 0.315
+hit_close = 0.43
+recovery = 0.325
 reaction_strength = 0.48
 
 [resource]

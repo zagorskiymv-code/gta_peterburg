@@ -6,11 +6,11 @@
 script = ExtResource("1")
 clip_index = 1
 hand = 1
-windup = 0.13
-hit_open = 0.19
-hit_close = 0.29
-chain_open = 0.28
-chain_close = 0.45
-recovery = 0.25
+windup = 0.095
+hit_open = 0.18
+hit_close = 0.27
+chain_open = 0.24
+chain_close = 0.43
+recovery = 0.23
 reach = 1.04
 reaction_strength = 0.50
