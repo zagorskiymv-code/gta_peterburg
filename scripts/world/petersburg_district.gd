@@ -113,6 +113,10 @@ func _ready() -> void:
 	preload("res://scripts/world/authentic_street_life.gd").new().build(self)
 	if not Engine.is_editor_hint():
 		add_child(preload("res://scenes/world/east_birmingham.tscn").instantiate())
+		var approach := preload("res://scripts/world/birmenburg_approach.gd").new()
+		approach.name = "BirmenburgApproach"
+		approach.position = Vector3(201, 0, -27)
+		add_child(approach)
 		$Lighting.index_street_lamps(self)
 		var registry := BuildingRegistry.new()
 		registry.name = "CityBuildingRegistry"

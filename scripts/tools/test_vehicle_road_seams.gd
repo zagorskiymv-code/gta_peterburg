@@ -87,6 +87,10 @@ func _city_run() -> void:
 	current_scene.get_node("DistrictTraffic").process_mode = Node.PROCESS_MODE_DISABLED
 	var car := VICTORIA.instantiate() as CAR
 	current_scene.add_child(car)
+	# Pedestrians can also cross the fixed test line while the car approaches.
+	for pedestrian in get_nodes_in_group(&"street_citizens"):
+		if pedestrian is CharacterBody3D:
+			car.add_collision_exception_with(pedestrian)
 	# City collision remains live; use an unoccupied car with the stock input path so
 	# mounting animations/player camera cannot affect the repeatable driving line.
 	for route: Array in [[Vector3(98, 0.11, -41.0), Vector3.BACK, 24.0],

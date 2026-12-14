@@ -71,7 +71,10 @@ func _run() -> void:
 	await _walk(Vector3(0,0.12,79), Vector3.BACK, 89.26, true)
 	await _walk(Vector3(82,0.12,-251.4), Vector3.RIGHT, 105.0, false)
 	await _walk(Vector3(82,0.12,-27), Vector3.RIGHT, 130.0, false)
-	await _walk(Vector3(192,0.12,-27), Vector3.RIGHT, 199.64, true)
+	# The former eastern wall opens onto the Birmenburg road.
+	await _walk(Vector3(192,0.12,-27), Vector3.RIGHT, 209.0, false)
+	for z in [-32.5,-21.5]:
+		_expect(not _ray(Vector3(198,1,z),Vector3(202,1,z)).is_empty(), "Eastern wall return at %s" % z)
 	await _walk(Vector3(26.5,0.12,86), Vector3.BACK, 98.0, false)
 	print("DISTRICT EDGES: %d failures" % failures)
 	quit(int(failures > 0))

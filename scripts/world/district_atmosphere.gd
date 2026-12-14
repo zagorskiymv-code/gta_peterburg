@@ -238,6 +238,10 @@ func _update_lighting() -> void:
 	_sun.light_color = Color(1.0, 0.68, 0.43).lerp(Color(1.0, 0.96, 0.86), sun_color_blend)
 	var camera := get_viewport().get_camera_3d()
 	var outdoors := camera == null or not camera.is_in_group(&"interior_camera")
+	var east := camera.global_position.x if camera and outdoors else 0.0
+	var woods := smoothstep(335,395,east) * (1.0-smoothstep(512,533,east))
+	var tunnel := smoothstep(517,535,east) * (1.0-smoothstep(567,585,east))
+	_sun.light_energy *= 1.0 - .42*woods
 	_sun.visible = outdoors and _sun.light_energy > 0.005
 	_moon.rotation_degrees = Vector3(height * 42.0, azimuth + 180.0, 0.0)
 	_moon.light_energy = 0.25 * smoothstep(0.04, 0.65, -height) * (1.0 - 0.78 * _cloud_cover)
@@ -254,6 +258,8 @@ func _update_lighting() -> void:
 	_sky.set_shader_parameter(&"moon_strength", _moon.light_energy)
 
 	_environment.fog_density = (0.0018 + 0.00165 * _cloud_cover + 0.0025 * _rain_strength + 0.016 * _fog_strength) * _fog_scale
+	_environment.fog_density += .009 * woods * _fog_scale
+	_environment.ambient_light_energy = lerpf(0.12,0.44,day) * (1.0-.11*_cloud_cover) * (1.0-.27*woods-.70*tunnel)
 	_environment.fog_sky_affect = lerpf(0.20, 0.80, _fog_strength)
 	RenderingServer.global_shader_parameter_set(&"district_rain", _rain_strength)
 	RenderingServer.global_shader_parameter_set(&"district_wetness", _surface_wetness)
@@ -283,7 +289,6 @@ func _update_palette(day: float, twilight: float) -> void:
 	_sky.set_shader_parameter(&"cloud_shadow", overcast.darkened(0.22))
 	_sky.set_shader_parameter(&"coverage", _cloud_cover)
 	_environment.ambient_light_color = Color(0.54, 0.59, 0.71).lerp(Color(0.78, 0.84, 0.92), day)
-	_environment.ambient_light_energy = lerpf(0.12, 0.44, day) * (1.0 - 0.11 * _cloud_cover)
 	_environment.fog_light_color = horizon.lerp(top, 0.4)
 
 

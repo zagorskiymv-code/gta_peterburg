@@ -362,6 +362,7 @@ func set_room(profile: StringName) -> void:
 	_room_target = float({
 		&"Neva": 0.21, &"Palace": 0.19, &"Canal": 0.42, &"Courtyards": 0.49, &"Stables": 0.42,
 		&"Cathedral": 0.93, &"Gallery": 0.66, &"Cellar": 0.45, &"Showroom": 0.34,
+		&"BirmenburgTunnel": 0.84,
 	}.get(profile, 0.32))
 
 

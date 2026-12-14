@@ -109,7 +109,7 @@ func _flush() -> void:
 		group.material_override = finishes[key[1]]
 		group.visibility_range_end = key[3]
 		group.visibility_range_end_margin = 6
-		if key[3] < 70:
+		if key[3] < 70 or key[1] in ["distant","far_bark"]:
 			group.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(group)
 	batches.clear()
@@ -238,7 +238,10 @@ func _tunnel() -> void:
 				var z := .25+j*.5
 				var bottom := 2.9+sqrt(25-z*z)
 				_piece("brick",Vector3(x,(bottom+9.6)/2,z*s),Vector3(1.95,9.6-bottom,.5))
-		_sign("ВОСТОЧНЫЙ БИРМИНГЕМЪ" if x==1 else "ПЕТЕРБУРГЪ",Vector3(x-1.08 if x==1 else x+1.08,8.83,0),8,-PI/2 if x==1 else PI/2)
+		_sign("БИРМЕНБУРГЪ" if x==1 else "ПЕТЕРБУРГЪ",Vector3(x-1.08 if x==1 else x+1.08,8.83,0),8,-PI/2 if x==1 else PI/2)
+	_sign("БИРМЕНБУРГЪ",Vector3(66.5,2.1,9),5.2,-PI/2)
+	for z in [7,11]:
+		_piece("boards",Vector3(66.65,1.26,z),Vector3(.18,2.7,.18),true)
 
 func _window(at: Vector3, factory: bool, door: bool) -> void:
 	var w := 2.45 if factory else 1.18
@@ -341,7 +344,7 @@ func _storefront(width: float, face: float) -> void:
 
 
 func _works() -> void:
-	_range(110,-18,42,19,4,0,true,"БИРМИНГЕМСКІЙ   ЗАВОДЪ")
+	_range(110,-18,42,19,4,0,true,"БИРМЕНБУРГСКІЙ   ЗАВОДЪ")
 	_range(178,-18,46,19,3,0,true,"МЕХАНИЧЕСКІЙ   ЦЕХЪ")
 	_range(96,-65,44,28,3,0,true)
 	_range(154,-73,56,22,5,0,true,"ЛИТЕЙНЫЙ   ДВОРЪ   •   1874")

@@ -77,7 +77,10 @@ func blend_at(point: Vector3) -> Vector3:
 		if weight > highest:
 			highest = weight
 			district = profile[0]
-	return blend / sum
+	var mix := blend / sum
+	var country := smoothstep(210,330,point.x) * (1.0-smoothstep(566,605,point.x))
+	var shelter := smoothstep(511,535,point.x) * (1.0-smoothstep(569,585,point.x))
+	return mix.lerp(Vector3(0,1.0-.92*shelter,0),country)
 
 
 func update_mix(camera: Camera3D, hour: float, intensity: float, wetness: float, delta: float) -> void:
@@ -87,12 +90,18 @@ func update_mix(camera: Camera3D, hour: float, intensity: float, wetness: float,
 	var interior := camera.is_in_group(&"interior_camera")
 	_outside = move_toward(_outside, 0.18 if interior else 1.0, delta * 0.65)
 	var scene_mix := blend_at(position)
+	var in_tunnel := position.x >= 521 and position.x < 585
+	if in_tunnel:
+		district = &"BirmenburgTunnel"
 	var current_profile: StringName = camera.get_meta(&"audio_room", &"Room") if interior else district
 	if acoustic != current_profile:
 		acoustic = current_profile
 		GameAudio.instance.set_room(acoustic)
 	rain = intensity
 	var levels := layer_levels(position, scene_mix, hour, intensity)
+	if in_tunnel:
+		levels[3] *= .17
+		levels[4] *= .17
 	for i in _layers.size():
 		var track := _layers[i]
 		var target := linear_to_db(maxf(0.0002, float(levels[i]) * _outside))
@@ -112,7 +121,10 @@ func update_mix(camera: Camera3D, hour: float, intensity: float, wetness: float,
 	_drip_delay -= delta
 	if _drip_delay <= 0.0:
 		_drip_delay = GameAudio.instance.rng.randf_range(1.7, 7.0)
-		if not interior and wetness > 0.25 and intensity < 0.14:
+		if in_tunnel:
+			var wall := -31.4 if GameAudio.instance.rng.randf() < .5 else -22.6
+			GameAudio.instance.play_event(&"drip",self,Vector3(position.x,1.3,wall),-2.0,&"Weather")
+		elif not interior and wetness > 0.25 and intensity < 0.14:
 			var offset := Vector3(GameAudio.instance.rng.randf_range(-6.0, 6.0), -1.0, GameAudio.instance.rng.randf_range(-6.0, 6.0))
 			GameAudio.instance.play_event(&"drip", self, position + offset, -8.0, &"Weather")
 
@@ -120,7 +132,7 @@ func update_mix(camera: Camera3D, hour: float, intensity: float, wetness: float,
 	_birds_delay -= delta
 	if _birds_delay <= 0.0:
 		_birds_delay = GameAudio.instance.rng.randf_range(8.0, 24.0) if hour < 9.0 else GameAudio.instance.rng.randf_range(18.0, 38.0)
-		if not interior and intensity < 0.53 and hour > 5.0 and hour < 20.5:
+		if not interior and not in_tunnel and intensity < 0.53 and hour > 5.0 and hour < 20.5:
 			_play_birds(position)
 
 

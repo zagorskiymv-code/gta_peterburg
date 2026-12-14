@@ -36,6 +36,8 @@ var _sites: Array[Vector2] = []
 var _site_names := PackedStringArray(["Исаакий", "Дворцовая пл.", "Конюшня"])
 var _font: Font
 var _walk_stops: Array[Dictionary] = []
+var _regions := {}
+var _tunnel := PackedVector2Array()
 
 
 func build(world: Node3D, font: Font) -> void:
@@ -53,8 +55,12 @@ func build(world: Node3D, font: Font) -> void:
 					continue
 			_project(mesh.mesh, mesh.global_transform, layers, layer)
 	var east := world.get_node_or_null("EastBirmingham")
+	var approach := world.get_node_or_null("BirmenburgApproach")
+	if approach:
+		_project_approach(approach, layers)
 	if east:
 		var unit := BoxMesh.new()
+		_tunnel = PackedVector2Array([project(east.global_position),project(east.global_position+Vector3.RIGHT*64)])
 		for pose: Transform3D in east.footprints:
 			_project(unit, east.global_transform * pose, layers, Ink.BUILDING)
 		for rect: Rect2 in [Rect2(0,-6,244,12), Rect2(64,40,180,8), Rect2(64,-48,180,8),
@@ -121,14 +127,34 @@ func _ink(mesh: MeshInstance3D) -> int:
 	return -1
 
 
+func _project_approach(road: Node3D, layers: Array[PackedVector3Array]) -> void:
+	var unit := BoxMesh.new()
+	for pose: Transform3D in road.footprints:
+		_project(unit, road.global_transform * pose, layers, Ink.BUILDING)
+	for x in range(0, road.LENGTH, 4):
+		var a := Vector2(x,road.bend(x))
+		var b := Vector2(x+4,road.bend(x+4))
+		var near_edge: Vector2 = Vector2.DOWN*road.boundary(x)
+		var far_edge: Vector2 = Vector2.DOWN*road.boundary(x+4)
+		var plot := PackedVector2Array([a-near_edge,b-far_edge,b+far_edge,a+near_edge])
+		_project_footprint(plot,road.global_transform,layers,Ink.LAND)
+		for side: int in [-1,1]:
+			var margin := Vector2.DOWN*side*46
+			var belt := PackedVector2Array([a+near_edge*side,b+far_edge*side,b+margin,a+margin])
+			_project_footprint(belt,road.global_transform,layers,Ink.GARDEN)
+		var edge := Vector2.DOWN*4.5
+		var strip := PackedVector2Array([a-edge,b-edge,b+edge,a+edge])
+		_project_footprint(strip,road.global_transform,layers,Ink.STREET)
+
+
 func _project_footprint(outline: PackedVector2Array, pose: Transform3D,
-		layers: Array[PackedVector3Array]) -> void:
-	var output := layers[Ink.BUILDING]
+		layers: Array[PackedVector3Array], ink := Ink.BUILDING) -> void:
+	var output := layers[ink]
 	for index in Geometry2D.triangulate_polygon(outline):
 		var point := outline[index]
 		var flat := project(pose * Vector3(point.x, 0, point.y))
 		output.append(Vector3(flat.x, flat.y, 0))
-	layers[Ink.BUILDING] = output
+	layers[ink] = output
 
 
 func _project(mesh: Mesh, pose: Transform3D, layers: Array[PackedVector3Array], ink: int) -> void:
@@ -162,6 +188,15 @@ func _draw() -> void:
 		draw_mesh(layer, null)
 	if not _font:
 		return
+	if not _tunnel.is_empty():
+		draw_dashed_line(_tunnel[0],_tunnel[1],Period.CREAM,2.4,6)
+		for portal in _tunnel:
+			draw_line(portal-Vector2.DOWN*11,portal+Vector2.DOWN*11,Period.INK,3)
+	var region_font := clampi(roundi(14.0/scale.x),12,25)
+	for title in _regions:
+		var origin: Vector2 = _regions[title]*SCALE - Vector2(180,0)
+		draw_string_outline(_font,origin,title,HORIZONTAL_ALIGNMENT_CENTER,360,region_font,5,Period.CREAM)
+		draw_string(_font,origin,title,HORIZONTAL_ALIGNMENT_CENTER,360,region_font,Period.INK)
 	for index in _sites.size():
 		var at := _sites[index]
 		draw_circle(at, 4.5, Period.BURGUNDY, true, -1.0, true)
@@ -187,9 +222,20 @@ func set_walk_stops(stops: Array[Dictionary]) -> void:
 
 func copy_geometry_from(source: Node2D, world: Node3D) -> void:
 	_layers.assign(source._layers)
+	_tunnel = source._tunnel
 	_sites.assign(source._sites)
 	_site_names = source._site_names.duplicate()
 	_font = source._font
+	if world.has_node("BirmenburgApproach"):
+		_regions = {
+			"Петербург": Vector2(-32,-116),
+			"Восточный пригород": Vector2(294,40),
+			"Бирменбургский лес": Vector2(419,-89),
+			"Бирменбургский тоннель": Vector2(495,19),
+			"Бирменбург": Vector2(679,88),
+		}
+		_sites.append(project(Vector3(665,0,-88)))
+		_site_names.append("Литейный завод")
 	var extra := {
 		"Landmarks/WinterPalace": "Зимний дворец",
 		"Landmarks/AlexanderGarden": "Александровский сад",

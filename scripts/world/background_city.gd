@@ -92,7 +92,7 @@ func _east(near: Node3D, middle: Node3D, far: Node3D) -> void:
 		_surface(near, "EastLongitudinalStreet", Vector4(lane_x.x, -177, lane_x.y, 149), road, -0.061)
 	for x in [215.0, 274.0, 360.0, 475.0]:
 		for z in [-280.0,-200.0,-120.0,-40.0,40.0]:
-			if x < 475 and z >= -120 and (x > 215 or z == -40):
+			if z >= -120:
 				continue
 			# Leave the church parcel and its forecourt at X 251 / Z -206.
 			_perimeter(far, far, Vector2(x,z+52), Vector2(x,z), 36,
