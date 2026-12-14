@@ -50,6 +50,10 @@ func _exchange(slot: int) -> void:
 	replies = 0
 	_player.melee.defended.connect(func(_point, steel):
 		_expect(steel == (slot != 0), "Matching guard type")
+		if not steel:
+			var block := ImmersiveAudio.instance.library.get_event(&"boxing/block")
+			_expect(ImmersiveAudio.instance._voices.any(func(voice): return voice.event == block),
+					"Unarmed guard plays a slap")
 		player_blocks += 1)
 	await _frames(28)
 	_click()

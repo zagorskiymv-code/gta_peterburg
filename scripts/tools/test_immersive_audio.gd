@@ -41,6 +41,32 @@ func _check_feet(visual: Node3D) -> void:
 	_check(placement.contacts[0].is_empty() and placement.contacts[1].is_empty(), "stationary placement does not emit")
 
 
+func _check_boxing(audio: GameAudio) -> void:
+	var takes := {}
+	for key in [&"boxing/face", &"boxing/chest", &"boxing/abdomen", &"boxing/block"]:
+		var event := audio.library.get_event(key)
+		_check(event != null and event.category == &"Combat" and event.variants.size() == 4,
+				"four combat takes for " + key)
+		if event == null:
+			continue
+		for stream: AudioStreamWAV in event.variants:
+			_check(stream != null and not stream.stereo and stream.mix_rate == 44100
+					and stream.format == AudioStreamWAV.FORMAT_16_BITS
+					and stream.loop_mode == AudioStreamWAV.LOOP_DISABLED, "mono impact " + key)
+			if not stream:
+				continue
+			var pcm := stream.data
+			var peak := 0
+			var onset := -1
+			for i in range(0, pcm.size(), 2):
+				peak = maxi(peak, absi(pcm.decode_s16(i)))
+				if onset < 0 and peak > 2000:
+					onset = i / 2
+			_check(onset >= 0 and onset < 441 and peak < 32000, "prompt, unclipped impact " + key)
+			takes[hash(pcm)] = true
+	_check(takes.size() == 16, "distinct impact takes")
+
+
 func _check_foley(audio: GameAudio) -> void:
 	for key in Library.ENGINE_PULSES:
 		var engine := audio.library.get_event(key)
@@ -67,6 +93,7 @@ func _check_foley(audio: GameAudio) -> void:
 func _run() -> void:
 	var audio := GameAudio.instance
 	_check_foley(audio)
+	_check_boxing(audio)
 	var lab := LAB.instantiate()
 	root.add_child(lab)
 	current_scene = lab
