@@ -341,51 +341,5 @@ func _cylinder(parent: Node3D, title: String, center: Vector3, top: float, botto
 
 
 func _new_hermitage(museum: Node3D) -> void:
-	var facade := Surfaces.make(Color("#b4a183"), Finish.PLASTER)
-	var atlas_stone := Surfaces.make(Color("#4c5150"), Finish.CUT_STONE)
-	Geometry.box(museum, "MuseumBody", Vector3(0, 6.5, 0), Vector3(20, 13, 19), facade, true)
-	Geometry.box(museum, "UpperCornice", Vector3(0, 12.83, 0), Vector3(20.45, 0.43, 19.45), carved_stone)
-	Geometry.box(museum, "Frieze", Vector3(0, 11.85, 9.62), Vector3(20.16, 0.66, 0.29), carved_stone)
-	var windows: Array[Transform3D] = []
-	var frames: Array[Transform3D] = []
-	for x in [-8.3, -6.1, -3.6, 0.0, 3.6, 6.1, 8.3]:
-		for y in [2.52, 8.62]:
-			if y < 3.0 and absf(x) < 4.0:
-				continue
-			frames.append(Geometry.box_transform(Vector3(x, y, 9.58), Vector3(1.45, 2.38, 0.23)))
-			windows.append(Geometry.box_transform(Vector3(x, y, 9.735), Vector3(1.05, 1.94, 0.14)))
-	for yaw in [90, 180, 270]:
-		var orientation := Basis(Vector3.UP, deg_to_rad(yaw))
-		var face := 9.5 if yaw == 180 else 10.0
-		for x in [-6.5, -3.25, 0.0, 3.25, 6.5]:
-			for y in [2.52, 8.62]:
-				var placement := Transform3D(orientation, Vector3.ZERO)
-				frames.append(placement * Geometry.box_transform(Vector3(x, y, face + 0.07), Vector3(1.45, 2.38, 0.23)))
-				windows.append(placement * Geometry.box_transform(Vector3(x, y, face + 0.23), Vector3(1.05, 1.94, 0.14)))
-	var frieze_panels: Array[Transform3D] = []
-	for i in 21:
-		var x := (i - 10) * 0.91
-		frieze_panels.append(Geometry.box_transform(Vector3(x, 11.84, 9.79), Vector3(0.55, 0.34, 0.08)))
-	Geometry.batch(museum, "CarvedFacadeFrieze", box, marble, frieze_panels)
-	Geometry.batch(museum, "WindowSurrounds", box, carved_stone, frames)
-	Geometry.batch(museum, "MuseumWindows", box, glazing, windows)
-	Geometry.box(museum, "Portal", Vector3(0, 2.31, 9.64), Vector3(3.7, 4.61, 0.24), carved_stone)
-	Geometry.box(museum, "DoubleDoor", Vector3(0, 2.09, 9.79), Vector3(2.80, 4.13, 0.16), shadow)
-	_tile(museum, "PorticoPlatform", Vector2(0, 11.52), Vector2(12.2, 5.25), carved_stone, 0.21)
-	Geometry.box(museum, "PorticoEntablature", Vector3(0, 4.66, 11.52),
-			Vector3(12.36, 0.54, 4.65), carved_stone)
-	Geometry.box(museum, "PorticoCornice", Vector3(0, 4.99, 11.52),
-			Vector3(12.66, 0.21, 4.91), marble)
-	var figures: Array[Transform3D] = []
-	var plinths: Array[Transform3D] = []
-	for side in [-1, 1]:
-		for i in 4:
-			var x: float = side * (0.95 + i * 1.39)
-			figures.append(Transform3D(Basis.IDENTITY, Vector3(x, 1.07, 13.20)))
-		figures.append(Transform3D(Basis(Vector3.UP, side * PI / 2.0), Vector3(side * 5.37, 1.07, 11.10)))
-	for placement in figures:
-		plinths.append(Geometry.box_transform(placement.origin - Vector3.UP * 0.43, Vector3(0.98, 0.86, 0.91)))
-		Geometry.collider(museum, "AtlasPedestal", placement.origin + Vector3.UP * 0.33, Vector3(0.88, 2.14, 0.78))
-	Geometry.batch(museum, "GranitePedestals", box, atlas_stone, plinths)
-	Geometry.batch(museum, "TenGraniteAtlantes", sculpture.atlas(), atlas_stone, figures)
+	preload("res://scripts/world/landmarks/new_hermitage.gd").new().build(museum)
 	_prop(museum, LAMP, Vector3(7.25, -0.05, 15.15))
