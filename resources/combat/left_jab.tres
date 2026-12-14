@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-windup = 0.10
-hit_open = 0.16
-hit_close = 0.25
-chain_open = 0.24
-chain_close = 0.38
-recovery = 0.22
+windup = 0.073
+hit_open = 0.135
+hit_close = 0.21
+chain_open = 0.19
+chain_close = 0.36
+recovery = 0.205
 reach = 0.98
 reaction_strength = 0.32

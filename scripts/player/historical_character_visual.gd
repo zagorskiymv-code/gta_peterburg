@@ -9,6 +9,7 @@ const Detail = preload("res://scripts/player/character_detail.gd")
 const HeroAnimation = preload("res://scripts/player/hero_animation.gd")
 const HeroRig = preload("res://scripts/player/hero_rig.gd")
 const HeroCostume = preload("res://scripts/player/hero_costume.gd")
+const BoxingMotion = preload("res://scripts/player/boxing_motion.gd")
 const FootPlacement = preload("res://scripts/player/human_foot_placement.gd")
 const Materials = preload("res://scripts/player/character_materials.gd")
 
@@ -106,6 +107,7 @@ var _landing_sound := false
 var _pending_scuff := 0.0
 var _gait_offsets: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _ankle_axes: Array[Basis] = [Basis.IDENTITY, Basis.IDENTITY]
+var _boxing := BoxingMotion.new()
 var _melee_weight := 0.0
 var _melee_clip := 0
 var _melee_time := 0.0
@@ -417,7 +419,8 @@ func stick_blood_mark(mark: MeshInstance3D, at: Vector3, normal: Vector3, size: 
 	_blood_marks.append(mark)
 
 
-func set_melee_pose(clip_index: int, time: float, weight: float) -> void:
+func set_melee_pose(clip_index: int, time: float, weight: float, body_cover := 0.0) -> void:
+	_boxing.body_cover = body_cover
 	_melee_clip = clip_index
 	_melee_time = time
 	_melee_weight = weight
@@ -717,6 +720,7 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	var yaws := Vector2.ZERO
 	var swing := Vector2.ZERO
 	var track_movement := grounded_motion if moving or not place_feet else 0.0
+	_boxing.sample(_melee_clip, _melee_time, _melee_weight, _idle_time)
 	var free_pose := (1.0 - _melee_weight) * (1.0 - _damage_weight)
 	var reach := _balance.catch_step * (1.0 - airborne_blend)
 	var recover := minf(reach.length() * 8.0, 1.0)
@@ -741,11 +745,20 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		offsets[index] = Vector3(track.x, 0.0, foot.x * stride_scale) - axis * gait.x * stride_scale
 		if place_feet and not moving:
 			offsets[index].z = 0.0
-		var planted := _melee_weight * (1.0 - grounded_motion)
-		var lead := -side if _melee_clip in [5, 6] else side
-		var extension_phase := smoothstep(0.21, 0.47, _melee_time) * (1.0 - smoothstep(0.6, 0.94, _melee_time))
-		offsets[index].x += side * planted * 0.065
-		offsets[index].z += lead * planted * (0.105 + 0.045 * extension_phase)
+		if _boxing.weight > 0.0:
+			# Stable targets while striking. The foot solver owns the transition
+			# into stance and rotates a lifting heel about the planted toe.
+			var set_weight := _boxing.weight * (1.0 - grounded_motion)
+			offsets[index].x += side * _boxing.weight * lerpf(0.085, 0.039, grounded_motion)
+			offsets[index].z += side * set_weight * 0.194
+			track.y = lerpf(track.y, 0.07 if index == 0 else -0.52, set_weight)
+			foot.z -= _boxing.heel[index] * (1.0 - grounded_motion)
+		elif _melee_weight > 0.0:
+			var planted := _melee_weight * (1.0 - grounded_motion)
+			var lead := -side if _melee_clip in [5, 6] else side
+			var extension_phase := smoothstep(0.21, 0.47, _melee_time) * (1.0 - smoothstep(0.6, 0.94, _melee_time))
+			offsets[index].x += side * planted * 0.065
+			offsets[index].z += lead * planted * (0.105 + 0.045 * extension_phase)
 		if (reach.x < 0.0) == (index == 0):
 			offsets[index] += reach
 		yaws[index] = track.y - axis.x * 0.18 * track_movement
@@ -803,10 +816,7 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 			ankle_bases[index] = ankle.basis
 	# Transfer weight over the planted foot. Subtract the same offset from
 	# the ankle targets so the leg solver keeps both soles in world space.
-	var punch := _melee_weight if _melee_clip in [0, 1, 2] else 0.0
-	var drive := smoothstep(0.19, 0.48, _melee_time) * (1.0 - smoothstep(0.53, 0.88, _melee_time))
-	var windup := sin(PI * clampf(_melee_time / 0.30, 0.0, 1.0))
-	body.position.z = punch * (0.036 * windup - 0.108 * drive)
+	body.position.z = _boxing.shift.z
 	var impact := _damage_weight * _punch_force if punch_zone != &"" else 0.0
 	body.position.z += impact * (0.095 if punch_zone == &"abdomen" else 0.057) * _damage_direction.z
 	for index in 2:
@@ -835,13 +845,14 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 			grounded_motion * free_pose * gait_strength)
 	pelvis.y *= lerpf(0.52, 1.0, extension)
 	pelvis.y += _balance.turn * 0.095 * free_pose
+	pelvis.y += _boxing.yaw
 	body.rotation = pelvis
 	hip -= _melee_weight * (0.045 + absf(_hero_motion.melee_torso.x) * 0.13)
-	hip -= punch * (0.036 * windup + (0.046 if _melee_clip == 1 else 0.0) * drive)
+	hip += _boxing.shift.y
 	if punch_zone == &"abdomen":
 		hip -= 0.085 * impact
 	var weight_shift := _hero_motion.melee_torso.z * _melee_weight * 0.20 + _damage_direction.x * _damage_weight * 0.067
-	weight_shift += 0.038 * _foot_placement.pressure
+	weight_shift += 0.038 * _foot_placement.pressure + _boxing.shift.x
 	weight_shift += (_balance.inertia.x * 0.032 + reach.x * 0.17) * free_pose
 	_place_hips(delta, hip, -transfer - _hero_motion.torso.z * 0.5 * (1.0 - movement_blend) + weight_shift, lateral_targets)
 	var torso_pose := _hero_motion.torso
@@ -861,6 +872,7 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	torso_pose.z -= pelvis.z * 0.75
 	torso_pose.z -= clampf(turn_error, -0.75, 0.75) * 0.10 * movement_blend
 	torso_pose = torso_pose.lerp(_hero_motion.melee_torso, _melee_weight) + _melee_reaction
+	torso_pose.y -= _boxing.yaw
 	# Delayed torso follow-through, with the head responding first on a high contact.
 	var snap := Vector3.ZERO
 	match punch_zone:
@@ -881,10 +893,12 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	head_angles.x = lerpf(head_angles.x, -torso_pose.x * 0.32 + _damage_weight * 0.15, arm_blend)
 	head_angles.y = lerpf(head_angles.y, look - (torso_pose.y + pelvis.y) * 0.48, arm_blend)
 	head_angles.z = _damage_direction.x * _damage_weight * 0.12 - (torso_pose.z + pelvis.z) * 0.45
-	head_angles.x += snap.x * arm_blend
+	head_angles.x += (snap.x - _boxing.chin * (1.0 - _damage_weight)) * arm_blend
 	head_angles.y += snap.y * arm_blend
 	head_angles.z += snap.z
 	head.rotation = head_angles
+	if _boxing.weight > 0.0:
+		_boxing.guard(self, _damage_weight)
 	var knee_response := 1.0 - exp(-delta * 16.0)
 	for index in 2:
 		var lateral := lateral_targets[index] - body.position.x - legs[index].position.x
@@ -1076,6 +1090,7 @@ func _pose_leg(index: int, foot: Vector2, foot_basis: Basis, lateral := 0.0, pol
 func _reset_idle_offsets() -> void:
 	body.rotation = Vector3.ZERO
 	body.position.x = 0.0
+	body.position.z = 0.0
 	upper_body.scale = Vector3.ONE
 	legs[0].position.x = -HIP_HALF_WIDTH
 	legs[1].position.x = HIP_HALF_WIDTH
