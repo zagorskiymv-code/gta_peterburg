@@ -211,6 +211,11 @@ func _process(delta: float) -> void:
 		_show_hint("")
 		return
 
+	if _player.equipment.is_unarmed() or _player.melee.fencing:
+		var combat = _player.melee
+		_ammo.visible = combat.guarding or combat.guard_energy < 1.0
+		if _ammo.visible:
+			_ammo.text = "Блок сбит" if combat.exhausted else "Защита %d%%" % roundi(combat.guard_energy * 100)
 	var area := _player_area()
 	if area != _area_candidate:
 		_area_candidate = area

@@ -475,7 +475,7 @@ func _physics_process(delta: float) -> void:
 			return
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	if combat_step:
-		# The existing contact choreography owns the stop at its authored range.
+		combat.melee.apply_push(self, delta)
 		horizontal = horizontal.move_toward(motion, WALK_ACCELERATION * delta).limit_length(motion.length())
 	else:
 		var decelerating := horizontal.dot(motion - horizontal) < 0.0
@@ -570,6 +570,8 @@ func _on_damage_taken(_amount: int, reason: StringName, source: Node, direction:
 		_animation_time = 0.0
 		_animation_travel = Vector3.ZERO
 	combat.provoke(player, direction, not firearm_hit)
+	if player.equipment.equipped and reason == player.equipment.equipped.id:
+		combat.arm(player.equipment.equipped, visual)
 
 
 func _notification(what: int) -> void:

@@ -11,7 +11,7 @@ const Visual = preload("res://scripts/player/historical_character_visual.gd")
 const SAVE_SECTION := "inventory"
 const SAVE_VERSION := 2
 const KNIFE_TRANSITION := 0.22
-const SLOT_ACTIONS := [&"equip_fists", &"equip_pistol", &"equip_rifle", &"equip_knife"]
+const SLOT_ACTIONS := [&"equip_fists", &"equip_pistol", &"equip_rifle", &"equip_knife", &"equip_rapier", &"equip_sword", &"equip_epee"]
 
 var active_slot: int = Definition.Slot.FISTS
 var equipped: Definition
@@ -55,6 +55,11 @@ func set_suspended(reason: StringName, suspended: bool) -> void:
 func handle_selection(event: InputEvent) -> bool:
 	for slot in SLOT_ACTIONS.size():
 		if event.is_action_pressed(SLOT_ACTIONS[slot]):
+			if selection_enabled() and slot >= Definition.Slot.RAPIER:
+				for item in _inventory.catalog:
+					if item and item.slot == slot:
+						_inventory.grant(item.id)
+						break
 			select_slot(slot)
 			return true
 	if event.is_action_pressed(&"equip_next"):
@@ -73,7 +78,7 @@ func handle_selection(event: InputEvent) -> bool:
 
 
 func select_slot(slot: int) -> bool:
-	if not selection_enabled() or slot < Definition.Slot.FISTS or slot > Definition.Slot.KNIFE:
+	if not selection_enabled() or slot < Definition.Slot.FISTS or slot >= SLOT_ACTIONS.size():
 		return false
 	var definition := _inventory.weapon_in(slot)
 	if slot != Definition.Slot.FISTS and definition == null:
@@ -212,7 +217,7 @@ func _equip(definition: Definition) -> bool:
 
 
 func _refresh_stowed() -> void:
-	for slot in range(1, SLOT_ACTIONS.size()):
+	for slot in range(1, Definition.Slot.KNIFE + 1):
 		var definition := _inventory.weapon_in(slot)
 		var current := _stowed.get(slot) as Node3D
 		if current and (definition == null or current.get_meta(&"weapon_id") != definition.id):

@@ -146,7 +146,10 @@ func _physics_process(delta: float) -> void:
 	var sprinting := Input.is_action_pressed(&"sprint")
 	var allowed := _can_melee() and is_on_floor()
 	var aiming := Input.is_action_pressed(&"aim_weapon")
-	firearm.tick(self, delta, aiming, allowed)
+	var guard := allowed and aiming and (equipment.is_unarmed() or melee.fencing)
+	if guard:
+		sprinting = false
+	firearm.tick(self, delta, aiming and not melee.fencing, allowed)
 	var rifle_requested := allowed and aiming and equipment.active_slot == Definition.Slot.RIFLE
 	_rifle_view = move_toward(_rifle_view, 1.0 if rifle_requested else 0.0,
 			delta * (4.8 if rifle_requested else 8.0))
@@ -156,7 +159,7 @@ func _physics_process(delta: float) -> void:
 	var speed := lerpf(SPRINT_SPEED, 2.85, firearm.aim) if sprinting else WALK_SPEED * lerpf(1.0, 0.53, firearm.aim)
 	var grounded := is_on_floor()
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-	var target := direction * speed
+	var target := direction * speed * (0.48 if guard else 1.0)
 	var acceleration := GROUND_ACCELERATION
 	if target.length_squared() < horizontal.length_squared() or horizontal.dot(target) < 0.0:
 		acceleration = GROUND_BRAKING
@@ -167,7 +170,7 @@ func _physics_process(delta: float) -> void:
 		# Brake along the old heading before pushing off across it.
 		target = Vector3.ZERO
 		acceleration = GROUND_BRAKING
-	elif not firearm.is_aiming and not melee.is_attacking() and horizontal.length_squared() <= 0.8 * 0.8 and not target.is_zero_approx() \
+	elif not guard and not firearm.is_aiming and not melee.is_attacking() and horizontal.length_squared() <= 0.8 * 0.8 and not target.is_zero_approx() \
 			and (-character_visual.global_basis.z).dot(target.normalized()) < 0.20:
 		target = Vector3.ZERO
 		acceleration = GROUND_BRAKING
@@ -191,6 +194,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y = JUMP_SPEED
 
 	var start := global_position
+	melee.apply_push(self, delta)
 	var stepped := grounded and velocity.y <= 0.0 and _try_step_up(horizontal * delta)
 	move_and_slide()
 	if stepped:
@@ -201,9 +205,11 @@ func _physics_process(delta: float) -> void:
 		facing = direction
 	if melee.is_attacking() and (not _can_melee() or not is_on_floor() or sprinting):
 		interrupt_melee()
-	melee.advance(delta)
+	if guard and not melee.is_attacking():
+		melee.facing = Vector3.FORWARD.rotated(Vector3.UP, camera_yaw)
+	melee.advance(delta, guard)
 	melee.apply_animation(character_visual)
-	var attack_facing := melee.is_attacking()
+	var attack_facing := melee.is_attacking() or guard
 	if attack_facing:
 		facing = melee.facing
 	var definition := equipment.equipped
@@ -224,7 +230,12 @@ func _physics_process(delta: float) -> void:
 	equipment.animate_knife(delta)
 	var tip := Vector3.INF
 	var blade_base := Vector3.INF
-	if definition and not definition.strikes.is_empty():
+	if melee.fencing and equipment.held_model():
+		var forward: Vector3 = melee.facing if attack_facing else -character_visual.global_basis.z
+		melee.pose_blade(character_visual, equipment.held_model(), forward)
+		tip = melee.blade_tip
+		blade_base = melee.blade_heel
+	elif definition and not definition.strikes.is_empty():
 		var knife_model := equipment.held_model()
 		var blade := knife_model.get_node_or_null("BladeTip") as Marker3D if knife_model else null
 		if blade:
@@ -283,7 +294,9 @@ func _on_equipment_changed(definition: Definition, _slot: int) -> void:
 		_switch_recovery = maxf(_switch_recovery, Equipment.KNIFE_TRANSITION)
 	melee.combo = definition.strikes if blade else _fist_combo
 	melee.damage = definition.damage if blade else 1
-	melee.damage_reason = &"knife" if blade else &"unarmed"
+	melee.fencing = blade and definition.is_duel_blade()
+	melee.reach_bonus = 0.0 if melee.fencing else PLAYER_REACH_BONUS
+	melee.damage_reason = definition.id if melee.fencing else (&"knife" if blade else &"unarmed")
 	melee.strike_sound = definition.shot_sound if blade else null
 
 
@@ -497,6 +510,7 @@ func respawn_at(destination: Vector3) -> void:
 func revive_at(destination: Vector3) -> void:
 	if not is_dead:
 		return
+	melee.restore_guard()
 	health.restore_full()
 	if health.is_dead():
 		return
