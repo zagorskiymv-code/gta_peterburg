@@ -9,10 +9,12 @@ const WEATHER_CLOUD_COVER := [0.0, 0.72, 1.0, 0.83]
 const MORNING_HOUR := 7.0
 const SUN_SHADOW_DISTANCES := [30.0, 55.0, 100.0, 170.0]
 const RainField = preload("res://scripts/world/rain_contact_field.gd")
+const GroundPools = preload("res://scripts/world/gas_light_pools.gd")
 const LAMP_MANTLES := preload("res://materials/distant_gas_mantle.gdshader")
 const LAMP_BUDGETS := [4, 6, 10, 12]
 const LAMP_COUNT := 12
 const LAMP_DISTANCE := 42.0
+const LAMP_STEP_SQ := GroundPools.SAMPLE_STEP * GroundPools.SAMPLE_STEP
 
 @export_range(0.0, 24.0, 0.1) var start_hour := 16.0
 @export_range(60.0, 3600.0, 1.0) var day_duration := 1440.0
@@ -37,9 +39,12 @@ var _fog_scale := 1.0
 var _reflections := true
 var _lamps: Array[OmniLight3D] = []
 var _street_lamp_cells: Dictionary = {}
+var _ground_pools: GroundPools
 var _distant_mantles: MultiMeshInstance3D
 var _lamp_sites: Array[Vector3] = []
 var _lamp_sample_position := Vector3.INF
+var _lamp_fade_eye := Vector3.INF
+var _lamp_distances := PackedFloat32Array()
 var _applied_lamp_count := -1
 var _applied_lamp_energy := -1.0
 var _palette_day := -1.0
@@ -99,7 +104,10 @@ func _process(delta: float) -> void:
 	_rain.update_field(camera, _rain_strength, delta)
 
 	_lamp_elapsed += delta
-	if _lamp_elapsed >= 0.3:
+	# Track a moving eye for continuous crossfades, but only refresh the
+	# actual spatial selection after a metre. Retain the idle/daytime poll.
+	if _lamp_elapsed >= 0.3 or (_ground_pools and _ground_pools.visible and camera
+			and _lamp_fade_eye != camera.global_position):
 		_lamp_elapsed = 0.0
 		_update_lamps(camera)
 
@@ -253,6 +261,8 @@ func _update_lighting() -> void:
 	RenderingServer.global_shader_parameter_set(&"district_lamplight", lamp_level)
 	if _distant_mantles:
 		_distant_mantles.visible = outdoors and lamp_level > 0.001
+	if _ground_pools:
+		_ground_pools.visible = _distant_mantles.visible
 
 
 func _update_palette(day: float, twilight: float) -> void:
@@ -293,10 +303,12 @@ func index_street_lamps(district: Node3D) -> void:
 	_street_lamp_cells.clear()
 	_lamp_sample_position = Vector3.INF
 	var centers := PackedVector3Array()
+	var sites := PackedVector3Array()
 	for lamp: Node3D in get_tree().get_nodes_in_group(&"district_lamp"):
 		if district.is_ancestor_of(lamp):
 			var site := lamp.global_position
 			centers.append(to_local(site))
+			sites.append(site)
 			var cell := _lamp_cell(site)
 			if not _street_lamp_cells.has(cell):
 				_street_lamp_cells[cell] = PackedVector3Array()
@@ -305,10 +317,15 @@ func index_street_lamps(district: Node3D) -> void:
 			_street_lamp_cells[cell] = positions
 
 	_build_distant_mantles(centers)
+	if not _ground_pools:
+		_ground_pools = GroundPools.new()
+		add_child(_ground_pools)
+	_ground_pools.configure(sites)
+	_ground_pools.visible = _distant_mantles.visible
 
 
-## Street-detail HLOD can retire the real panes at 55 m, and only the nearest
-## lamps need light pools. Keep the actual flame positions as one static draw;
+## Street-detail HLOD can retire the real panes at 55 m. Keep the real
+## flame positions as one static draw, separate from the pools on the ground;
 ## nothing here moves or reselects instances when the player/camera moves.
 func _build_distant_mantles(centers: PackedVector3Array) -> void:
 	if not _distant_mantles:
@@ -348,12 +365,16 @@ func _update_lamps(camera: Camera3D) -> void:
 	var count := 0
 	if outdoors and energy > 0.02:
 		var position := camera.global_position
-		if not _lamp_sample_position.is_finite() or _lamp_sample_position.distance_squared_to(position) >= 1.0:
+		if not _lamp_sample_position.is_finite() or _lamp_sample_position.distance_squared_to(position) >= LAMP_STEP_SQ:
 			_sample_lamp_sites(position)
 		count = mini(_lamp_sites.size(), LAMP_BUDGETS[_render_profile])
 	# This pool is private. An unchanged selection, budget and exact energy
 	# means all positions and per-mantle multipliers are still identical.
-	if count == _applied_lamp_count and (count == 0 or energy == _applied_lamp_energy):
+	var selection_changed := count != _applied_lamp_count
+	if _ground_pools and (selection_changed or (camera and _lamp_fade_eye != camera.global_position)):
+		_lamp_fade_eye = camera.global_position if camera else Vector3.INF
+		_update_lamp_fade(count, selection_changed)
+	if not selection_changed and (count == 0 or energy == _applied_lamp_energy):
 		return
 	_applied_lamp_count = count
 	_applied_lamp_energy = energy
@@ -367,6 +388,23 @@ func _update_lamps(camera: Camera3D) -> void:
 			# A stable variation between mantles keeps the light pools distinct across camera updates.
 			var mantle := 0.93 + 0.12 * fposmod(site.x * 0.37 + site.z * 0.13, 1.0)
 			light.light_energy = energy * mantle
+
+
+## The first omitted distance is continuous even where two sites trade
+## rank. Re-evaluate just that distance on the small cached neighbourhood:
+## using the stale order for the fade would make other lamps pulse at swaps.
+func _update_lamp_fade(count: int, selection_changed: bool) -> void:
+	# Up to one metre of movement since the last 42 m neighbourhood scan.
+	var cutoff := LAMP_DISTANCE - GroundPools.SAMPLE_STEP if count > 0 else 0.0
+	if count > 0 and count < _lamp_sites.size():
+		_lamp_distances.resize(_lamp_sites.size())
+		for i in _lamp_sites.size():
+			_lamp_distances[i] = _lamp_fade_eye.distance_squared_to(_lamp_sites[i])
+		_lamp_distances.sort()
+		cutoff = minf(cutoff, sqrt(_lamp_distances[count]))
+	if _ground_pools.set_handoff(cutoff) or selection_changed:
+		for i in count:
+			_ground_pools.fade_light(_lamps[i], _lamp_sites[i])
 
 
 func _sample_lamp_sites(position: Vector3) -> void:
