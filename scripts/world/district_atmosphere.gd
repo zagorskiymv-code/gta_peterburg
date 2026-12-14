@@ -9,6 +9,7 @@ const WEATHER_CLOUD_COVER := [0.0, 0.72, 1.0, 0.83]
 const MORNING_HOUR := 7.0
 const SUN_SHADOW_DISTANCES := [30.0, 55.0, 100.0, 170.0]
 const RainField = preload("res://scripts/world/rain_contact_field.gd")
+const GroundPools = preload("res://scripts/world/gas_light_pools.gd")
 const LAMP_MANTLES := preload("res://materials/distant_gas_mantle.gdshader")
 const LAMP_BUDGETS := [4, 6, 10, 12]
 const LAMP_COUNT := 12
@@ -37,6 +38,7 @@ var _fog_scale := 1.0
 var _reflections := true
 var _lamps: Array[OmniLight3D] = []
 var _street_lamp_cells: Dictionary = {}
+var _ground_pools: GroundPools
 var _distant_mantles: MultiMeshInstance3D
 var _lamp_sites: Array[Vector3] = []
 var _lamp_sample_position := Vector3.INF
@@ -142,6 +144,9 @@ func set_render_profile(value: int) -> void:
 	if profile == _render_profile:
 		return
 	_render_profile = profile
+	if _ground_pools:
+		_ground_pools.set_profile(profile)
+		_applied_lamp_count = -1
 	var forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
 	_environment.ssr_enabled = forward_plus and profile >= 2 and _reflections
 	_environment.ssao_enabled = forward_plus and profile >= 2
@@ -253,6 +258,8 @@ func _update_lighting() -> void:
 	RenderingServer.global_shader_parameter_set(&"district_lamplight", lamp_level)
 	if _distant_mantles:
 		_distant_mantles.visible = outdoors and lamp_level > 0.001
+	if _ground_pools:
+		_ground_pools.visible = _distant_mantles.visible
 
 
 func _update_palette(day: float, twilight: float) -> void:
@@ -305,10 +312,16 @@ func index_street_lamps(district: Node3D) -> void:
 			_street_lamp_cells[cell] = positions
 
 	_build_distant_mantles(centers)
+	if not _ground_pools:
+		_ground_pools = GroundPools.new()
+		add_child(_ground_pools)
+	_ground_pools.configure(centers, LAMP_BUDGETS)
+	_ground_pools.set_profile(_render_profile)
+	_ground_pools.visible = _distant_mantles.visible
 
 
-## Street-detail HLOD can retire the real panes at 55 m, and only the nearest
-## lamps need light pools. Keep the actual flame positions as one static draw;
+## Street-detail HLOD can retire the real panes at 55 m. Keep the real
+## flame positions as one static draw, separate from the pools on the ground;
 ## nothing here moves or reselects instances when the player/camera moves.
 func _build_distant_mantles(centers: PackedVector3Array) -> void:
 	if not _distant_mantles:
@@ -364,6 +377,7 @@ func _update_lamps(camera: Camera3D) -> void:
 			var site := _lamp_sites[index]
 			if light.global_position != site:
 				light.global_position = site
+			_ground_pools.fade_light(light, site, _render_profile)
 			# A stable variation between mantles keeps the light pools distinct across camera updates.
 			var mantle := 0.93 + 0.12 * fposmod(site.x * 0.37 + site.z * 0.13, 1.0)
 			light.light_energy = energy * mantle
