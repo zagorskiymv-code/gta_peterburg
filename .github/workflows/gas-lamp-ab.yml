@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           git init -q src
           git -C src fetch -q --no-tags --depth=14 https://github.com/zagorskiymv-code/gta_peterburg.git "$GITHUB_SHA"
-          test "$(git -C src rev-parse "$GITHUB_SHA^")" = "$REV"
+          test "$(git -C src rev-parse "$GITHUB_SHA~2")" = "$REV"
           test "$(git -C src rev-parse "$REV^{tree}")" = "$TREE"
           test "$(git -C src rev-parse "$BASE^{tree}")" = "$ORIGINAL"
           git -C src merge-base --is-ancestor "$BASE" "$REV"
@@ -48,7 +48,7 @@ jobs:
             sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3 -qq update
             sudo apt-get -qq install --no-install-recommends xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri
           fi
-      - name: Matched static bridge: 48 warm frames + 360 measured per side at 960x540 with fixed 60 Hz simulation
+      - name: Matched static bridge, 48 warm frames + 360 measured per side at 960x540 with fixed 60 Hz simulation
         shell: bash
         run: |
           set -euo pipefail
