@@ -79,7 +79,7 @@ func _npc_seam() -> void:
 
 
 func _city_run() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	# This is a static junction fixture, not a right-of-way test. Keep all city
 	# geometry live and suspend the moving fleet so a passing NPC cannot

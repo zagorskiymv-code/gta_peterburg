@@ -21,7 +21,7 @@ func _mask(batch: Pools) -> Image:
 
 func _run() -> void:
 	seed(1899)
-	var scene := load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene
+	var scene := load(ProjectSettings.get_setting("application/run/world_scene")) as PackedScene
 	var city := scene.instantiate() as Node3D
 	city.set_meta(&"performance_benchmark", true)
 	city.set_meta(&"performance_preferences", preload("res://scripts/ui/game_preferences.gd").new())

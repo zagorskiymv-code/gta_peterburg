@@ -25,7 +25,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	hero = current_scene.get_node("PlayerSpawn/Player") as Player
 	await physics_frame

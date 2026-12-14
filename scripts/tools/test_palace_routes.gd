@@ -40,7 +40,7 @@ func _walk_to(point: Vector3) -> bool:
 
 
 func _run() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	player = current_scene.get_node("PlayerSpawn/Player")
 	player.set_process_unhandled_input(false)

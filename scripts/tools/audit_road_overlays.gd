@@ -12,7 +12,7 @@ func _initialize() -> void:
 	call_deferred("_probe")
 
 func _probe() -> void:
-	if change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene")) != OK:
+	if change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene")) != OK:
 		quit(2)
 		return
 	await scene_changed

@@ -118,7 +118,7 @@ func _press(key: Key) -> void:
 
 func _run() -> void:
 	seed(1899)
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	var cathedral := current_scene.get_node("Landmarks/SaintIsaacsCathedral") as Node3D
 	var room := current_scene.get_node("DistrictInteriors/SaintIsaacsInterior") as Node3D

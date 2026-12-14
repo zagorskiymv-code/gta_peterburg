@@ -26,7 +26,7 @@ func _run() -> void:
 	seed(1899)
 	var prefs := Preferences.new()
 	prefs.use_preset(3)
-	var scene := (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
+	var scene := (load(ProjectSettings.get_setting("application/run/world_scene")) as PackedScene).instantiate()
 	scene.set_meta(&"performance_benchmark", true)
 	scene.set_meta(&"performance_preferences", prefs)
 	root.add_child(scene)

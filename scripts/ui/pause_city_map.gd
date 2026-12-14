@@ -10,6 +10,16 @@ var _marker: Polygon2D
 var _dragging := false
 var _fit_zoom := 1.0
 var _marker_world := Vector2.ZERO
+var _zoom: Tween
+
+
+func center_player() -> void:
+	if _zoom:
+		_zoom.kill()
+	_plan.scale = Vector2.ONE*minf(2.,_fit_zoom*4.)
+	_plan.queue_redraw()
+	_plan.position = size*.5-_marker_world*_plan.scale
+	_place_marker()
 
 
 func configure(source: Node2D, world: Node3D) -> void:
@@ -47,6 +57,8 @@ func set_walk_stops(stops: Array[Dictionary]) -> void:
 
 
 func reset_view() -> void:
+	if _zoom:
+		_zoom.kill()
 	if not _plan or size.x < 1.0 or size.y < 1.0:
 		return
 	var extent := DISTRICT.size * Plan.SCALE
@@ -73,15 +85,24 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
 			_dragging = event.pressed
+			if _zoom:
+				_zoom.kill()
 			accept_event()
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			var current := _plan.scale.x
 			var factor := 1.18 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.18
 			var zoom := clampf(current * factor, _fit_zoom * 0.65, _fit_zoom * 5.0)
-			_plan.position = event.position - (event.position - _plan.position) * (zoom / current)
-			_plan.scale = Vector2.ONE * zoom
-			_plan.queue_redraw()
-			_place_marker()
+			if _zoom:
+				_zoom.kill()
+			var cursor: Vector2 = event.position
+			var anchor := (cursor-_plan.position)/current
+			_zoom = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			_zoom.tween_method(func(value: float):
+				_plan.position = cursor-anchor*value
+				_plan.scale = Vector2.ONE*value
+				_plan.queue_redraw()
+				_place_marker(),current,zoom,.13)
+			_zoom.custom_step(.016)
 			accept_event()
 	elif event is InputEventMouseMotion and _dragging:
 		_plan.position += event.relative

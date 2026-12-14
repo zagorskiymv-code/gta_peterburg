@@ -38,6 +38,15 @@ var _font: Font
 var _walk_stops: Array[Dictionary] = []
 var _regions := {}
 var _tunnel := PackedVector2Array()
+var _objective := Vector2.INF
+
+
+func _process(_delta: float) -> void:
+	var target := get_tree().get_first_node_in_group(&"map_objective") as Node3D
+	var point := project(target.global_position).round() if target and target.is_visible_in_tree() else Vector2.INF
+	if point != _objective:
+		_objective = point
+		queue_redraw()
 
 
 func build(world: Node3D, font: Font) -> void:
@@ -188,8 +197,23 @@ func _draw() -> void:
 		draw_mesh(layer, null)
 	if not _font:
 		return
+	if not _regions.is_empty():
+		var line := Color("452f211c")
+		for x in range(-250,751,50):
+			draw_line(Vector2(x,-300)*SCALE,Vector2(x,155)*SCALE,line)
+		for y in range(-300,156,50):
+			draw_line(Vector2(-267,y)*SCALE,Vector2(773,y)*SCALE,line)
+		var north := Vector2(665,-213)*SCALE
+		draw_arc(north,29,0,TAU,48,Period.INK,1.3,true)
+		draw_arc(north,34,0,TAU,48,Period.BRASS,2,true)
+		for i in 8:
+			var axis := Vector2.UP.rotated(i*PI/4)
+			var side := axis.orthogonal()*5
+			var tip := north+axis*(43 if i%2==0 else 21)
+			draw_colored_polygon(PackedVector2Array([north-side,tip,north+side]),Period.BURGUNDY if i==0 else Period.INK)
+		draw_string(_font,north+Vector2(-10,-48),"С",HORIZONTAL_ALIGNMENT_CENTER,20,20,Period.INK)
 	if not _tunnel.is_empty():
-		draw_dashed_line(_tunnel[0],_tunnel[1],Period.CREAM,2.4,6)
+		draw_dashed_line(_tunnel[0],_tunnel[1],Period.INK,3,7)
 		for portal in _tunnel:
 			draw_line(portal-Vector2.DOWN*11,portal+Vector2.DOWN*11,Period.INK,3)
 	var region_font := clampi(roundi(14.0/scale.x),12,25)
@@ -199,13 +223,23 @@ func _draw() -> void:
 		draw_string(_font,origin,title,HORIZONTAL_ALIGNMENT_CENTER,360,region_font,Period.INK)
 	for index in _sites.size():
 		var at := _sites[index]
-		draw_circle(at, 4.5, Period.BURGUNDY, true, -1.0, true)
-		draw_circle(at, 2.1, Period.BRASS_LIGHT, true, -1.0, true)
+		var radius := clampf(5./scale.x,3.,10.)
+		draw_circle(at,radius,Period.CREAM)
+		draw_colored_polygon(PackedVector2Array([at+Vector2.UP*radius,at+Vector2.RIGHT*radius,
+			at+Vector2.DOWN*radius,at+Vector2.LEFT*radius]),Period.BURGUNDY)
+		if scale.x<.88 and _site_names[index]!="Литейный завод":
+			continue
 		var origin := at + Vector2(7, 4)
 		draw_string_outline(_font, origin, _site_names[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Period.CREAM)
 		draw_string(_font, origin, _site_names[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Period.INK)
 	# Keep the numbers legible in the full-district overview without hiding the two stops on Palace Square.
 	var pin_scale := clampf(1.0 / maxf(scale.x, 0.01), 0.6, 2.8)
+	if _objective.is_finite():
+		var star := PackedVector2Array()
+		for i in 10:
+			star.append(_objective+Vector2.UP.rotated(PI*i/5)*pin_scale*(12 if i%2==0 else 5))
+		draw_circle(_objective,13*pin_scale,Period.INK)
+		draw_colored_polygon(star,Period.BRASS_LIGHT)
 	for stop in _walk_stops:
 		var at := project(stop.position)
 		var pin_color := Color("#315746") if stop.visited else Period.BURGUNDY

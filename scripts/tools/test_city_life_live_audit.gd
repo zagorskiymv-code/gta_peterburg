@@ -33,7 +33,7 @@ func _check(ok: bool, msg: String)->void:
 
 func _run()->void:
 	seed(1899)
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	world=current_scene
 	cam=Camera3D.new();world.add_child(cam);cam.make_current()

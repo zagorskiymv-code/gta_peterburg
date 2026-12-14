@@ -14,7 +14,12 @@ const Wallet = preload("res://scripts/systems/wallet.gd")
 const DRIVING_GROUND := "res://scenes/vehicles/driving_ground.tscn"
 const MAIN := "res://scenes/ui/main_menu.tscn"
 const GOLD := Period.BRASS_LIGHT
-const INK := Period.INK
+const Stories = preload("res://scripts/ui/stories.gd")
+const INK := Stories.IVORY
+var _panel: PanelContainer
+var _intro: Tween
+var _navigation: VBoxContainer
+var _backup := {}
 
 @export var main_menu := false
 
@@ -46,10 +51,27 @@ func _ready() -> void:
 	_build_shell()
 	if main_menu:
 		GameAudio.instance.music.cue(&"menu")
+		var rain := AudioStreamPlayer.new()
+		var event := GameAudio.instance.library.get_event(&"rain")
+		rain.bus = event.category
+		rain.stream = event.variants[0]
+		rain.volume_db = -23
+		add_child(rain)
+		rain.tree_exiting.connect(func():
+			rain.stop()
+			rain.stream = null)
+		rain.play()
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		_page("Главное меню")
+		_focus_first.call_deferred()
 	else:
 		_overlay.hide()
+
+
+func _focus_first() -> void:
+	for button in _overlay.find_children("*","Button",true,false):
+		if button.is_visible_in_tree() and not button.disabled:
+			button.grab_focus()
+			break
 
 
 func configure(world: Node3D, player: CharacterBody3D, plan: Node2D, preferences: Preferences) -> void:
@@ -61,7 +83,18 @@ func configure(world: Node3D, player: CharacterBody3D, plan: Node2D, preferences
 
 
 func _input(event: InputEvent) -> void:
-	if main_menu or _leaving or not event.is_action_pressed(&"ui_cancel", false) or not is_instance_valid(_player):
+	if _leaving:
+		get_viewport().set_input_as_handled()
+		return
+	if main_menu and event.is_pressed() and _intro and _intro.is_running():
+		_intro.custom_step(3.)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed(&"ui_cancel") and _panel.visible and main_menu:
+		_panel.hide()
+		get_viewport().set_input_as_handled()
+		return
+	if main_menu or not event.is_action_pressed(&"ui_cancel", false) or not is_instance_valid(_player):
 		return
 	get_viewport().set_input_as_handled()
 	if _is_open:
@@ -78,6 +111,8 @@ func _pause() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_page("Пауза")
 	_overlay.show()
+	_focus_first()
+	Stories.reveal(_overlay)
 
 
 func _resume() -> void:
@@ -89,91 +124,181 @@ func _resume() -> void:
 
 
 func _start_game() -> void:
-	var result := CityRecord.start_new_city()
-	if result != OK:
-		if is_instance_valid(_feedback):
-			_feedback.text = "Не удалось создать новую городскую хронику."
-		return
-	_change_scene(GAME)
+	if FileAccess.file_exists(Wallet.SAVE_PATH):
+		_page("Новая игра")
+	else:
+		_change_scene(GAME)
 
 
 func _change_scene(path: String) -> void:
 	if _leaving:
 		return
 	_leaving = true
-	get_tree().paused = false
+	var tree := get_tree()
+	var cover := CanvasLayer.new()
+	cover.layer = 125
+	cover.process_mode = Node.PROCESS_MODE_ALWAYS
+	tree.root.add_child(cover)
+	var screen := ColorRect.new()
+	screen.color = Color.BLACK
+	cover.add_child(screen)
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var art := preload("res://resources/quay.png")
+	if path==CONTINUE:
+		art = preload("res://screenshots/birmenburg_mouth.jpg")
+	elif path==DRIVING_GROUND:
+		art = preload("res://screenshots/birmenburg_arrival.jpg")
+	Stories.backdrop(screen,art)
+	var column := VBoxContainer.new()
+	screen.add_child(column)
+	column.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	column.position = Vector2(62,screen.size.y*.32)
+	column.custom_minimum_size.x = 390
+	Stories.logo(column,44)
+	column.add_child(_label("",25,GOLD))
+	var status := _label("Загрузка…",24,INK)
+	column.add_child(status)
+	column.add_child(_label("Esc  ·  Меню паузы и карта" if path in [GAME,CONTINUE] else "Esc  ·  Главное меню",17,GOLD))
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file.call_deferred(path)
+	var error := ResourceLoader.load_threaded_request(path,"PackedScene")
+	_overlay.hide()
+	column.modulate.a = .84
+	cover.create_tween().tween_property(column,"modulate:a",1.,.16)
+	while error==OK:
+		var progress := []
+		var state := ResourceLoader.load_threaded_get_status(path,progress)
+		if state==ResourceLoader.THREAD_LOAD_LOADED:
+			var scene := ResourceLoader.load_threaded_get(path) as PackedScene
+			status.text = "Петербург" if path in [GAME,CONTINUE] else ("Автополигон" if path==DRIVING_GROUND else "Главное меню")
+			await tree.process_frame
+			await tree.process_frame
+			if scene==null:
+				error = ERR_CANT_OPEN
+				break
+			if path==GAME:
+				error = CityRecord.start_new_city()
+				if error!=OK:
+					break
+			tree.paused = false
+			error = tree.change_scene_to_packed(scene)
+			if error==OK:
+				var fade := cover.create_tween()
+				fade.stop()
+				fade.tween_property(screen,"modulate:a",0.,.35)
+				fade.tween_callback(cover.queue_free)
+				tree.scene_changed.connect(fade.play,CONNECT_ONE_SHOT)
+				return
+			break
+		if state!=ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			error = ERR_CANT_OPEN
+			break
+		status.text = "Загрузка  ·  %d%%" % int(progress[0]*100)
+		await tree.process_frame
+	cover.queue_free()
+	_overlay.show()
+	tree.paused = not main_menu
+	_leaving = false
+	_page("Ошибка загрузки")
 
 
 func _build_shell() -> void:
+	get_window().title = "GANGSTABURG 1899: STORIES"
 	_overlay = Control.new()
 	_overlay.name = "MenuLayout"
+	_overlay.theme = Stories.theme()
 	add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	if main_menu:
+		Stories.backdrop(_overlay)
 	var shade := ColorRect.new()
-	shade.color = Color("#1b1111ed") if main_menu else Color("#171112e4")
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.color = Color("080d12cd") if not main_menu else Color("060b1019")
 	_overlay.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var margins := MarginContainer.new()
-	_overlay.add_child(margins)
-	margins.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right", "top", "bottom"]:
-		margins.add_theme_constant_override("margin_" + side, 24)
-	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", _style(Period.DARK, GOLD, 17))
-	margins.add_child(frame)
 	var spread := HBoxContainer.new()
-	spread.add_theme_constant_override("separation", 18)
-	frame.add_child(spread)
+	_overlay.add_child(spread)
+	spread.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	spread.offset_left = 45
+	spread.offset_top = 30
+	spread.offset_bottom = -30
+	spread.offset_right = -40
+	spread.add_theme_constant_override("separation",36)
 	var navigation := VBoxContainer.new()
-	navigation.custom_minimum_size.x = 231
-	navigation.add_theme_constant_override("separation", 7)
+	_navigation = navigation
+	navigation.alignment = BoxContainer.ALIGNMENT_CENTER
+	navigation.custom_minimum_size.x = 365
 	spread.add_child(navigation)
-	navigation.add_child(_label("Петербургъ", 35, Period.CREAM))
-	navigation.add_child(_label("1899", 20, GOLD))
-	var rule := HSeparator.new()
-	navigation.add_child(rule)
+	Stories.logo(navigation,46)
+	var spacer := Control.new()
+	spacer.custom_minimum_size.y = 31
+	navigation.add_child(spacer)
 	if main_menu:
-		var save := ConfigFile.new()
-		if save.load(Wallet.SAVE_PATH) == OK and (save.has_section("campaign") or save.has_section("again_twenty_five")):
-			navigation.add_child(_button("Продолжить сюжет", func() -> void: _change_scene(CONTINUE)))
-		navigation.add_child(_button("Начать игру", _start_game))
-		navigation.add_child(_button("Автополигон", func() -> void: _change_scene(DRIVING_GROUND)))
+		var resume := _button("Продолжить сюжет",func(): _change_scene(CONTINUE))
+		resume.disabled = not _valid_save()
+		navigation.add_child(resume)
+		navigation.add_child(_button("Новая игра",_start_game))
+		navigation.add_child(_button("Автополигон",func(): _change_scene(DRIVING_GROUND)))
 	else:
-		navigation.add_child(_button("Продолжить", _resume))
-		navigation.add_child(_button("Карта", func() -> void: _page("Карта")))
-		navigation.add_child(_button("Управление", func() -> void: _page("Управление")))
-	navigation.add_child(_button("Настройки", func() -> void: _page("Настройки")))
-	if not main_menu:
-		navigation.add_child(_button("Выход в главное меню", func() -> void: _page("Главное меню")))
-
-	var paper := PanelContainer.new()
-	paper.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	paper.add_theme_stylebox_override("panel", Period.paper(Vector4(18, 18, 18, 18)))
-	spread.add_child(paper)
+		navigation.add_child(_button("Продолжить",_resume))
+		navigation.add_child(_button("Карта",func(): _page("Карта")))
+	for section in ["Загрузить игру","Настройки","Управление","Авторы" if main_menu else "Главное меню","Выход"]:
+		navigation.add_child(_button(section,func(): _page(section)))
+	_panel = PanelContainer.new()
+	_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel.add_theme_stylebox_override("panel",Stories.panel(Color("10171bf5"),22))
+	spread.add_child(_panel)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	paper.add_child(scroll)
+	scroll.follow_focus = true
+	_panel.add_child(scroll)
 	_content = VBoxContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_content.add_theme_constant_override("separation", 10)
+	_content.add_theme_constant_override("separation",12)
 	scroll.add_child(_content)
-	_heading = _label("", 31, INK)
+	_heading = _label("",30,GOLD)
 	_content.add_child(_heading)
+	_panel.hide()
+	_panel.hidden.connect(func():
+		_navigation.show()
+		_focus_first.call_deferred())
+	if main_menu:
+		_intro = create_tween().set_parallel()
+		for i in navigation.get_child_count():
+			var item := navigation.get_child(i) as Control
+			item.modulate.a = 0
+			_intro.tween_property(item,"modulate:a",1.,.43).set_delay(i*.068)
+		Stories.reveal(_overlay)
+		GameAudio.instance.play_ui(&"paper")
+
+
+func _valid_save() -> bool:
+	var file := ConfigFile.new()
+	if file.load(Wallet.SAVE_PATH)!=OK:
+		return false
+	var mission = file.get_value("campaign","current_mission","")
+	if not mission is String or not file.get_value("campaign","story_chapter",1) is int:
+		return false
+	if mission.is_empty():
+		return file.has_section("again_twenty_five") or file.has_section_key("campaign","story_chapter")
+	return mission.is_valid_identifier() and ResourceLoader.exists("res://resources/missions/%s.tres" % mission)
 
 
 func _page(title: String) -> void:
-	for page in _pages.values():
-		page.hide()
+	_navigation.visible = title!="Карта"
+	if title=="Пауза":
+		_panel.hide()
+		return
+	_panel.show()
+	for previous in _pages.values():
+		previous.hide()
 	_heading.text = title
+	if title in ["Загрузить игру","Карта"] and _pages.has(title):
+		_pages[title].queue_free()
+		_pages.erase(title)
 	if not _pages.has(title):
 		var page := VBoxContainer.new()
 		page.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		page.add_theme_constant_override("separation", 10)
+		page.add_theme_constant_override("separation",10)
 		_content.add_child(page)
 		_pages[title] = page
 		match title:
@@ -183,17 +308,50 @@ func _page(title: String) -> void:
 				_build_controls(page)
 			"Настройки":
 				_build_settings(page)
-			"Главное меню":
-				if not main_menu:
-					page.add_child(_label("Текущая поездка завершится.", 19, INK))
-					page.add_child(_button("Выйти в главное меню", func() -> void: _change_scene(MAIN)))
-					page.add_child(_button("Назад", func() -> void: _page("Пауза")))
+			"Авторы":
+				page.add_child(_label("GANGSTABURG 1899: STORIES\n\nРазработка  ·  zagorskiymv-code\nДвижок  ·  Godot Engine\nШрифт  ·  Old Standard\nИллюстрация набережной  ·  OpenAI ImageGen",20,INK))
+			"Загрузить игру":
+				if _valid_save():
+					var file := ConfigFile.new()
+					file.load(Wallet.SAVE_PATH)
+					var date := Time.get_datetime_string_from_unix_time(FileAccess.get_modified_time(Wallet.SAVE_PATH),true)
+					var mission := str(file.get_value("campaign","current_mission",""))
+					if not mission.is_empty():
+						page.add_child(_label(load("res://resources/missions/%s.tres" % mission).title,26,GOLD))
+					page.add_child(_label("Городская хроника  ·  Глава %s\n%s UTC" % [file.get_value("campaign","story_chapter",1),date],20,INK))
+					page.add_child(_button("Загрузить сохранение",func(): _change_scene(CONTINUE)))
+				else:
+					page.add_child(_label("Сохранение недоступно" if FileAccess.file_exists(Wallet.SAVE_PATH) else "Сохранений пока нет",20,INK))
+			"Ошибка загрузки":
+				page.add_child(_label("Не удалось открыть сцену или городскую хронику.",18,INK))
 			_:
-				page.add_child(_label("Esc — вернуться в игру", 19, INK))
-	_pages[title].show()
-	if title == "Карта":
+				var question := "Завершить игру?"
+				if title=="Главное меню":
+					question = "Завершить текущую поездку?"
+				elif title=="Новая игра":
+					question = "Начать заново? Текущая городская хроника будет заменена."
+				page.add_child(_label(question,20,INK))
+				page.add_child(_button("Подтвердить",func():
+					if title=="Выход":
+						get_tree().quit()
+					else:
+						_change_scene(GAME if title=="Новая игра" else MAIN)))
+		page.add_child(_button("Назад",_panel.hide))
+	var active: Control = _pages[title]
+	active.show()
+	(_content.get_parent() as ScrollContainer).scroll_vertical = 0
+	for control in active.find_children("*","BaseButton",true,false):
+		if control.is_visible_in_tree() and not control.disabled:
+			control.grab_focus()
+			break
+	Stories.reveal(active)
+	if title=="Карта":
+		for node in _world.get_children():
+			if node.has_method("_player_area"):
+				_heading.text = "Карта   /   "+node._player_area()
 		_refresh_map()
 		_map.reset_view.call_deferred()
+		GameAudio.instance.play_ui(&"paper")
 
 
 func _build_map(page: Control) -> void:
@@ -211,6 +369,8 @@ func _build_map(page: Control) -> void:
 	var hint := _label("Колесо — масштаб · Перетаскивание — обзор", 16, INK)
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tools.add_child(hint)
+	tools.add_child(_button("К игроку",_map.center_player))
+	page.add_child(_label("▲  Вы здесь     ◆  Объект     ★  Цель     ┄  Тоннель     ●  Остановка прогулки",15,GOLD))
 	tools.add_child(_button("Вся карта", _map.reset_view))
 
 
@@ -241,11 +401,29 @@ func _build_controls(page: Control) -> void:
 		["Велосипед", "WASD — движение · Пробел — тормоз · H — звонок"],
 		["Общие", "Мышь — камера · E — взаимодействие, посадка и выход · Esc — пауза"],
 	]:
-		page.add_child(_label(row[0], 20, Period.BURGUNDY))
+		page.add_child(_label(row[0], 20, GOLD))
 		page.add_child(_label(row[1], 16, INK))
 
 
-func _build_settings(page: Control) -> void:
+func _build_settings(parent: Control) -> void:
+	if _backup.is_empty():
+		_backup = _snapshot(_settings)
+	var tabs := HBoxContainer.new()
+	parent.add_child(tabs)
+	var groups := []
+	for category in ["Звук","Графика","Игра"]:
+		var group := VBoxContainer.new()
+		group.add_theme_constant_override("separation",10)
+		group.visible = groups.is_empty()
+		parent.add_child(group)
+		groups.append(group)
+		tabs.add_child(_button(category,func():
+			for entry in groups:
+				entry.visible = entry==group
+			Stories.reveal(group)))
+	parent.add_child(_button("Отменить изменения",func(): _restore(_backup)))
+	parent.add_child(_button("По умолчанию",func(): _restore(_snapshot(Preferences.new()))))
+	var page: Control = groups[0]
 	_feedback = _label("", 15, INK)
 	_slider(page, "Общая громкость", 0.0, 1.0, _settings.volume, func(value: float) -> void:
 		_settings.volume = value
@@ -267,6 +445,7 @@ func _build_settings(page: Control) -> void:
 			_settings.spatial_quality, func(index: int) -> void:
 				_settings.spatial_quality = index
 				_save_settings())
+	page = groups[1]
 	_audio_option(page, ["Custom · вручную", "Low", "Medium", "High", "Ultra", "GTX 1660 Ti — Optimized"], 0,
 			func(index: int) -> void:
 				if index > 0:
@@ -370,6 +549,7 @@ func _build_settings(page: Control) -> void:
 		_settings.vsync = value
 		_save_settings())
 	page.add_child(sync)
+	page = groups[2]
 	_fps_option = CheckButton.new()
 	_fps_option.name = "ShowFps"
 	_fps_option.text = "Показывать счётчик FPS"
@@ -405,7 +585,23 @@ func _build_settings(page: Control) -> void:
 	_slider(page, "Тряска автомобильной камеры", 0.0, 1.0, _settings.camera_shake, func(value: float) -> void:
 		_settings.camera_shake = value
 		_save_settings())
-	page.add_child(_feedback)
+	parent.add_child(_feedback)
+
+
+func _snapshot(source: Preferences) -> Dictionary:
+	var values := {}
+	for prop in source.get_property_list():
+		if prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			values[prop.name] = source.get(prop.name)
+	return values.duplicate(true)
+
+
+func _restore(values: Dictionary) -> void:
+	values = values.duplicate(true)
+	for key in values:
+		_settings.set(key,values[key])
+	_save_settings()
+	_rebuild_graphics_settings.call_deferred()
 
 
 func _rebuild_graphics_settings() -> void:
@@ -428,7 +624,9 @@ func _audio_option(page: Control, options: Array[String], initial: int, change: 
 
 
 func _slider(page: Control, caption: String, minimum: float, maximum: float, initial: float, change: Callable) -> void:
-	var label := _label("%s — %d%%" % [caption, roundi(initial * 100)], 18, INK)
+	var format := "%s — %.0f" if maximum>1 else "%s — %.0f%%"
+	var factor := 1 if maximum>1 else 100
+	var label := _label(format % [caption,initial*factor],18,INK)
 	page.add_child(label)
 	var slider := HSlider.new()
 	slider.min_value = minimum
@@ -436,7 +634,7 @@ func _slider(page: Control, caption: String, minimum: float, maximum: float, ini
 	slider.step = 0.05
 	slider.value = initial
 	slider.value_changed.connect(func(value: float) -> void:
-		label.text = "%s — %d%%" % [caption, roundi(value * 100)]
+		label.text = format % [caption,value*factor]
 		change.call(value))
 	page.add_child(slider)
 
@@ -459,7 +657,8 @@ func _label(text: String, pixels: int, tint: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_override("font", _font)
+	if pixels>=20:
+		label.add_theme_font_override("font", _font)
 	label.add_theme_font_size_override("font_size", pixels)
 	label.add_theme_color_override("font_color", tint)
 	return label
@@ -469,18 +668,15 @@ func _button(text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.custom_minimum_size.y = 36
+	button.custom_minimum_size.y = 43
 	button.add_theme_font_override("font", _font)
-	button.add_theme_font_size_override("font_size", 17)
-	button.add_theme_color_override("font_color", Period.CREAM)
-	button.add_theme_stylebox_override("normal", _style(Period.BURGUNDY_DARK, Period.BRASS, 8))
-	button.add_theme_stylebox_override("hover", _style(Period.BURGUNDY, GOLD, 8))
-	button.add_theme_stylebox_override("pressed", _style(Period.BURGUNDY_DARK.lightened(0.07), GOLD, 8))
+	button.add_theme_font_size_override("font_size",21)
+	button.add_theme_stylebox_override("normal",Stories.panel(Color.TRANSPARENT,9))
+	button.mouse_entered.connect(func():
+		button.create_tween().tween_property(button,"modulate",GOLD,.13))
+	button.mouse_exited.connect(func():
+		button.create_tween().tween_property(button,"modulate",Color.WHITE,.13))
 	button.pressed.connect(func() -> void:
 		GameAudio.instance.play_ui(&"stamp")
 		action.call())
 	return button
-
-
-func _style(background: Color, border: Color, inset: int) -> StyleBoxFlat:
-	return Period.framed(background, border, Vector4(inset, inset, inset, inset))

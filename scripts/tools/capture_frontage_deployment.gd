@@ -9,7 +9,7 @@ const Modules := preload("res://scripts/world/frontage_modules.gd")
 func _initialize() -> void: _run.call_deferred()
 
 func _run() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	var profiles := {}; var families := {}; var arches := {}; var samples := {}; var locations := {}
 	var protected_crossings: Array[String] = []; var converted := 0

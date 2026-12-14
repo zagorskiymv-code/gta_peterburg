@@ -19,7 +19,7 @@ func _expect(ok: bool, message: String) -> void:
 
 func _run() -> void:
 	seed(0x1899)
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	var clock := current_scene.get_node("Lighting")
 	clock.call("restore_city_time", 960)

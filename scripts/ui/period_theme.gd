@@ -10,8 +10,8 @@ const BRASS := Color("#ae8953")
 const BRASS_LIGHT := Color("#dcbd83")
 const MUTED := Color("#d5bf99")
 const SHADOW := Color("#160f13c0")
-const MAP_INKS := [Color("#9faea7"), Color("#ddc9a3"), Color("#b3b58c"),
-		Color("#ead8ae"), Color("#786450"), Color("#ad9270")]
+const MAP_INKS := [Color("#739193"), Color("#d9c59e"), Color("#899972"),
+		Color("#ead8ae"), Color("#f6e8c9"), Color("#806250")]
 
 const TYPEFACE_PATH := "res://resources/fonts/OldStandard-Regular.ttf"
 

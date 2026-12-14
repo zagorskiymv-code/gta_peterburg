@@ -16,7 +16,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	car = current_scene.get_node("VehicleTrial/BenzVictoria")
 	_traffic_probe.collision_mask = 8

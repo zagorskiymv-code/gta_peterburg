@@ -15,7 +15,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	await physics_frame
 	var district := current_scene as Node3D

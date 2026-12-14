@@ -23,7 +23,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	seed(1899)
-	var city := (load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene).instantiate()
+	var city := (load(ProjectSettings.get_setting("application/run/world_scene")) as PackedScene).instantiate()
 	city.set_meta(&"performance_benchmark", true)
 	root.add_child(city)
 	current_scene = city
