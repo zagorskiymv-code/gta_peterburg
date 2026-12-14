@@ -55,6 +55,8 @@
 
 ## Звуковые эффекты
 
+Для кулачного боя использованы студийные записи **dklon**, [Super Foley Pack](https://opengameart.org/content/super-foley-pack) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). Из файлов `wrist_slaps.wav` и `chest_hit.wav` выделены отдельные шлепки и удары по груди. В `resources/audio/boxing/` они сведены в четыре варианта для каждой из групп `face`, `chest`, `abdomen` и `block`. Применены фильтрация, изменение скорости отдельных слоёв, выравнивание громкости и затухание. Моно PCM 16 бит, 44,1 кГц.
+
 Для `resources/weapons/audio/revolver.wav` и `rifle.wav` использованы фрагменты театрального эффекта aradlaw, PDSounds №698, [Gunshots 8](https://commons.wikimedia.org/wiki/File:Gunshots_8.ogg), Public domain. В оригинале использованы лопающиеся воздушные шары. В игре добавлены синтезированные импульсы, фильтрация, короткие отражения и затухание. Моно PCM 44,1 кГц.
 
 ## Ранее существовавшие файлы

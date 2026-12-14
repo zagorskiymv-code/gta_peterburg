@@ -25,6 +25,7 @@ var _rain := 0.0
 var _material := &"cobble"
 var _surface_option: OptionButton
 var _voice_index := 0
+var _boxing_index := 0
 var _wall: StaticBody3D
 var _reverb_zone: Area3D
 
@@ -87,7 +88,9 @@ func _controls() -> void:
 		GameAudio.instance.play_stream(Weapon, emitter.global_position, -7.0)
 		_event(&"report_tail"))
 	_button(panel, "Городские животные", func() -> void: _event([&"dog", &"cat", &"horse", &"sparrow", &"gull"].pick_random()))
-	_button(panel, "Рукопашный контакт", func() -> void: _event(&"body"))
+	_button(panel, "Удар в лицо / грудь / живот / блок", func() -> void:
+		_event(Library.BOXING.keys()[_boxing_index])
+		_boxing_index = (_boxing_index + 1) % Library.BOXING.size())
 	_button(panel, "Препятствие", func() -> void: _wall.collision_layer = 1 - _wall.collision_layer)
 	_button(panel, "Неф / улица", func() -> void:
 		var inside := not camera.is_in_group(&"interior_camera")

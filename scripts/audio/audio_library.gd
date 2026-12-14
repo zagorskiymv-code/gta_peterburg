@@ -51,6 +51,12 @@ const ENGINE_PULSES := {
 	&"racer_crank": 12, &"racer_stop": 12, &"racer_stall": 12,
 }
 
+# The shorter, brighter forearm slaps sit below direct hits in the mix.
+const BOXING := {
+	&"boxing/face": -10.0, &"boxing/chest": -8.0,
+	&"boxing/abdomen": -7.5, &"boxing/block": -15.0,
+}
+
 # Count, hearing distance, source gain in dB.
 const FAUNA := {
 	&"dog": [2, 42.0, -13.0], &"cat": [2, 22.0, -12.0],
@@ -191,6 +197,17 @@ func get_event(key: StringName) -> Event:
 				event.variants.append(Samples.render(hash(key) + i, 0.18 + i * 0.006,
 						spec.x * (0.89 + 0.033 * i) * (0.69 if hoof else 1.0),
 						spec.y * (0.87 + i * 0.04), spec.z * (0.77 if hoof else 1.0), spec.w))
+	elif key in BOXING:
+		event.category = &"Combat"
+		event.volume_db = BOXING[key]
+		event.gain_variation_db = 0.6
+		event.pitch_variation = 0.025
+		event.max_distance = 23.0
+		event.unit_size = 2.6
+		event.priority = 16
+		event.cooldown = 0.045
+		for take in range(1, 5):
+			event.variants.append(load("res://resources/audio/%s_%d.wav" % [key, take]))
 	elif key in FAUNA:
 		var spec: Array = FAUNA[key]
 		event.category = &"Animals"
