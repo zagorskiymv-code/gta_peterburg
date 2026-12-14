@@ -9,6 +9,9 @@ const Definition = preload("res://scripts/items/weapon_definition.gd")
 	preload("res://resources/weapons/pistol.tres"),
 	preload("res://resources/weapons/rifle.tres"),
 	preload("res://resources/weapons/knife.tres"),
+	preload("res://resources/weapons/rapier.tres"),
+	preload("res://resources/weapons/sword.tres"),
+	preload("res://resources/weapons/epee.tres"),
 ]
 
 var _owned := PackedStringArray()

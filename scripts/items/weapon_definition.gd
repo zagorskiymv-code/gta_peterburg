@@ -1,6 +1,6 @@
 extends Resource
 
-enum Slot { FISTS, PISTOL, RIFLE, KNIFE }
+enum Slot { FISTS, PISTOL, RIFLE, KNIFE, RAPIER, SWORD, EPEE }
 const Strike = preload("res://scripts/combat/melee_attack.gd")
 
 @export var id: StringName
@@ -26,3 +26,7 @@ const Strike = preload("res://scripts/combat/melee_attack.gd")
 
 func is_firearm() -> bool:
 	return ammo_capacity > 0
+
+
+func is_duel_blade() -> bool:
+	return slot >= Slot.RAPIER
