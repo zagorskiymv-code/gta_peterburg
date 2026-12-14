@@ -132,8 +132,8 @@ static func layer_levels(position: Vector3, scene_mix: Vector3, hour: float, int
 	var canal_bank := Vector2(clampf(point.x, 48.0, 62.0), clampf(point.y, -90.0, 90.0))
 	var canal := 1.0 - smoothstep(5.0, 29.0, point.distance_to(canal_bank))
 	# Keep the constant wind bed beneath Foley in sheltered districts.
-	var wind := lerpf(0.055, 0.17, smoothstep(0.35, 0.80, scene_mix.y))
-	return PackedFloat32Array([scene_mix.x * activity * 0.32, scene_mix.y * wind,
+	var wind := lerpf(0.034, 0.115, smoothstep(0.35, 0.80, scene_mix.y))
+	return PackedFloat32Array([scene_mix.x * activity * 0.15, scene_mix.y * wind,
 			scene_mix.z * maxf(canal, shoreline) * 0.15, intensity * (1.0 - heavy * 0.65) * 0.19,
 			intensity * heavy * 0.24, shoreline * 0.14])
 

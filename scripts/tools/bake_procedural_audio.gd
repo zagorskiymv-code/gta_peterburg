@@ -28,7 +28,6 @@ func _write(key: StringName, event: Event) -> Error:
 	var size := event.variants.size() / paths.size()
 	for i in paths.size():
 		var page := Event.new()
-		# The original gravel recording stays an external reference.
 		page.variants.assign(event.variants.slice(i * size, (i + 1) * size))
 		if ResourceLoader.exists(paths[i]) and _matches(load(paths[i]), page):
 			continue

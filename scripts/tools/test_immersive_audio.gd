@@ -41,8 +41,32 @@ func _check_feet(visual: Node3D) -> void:
 	_check(placement.contacts[0].is_empty() and placement.contacts[1].is_empty(), "stationary placement does not emit")
 
 
+func _check_foley(audio: GameAudio) -> void:
+	for key in Library.ENGINE_PULSES:
+		var engine := audio.library.get_event(key)
+		var stream := engine.variants[0] as AudioStreamWAV
+		_check(stream != null and stream.mix_rate == 24000, "engine sample rate " + String(key))
+		if stream == null or not engine.looping:
+			continue
+		var pcm := stream.data
+		_check(stream.loop_begin == 0 and stream.loop_end * 2 == pcm.size(), "full loop " + String(key))
+		_check(absf(pcm.decode_s16(0) - pcm.decode_s16(pcm.size() - 2)) < 3000, "engine seam " + String(key))
+	for surface in Library.MATERIALS:
+		var takes := {}
+		for stream: AudioStreamWAV in audio.library.get_event(StringName("step/" + surface)).variants:
+			var pcm := stream.data
+			var energy := 0.0
+			for i in range(0, pcm.size(), 2):
+				energy += pow(pcm.decode_s16(i) / 32768.0, 2)
+			var rms := sqrt(2 * energy / pcm.size())
+			_check(rms > 0.04 and rms < 0.105, "step level " + String(surface))
+			takes[hash(pcm)] = true
+		_check(takes.size() == 8, "eight different takes " + String(surface))
+
+
 func _run() -> void:
 	var audio := GameAudio.instance
+	_check_foley(audio)
 	var lab := LAB.instantiate()
 	root.add_child(lab)
 	current_scene = lab
@@ -139,6 +163,13 @@ func _run() -> void:
 	await _frames(3)
 	_check(audio.active_counts().x == 0, "orphan loop releases")
 
+	var origin := lab.emitter as Node3D
+	audio.speak(TownVoices.CLERK, &"greeting", origin)
+	audio.speak(TownVoices.VENDOR, &"greeting", lab)
+	_check(audio.active_counts().y == 1, "nearby greetings do not stack")
+	audio.speak(TownVoices.TRAFFIC, &"danger", lab, true)
+	audio.speak(TownVoices.TRAFFIC, &"danger", origin, true)
+	_check(audio.active_counts().y == 2, "a warning can cut through without doubling")
 	audio.set_quality(0)
 	for key in Library.MATERIALS:
 		for i in 8:
