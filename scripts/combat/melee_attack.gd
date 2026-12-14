@@ -9,7 +9,7 @@ extends Resource
 @export_range(0.0, 2.0, 0.01, "suffix:s") var chain_open := 0.24
 @export_range(0.0, 2.0, 0.01, "suffix:s") var chain_close := 0.38
 @export_range(0.01, 2.0, 0.01, "suffix:s") var recovery := 0.22
-@export_range(0.2, 1.5, 0.01, "suffix:m") var reach := 0.98
+@export_range(0.2, 2.2, 0.01, "suffix:m") var reach := 0.98
 @export_range(0.0, 1.0, 0.01) var reaction_strength := 0.32
 
 

@@ -15,6 +15,11 @@ const TRAIL_SPACING := 0.48
 const STRIKE_ALIGNMENT := 0.94
 const SOLID_LAYERS := 1 | 8
 
+const Definition = preload("res://scripts/items/weapon_definition.gd")
+var _weapon: Definition
+var _model: Node3D
+var _block_left := 0.0
+var _block_delay := 0.0
 var state := State.IDLE
 var target: Player
 var melee := Melee.new()
@@ -56,6 +61,20 @@ func is_active() -> bool:
 	return state != State.IDLE and state != State.DISABLED
 
 
+func arm(weapon: Definition, visual: Visual) -> void:
+	if _weapon == weapon or not weapon or not weapon.is_duel_blade():
+		return
+	if _model:
+		_model.queue_free()
+	_weapon = weapon
+	_model = weapon.model.instantiate()
+	visual.right_hand_equipment_socket().add_child(_model)
+	melee.fencing = true
+	melee.damage = weapon.damage
+	melee.damage_reason = weapon.id
+	melee.strike_sound = weapon.shot_sound
+
+
 func provoke(player: Player, direction: Vector3, flinch := true) -> void:
 	if target != player:
 		if state != State.RETURN:
@@ -79,6 +98,8 @@ func provoke(player: Player, direction: Vector3, flinch := true) -> void:
 
 func plan(delta: float) -> Vector3:
 	_reaction_left = maxf(0.0, _reaction_left - delta)
+	_block_delay = maxf(0.0, _block_delay - delta)
+	_block_left = maxf(0.0, _block_left - delta)
 	_sight_left -= delta
 	_walk_left -= delta
 	if state == State.RETURN:
@@ -111,6 +132,14 @@ func plan(delta: float) -> Vector3:
 		if _alert_left > 0.0:
 			return Vector3.ZERO
 		state = State.FIGHT
+	var fight_radius := _weapon.range_m + 0.19 if _weapon else _profile.fight_distance
+	if _visible and _reaction_left == 0 and distance <= fight_radius and target.melee.is_attacking() \
+			and not target.melee.is_recovering() and _block_delay == 0 and (-_actor.global_basis.z).dot(facing) > 0.83:
+		_block_left = 0.48 if _weapon and _weapon.slot == Definition.Slot.SWORD else 0.39
+		_block_delay = 1.35
+	if _block_left > 0:
+		state = State.FIGHT
+		return Vector3.ZERO
 	if state == State.RECOVERY:
 		_recovery_left -= delta
 		if _recovery_left > 0.0:
@@ -119,18 +148,19 @@ func plan(delta: float) -> Vector3:
 	if not _visible:
 		return Vector3.ZERO
 
-	var approach_stop := minf(_profile.approach_stop, _profile.fight_distance)
-	if distance > _profile.fight_distance:
+	var approach_stop := _weapon.range_m * 0.82 if _weapon else minf(_profile.approach_stop, fight_radius)
+	if distance > fight_radius:
 		state = State.APPROACH
 	elif state != State.APPROACH or distance <= approach_stop:
 		state = State.FIGHT
 	if state == State.APPROACH:
 		return _steer(facing, distance - approach_stop * 0.9, _profile.approach_speed, delta)
 
-	var strike := _profile.strikes[_strike_index % _profile.strikes.size()]
+	var moves := _weapon.strikes if _weapon else _profile.strikes
+	var strike := moves[_strike_index % moves.size()]
 	# The wider fight radius is for entering guard. Start the clip only when
 	# the trajectory of its fist can plausibly reach the target's capsule.
-	var strike_distance := minf(_profile.fight_distance, strike.reach * 0.91)
+	var strike_distance := minf(fight_radius, strike.reach * (0.81 if _weapon else 0.91))
 	if distance > strike_distance:
 		return _steer(facing, distance - strike_distance * 0.93, _profile.guard_speed, delta)
 	_blocked_for = 0.0
@@ -148,10 +178,11 @@ func plan(delta: float) -> Vector3:
 
 
 func animate(visual: Visual, delta: float) -> void:
-	melee.advance(delta, is_active() and state != State.RETURN)
-	melee.apply_animation(visual)
+	if not melee.is_attacking():
+		melee.facing = facing
+	melee.advance(delta, _block_left > 0 and state == State.FIGHT, is_active() and state != State.RETURN)
 	var weight := smoothstep(0.0, REACTION_LENGTH, _reaction_left)
-	visual.set_melee_reaction(Vector3(0.21, _reaction_side * 0.24, -_reaction_side * 0.085) * weight)
+	melee.apply_animation(visual, Vector3(0.21, _reaction_side * 0.24, -_reaction_side * 0.085) * weight)
 
 
 func try_step(motion: Vector3) -> bool:
@@ -162,6 +193,8 @@ func try_step(motion: Vector3) -> bool:
 func after_motion(visual: Visual) -> void:
 	if not is_instance_valid(target):
 		return
+	if _model and not facing.is_zero_approx():
+		melee.pose_blade(visual, _model, facing)
 	var last := _anchor if _trail.is_empty() else _trail[-1]
 	if last.distance_squared_to(_actor.global_position) > TRAIL_SPACING * TRAIL_SPACING:
 		_trail.append(_actor.global_position)
@@ -172,7 +205,7 @@ func after_motion(visual: Visual) -> void:
 		if not _actor.is_on_floor() or not target.can_be_combat_target():
 			disengage()
 			return
-		melee.resolve(_actor, visual, target)
+		melee.resolve(_actor, visual, target, melee.blade_tip, melee.blade_heel)
 		if is_instance_valid(target) and not melee.is_attacking():
 			_recovery_left = _profile.recovery_delay
 			state = State.RECOVERY
@@ -200,6 +233,16 @@ func disable() -> void:
 
 
 func _clear_target() -> void:
+	_block_left = 0.0
+	_block_delay = 0.0
+	if _model:
+		_model.queue_free()
+		_model = null
+		_weapon = null
+		melee.fencing = false
+		melee.damage = 1
+		melee.damage_reason = &"unarmed"
+		melee.strike_sound = null
 	if is_instance_valid(target):
 		target.combat_context_left.disconnect(disengage)
 	target = null

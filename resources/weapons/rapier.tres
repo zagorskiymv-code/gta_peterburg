@@ -1,0 +1,45 @@
+[gd_resource type="Resource" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/items/weapon_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://resources/weapons/icons/duel.svg" id="2"]
+[ext_resource type="PackedScene" path="res://resources/weapons/rapier_model.tscn" id="3"]
+[ext_resource type="Script" path="res://scripts/combat/melee_attack.gd" id="4"]
+[ext_resource type="AudioStream" path="res://resources/weapons/audio/knife.wav" id="5"]
+
+[sub_resource type="Resource" id="move0"]
+script = ExtResource("4")
+clip_index = 5
+hand = 1
+windup = 0.109
+hit_open = 0.210
+hit_close = 0.345
+chain_open = 0.280
+chain_close = 0.510
+recovery = 0.305
+reach = 1.82
+reaction_strength = 0.54
+
+[sub_resource type="Resource" id="move1"]
+script = ExtResource("4")
+clip_index = 6
+hand = 1
+windup = 0.117
+hit_open = 0.225
+hit_close = 0.360
+chain_open = 0.295
+chain_close = 0.525
+recovery = 0.305
+reach = 1.82
+reaction_strength = 0.54
+
+[resource]
+script = ExtResource("1")
+id = &"rapier"
+display_name = "Рапира"
+slot = 4
+icon = ExtResource("2")
+model = ExtResource("3")
+damage = 2
+range_m = 1.82
+shot_sound = ExtResource("5")
+strikes = Array[ExtResource("4")]([SubResource("move0"), SubResource("move1")])

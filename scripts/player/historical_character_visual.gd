@@ -723,6 +723,11 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 		offsets[index] = Vector3(track.x, 0.0, foot.x * stride_scale) - axis * gait.x * stride_scale
 		if place_feet and not moving:
 			offsets[index].z = 0.0
+		var planted := _melee_weight * (1.0 - grounded_motion)
+		var lead := -side if _melee_clip in [5, 6] else side
+		var extension_phase := smoothstep(0.21, 0.47, _melee_time) * (1.0 - smoothstep(0.6, 0.94, _melee_time))
+		offsets[index].x += side * planted * 0.065
+		offsets[index].z += lead * planted * (0.105 + 0.045 * extension_phase)
 		if (reach.x < 0.0) == (index == 0):
 			offsets[index] += reach
 		yaws[index] = track.y - axis.x * 0.18 * track_movement
@@ -801,6 +806,7 @@ func _apply_skeletal_pose(delta: float, normal: Vector3, turn_error: float,
 	pelvis.y *= lerpf(0.52, 1.0, extension)
 	pelvis.y += _balance.turn * 0.095 * free_pose
 	body.rotation = pelvis
+	hip -= _melee_weight * (0.045 + absf(_hero_motion.melee_torso.x) * 0.13)
 	var weight_shift := _hero_motion.melee_torso.z * _melee_weight * 0.20 + _damage_direction.x * _damage_weight * 0.067
 	weight_shift += 0.038 * _foot_placement.pressure
 	weight_shift += (_balance.inertia.x * 0.032 + reach.x * 0.17) * free_pose

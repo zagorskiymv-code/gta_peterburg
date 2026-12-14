@@ -6,7 +6,7 @@ const LOWER_LENGTH := 0.282
 
 static func apply(arms: Array, elbows: Array, slot: int, weight: float, aim: float,
 		pitch: float, recoil: float, reload: float, attacking: bool, action: float) -> void:
-	if weight <= 0.0 or slot == 0 or (slot == 3 and attacking):
+	if slot >= 4 or weight <= 0.0 or slot == 0 or (slot == 3 and attacking):
 		return
 	var rifle := slot == 2
 	var right := Vector3(0.17, 0.22, -0.26)

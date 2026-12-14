@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/items/duel_model.gd" id="1"]
+
+[node name="Epee" type="Node3D"]
+script = ExtResource("1")
+style = 2
+length = 0.95
