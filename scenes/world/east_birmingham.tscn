@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/east_birmingham.gd" id="1"]
+
+[node name="EastBirmingham" type="Node3D"]
+position = Vector3(201, 0, -27)
+script = ExtResource("1")
