@@ -6,7 +6,7 @@ const Citizen = preload("res://scenes/npc/citizen_npc.tscn")
 var errors := 0
 func _initialize(): call_deferred("_run")
 func _run():
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	var district = current_scene
 	var player = district.get_node("PlayerSpawn/Player")

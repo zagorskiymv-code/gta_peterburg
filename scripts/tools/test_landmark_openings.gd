@@ -75,7 +75,7 @@ func _staff(staff: Node3D) -> void:
 
 func _run() -> void:
 	seed(1899)
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	await physics_frame
 	_winter_palace(current_scene.get_node("Landmarks/WinterPalace"))

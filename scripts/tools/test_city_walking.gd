@@ -84,7 +84,7 @@ func _walk(key: Key, direction: Vector3, sprint := false) -> void:
 
 func _run() -> void:
 	seed(1899)
-	var scene := load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene
+	var scene := load(ProjectSettings.get_setting("application/run/world_scene")) as PackedScene
 	if scene == null:
 		push_error("Cannot load gameplay scene")
 		quit(1)

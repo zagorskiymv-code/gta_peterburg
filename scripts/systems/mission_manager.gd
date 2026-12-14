@@ -316,6 +316,7 @@ func _update_display() -> void:
 				var above_target := step.kind in [Step.Kind.ENTER_TRANSPORT, Step.Kind.INTERACT_NPC]
 				_marker = _build_marker(above_target, step.radius if step.kind in [Step.Kind.PARK_AND_EXIT, Step.Kind.CHASE] else 0.94)
 				add_child(_marker)
+				_marker.add_to_group(&"map_objective")
 				_marker.global_position = target.global_position
 
 

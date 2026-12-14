@@ -183,7 +183,7 @@ func _run() -> void:
 			output = arg.trim_prefix("--output=")
 	var result := {"version": Engine.get_version_info().string, "cpu": OS.get_processor_name()}
 	var start := Time.get_ticks_usec()
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	result.scene_us = Time.get_ticks_usec() - start
 	for i in 4:

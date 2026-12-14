@@ -30,7 +30,7 @@ func _initialize() -> void:
 	call_deferred("_run")
 
 func _run() -> void:
-	var scene_path: String = ProjectSettings.get_setting("application/run/main_scene")
+	var scene_path: String = ProjectSettings.get_setting("application/run/world_scene")
 	if change_scene_to_file(scene_path) != OK:
 		quit(2)
 		return

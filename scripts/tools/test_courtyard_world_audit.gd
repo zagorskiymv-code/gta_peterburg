@@ -26,7 +26,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var baseline := "baseline" in OS.get_cmdline_user_args()
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	world = current_scene
 	await physics_frame

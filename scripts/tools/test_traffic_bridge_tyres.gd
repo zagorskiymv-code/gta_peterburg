@@ -8,7 +8,7 @@ var failures := 0
 func _initialize() -> void: _run.call_deferred()
 
 func _run() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	for actor in get_nodes_in_group(&"traffic_road_agents"): actor.queue_free()
 	await process_frame

@@ -19,7 +19,7 @@ func _check(ok: bool, message: String) -> void:
 func _run() -> void:
 	var previous := {}
 	for load_index in 2:
-		change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+		change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 		await scene_changed
 		# Finish deferred actor and bicycle placement before unloading this scene.
 		for frame in 6:

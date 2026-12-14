@@ -59,7 +59,7 @@ func _run() -> void:
 			return
 		await scene_changed
 	else:
-		change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+		change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 		await scene_changed
 	await _frames(12)
 

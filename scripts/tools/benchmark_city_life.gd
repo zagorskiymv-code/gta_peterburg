@@ -51,7 +51,7 @@ func _run() -> void:
 	prefs.scaling_method=0
 	prefs.render_scale=1.0
 	prefs.antialiasing=0
-	var packed:=load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene
+	var packed:=load(ProjectSettings.get_setting("application/run/world_scene")) as PackedScene
 	world=packed.instantiate() as Node3D
 	world.set_meta(&"performance_preferences",prefs)
 	root.add_child(world)

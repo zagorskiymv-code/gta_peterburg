@@ -16,7 +16,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	var player := current_scene.get_node("PlayerSpawn/Player") as Player
 	var car := current_scene.get_node("VehicleTrial/BenzVictoria") as Victoria

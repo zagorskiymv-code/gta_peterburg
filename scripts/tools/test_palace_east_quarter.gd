@@ -15,7 +15,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	for i in 8:
 		await physics_frame

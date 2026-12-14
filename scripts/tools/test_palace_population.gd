@@ -15,7 +15,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	var population := current_scene.get_node("PalaceSquarePopulation") as Node3D
 	var nobles := population.get_node("Nobles").get_children()

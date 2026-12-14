@@ -26,7 +26,7 @@ func physical_leg(actor:CharacterBody3D,a:Vector3,b:Vector3)->bool:
 
 func _initialize()->void:run.call_deferred()
 func run()->void:
-	var world:=load(ProjectSettings.get_setting('application/run/main_scene')).instantiate() as Node3D
+	var world:=load(ProjectSettings.get_setting('application/run/world_scene')).instantiate() as Node3D
 	world.set_meta(&'performance_benchmark',true);root.add_child(world);current_scene=world
 	for i in 4:await physics_frame
 	check(world.has_meta(&'ap4_street_survey'),'Production street and cadastral pass ran')

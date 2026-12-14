@@ -20,7 +20,7 @@ func _expect(condition: bool, message: String) -> void:
 		failures += 1
 
 func _run() -> void:
-	change_scene_to_file(ProjectSettings.get_setting("application/run/main_scene"))
+	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
 	player = current_scene.get_node("PlayerSpawn/Player")
 	screen = current_scene.get_node("DistrictRespawn/DeathScreen")

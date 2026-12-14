@@ -223,7 +223,7 @@ func _sample(mount, rider: Node3D, ticks: int, label: String) -> void:
 
 func _run() -> void:
 	seed(1899)
-	var scene := load(ProjectSettings.get_setting("application/run/main_scene")) as PackedScene
+	var scene := load(ProjectSettings.get_setting("application/run/world_scene")) as PackedScene
 	var world := scene.instantiate()
 	world.set_meta(&"performance_benchmark", true)
 	root.add_child(world)
