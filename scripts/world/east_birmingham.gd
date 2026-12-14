@@ -238,7 +238,7 @@ func _tunnel() -> void:
 				var z := .25+j*.5
 				var bottom := 2.9+sqrt(25-z*z)
 				_piece("brick",Vector3(x,(bottom+9.6)/2,z*s),Vector3(1.95,9.6-bottom,.5))
-		_sign("БИРМЕНБУРГЪ" if x==1 else "ПЕТЕРБУРГЪ",Vector3(x-1.08 if x==1 else x+1.08,8.83,0),8,-PI/2 if x==1 else PI/2)
+	_sign("ПЕТЕРБУРГЪ",Vector3(64.08,8.83,0),8,PI/2)
 	_sign("БИРМЕНБУРГЪ",Vector3(66.5,2.1,9),5.2,-PI/2)
 	for z in [7,11]:
 		_piece("boards",Vector3(66.65,1.26,z),Vector3(.18,2.7,.18),true)

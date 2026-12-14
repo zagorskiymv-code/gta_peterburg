@@ -173,7 +173,6 @@ func _village() -> void:
 	for x in [7,79,148]:
 		_site(x,bend(x)+4.65,-PI/2)
 		_piece("boards",Vector3(0,1.24,0),Vector3(.19,2.87,.19),true)
-		_sign("БИРМЕНБУРГЪ",Vector3(0,2.32,.19),3.7)
 		_sign("ПЕТЕРБУРГЪ",Vector3(0,2.32,-.19),3.7,PI)
 
 
