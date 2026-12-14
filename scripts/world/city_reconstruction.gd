@@ -207,7 +207,7 @@ func holland(root: Node3D, paving: Material) -> void:
 	for at: Vector3 in [Vector3(22.6,0.025,112),Vector3(37.2,0.025,127.0)]:
 		_crates(island,at)
 	# Loading pockets sit alongside the wood stores, clear of the arch and cart route.
-	_timber_stack(island, Vector3(23.45, 0.025, 110.55), 1.72)
+	_timber_stack(island, Vector3(23.45, 0.025, 109.95), 1.72)
 	_timber_stack(island, Vector3(37.95, 0.025, 125.35), 2.12)
 
 
