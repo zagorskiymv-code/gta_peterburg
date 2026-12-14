@@ -1,0 +1,80 @@
+name: Victoria wheel optical direction
+on:
+  push:
+    branches: [ 'qa/car-wheel-motion-9478945' ]
+permissions: {}
+jobs:
+  compare:
+    if: github.repository == 'zagorskiymv-code/gta_peterburg'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    env:
+      REV: 94789458c89fd189c89bffb7b76333771fe6b34e
+      TREE: 4d8439833fcb03b60e695de6f371608c25be73e3
+      BASE: 1c080724edd90b246859f112251cb0b93f0f5764
+      GIT_TERMINAL_PROMPT: '0'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      LP_NUM_THREADS: '3'
+    steps:
+      - name: Pin both public revisions and renderer
+        run: |
+          set -euo pipefail
+          git init -q src
+          git -C src fetch -q --no-tags --depth=3 https://github.com/zagorskiymv-code/gta_peterburg.git "$GITHUB_SHA"
+          test "$(git -C src rev-parse "$GITHUB_SHA^")" = "$REV"
+          test "$(git -C src rev-parse "$REV^{tree}")" = "$TREE"
+          test "$(git -C src rev-parse "$REV^")" = "$BASE"
+          git -C src checkout -q --detach "$REV"
+          git -C src show "$GITHUB_SHA":.github/wheel-optics.gd > "$RUNNER_TEMP/optics.gd"
+          mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/out"
+          cd "$RUNNER_TEMP/bin"
+          curl -fsSL --retry 3 --proto '=https' --tlsv1.2 -o godot.zip https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          echo 'cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4  godot.zip' | sha256sum --check
+          unzip -p godot.zip Godot_v4.7.2-stable_linux.x86_64 > godot
+          chmod 755 godot
+          ./godot --version
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          if ! ls /usr/share/vulkan/icd.d/lvp*json >/dev/null 2>&1 || ! test -x /usr/bin/xvfb-run; then
+            sudo apt-get -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3 -qq update
+            sudo apt-get -qq install --no-install-recommends xvfb xauth mesa-vulkan-drivers
+          fi
+      - name: Render and compare identical side views at both rates
+        run: |
+          set -euo pipefail
+          cd src
+          export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp*json | head -1)"
+          export WHEEL_OUT="$RUNNER_TEMP/out"
+          echo "$REV $TREE $BASE" > "$WHEEL_OUT/revision.txt"
+          godot --headless --editor --import > "$WHEEL_OUT/import.log" 2>&1 || { tail -30 "$WHEEL_OUT/import.log"; exit 1; }
+          for hz in 60 30; do
+            godot --headless --fixed-fps "$hz" --script res://scripts/tools/test_car_wheel_roll.gd 2>&1 | tee "$WHEEL_OUT/test-$hz.log"
+            grep '0 failures' "$WHEEL_OUT/test-$hz.log"
+          done
+          code=0
+          for variant in base valve candidate; do
+            if [ "$variant" = candidate ]; then
+              git restore --source="$REV" -- scripts/vehicles/victoria_model.gd
+              git diff --exit-code -- scripts/vehicles
+            else
+              git restore --source="$BASE" -- scripts/vehicles/victoria_model.gd
+            fi
+            for hz in 60 30; do
+              export HZ="$hz" VARIANT="$variant"
+              log="$WHEEL_OUT/$variant-$hz.log"
+              timeout 110 xvfb-run -a -s '-screen 0 1280x900x24 +extension GLX +render -noreset' godot --path . --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --disable-vsync --resolution 960x420 --fixed-fps "$hz" --script "$RUNNER_TEMP/optics.gd" 2>&1 | tee "$log" || code=1
+              grep 'OPTICAL_RESULT' "$log" || code=1
+            done
+          done
+          if grep -RI -E --include='*.log' 'SCRIPT ERROR|Parse Error|SHADER ERROR|Shader compilation failed|^ERROR:' "$WHEEL_OUT"; then exit 1; fi
+          for f in "$WHEEL_OUT"/base-*-0.png; do
+            cmp "$f" "${f/base-/candidate-}" || code=1
+          done
+          exit "$code"
+      - name: Retain wheel pairs and measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wheel-optical-frames
+          path: ${{ runner.temp }}/out
+          retention-days: 3
+          if-no-files-found: warn
