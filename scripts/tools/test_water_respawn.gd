@@ -39,7 +39,14 @@ func _run() -> void:
 	await _drop(Vector3(55, 2.5, 147.5), &"water", false)
 	await _drop(Vector3(30, 2.5, 148), &"water", false)
 
-	for position: Vector3 in [Vector3(55, 1.75, -27), Vector3(65.8, 0.11, -44), Vector3(26.5, 0.10, 93)]:
+	for site in [Vector3(-40,2,-522),Vector3(-12,2,-430),Vector3(106,2,-429),Vector3(-116,2,-655)]:
+		await _drop(site,&"water",false,-2.65)
+
+	await _drop(Vector3(113, 2, 230), &"water", false, -1.62)
+	await _drop(Vector3(504, 4, 162), &"water", false, 1.58)
+	await _drop(Vector3(802, 4, 17), &"water", false, .45)
+
+	for position: Vector3 in [Vector3(104,.15,-415),Vector3(-12,.15,-442),Vector3(799,3.05,-27), Vector3(504,3.05,137), Vector3(71,.17,230), Vector3(55, 1.75, -27), Vector3(65.8, 0.11, -44), Vector3(26.5, 0.10, 93)]:
 		player.global_position = position
 		player.velocity = Vector3.ZERO
 		await _frames(20)
@@ -70,7 +77,7 @@ func _run() -> void:
 	print("WATER + RESPAWN + GENERAL STAFF: %d failures" % failures)
 	quit(int(failures > 0))
 
-func _drop(from: Vector3, reason: StringName, already_below_world: bool) -> void:
+func _drop(from: Vector3, reason: StringName, already_below_world: bool, level := INF) -> void:
 	var previous_count := deaths.size()
 	_expect(player.health.apply_damage(3), "Injure the player before the environmental death")
 	player.global_position = from
@@ -85,7 +92,7 @@ func _drop(from: Vector3, reason: StringName, already_below_world: bool) -> void
 	_expect(player.health.get_current_health() == 0 and not player.health.apply_damage(1),
 			"Environmental death depletes health and rejects additional damage")
 	if not already_below_world:
-		var surface := -2.65 if from.x < 0 else -2.35
+		var surface := level if is_finite(level) else (-2.65 if from.x < 0 else -2.35)
 		_expect(player.global_position.y < surface + 0.06, "Death only once the capsule reaches actual water")
 		_expect(screen.get_node("Words/Lines/Title").text == "УТОНУЛЪ" and screen.visible, "Drowning overlay")
 	player.die(reason)

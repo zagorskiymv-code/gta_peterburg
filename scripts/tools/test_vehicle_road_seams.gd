@@ -15,6 +15,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	await _fixture(VICTORIA, 0.24, 0.0, false, true)
+	await _fixture(RACER, 0.29, 0.0, true, true)
 	await _fixture(VICTORIA, 0.04, 0.12, false, true)
 	await _fixture(VICTORIA, 0.065, 0.13, true, true)
 	await _fixture(RACER, 0.08, 0.17, false, true)

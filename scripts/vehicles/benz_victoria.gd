@@ -15,7 +15,7 @@ const Effects = preload("res://scripts/vehicles/vehicle_effects.gd")
 const Surface = preload("res://scripts/vehicles/vehicle_surface.gd")
 const STOCK_PROFILE = preload("res://resources/vehicles/benz_victoria.tres")
 
-const MAX_STEP_HEIGHT := 0.34
+const MAX_STEP_HEIGHT := 0.37
 const MAX_COVERED_SEAM_HEIGHT := 0.10
 const STEP_CLEARANCE := 0.008
 const BRIDGE_JUMP_MIN_SPEED := 5.0
@@ -302,14 +302,20 @@ func _try_step(motion: Vector3) -> bool:
 	if motion.length_squared() < 0.0000001:
 		return false
 	# A sub-centimetre integration step can end inside the contact margin at a curb.
-	var reach := motion.normalized() * maxf(motion.length(), 0.045)
-	if not test_move(global_transform, reach, _step_contact):
+	var reach := motion.normalized() * maxf(motion.length(), 0.085)
+	if not test_move(global_transform, reach, _step_contact, safe_margin, false, 6):
 		return false
-	var normal := _step_contact.get_normal()
-	if normal.dot(up_direction) >= cos(floor_max_angle):
-		return false
-	# Pedestrians and vehicles are yielded to, even if their collider is small.
-	if not _step_contact.get_collider() is StaticBody3D:
+	# On a diagonal approach the tyre can touch road, kerb and paving together.
+	var normal := Vector3.ZERO
+	for index in _step_contact.get_collision_count():
+		var candidate := _step_contact.get_normal(index)
+		if candidate.dot(up_direction) >= cos(floor_max_angle):
+			continue
+		if not _step_contact.get_collider(index) is StaticBody3D:
+			return false
+		if candidate.dot(reach) < normal.dot(reach):
+			normal = candidate
+	if normal.is_zero_approx():
 		return false
 	# Open curbs use the existing margin probe; a low covered seam should not
 	# gain any extra travel from that probe.
@@ -373,6 +379,8 @@ func _step_to(destination: Transform3D, probe_overshoot := Vector3.ZERO) -> bool
 	var step_up := (rise + _step_contact.get_travel()).dot(up_direction)
 	if step_up < 0.002 or step_up > max_height:
 		return false
+	# Keep the hull on the sampled support. Pulling it back by the probe
+	# margin leaves a slow reversing vehicle hanging in front of the kerb.
 	global_transform = landing.translated(_step_contact.get_travel() + up_direction * STEP_CLEARANCE)
 	return true
 

@@ -92,7 +92,7 @@ func _test_citizen(world: Node) -> void:
 	var citizens := get_nodes_in_group(&"street_citizens")
 	var clerk := world.get_node("PalaceEastQuarter/PalaceEastResidents/BindersClerk")
 	var workers := get_nodes_in_group(&"ap4_courtyard_workers")
-	_expect(workers.size() == 2 and citizens.size() == 96 and citizens.size()-workers.size() == 94 and citizens.has(clerk), "94 old street citizens plus the two cadastral court workers")
+	_expect(workers.size() == 2 and citizens.size() == 96 + 13 + 12 + 16 and get_nodes_in_group(&"capital_residents").size() == 16 and get_nodes_in_group(&"region_residents").size() == 12 and citizens.has(clerk), "96 Petersburg residents, 13 in old Birmenburg 12 regional and 16 central residents")
 	var citizen: Citizen = world.get_node("CitizenTrial/Resident")
 	var partner: Citizen = world.get_node("CitizenTrial/Noble")
 	citizen._partner = partner

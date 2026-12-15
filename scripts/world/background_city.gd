@@ -39,7 +39,7 @@ func build(district: Node3D) -> void:
 		roofs.append(Surfaces.make(Color(tint), Surfaces.Finish.SHEET_METAL))
 	_base(city)
 	_east(near, middle, far)
-	_north(near, middle, far)
+	# The surveyed centre now occupies the former northern backdrop.
 	_south(near, middle, far)
 	_river(city, near, middle, far)
 	_skyline(far)
@@ -51,9 +51,9 @@ func build(district: Node3D) -> void:
 
 func _base(city: Node3D) -> void:
 	# The south mask leaves the canal, the island and their navigable channels uncovered.
-	var dry_ground: Array[Vector4] = [Vector4(90, -290, 845, 149), Vector4(-92, -1080, 845, -290),
+	var dry_ground: Array[Vector4] = [Vector4(90, -290, 202, 149), Vector4(203, -1080, 845, -290),
 			Vector4(-92, 90, 5, 149), Vector4(62, 90, 90, 149),
-			Vector4(-92, 149, 48, 268), Vector4(62, 149, 845, 268), Vector4(-92, 268, 845, BACKDROP_SOUTH_Z)]
+			Vector4(-92, 149, 48, 268), Vector4(62, 149, 254, 218), Vector4(-92, 268, 845, BACKDROP_SOUTH_Z)]
 	city.set_meta(&"dry_ground", dry_ground)
 	for rect in dry_ground:
 		_surface(city, "CityGround", rect, pavement, -0.085)
@@ -91,13 +91,6 @@ func _east(near: Node3D, middle: Node3D, far: Node3D) -> void:
 		_surface(near, "CrossStreetContinuation", Vector4(90,cross.x,196,cross.y), road, -0.060)
 	for lane_x in [Vector2(90, 97), Vector2(129, 140), Vector2(175, 184)]:
 		_surface(near, "EastLongitudinalStreet", Vector4(lane_x.x, -177, lane_x.y, 149), road, -0.061)
-	for x in [215.0, 274.0, 360.0, 475.0]:
-		for z in [-280.0,-200.0,-120.0,-40.0,40.0]:
-			if z >= -120:
-				continue
-			# Leave the church parcel and its forecourt at X 251 / Z -206.
-			_perimeter(far, far, Vector2(x,z+52), Vector2(x,z), 36,
-					Detail.FAR, int(x)+int(z)+632)
 
 
 func _north(near: Node3D, middle: Node3D, far: Node3D) -> void:
@@ -122,15 +115,17 @@ func _north(near: Node3D, middle: Node3D, far: Node3D) -> void:
 
 
 func _south(near: Node3D, middle: Node3D, far: Node3D) -> void:
-	for band: Vector2 in [Vector2(-88,-57),Vector2(-48,-8),Vector2(75,88)]:
+	for band: Vector2 in [Vector2(-88,-57),Vector2(-48,-8)]:
 		_perimeter(near, middle, Vector2(band.x,101),Vector2(band.y,101),
 				35,Detail.NEAR,int(band.y)+91)
 	for z in [151.0,192.0,233.0]:
-		for band: Vector2 in [Vector2(-88,-57),Vector2(-48,-10),Vector2(8,46),Vector2(64,99)]:
+		for band: Vector2 in [Vector2(-88,-57),Vector2(-48,-10),Vector2(8,46)]:
 			_perimeter(middle,middle,Vector2(band.x,z),Vector2(band.y,z),
 					30,Detail.MIDDLE,int(z)+int(band.y))
 	for z in [284.0,350.0,428.0,526.0]:
 		for band: Vector2 in [Vector2(-88,-40),Vector2(-31,-8),Vector2(8,56),Vector2(65,111),Vector2(120,170)]:
+			if z == 284 and band.x >= 65:
+				continue
 			_perimeter(far,far,Vector2(band.x,z),Vector2(band.y,z),
 					37,Detail.FAR,int(z)+int(band.y))
 	for center_z in [188.0, 229.0]:
@@ -180,8 +175,8 @@ func _perimeter(front: Node3D, rear: Node3D, start: Vector2, end: Vector2,
 
 func _river(city: Node3D, near: Node3D, middle: Node3D, far: Node3D) -> void:
 	# The tip of the opposite bank meets the unopened west landing of the Palace Bridge.
-	var shore := PackedVector2Array([Vector2(-340,-1060),Vector2(-268,-470),Vector2(-261,-397),
-		Vector2(-254,-336),Vector2(-246,-299),Vector2(-232,-273),Vector2(-213,-258),
+	var shore := PackedVector2Array([Vector2(-248,-290),Vector2(-247,-287),Vector2(-244,-284),
+		Vector2(-241,-281),Vector2(-238,-278),Vector2(-232,-273),Vector2(-213,-258),
 		Vector2(-232,-241),Vector2(-244,-203),Vector2(-263,-160),Vector2(-278,-109),
 		Vector2(-271,-45),Vector2(-257,35),Vector2(-243,118),Vector2(-238,284),Vector2(-315,850),
 		Vector2(-316.36,BACKDROP_SOUTH_Z)])
@@ -201,7 +196,7 @@ func _river(city: Node3D, near: Node3D, middle: Node3D, far: Node3D) -> void:
 		var span := a.distance_to(b)
 		wall_tops.append(Transform3D(frame.scaled_local(Vector3(span+1.2,0.36,1.08)), Vector3(center.x,0.11,center.y)))
 		wall_faces.append(Transform3D(frame.scaled_local(Vector3(span+0.5,2.77,0.82)), Vector3(center.x,-1.40,center.y)))
-		if i < 2 or i > 13:
+		if i < 6 or i > 13:
 			continue
 		var inland := Vector2(-direction.y,direction.x)
 		if i == 5:
@@ -336,8 +331,8 @@ func _windows(panes: Array[Transform3D], edges: Array[Transform3D], x: float, wi
 
 
 func _skyline(far: Node3D) -> void:
-	for site: Vector3 in [Vector3(251,0,-206),Vector3(331,0,111),Vector3(-46,0,-430),
-			Vector3(-359,0,-340),Vector3(-319,0,-130),Vector3(81,0,343)]:
+	for site: Vector3 in [
+			Vector3(-319,0,-130),Vector3(81,0,343)]:
 		var scale_factor := 0.83 + absf(fmod(site.z,37))/67.0
 		var tower := G.group(far,"HistoricSkyline",site)
 		tower.scale = Vector3.ONE*scale_factor

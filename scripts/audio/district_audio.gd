@@ -4,17 +4,17 @@ const GameAudio = preload("res://scripts/audio/audio_manager.gd")
 ## Layer weights use metres to landmarks, with no switch at a district boundary.
 
 const PROFILES := [
-	[&"Nevsky", Vector2(0, -89), 120.0, Vector3(0.65, 0.21, 0.0)],
-	[&"Palace", Vector2(17, -222), 84.0, Vector3(0.23, 0.69, 0.03)],
+	[&"Nevsky", Vector2(-44, -449), 120.0, Vector3(0.65, 0.21, 0.0)],
+	[&"Palace", Vector2(-113, -535), 84.0, Vector3(0.23, 0.69, 0.03)],
 	[&"Neva", Vector2(-85, -161), 106.0, Vector3(0.12, 0.8, 0.72)],
 	[&"Canal", Vector2(47, -8), 96.0, Vector3(0.19, 0.30, 0.68)],
 	[&"Courtyards", Vector2(-39, -39), 73.0, Vector3(0.10, 0.24, 0.03)],
-	[&"Isaac", Vector2(-49, -140), 56.0, Vector3(0.18, 0.46, 0.04)],
+	[&"Isaac", Vector2(-270, -405), 56.0, Vector3(0.18, 0.46, 0.04)],
 	[&"Stables", Vector2(-63, -273), 49.0, Vector3(0.10, 0.28, 0.02)],
 ]
 const LAYERS := GameAudio.Library.BEDS + GameAudio.Library.LICENSED_BEDS
 const SHIP_WHISTLE := Vector3(-148.0, 5.0, -207.0)
-const CATHEDRAL_BELL := Vector3(-48.5, 23.0, -142.0)
+const CATHEDRAL_BELL := Vector3(-270, 23.0, -405)
 
 var district: StringName = &"Nevsky"
 var acoustic: StringName = &"Street"
@@ -34,7 +34,7 @@ func _ready() -> void:
 	if get_parent().is_in_group(&"district_atmosphere"):
 		GameAudio.Zone.mount(self, Vector3(-39, 3, -39), Vector3(22, 8, 24), 0.12)
 		GameAudio.Zone.mount(self, Vector3(47, 2, -8), Vector3(25, 7, 37), 0.10)
-		GameAudio.Zone.mount(self, Vector3(17, 3, -222), Vector3(70, 8, 70), 0.04)
+		GameAudio.Zone.mount(self, Vector3(-113, 3, -535), Vector3(70, 8, 70), 0.04)
 	for i in LAYERS.size():
 		var track := AudioStreamPlayer.new()
 		var event := GameAudio.instance.library.get_event(LAYERS[i])
@@ -79,7 +79,7 @@ func blend_at(point: Vector3) -> Vector3:
 			district = profile[0]
 	var mix := blend / sum
 	var country := smoothstep(210,330,point.x) * (1.0-smoothstep(566,605,point.x))
-	var shelter := smoothstep(511,535,point.x) * (1.0-smoothstep(569,585,point.x))
+	var shelter := (1.0-smoothstep(6,12,absf(point.z+27))) * smoothstep(511,535,point.x) * (1.0-smoothstep(569,585,point.x))
 	return mix.lerp(Vector3(0,1.0-.92*shelter,0),country)
 
 
@@ -90,7 +90,7 @@ func update_mix(camera: Camera3D, hour: float, intensity: float, wetness: float,
 	var interior := camera.is_in_group(&"interior_camera")
 	_outside = move_toward(_outside, 0.18 if interior else 1.0, delta * 0.65)
 	var scene_mix := blend_at(position)
-	var in_tunnel := position.x >= 521 and position.x < 585
+	var in_tunnel := position.x >= 521 and position.x < 585 and absf(position.z+27) < 6
 	if in_tunnel:
 		district = &"BirmenburgTunnel"
 	var current_profile: StringName = camera.get_meta(&"audio_room", &"Room") if interior else district

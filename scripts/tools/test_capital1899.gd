@@ -1,0 +1,136 @@
+extends SceneTree
+
+## godot --headless --path . --fixed-fps 60 --script res://scripts/tools/test_capital1899.gd
+const Victoria = preload("res://scenes/vehicles/benz_victoria.tscn")
+var failures := 0
+var city: Node3D
+var player: CharacterBody3D
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _expect(condition: bool, label: String) -> void:
+	if not condition:
+		failures += 1
+		printerr("FAIL ",label)
+
+
+func _run() -> void:
+	change_scene_to_file("res://scenes/world/petersburg_district.tscn")
+	await scene_changed
+	for tick in 10:
+		await physics_frame
+	city = current_scene.get_node("Capital1899")
+	player = current_scene.get_node("PlayerSpawn/Player")
+	var marks := current_scene.get_node("Landmarks")
+	var column: Vector3 = marks.get_node("PalaceSquare/AlexanderColumn").global_position
+	var isaac: Vector3 = marks.get_node("SaintIsaacsCathedral").global_position
+	_expect(isaac.x < column.x and isaac.z > column.z,"Isaac southwest")
+	_expect(marks.get_node("Admiralty").position.x < marks.get_node("WinterPalace").position.x,"Admiralty west")
+	_expect(city.get_node("Peter").position.z < isaac.z,"Peter on river side")
+	_expect(city.DESTINATIONS["Казанский собор"].y > -449,"Kazan south of Nevsky")
+	var interior := current_scene.get_node("DistrictInteriors")
+	for path in ["WinterPalace","SaintIsaacsCathedral"]:
+		var door: Node3D = marks.get_node(path+"/InteriorDoor")
+		player.respawn_at(door.global_position)
+		await _use()
+		_expect(interior._inside,"Enter "+path)
+		await _use()
+		_expect(not interior._inside and player.global_position.distance_to(door.global_position)<4,"Leave "+path)
+	# Sample the lanes against permanent geometry without counting passing vehicles.
+	var omit: Array[RID] = [player.get_rid()]
+	for agent in current_scene.find_children("*","AnimatableBody3D",true,false):
+		omit.append(agent.get_rid())
+	for npc in get_nodes_in_group(&"street_citizens"):
+		omit.append(npc.get_rid())
+	var residents := get_nodes_in_group(&"capital_residents")
+	_expect(residents.size()==16,"New residents")
+	for npc in residents:
+		var path := []
+		for pt in npc.route.curve.point_count:
+			var p: Vector3 = npc.route.curve.get_point_position(pt)
+			path.append([p.x,p.z])
+		_scan(path,omit,[0.])
+	var routes: Array = city.survey.paths.duplicate()
+	routes.append_array([[[-39,-281],[-39,-300]],[[20,-179],[20,-342]],[[197,-251],[197,-303]],[[-39,-283],[20,-283]]])
+	for line in routes:
+		_scan(line,omit)
+	print("Sampled ",routes.size()," streets and connections")
+	for node in current_scene.find_children("*","Node",true,false):
+		node.set_physics_process(false)
+		node.set_process(false)
+	var lines := [[-208,-487,104,-415],[-208,-487,-39,-300],[-208,-487,-163,-299],
+			[197,-349,197,-254],[20,-342,20,-193],[-39,-282,-39,-299],[-188,-560,-265,-602],
+			[-304,-443,-402,-496],[-34,-729,-3,-626]]
+	for reverse in [false,true]:
+		await _drive(lines,reverse)
+	print("CAPITAL: ",failures," failures")
+	quit(int(failures>0))
+
+
+func _use() -> void:
+	for tick in 10:
+		await physics_frame
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_F
+	event.pressed = true
+	root.push_input(event)
+	for tick in 24:
+		await physics_frame
+
+
+func _scan(line: Array, omit: Array[RID], offsets: Array = [-1.25,0.,1.25]) -> void:
+	var space := city.get_world_3d().direct_space_state
+	for i in range(1,line.size()):
+		var a := Vector2(line[i-1][0],line[i-1][1])
+		var b := Vector2(line[i][0],line[i][1])
+		for offset: float in offsets:
+			for j in range(ceili(a.distance_to(b)*2)+1):
+				var p := a.move_toward(b,j*.5)+a.direction_to(b).orthogonal()*offset
+				var pos := Vector3(p.x+.009,0,p.y+.007)
+				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(pos+Vector3.UP*2,pos-Vector3.UP*.6,1,omit))
+				var front := pos+Vector3.UP*1.1
+				var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(front,front+Vector3(b.x-a.x,0,b.y-a.y).normalized()*.51,1,omit))
+				if hit.is_empty() or hit.position.y>.22 or wall:
+					_expect(false,"Street at %s, %s" % [p,wall.get("collider",hit.get("collider"))])
+					return
+
+
+func _drive(lines: Array, reverse: bool) -> void:
+	var cars := {}
+	for line in lines:
+		var a := Vector3(line[0],.17,line[1])
+		var b := Vector3(line[2],.17,line[3])
+		var begin := b if reverse else a
+		var goal := a if reverse else b
+		var car := Victoria.instantiate()
+		root.add_child(car)
+		for body in city.find_children("*","AnimatableBody3D",true,false):
+			car.add_collision_exception_with(body)
+		for other in cars:
+			car.add_collision_exception_with(other)
+		for group in [&"street_citizens",&"traffic_road_agents"]:
+			for body in get_nodes_in_group(group):
+				car.add_collision_exception_with(body)
+		car.add_collision_exception_with(player)
+		car.reset_drive(Transform3D(Basis.looking_at(begin.direction_to(goal)),begin))
+		cars[car] = [begin,goal]
+	for tick in 20:
+		await physics_frame
+	for car in cars:
+		car.set_drive_input(1,0,false)
+	for tick in 4800:
+		await physics_frame
+		for car in cars.keys():
+			var a: Vector3 = cars[car][0]
+			var b: Vector3 = cars[car][1]
+			if (car.global_position-a).dot(a.direction_to(b))>=a.distance_to(b)-.4 and car.is_on_floor():
+				cars.erase(car)
+				car.free()
+		if cars.is_empty():
+			break
+	for car in cars:
+		_expect(false,"Drive %s blocked at %s" % [cars[car],car.global_position])
+		car.free()

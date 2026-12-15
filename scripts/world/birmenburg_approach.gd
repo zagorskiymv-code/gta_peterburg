@@ -231,6 +231,10 @@ func _cottage(x: float,z: float,side: int,barn: bool) -> void:
 		_piece("boards",Vector3(3,-.13,face+.4+i*.35),Vector3(1.76,1.04-i*.24,.37),true)
 	_piece("slate",Vector3(3,2.83,face+.83),Vector3(2.26,.15,1.74),false,Vector3(.16,0,0))
 
+func _solid_tree(x: float,z: float) -> bool:
+	return absf(z-bend(x)) < boundary(x)+.5
+
+
 func _tree(x: float, z: float, birch: bool, far: bool) -> void:
 	var size := rng.randf_range(.67,1.31)
 	var pine := rng.randf()<.38
@@ -238,7 +242,7 @@ func _tree(x: float, z: float, birch: bool, far: bool) -> void:
 	_site(x,z,rng.randf()*TAU)
 	var bark := "white" if birch else "bark"
 	var radius := (.14 if birch else .23)*size
-	var solid_trunk := absf(z-bend(x)) < boundary(x)+.5
+	var solid_trunk := _solid_tree(x,z)
 	_piece("far_bark" if far else bark,Vector3.UP*(h*.44-.4),Vector3(radius*2,h*.88+1.4,radius*2),solid_trunk,Vector3.ZERO,"stack",145)
 	if far:
 		_piece("distant",Vector3.UP*h*.36,Vector3(size*1.35,h*.07,size*1.35),false,Vector3.ZERO,"silhouette",147)

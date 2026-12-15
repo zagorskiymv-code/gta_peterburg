@@ -34,6 +34,7 @@ const FOLEY := {
 const LICENSED_BEDS := [&"neva_wave"]
 const BEDS := [&"city", &"wind", &"water", &"rain", &"rain_heavy"]
 const LOOPS := {
+	&"foundry": [83, 0.76, 0.094, 6],
 	&"wind": [50, 1.0, 0.013, 0], &"water": [83, 0.97, 0.064, 0],
 	&"rain": [121, 1.0, 0.39, 0],
 	&"rain_heavy": [92, 1.0, 0.18, 0], &"wheel": [97, 0.88, 0.17, 7],

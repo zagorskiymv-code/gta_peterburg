@@ -31,8 +31,9 @@ func build(parent: Node3D, paving: Material, flagstone: Material) -> void:
 
 	var north := G.group(edges, "North", Vector3(0, 0, -289.65))
 	_wall(north, -90, -43, brick)
-	_gate(north, "ServiceCourtyardGate", -39, 8, "СЛУЖЕБНЫЙ ДВОРЪ")
-	_wall(north, -35, 90, plaster)
+	_tile(north, "Gorokhovaya", -43, -35, -1, 6, 0.006, paving)
+	_wall(north, -35, 14, plaster)
+	_wall(north, 26, 90, plaster)
 	_tile(north, "ServiceLane", -42, -35, -0.7, 5.1, 0.008, paving)
 
 	var south := G.group(edges, "South", Vector3(0, 0, 89.65))
@@ -49,7 +50,7 @@ func build(parent: Node3D, paving: Material, flagstone: Material) -> void:
 	_quay(south, "HollandWestReturn", 4, 23.86, 0.0)
 	_quay(south, "HollandEastReturn", 29.14, 48.0, 0.0)
 	_wall(south, 62.0, 67.5, brick)
-	_gate(south, "OuterQuayWorks", 71.0, 7.0, WORKS_NOTICE)
+	# The quay continues through the former works entrance to the southern stations.
 	_wall(south, 74.5, 90.0, plaster)
 	_tile(south, "OuterQuaySeam", 67.5, 74.5, -6.0, 0.65, 0.027, paving)
 

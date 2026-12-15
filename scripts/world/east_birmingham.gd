@@ -117,6 +117,10 @@ func _flush() -> void:
 
 
 func _height(x: float, z: float) -> float:
+	return town_grade(x,z)
+
+
+static func town_grade(x: float,z: float) -> float:
 	var slope := smoothstep(52,115,x)
 	var hill := 1.65*slope + 1.35*smoothstep(153,219,x)
 	var hollow := .68*sin(z*.049)*slope
@@ -157,13 +161,19 @@ func _ground() -> void:
 	solid.add_child(floor_hit)
 	for side in [-1,1]:
 		for x in range(69,244,10):
+			if x in [79,89,209,219]:
+				continue
 			_site(x,89*side)
 			_piece("burnt",Vector3(0,1.5,0),Vector3(10,4.4,.7),true)
 			_piece("stone",Vector3(0,3.8,0),Vector3(10,.25,.9))
 		for z in range(12,85,12):
+			if side < 0 and z in [36,48]:
+				continue
 			_site(64.5,z*side)
 			_piece("ash",Vector3(0,2,0),Vector3(1,5,12),true)
 		for z in range(5,90,10):
+			if z == 5 or (side < 0 and z in [35,45]):
+				continue
 			_site(243,z*side)
 			_piece("burnt",Vector3(0,2,0),Vector3(1,5,10),true)
 		for x in range(66,240,4):
@@ -486,7 +496,7 @@ func _furnish() -> void:
 		_crates(p.x,p.y)
 	for p in [Vector2(134,-38),Vector2(81,35),Vector2(196,-48)]:
 		_cart(p.x,p.y)
-	for x in [80,91,160]:
+	for x in [79,93,160]:
 		_site(x,-38)
 		_piece("coal",Vector3.ZERO,Vector3(9,5,7),false,Vector3.ZERO,"sack")
 		var mound := CollisionShape3D.new()

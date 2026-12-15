@@ -118,6 +118,12 @@ func _ready() -> void:
 		approach.name = "BirmenburgApproach"
 		approach.position = Vector3(201, 0, -27)
 		add_child(approach)
+		var capital := preload("res://scripts/world/capital1899/capital.gd").new()
+		capital.name = "Capital1899"
+		add_child(capital)
+		var region := preload("res://scripts/world/region_1899.gd").new()
+		region.name = "Region1899"
+		add_child(region)
 		$Lighting.index_street_lamps(self)
 		var registry := BuildingRegistry.new()
 		registry.name = "CityBuildingRegistry"

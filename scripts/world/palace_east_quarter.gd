@@ -19,7 +19,7 @@ const WALK_WIDTH := 1.8
 const RISE := 0.033
 # East and west lanes close the loop; the cross lane serves the residential archways.
 const STREETS := [
-	Rect2(90.25, -255.4, 106.25, 8), Rect2(93.5, -189, 103, 6),
+	Rect2(194, -290, 7.5, 34.6), Rect2(90.25, -255.4, 111.75, 8), Rect2(93.5, -189, 103, 6),
 	Rect2(93.5, -247.4, 7, 58.4), Rect2(190, -247.4, 6.5, 58.4),
 	Rect2(122.5, -247.4, 6, 58.4),
 ]
@@ -148,7 +148,8 @@ func _cuts(r: Rect2, xs: Array[float], zs: Array[float]) -> void:
 func _boundary(parent: Node3D, cap: Material) -> void:
 	var brick := Finishes.brick(Color("#987665"))
 	# Three solid outer garden/back-lot walls end the playable ground, not invisible stops.
-	for r: Rect2 in [Rect2(90,-290,112,0.45),Rect2(201.55,-289.55,0.45,112.10),
+	for r: Rect2 in [Rect2(90,-290,104,0.45),Rect2(201.55,-289.55,0.45,34.15),
+			Rect2(201.55,-247.4,0.45,69.95),
 			Rect2(90,-177.45,112,0.45)]:
 		var mid := r.get_center()
 		G.box(parent,"GardenBoundary",Vector3(mid.x,1.12,mid.y),Vector3(r.size.x,2.32,r.size.y),brick,true)

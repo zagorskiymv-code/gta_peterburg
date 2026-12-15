@@ -33,7 +33,7 @@ func _run() -> void:
 			"Twenty-six pedestrians on Nevsky including Singer frontage")
 	var streets := get_nodes_in_group(&"street_citizens")
 	var clerk := current_scene.get_node("PalaceEastQuarter/PalaceEastResidents/BindersClerk")
-	_expect(streets.size() == 96 and streets.has(clerk) and streets.has(workers[0]) and streets.has(workers[1]), "Original 93 street citizens plus the quarter clerk and both court workers")
+	_expect(streets.size() == 96 + 13 + 12 + 16 and get_nodes_in_group(&"capital_residents").size() == 16 and streets.has(clerk) and streets.has(workers[0]) and streets.has(workers[1]), "96 Petersburg residents, 13 in old Birmenburg 12 regional and 16 central residents")
 	space = population.get_world_3d().direct_space_state
 	await physics_frame
 

@@ -247,8 +247,9 @@ func _update_lighting() -> void:
 	var camera := get_viewport().get_camera_3d()
 	var outdoors := camera == null or not camera.is_in_group(&"interior_camera")
 	var east := camera.global_position.x if camera and outdoors else 0.0
-	var woods := smoothstep(335,395,east) * (1.0-smoothstep(512,533,east))
-	var tunnel := smoothstep(517,535,east) * (1.0-smoothstep(567,585,east))
+	var corridor := absf(camera.global_position.z+27) if camera else INF
+	var woods := (1.0-smoothstep(45,76,corridor)) * smoothstep(335,395,east) * (1.0-smoothstep(512,533,east))
+	var tunnel := (1.0-smoothstep(6,12,corridor)) * smoothstep(517,535,east) * (1.0-smoothstep(567,585,east))
 	_sun.light_energy *= 1.0 - .42*woods
 	_sun.visible = outdoors and _sun.light_energy > 0.005
 	_moon.rotation_degrees = Vector3(height * 42.0, azimuth + 180.0, 0.0)

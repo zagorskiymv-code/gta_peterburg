@@ -97,7 +97,8 @@ func _waypoint(npc: Citizen, index: int) -> Vector3:
 
 
 func _clearance(npc: Citizen, site: Vector3) -> void:
-	var column := Vector2(17, -220)
+	var at: Vector3 = current_scene.get_node("Landmarks/PalaceSquare/AlexanderColumn").global_position
+	var column := Vector2(at.x,at.z)
 	_expect(Vector2(site.x, site.z).distance_to(column) > 11.0, "Central square stays open")
 	var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(
 			site + Vector3.UP * 0.30, site - Vector3.UP * 0.26, 1))

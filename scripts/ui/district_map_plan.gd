@@ -39,6 +39,8 @@ var _site_names := PackedStringArray(["Исаакий", "Дворцовая пл
 var _font: Font
 var _walk_stops: Array[Dictionary] = []
 var _regions := {}
+var _fields := PackedVector2Array()
+var _rail := PackedVector2Array()
 var _tunnel := PackedVector2Array()
 var _objective := Vector2.INF
 
@@ -58,6 +60,11 @@ func build(world: Node3D, font: Font) -> void:
 		layers.append(PackedVector3Array())
 	for mesh: MeshInstance3D in world.find_children("*", "MeshInstance3D", true, false):
 		var layer := _ink(mesh)
+		if mesh.name == &"DistantNeva" and world.has_node("Capital1899"):
+			# The background plane stretches beyond the chart, including under the islands.
+			_project_footprint(PackedVector2Array([Vector2(-565,-290),Vector2(-90,-290),
+					Vector2(-90,320),Vector2(-565,320)]),Transform3D.IDENTITY,layers,Ink.WATER)
+			continue
 		if layer != -1:
 			if layer == Ink.BUILDING:
 				var footprint: PackedVector2Array = mesh.get_parent().get_meta(&"plan_polygon", PackedVector2Array())
@@ -65,6 +72,23 @@ func build(world: Node3D, font: Font) -> void:
 					_project_footprint(footprint, mesh.global_transform, layers)
 					continue
 			_project(mesh.mesh, mesh.global_transform, layers, layer)
+	var region := world.get_node_or_null("Region1899")
+	if region:
+		map_bounds = region.BOUNDS
+		_fields = PackedVector2Array(region.FIELDS)
+		var outline := BoxMesh.new()
+		for pose: Transform3D in region.footprints:
+			_project(outline, region.global_transform * pose, layers, Ink.BUILDING)
+		for point: Vector2 in region.RAIL:
+			_rail.append(point*SCALE)
+	var capital := world.get_node_or_null("Capital1899")
+	if capital:
+		map_bounds = Rect2(-565,-875,1528,1195)
+		var unit := BoxMesh.new()
+		for pose: Transform3D in capital.southern_roads:
+			_project(unit,pose,layers,Ink.STREET)
+		for pose: Transform3D in capital.footprints:
+			_project(unit,pose,layers,Ink.BUILDING)
 	var east := world.get_node_or_null("EastBirmingham")
 	var approach := world.get_node_or_null("BirmenburgApproach")
 	if approach:
@@ -87,12 +111,24 @@ func build(world: Node3D, font: Font) -> void:
 				for index in row.multimesh.instance_count:
 					_project(row.multimesh.mesh, row.global_transform * row.multimesh.get_instance_transform(index),
 							layers, Ink.BUILDING)
+	# Keep all grove symbols in one draw on the minimap and share it with the pause map.
+	var inks := COLORS.duplicate()
+	if region:
+		var crowns := PackedVector3Array()
+		for tree: Vector2 in region.groves:
+			var center := Vector3(tree.x,tree.y,0)*SCALE
+			for i in 6:
+				crowns.append(center)
+				crowns.append(center+Vector3.RIGHT.rotated(Vector3.BACK,i*TAU/6)*2.8)
+				crowns.append(center+Vector3.RIGHT.rotated(Vector3.BACK,(i+1)*TAU/6)*2.8)
+		inks.append(Color("38492888"))
+		layers.append(crowns)
 	for index in layers.size():
 		if layers[index].is_empty():
 			continue
 		var colors := PackedColorArray()
 		colors.resize(layers[index].size())
-		colors.fill(COLORS[index])
+		colors.fill(inks[index])
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = layers[index]
@@ -113,6 +149,14 @@ func build(world: Node3D, font: Font) -> void:
 	for path in ["Landmarks/SaintIsaacsCathedral", "Landmarks/PalaceSquare", "PalaceStables"]:
 		var landmark := world.get_node(path) as Node3D
 		_sites.append(project(landmark.global_position))
+	if capital:
+		for title in capital.DESTINATIONS:
+			_sites.append(capital.DESTINATIONS[title]*SCALE)
+			_site_names.append(title)
+	if region:
+		for title in region.PLACES:
+			_sites.append(region.PLACES[title]*SCALE)
+			_site_names.append(title)
 	queue_redraw()
 
 
@@ -209,15 +253,29 @@ func _project(mesh: Mesh, pose: Transform3D, layers: Array[PackedVector3Array], 
 func _draw() -> void:
 	for layer in _layers:
 		draw_mesh(layer, null)
+	for origin in _fields:
+		var plot := Rect2(origin*SCALE,Vector2(38,13)*SCALE)
+		draw_rect(plot,Color("be9e60"))
+		for i in 9:
+			var start := plot.position + Vector2(6*i,0)
+			draw_line(start,start+Vector2(4,plot.size.y),Color("8b6a48"),1.)
+	if _rail.size() > 1:
+		draw_polyline(_rail,Period.INK,3.8,true)
+		draw_dashed_line(_rail[0],_rail[-1],Period.CREAM,1.8,5.0)
 	if not _font:
 		return
 	if not _regions.is_empty():
 		var line := Color("452f211c")
-		for x in range(-250,751,50):
-			draw_line(Vector2(x,-300)*SCALE,Vector2(x,155)*SCALE,line)
-		for y in range(-300,156,50):
-			draw_line(Vector2(-267,y)*SCALE,Vector2(773,y)*SCALE,line)
-		var north := Vector2(665,-213)*SCALE
+		for x in range(int(map_bounds.position.x),int(map_bounds.end.x),50):
+			draw_line(Vector2(x,map_bounds.position.y)*SCALE,Vector2(x,map_bounds.end.y)*SCALE,line)
+		for y in range(int(map_bounds.position.y),int(map_bounds.end.y),50):
+			draw_line(Vector2(map_bounds.position.x,y)*SCALE,Vector2(map_bounds.end.x,y)*SCALE,line)
+		var scale_at := Vector2(616,260)*SCALE
+		draw_line(scale_at,scale_at+Vector2(100*SCALE,0),Period.INK,3)
+		for x in [0,50,100]:
+			draw_line(scale_at+Vector2(x*SCALE,-6),scale_at+Vector2(x*SCALE,6),Period.INK,2)
+		draw_string(_font,scale_at-Vector2(0,11),"100 м",HORIZONTAL_ALIGNMENT_CENTER,100*SCALE,25,Period.INK)
+		var north := Vector2(844,-740)*SCALE
 		draw_arc(north,29,0,TAU,48,Period.INK,1.3,true)
 		draw_arc(north,34,0,TAU,48,Period.BRASS,2,true)
 		for i in 8:
@@ -230,8 +288,19 @@ func _draw() -> void:
 		draw_dashed_line(_tunnel[0],_tunnel[1],Period.INK,3,7)
 		for portal in _tunnel:
 			draw_line(portal-Vector2.DOWN*11,portal+Vector2.DOWN*11,Period.INK,3)
-	var region_font := clampi(roundi(14.0/scale.x),12,25)
+	if scale.x>.68 and not _regions.is_empty():
+		for label in [["Гороховая ул.",-147,-421,.835],["Вознесенскій пр.",-186,-395,1.336],
+				["Мойка",-160,-389,-.61],["Фонтанка",88,-536,1.1],
+				["Екатерининскій каналъ",1,-502,-1.34],["Большая Нева",-341,-496,-.67],
+				["Малая Нева",-348,-684,.38],["Дворцовая наб.",-101,-617,-.29]]:
+			draw_set_transform(Vector2(label[1],label[2])*SCALE,label[3])
+			draw_string_outline(_font,Vector2(-100,4),label[0],HORIZONTAL_ALIGNMENT_CENTER,200,12,3,Period.CREAM)
+			draw_string(_font,Vector2(-100,4),label[0],HORIZONTAL_ALIGNMENT_CENTER,200,12,Period.INK)
+		draw_set_transform(Vector2.ZERO)
+	var region_font := clampi(roundi(14.0/scale.x),12,34)
 	for title in _regions:
+		if scale.x < .37 and title in ["Невскій проспектъ","Адмиралтейская часть","Сенная пл.","Нева","Бирменбургский тоннель","Ижора"]:
+			continue
 		var origin: Vector2 = _regions[title]*SCALE - Vector2(180,0)
 		draw_string_outline(_font,origin,title,HORIZONTAL_ALIGNMENT_CENTER,360,region_font,5,Period.CREAM)
 		draw_string(_font,origin,title,HORIZONTAL_ALIGNMENT_CENTER,360,region_font,Period.INK)
@@ -301,21 +370,35 @@ func copy_geometry_from(source: Node2D, world: Node3D) -> void:
 	_labels = source._labels
 	_layers.assign(source._layers)
 	_tunnel = source._tunnel
+	_rail = source._rail
+	_fields = source._fields
 	_sites.assign(source._sites)
 	_site_names = source._site_names.duplicate()
 	_font = source._font
 	if world.has_node("BirmenburgApproach"):
 		_regions = {
-			"Петербург": Vector2(-32,-116),
+			"Петербург": Vector2(-103,-660),
+			"Петербургская сторона": Vector2(-227,-809),
+			"Васильевский остров": Vector2(-410,-610),
+			"Адмиралтейская часть": Vector2(-261,-474),
+			"Невскій проспектъ": Vector2(17,-447),
+			"Сенная пл.": Vector2(-75,-317),
+			"Литейная часть": Vector2(133,-535),
+			"Нева": Vector2(-9,-683),
 			"Восточный пригород": Vector2(294,40),
 			"Бирменбургский лес": Vector2(419,-89),
 			"Бирменбургский тоннель": Vector2(495,19),
-			"Бирменбург": Vector2(679,88),
+			"Бирменбург": Vector2(675,46),
+			"Обводный район": Vector2(145,232),
+			"Северный тракт": Vector2(389,-251),
+			"Торговый тракт": Vector2(399,203),
+			"Заводской район": Vector2(680,-207),
+			"Рабочая слобода": Vector2(884,83),
+			"Ижора": Vector2(800,121),
 		}
 		_sites.append(project(Vector3(665,0,-88)))
 		_site_names.append("Литейный завод")
 	var extra := {
-		"Landmarks/WinterPalace": "Зимний дворец",
 		"Landmarks/AlexanderGarden": "Александровский сад",
 		"Landmarks/NewHolland": "Новая Голландия",
 		"Landmarks/SingerHouse": "Магазин швейных машин",
