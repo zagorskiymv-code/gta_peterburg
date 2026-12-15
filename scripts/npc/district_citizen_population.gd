@@ -55,7 +55,7 @@ func _ready() -> void:
 
 	var garden := _zone("AlexanderGarden")
 	_place(garden, "GardenVisitor", Outfit.ELDER, 0.96, 4.0,
-			[Vector2(-79.9,-240.3), Vector2(-75.5,-240.3), Vector2(-71.3,-240.3)])
+			[Vector2(-79.9,-243), Vector2(-75.5,-243), Vector2(-71.3,-243)])
 
 	# Short lanes leave gaps at shop doors and crossings. No walker changes sides of the avenue.
 	_fill_sidewalks(avenue)

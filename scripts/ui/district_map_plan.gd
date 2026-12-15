@@ -2,8 +2,8 @@ extends Node2D
 
 const Period = preload("res://scripts/ui/period_theme.gd")
 
-enum Ink { WATER, LAND, GARDEN, SQUARE, STREET, BUILDING }
-const COLORS := Period.MAP_INKS
+enum Ink { WATER, LAND, GARDEN, SQUARE, STREET, BUILDING, WALK, TRUNK, AVENUE, PARK }
+const COLORS := Period.MAP_INKS + [Color("e4cd9d"),Color("fff1ca"),Color("fff3d3"),Color("899972")]
 const SCALE := 1.43
 const PERIOD_PAVING := preload("res://materials/period_street.gdshader")
 const COBBLE := preload("res://materials/cobblestone.gdshader")
@@ -42,6 +42,8 @@ var _regions := {}
 var _fields := PackedVector2Array()
 var _rail := PackedVector2Array()
 var _tunnel := PackedVector2Array()
+var _closed_spans := {}
+var _closed_bridge := Vector2.INF
 var _objective := Vector2.INF
 
 
@@ -53,7 +55,22 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 
+func _watch_bridge(world: Node3D) -> void:
+	for lift in world.get_tree().get_nodes_in_group(&"neva_crossings"):
+		var center := project(lift.get_parent().to_global(Vector3(0,0,-66)))
+		var update := func(blocked: bool) -> void:
+			if blocked:
+				_closed_spans[center] = true
+			else:
+				_closed_spans.erase(center)
+			_closed_bridge = Vector2.INF if _closed_spans.is_empty() else _closed_spans.keys()[0]
+			queue_redraw()
+		lift.crossing_changed.connect(update)
+		update.call(lift.progress>0)
+
+
 func build(world: Node3D, font: Font) -> void:
+	_watch_bridge(world)
 	_font = font
 	var layers: Array[PackedVector3Array] = []
 	for color in COLORS:
@@ -64,6 +81,20 @@ func build(world: Node3D, font: Font) -> void:
 			# The background plane stretches beyond the chart, including under the islands.
 			_project_footprint(PackedVector2Array([Vector2(-565,-290),Vector2(-90,-290),
 					Vector2(-90,320),Vector2(-565,320)]),Transform3D.IDENTITY,layers,Ink.WATER)
+			continue
+		if mesh.name == &"WestBankGround":
+			# Crop the distant ground, which extends a kilometre beyond the map frame.
+			var bank := PackedVector2Array([Vector2(-565,-290),Vector2(-405,-290),Vector2(-366,-254),Vector2(-315,-218)])
+			var shore: PackedVector2Array = mesh.get_parent().get_meta("west_shore")
+			for point in shore.slice(8):
+				if point.y > 320:
+					break
+				bank.append(point)
+			bank.append(Vector2(-312.2,320))
+			bank.append(Vector2(-565,320))
+			_project_footprint(bank,Transform3D.IDENTITY,layers,Ink.LAND)
+			continue
+		if mesh.name.begins_with("CityGround") and (mesh.position.z < -290 or mesh.position.z > 320):
 			continue
 		if layer != -1:
 			if layer == Ink.BUILDING:
@@ -85,8 +116,16 @@ func build(world: Node3D, font: Font) -> void:
 	if capital:
 		map_bounds = Rect2(-565,-875,1528,1195)
 		var unit := BoxMesh.new()
+		for kind in ["trunk","avenue"]:
+			for polygon in capital.survey[kind]:
+				var ring := PackedVector2Array()
+				for pt in polygon:
+					ring.append(Vector2(pt[0],pt[1]))
+				_project_footprint(ring,Transform3D.IDENTITY,layers,Ink.AVENUE if kind=="avenue" else Ink.TRUNK)
 		for pose: Transform3D in capital.southern_roads:
 			_project(unit,pose,layers,Ink.STREET)
+		for pose: Transform3D in capital.court_floors:
+			_project(unit,pose,layers,Ink.SQUARE)
 		for pose: Transform3D in capital.footprints:
 			_project(unit,pose,layers,Ink.BUILDING)
 	var east := world.get_node_or_null("EastBirmingham")
@@ -173,8 +212,10 @@ func _ink(mesh: MeshInstance3D) -> int:
 	var material := mesh.material_override as ShaderMaterial
 	if material and material.shader == WATER and mesh.mesh is PlaneMesh:
 		return Ink.WATER
+	if label=="BridgeRoad":
+		return Ink.TRUNK
 	if label in ["Lawn", "PlantingBed", "GravelGarden", "GravelWalk"]:
-		return Ink.GARDEN
+		return Ink.PARK if mesh.global_position.z < -290 else Ink.GARDEN
 	if label in ["ParadeGround", "PalaceForecourt", "IsaacStoneParvis", "GardenCourt",
 			"WarehouseCourt", "MarketPassage"]:
 		return Ink.SQUARE
@@ -250,6 +291,14 @@ func _project(mesh: Mesh, pose: Transform3D, layers: Array[PackedVector3Array], 
 	layers[ink] = output
 
 
+func _place_label(used: Array[Rect2], box: Rect2) -> bool:
+	for other in used:
+		if other.intersects(box):
+			return false
+	used.append(box.grow(2))
+	return true
+
+
 func _draw() -> void:
 	for layer in _layers:
 		draw_mesh(layer, null)
@@ -262,6 +311,10 @@ func _draw() -> void:
 	if _rail.size() > 1:
 		draw_polyline(_rail,Period.INK,3.8,true)
 		draw_dashed_line(_rail[0],_rail[-1],Period.CREAM,1.8,5.0)
+	for closed: Vector2 in _closed_spans:
+		var extent := clampf(7./scale.x,5.,14.)
+		draw_circle(closed,extent,Period.BURGUNDY)
+		draw_line(closed-Vector2.RIGHT*extent*.7,closed+Vector2.RIGHT*extent*.7,Period.CREAM,extent*.38)
 	if not _font:
 		return
 	if not _regions.is_empty():
@@ -288,12 +341,25 @@ func _draw() -> void:
 		draw_dashed_line(_tunnel[0],_tunnel[1],Period.INK,3,7)
 		for portal in _tunnel:
 			draw_line(portal-Vector2.DOWN*11,portal+Vector2.DOWN*11,Period.INK,3)
-	if scale.x>.68 and not _regions.is_empty():
+	var used: Array[Rect2] = []
+	if scale.x>.36 and not _regions.is_empty():
+		draw_set_transform(Vector2(-4,-440)*SCALE,.227)
+		used.append(Rect2(Vector2(-4,-440)*SCALE-Vector2(76,19),Vector2(152,38)))
+		var font_size := clampi(roundi(15/scale.x),12,26)
+		draw_string_outline(_font,Vector2(-180,5),"Невскій проспектъ",HORIZONTAL_ALIGNMENT_CENTER,360,font_size,4,Period.CREAM)
+		draw_string(_font,Vector2(-180,5),"Невскій проспектъ",HORIZONTAL_ALIGNMENT_CENTER,360,font_size,Period.INK)
+		draw_set_transform(Vector2.ZERO)
+	if scale.x>.80 and not _regions.is_empty():
 		for label in [["Гороховая ул.",-147,-421,.835],["Вознесенскій пр.",-186,-395,1.336],
-				["Мойка",-160,-389,-.61],["Фонтанка",88,-536,1.1],
-				["Екатерининскій каналъ",1,-502,-1.34],["Большая Нева",-341,-496,-.67],
+				["Дворцовый мостъ",-157,-239,.349],["Аничковъ мостъ",105,-432,.23],["Мойка",-160,-389,-.61],["Фонтанка",88,-536,1.1],
+				["Екатерининскій каналъ",1,-502,-1.34],["Николаевскій мостъ",-364,-475,.498],["Большая Нева",-324,-509,-.67],
 				["Малая Нева",-348,-684,.38],["Дворцовая наб.",-101,-617,-.29]]:
-			draw_set_transform(Vector2(label[1],label[2])*SCALE,label[3])
+			var middle := Vector2(label[1],label[2])*SCALE
+			var axis := Vector2.RIGHT.rotated(label[3])
+			var extent := axis.abs()*_font.get_string_size(label[0],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x*.5+Vector2(6,7)
+			if not _place_label(used,Rect2(middle-extent,extent*2)):
+				continue
+			draw_set_transform(middle,label[3])
 			draw_string_outline(_font,Vector2(-100,4),label[0],HORIZONTAL_ALIGNMENT_CENTER,200,12,3,Period.CREAM)
 			draw_string(_font,Vector2(-100,4),label[0],HORIZONTAL_ALIGNMENT_CENTER,200,12,Period.INK)
 		draw_set_transform(Vector2.ZERO)
@@ -302,6 +368,9 @@ func _draw() -> void:
 		if scale.x < .37 and title in ["Невскій проспектъ","Адмиралтейская часть","Сенная пл.","Нева","Бирменбургский тоннель","Ижора"]:
 			continue
 		var origin: Vector2 = _regions[title]*SCALE - Vector2(180,0)
+		var bounds := _font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,region_font)
+		if not _place_label(used,Rect2(origin+Vector2(180-bounds.x*.5,-region_font),bounds)):
+			continue
 		draw_string_outline(_font,origin,title,HORIZONTAL_ALIGNMENT_CENTER,360,region_font,5,Period.CREAM)
 		draw_string(_font,origin,title,HORIZONTAL_ALIGNMENT_CENTER,360,region_font,Period.INK)
 	var overview := not _labels.is_empty() and scale.x < .88
@@ -341,6 +410,19 @@ func _draw() -> void:
 		if scale.x<.88 and _site_names[index]!="Литейный завод":
 			continue
 		var origin := at + Vector2(7, 4)
+		if _site_names[index] in ["Александровский сад","Исаакиевский сквер"]:
+			origin += Vector2(-74,11)
+		if _site_names[index]=="Адмиралтейство":
+			origin += Vector2(-44,-6)
+		var size := _font.get_string_size(_site_names[index],HORIZONTAL_ALIGNMENT_LEFT,-1,12)
+		var placed := false
+		for delta in [Vector2.ZERO,Vector2(0,16),Vector2(0,-16),Vector2(-size.x-15,0)]:
+			if _place_label(used,Rect2(origin+delta-Vector2(0,12),size)):
+				origin += delta
+				placed = true
+				break
+		if not placed:
+			continue
 		draw_string_outline(_font, origin, _site_names[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 3, Period.CREAM)
 		draw_string(_font, origin, _site_names[index], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Period.INK)
 	# Keep the numbers legible in the full-district overview without hiding the two stops on Palace Square.
@@ -366,6 +448,7 @@ func set_walk_stops(stops: Array[Dictionary]) -> void:
 
 
 func copy_geometry_from(source: Node2D, world: Node3D) -> void:
+	_watch_bridge(world)
 	map_bounds = source.map_bounds
 	_labels = source._labels
 	_layers.assign(source._layers)
@@ -381,7 +464,6 @@ func copy_geometry_from(source: Node2D, world: Node3D) -> void:
 			"Петербургская сторона": Vector2(-227,-809),
 			"Васильевский остров": Vector2(-410,-610),
 			"Адмиралтейская часть": Vector2(-261,-474),
-			"Невскій проспектъ": Vector2(17,-447),
 			"Сенная пл.": Vector2(-75,-317),
 			"Литейная часть": Vector2(133,-535),
 			"Нева": Vector2(-9,-683),

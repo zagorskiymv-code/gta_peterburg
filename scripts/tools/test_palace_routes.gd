@@ -42,6 +42,9 @@ func _walk_to(point: Vector3) -> bool:
 func _run() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
+	var lift := current_scene.get_node("NevskyProspekt/NevaBridge/Lift")
+	lift.set_physics_process(false)
+	lift.set_span(1.0)
 	player = current_scene.get_node("PlayerSpawn/Player")
 	player.set_process_unhandled_input(false)
 	var visual: Node3D = player.get_node("CharacterVisual")
@@ -83,7 +86,7 @@ func _run() -> void:
 	Input.action_release("sprint")
 	Input.action_release("move_forward")
 	var stopped := bridge.to_local(player.global_position)
-	_expect(stopped.z > -54 and stopped.z < -48.8 and not player.is_dead, "Raised leaf stops level sprint/jump: %s" % stopped)
+	_expect(stopped.z > -46 and stopped.z < -43 and not player.is_dead, "Raised leaf stops level sprint/jump: %s" % stopped)
 	player.global_position = bridge.to_global(Vector3(8.75, 0.25, -2))
 	await _frames(8)
 	Input.action_press("move_forward")

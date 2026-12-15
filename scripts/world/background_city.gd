@@ -51,7 +51,7 @@ func build(district: Node3D) -> void:
 
 func _base(city: Node3D) -> void:
 	# The south mask leaves the canal, the island and their navigable channels uncovered.
-	var dry_ground: Array[Vector4] = [Vector4(90, -290, 202, 149), Vector4(203, -1080, 845, -290),
+	var dry_ground: Array[Vector4] = [Vector4(90, -290, 202, 149), Vector4(353, -1080, 845, -290),
 			Vector4(-92, 90, 5, 149), Vector4(62, 90, 90, 149),
 			Vector4(-92, 149, 48, 268), Vector4(62, 149, 254, 218), Vector4(-92, 268, 845, BACKDROP_SOUTH_Z)]
 	city.set_meta(&"dry_ground", dry_ground)
@@ -80,7 +80,7 @@ func _base(city: Node3D) -> void:
 
 
 func _east(near: Node3D, middle: Node3D, far: Node3D) -> void:
-	var bands := [Vector2(80.0, 130.0), Vector2(-115.5, -91.5), Vector2(-176.0, -127.3)]
+	var bands := [Vector2(80.0, 130.0)]
 	for band: Vector2 in bands:
 		var start := Vector2(98, band.y)
 		var end := Vector2(98, band.x)
@@ -177,15 +177,21 @@ func _river(city: Node3D, near: Node3D, middle: Node3D, far: Node3D) -> void:
 	# The tip of the opposite bank meets the unopened west landing of the Palace Bridge.
 	var shore := PackedVector2Array([Vector2(-248,-290),Vector2(-247,-287),Vector2(-244,-284),
 		Vector2(-241,-281),Vector2(-238,-278),Vector2(-232,-273),Vector2(-213,-258),
-		Vector2(-232,-241),Vector2(-244,-203),Vector2(-263,-160),Vector2(-278,-109),
-		Vector2(-271,-45),Vector2(-257,35),Vector2(-243,118),Vector2(-238,284),Vector2(-315,850),
+		Vector2(-232,-241),Vector2(-244,-203),Vector2(-249,-160),Vector2(-238,-109),
+		Vector2(-218,-45),Vector2(-211,35),Vector2(-238,118),Vector2(-312,284),Vector2(-315,850),
 		Vector2(-316.36,BACKDROP_SOUTH_Z)])
 	city.set_meta(&"west_shore", shore)
 	var mesh := SurfaceTool.new()
 	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wall_tops: Array[Transform3D] = []
 	var wall_faces: Array[Transform3D] = []
-	for i in shore.size()-1:
+	var headland := [Vector2(-405,-290),Vector2(-366,-254),Vector2(-315,-218),shore[8]]
+	for i in headland.size()-1:
+		var a: Vector2 = headland[i]
+		var b: Vector2 = headland[i+1]
+		for pt: Vector2 in [Vector2(-1250,a.y),a,b,Vector2(-1250,a.y),b,Vector2(-1250,b.y)]:
+			mesh.add_vertex(Vector3(pt.x,-.12,pt.y))
+	for i in range(8,shore.size()-1):
 		var a := shore[i]
 		var b := shore[i+1]
 		for p: Vector2 in [Vector2(-1250,a.y),a,b,Vector2(-1250,a.y),b,Vector2(-1250,b.y)]:

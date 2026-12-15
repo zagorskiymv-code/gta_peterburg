@@ -52,6 +52,9 @@ func _run() -> void:
 		quit(1)
 		return
 	await scene_changed
+	var lift := current_scene.get_node("NevskyProspekt/NevaBridge/Lift")
+	lift.set_physics_process(false)
+	lift.set_span(1.0)
 	await physics_frame
 	var buildings: Array[Envelope] = []
 	var props: Array[Envelope] = []

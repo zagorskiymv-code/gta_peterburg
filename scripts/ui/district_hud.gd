@@ -356,8 +356,18 @@ func _player_area() -> String:
 
 func _area_at(world: Vector3) -> String:
 	var point := Vector2(world.x, world.z)
+	if point.distance_to(Geometry2D.get_closest_point_to_segment(point,Vector2(-304,-443),Vector2(-420,-506)))<11:
+		return "Николаевский мост"
+	if Rect2(-193, -476, 32, 15).has_point(point):
+		return "Невский проспект · Адмиралтейство"
+	if Rect2(90,-177,112,96).has_point(point):
+		return "Торговые дворы"
 	if point.x >= -209 and point.x < 162 and absf(point.y+487-(point.x+208)*.23077)<9:
 		return "Аничков мост" if absf(point.x-104)<13 else "Невский проспект"
+	if point.x >= 162 and point.x <= 207 and point.y < -290 and (absf(point.y+400-(point.x-162))<12 or (point.x>188 and point.y>-373)):
+		return "Невский проспект"
+	if point.x < -215 and point.y > -290:
+		return "Коломна"
 	if point.x < -90 and point.y < -191 and point.y > -290:
 		return "Дворцовый мост"
 	for area in AREAS:

@@ -8,6 +8,7 @@ const MapView = preload("res://scripts/ui/pause_city_map.gd")
 const PetersburgWalk = preload("res://scripts/city/petersburg_walk.gd")
 const Preferences = preload("res://scripts/ui/game_preferences.gd")
 const GAME := "res://scenes/world/new_game.tscn"
+const FREE_PLAY := "res://scenes/world/petersburg_district.tscn"
 const CONTINUE := "res://scenes/world/continue_game.tscn"
 const CityRecord = preload("res://scripts/city/city_record.gd")
 const Wallet = preload("res://scripts/systems/wallet.gd")
@@ -159,7 +160,7 @@ func _change_scene(path: String) -> void:
 	column.add_child(_label("",25,GOLD))
 	var status := _label("Загрузка…",24,INK)
 	column.add_child(status)
-	column.add_child(_label("Esc  ·  Меню паузы и карта" if path in [GAME,CONTINUE,ISAAC] else "Esc  ·  Главное меню",17,GOLD))
+	column.add_child(_label("Esc  ·  Меню паузы и карта" if path in [GAME,CONTINUE,FREE_PLAY,ISAAC] else "Esc  ·  Главное меню",17,GOLD))
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var error := ResourceLoader.load_threaded_request(path,"PackedScene")
 	_overlay.hide()
@@ -170,7 +171,7 @@ func _change_scene(path: String) -> void:
 		var state := ResourceLoader.load_threaded_get_status(path,progress)
 		if state==ResourceLoader.THREAD_LOAD_LOADED:
 			var scene := ResourceLoader.load_threaded_get(path) as PackedScene
-			status.text = "Петербург" if path in [GAME,CONTINUE,ISAAC] else ("Автополигон" if path==DRIVING_GROUND else "Главное меню")
+			status.text = "Петербург" if path in [GAME,CONTINUE,FREE_PLAY,ISAAC] else ("Автополигон" if path==DRIVING_GROUND else "Главное меню")
 			await tree.process_frame
 			await tree.process_frame
 			if scene==null:
@@ -236,7 +237,8 @@ func _build_shell() -> void:
 		var resume := _button("Продолжить сюжет",func(): _change_scene(CONTINUE))
 		resume.disabled = not _valid_save()
 		navigation.add_child(resume)
-		navigation.add_child(_button("Новая игра",_start_game))
+		navigation.add_child(_button("Начать сюжет", _start_game))
+		navigation.add_child(_button("Свободная игра", func(): _change_scene(FREE_PLAY)))
 		navigation.add_child(_button("Исаакий 1:1 · Прогулка",func(): _change_scene(ISAAC)))
 		navigation.add_child(_button("Автополигон",func(): _change_scene(DRIVING_GROUND)))
 	else:

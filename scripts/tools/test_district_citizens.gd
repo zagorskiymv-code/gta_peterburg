@@ -33,7 +33,7 @@ func _run() -> void:
 			"Twenty-six pedestrians on Nevsky including Singer frontage")
 	var streets := get_nodes_in_group(&"street_citizens")
 	var clerk := current_scene.get_node("PalaceEastQuarter/PalaceEastResidents/BindersClerk")
-	_expect(streets.size() == 96 + 13 + 12 + 16 and get_nodes_in_group(&"capital_residents").size() == 16 and streets.has(clerk) and streets.has(workers[0]) and streets.has(workers[1]), "96 Petersburg residents, 13 in old Birmenburg 12 regional and 16 central residents")
+	_expect(streets.size() == 96 + 13 + 12 + get_nodes_in_group(&"capital_residents").size() and get_nodes_in_group(&"capital_residents").size() >= 105 and streets.has(clerk) and streets.has(workers[0]) and streets.has(workers[1]), "96 Petersburg residents, 13 in old Birmenburg 12 regional and additional central residents")
 	space = population.get_world_3d().direct_space_state
 	await physics_frame
 
@@ -128,12 +128,16 @@ func _check_route(npc: Citizen) -> void:
 		for step in steps + 1:
 			var site := start.lerp(finish, float(step) / steps)
 			var ground := space.intersect_ray(PhysicsRayQueryParameters3D.create(
-					site + Vector3.UP * 0.19, site - Vector3.UP * 0.16, 1))
+					site + Vector3.UP * 0.75, site - Vector3.UP * 0.16, 1))
 			if ground.is_empty():
 				_expect(false, "%s unsupported at %s" % [npc.name, site])
 				break
 			query.transform.origin = ground.position + Vector3.UP * (shape.position.y + 0.03)
 			var hit := space.intersect_shape(query, 1)
+			# Test headroom at the highest kerb the actual walker can step onto.
+			if not hit.is_empty():
+				query.transform.origin.y += Citizen.CharacterStep.MAX_HEIGHT
+				hit = space.intersect_shape(query, 1)
 			if not hit.is_empty():
 				_expect(false, "%s blocked at %s by %s" % [npc.name, site, hit[0].collider.get_path()])
 				break

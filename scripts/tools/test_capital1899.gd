@@ -46,15 +46,30 @@ func _run() -> void:
 	for npc in get_nodes_in_group(&"street_citizens"):
 		omit.append(npc.get_rid())
 	var residents := get_nodes_in_group(&"capital_residents")
-	_expect(residents.size()==16,"New residents")
+	_expect(residents.size()>=105,"New residents")
 	for npc in residents:
 		var path := []
 		for pt in npc.route.curve.point_count:
 			var p: Vector3 = npc.route.curve.get_point_position(pt)
 			path.append([p.x,p.z])
 		_scan(path,omit,[0.])
+	for lot in city.survey.courts:
+		var gate: Vector2 = Vector2(lot[0],lot[1])+Vector2(sin(lot[4]),cos(lot[4]))*(lot[3]*.5+.5)
+		_scan([[lot[0],lot[1]],[gate.x,gate.y]],omit,[-.6,0.,.6])
+	var space := city.get_world_3d().direct_space_state
+	for stair in city.survey.stairs:
+		var last_height := 0.
+		for i in 15:
+			var site := Vector3(stair[0],0,stair[1])+Vector3(sin(stair[2]),0,cos(stair[2]))*(.18+i*.36)
+			var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(site+Vector3.UP,site-Vector3.UP*2.6,1,omit))
+			_expect(not floor_hit.is_empty() and absf(floor_hit.position.y-last_height)<.19,"Quay stair at "+str(site))
+			if floor_hit:
+				last_height = floor_hit.position.y
 	var routes: Array = city.survey.paths.duplicate()
-	routes.append_array([[[-39,-281],[-39,-300]],[[20,-179],[20,-342]],[[197,-251],[197,-303]],[[-39,-283],[20,-283]]])
+	routes.append_array([[[-72,-299],[-72,-251]],[[68,-313],[68,-251]],[[-39,-281],[-39,-300]],[[20,-179],[20,-342]],[[197,-251],[197,-303]],[[-39,-283],[20,-283]]])
+	routes.append_array([[[97,-186],[97,-126],[193,-126],[193,-188],[254,-188]],
+			[[125.5,-186],[125.5,-126]],[[125,-151],[193,-151]],[[97,-126],[97,-65]],
+			[[149,-126],[149,-65]],[[193,-126],[193,-65]],[[97,-87],[193,-87]]])
 	for line in routes:
 		_scan(line,omit)
 	print("Sampled ",routes.size()," streets and connections")
@@ -62,8 +77,8 @@ func _run() -> void:
 		node.set_physics_process(false)
 		node.set_process(false)
 	var lines := [[-208,-487,104,-415],[-208,-487,-39,-300],[-208,-487,-163,-299],
-			[197,-349,197,-254],[20,-342,20,-193],[-39,-282,-39,-299],[-188,-560,-265,-602],
-			[-304,-443,-402,-496],[-34,-729,-3,-626]]
+			[197,-349,197,-254],[20,-342,20,-193],[-39,-282,-39,-299],[97,-186,97,-126],
+			[-90,-215,-245,-271.36],[-245,-271.36,-280,-278],[-72,-299,-72,-252],[68,-313,68,-252],[-304,-443,-420,-506],[193,-188,254,-188],[149,-126,149,-65]]
 	for reverse in [false,true]:
 		await _drive(lines,reverse)
 	print("CAPITAL: ",failures," failures")
@@ -90,10 +105,15 @@ func _scan(line: Array, omit: Array[RID], offsets: Array = [-1.25,0.,1.25]) -> v
 			for j in range(ceili(a.distance_to(b)*2)+1):
 				var p := a.move_toward(b,j*.5)+a.direction_to(b).orthogonal()*offset
 				var pos := Vector3(p.x+.009,0,p.y+.007)
+				if line == city.survey.bridge:
+					var d := minf(a.distance_to(p),b.distance_to(p))
+					pos.y = .045+3.6*sin(PI*.5*minf(1.,d/50.))
+				elif p.y>=-76 and absf(p.x-149)<2:
+					pos.y = preload("res://scripts/world/street_relief.gd").rise(p.y,[Vector3(-76,-36,.39)])
 				var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(pos+Vector3.UP*2,pos-Vector3.UP*.6,1,omit))
 				var front := pos+Vector3.UP*1.1
 				var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(front,front+Vector3(b.x-a.x,0,b.y-a.y).normalized()*.51,1,omit))
-				if hit.is_empty() or hit.position.y>.22 or wall:
+				if hit.is_empty() or absf(hit.position.y-pos.y)>.22 or wall:
 					_expect(false,"Street at %s, %s" % [p,wall.get("collider",hit.get("collider"))])
 					return
 

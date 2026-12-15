@@ -190,7 +190,7 @@ func _frontages(parent: Node3D) -> void:
 		["QuayEastHouse", 80, -223.8, -90, 7, 11, 4, "#b3b197"],
 		["CanalNorthEnd", 32, -92, 180, 10, 5.3, 3, "#baa98b"],
 		["InnerCanalCourtyardHouse", 31.75, -105.8, 90, 20.8, 11.5, 4, "#cbbba3"],
-		["WestAdmiraltyWorkshop", -72, -278, 90, 15, 8, 2, "#bca586"],
+		["WestAdmiraltyWorkshop", -74, -234, 90, 15, 8, 2, "#bca586"],
 		["SouthStreetCorner", -26.15, 36.1, 180, 16.3, 7.2, 4, "#c4b497"],
 	]
 	for lot in lots:

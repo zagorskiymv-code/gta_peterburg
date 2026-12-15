@@ -1,108 +1,169 @@
 """Offline-only. Run with Shapely 2.x to rebuild the bundled Godot street plan."""
 import json, math, random
+from shapely.affinity import translate
 from pathlib import Path
 from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union, triangulate
 from shapely.affinity import rotate
 
 rng = random.Random(1899)
-main = Polygon([(-405,-290),(-383,-381),(-343,-459),(-292,-520),(-227,-585),(-159,-615),(-68,-644),(49,-663),(147,-660),(203,-623),(203,-290)])
+main = Polygon([(-90,-290),(-104,-281),(-126,-274),(-148,-274),(-173,-280),(-204,-302),(-223,-302),(-242,-283),(-230,-274),(-213,-258),(-232,-241),(-244,-203),(-315,-218),(-366,-254),(-405,-290),(-383,-381),(-343,-459),(-292,-520),(-227,-585),(-159,-615),(-68,-644),(49,-663),(147,-660),(203,-623),(203,-511),(229,-473),(236,-379),(229,-318),(213,-290)])
 spit = Polygon([(-525,-711),(-404,-686),(-335,-661),(-263,-624),(-253,-605),(-265,-589),(-331,-534),(-405,-482),(-525,-451)])
 hare = Polygon([(-246,-698),(-212,-739),(-110,-765),(-65,-745),(-85,-718),(-190,-683)])
 side = Polygon([(-498,-837),(127,-837),(168,-758),(107,-726),(-30,-716),(-99,-785),(-228,-755),(-284,-705),(-412,-738),(-498,-773)])
 islands = unary_union([main,spit,hare,side])
 channels = [
- (12,[(-10,-673),(-15,-601),(-35,-560),(-39,-517),(-54,-478),(-95,-456),(-135,-407),(-201,-360),(-259,-336),(-330,-341),(-410,-363)]),
- (10,[(-22,-587),(3,-549),(7,-497),(-12,-446),(-12,-415),(-24,-376),(-88,-345),(-123,-315),(-193,-310),(-226,-346)]),
- (22,[(63,-681),(59,-609),(75,-562),(99,-516),(110,-459),(104,-415),(84,-366),(45,-335),(-10,-329),(-100,-321),(-142,-290),(-150,-272)])]
+ (12,[(-10,-673),(-15,-601),(-35,-560),(-39,-517),(-54,-478),(-95,-456),(-135,-407),(-201,-360),(-248,-343),(-269,-320)]),
+ (10,[(-22,-587),(3,-549),(7,-497),(-12,-446),(-12,-415),(-24,-376),(-88,-345),(-119,-338),(-157,-332),(-195,-336),(-223,-354)]),
+ (22,[(63,-681),(59,-609),(75,-562),(99,-516),(110,-459),(104,-415),(84,-366),(45,-335),(-10,-329),(-96,-325),(-128,-298),(-154,-268)])]
 def strip(line,w):
     return LineString(line).buffer(w/2,join_style=2,cap_style=2)
 water = unary_union([strip(line,w) for w,line in channels])
+# Continuous downstream channel. The southern landing remains on the west bank.
+neva_axis=[(-434,-425),(-389,-390),(-345,-353),(-303,-325),(-266,-306),(-221,-286),(-185,-270),(-165,-247),(-157,-221)]
+estuary=LineString(neva_axis).buffer(22,quad_segs=8,join_style=1)
+water=water.union(estuary)
 land = islands.difference(water)
+assert not land.intersects(LineString(neva_axis))
+
 # The streets and the canal banks are clipped before generating any individual lot.
-rays = [[(-208,-487),(104,-415),(160,-402),(197,-365),(197,-290)],
+rays = [[(-208,-487),(104,-415),(148,-405),(162,-401),(175,-395),(185,-386),(192,-374),(196,-361),(198,-343),(198,-319),(197,-290)],
         [(-208,-487),(-39,-300),(-39,-290)], [(-208,-487),(-163,-299)]]
-roads=[(15,rays[0]),(11,rays[1]),(10,rays[2])]
+roads=[(19,rays[0]),(13,rays[1]),(12,rays[2])]
 def street(w,*pts): roads.append((w,list(pts)))
-street(11,(-319,-436),(-230,-475),(-208,-487),(-164,-480),(-119,-466),(-32,-457),(86,-483),(194,-481))
-street(10,(-352,-367),(-313,-365),(-229,-363),(-163,-359),(-80,-337),(-39,-300))
-street(9,(-332,-437),(-313,-365),(-280,-303),(-163,-299),(-39,-299))
-street(9,(-228,-476),(-222,-393),(-216,-300))
+street(11,(-304,-443),(-230,-475),(-208,-487))
+street(8,(-32,-446),(-32,-457),(86,-483),(194,-481))
+street(10,(-313,-365),(-302,-365),(-237,-365),(-229,-363),(-163,-359),(-80,-337),(-39,-300))
+street(9,(-332,-437),(-313,-365))
+street(9,(-229,-363),(-206,-318),(-163,-299),(-39,-299))
+street(9,(-228,-476),(-222,-393),(-211,-324))
 street(8,(-272,-527),(-238,-478))
 street(9,(-176,-490),(-179,-537),(-194,-588))
 street(9,(-102,-461),(-102,-486))
-street(10,(-50,-575),(-53,-512),(-72,-456),(-96,-383),(-118,-311))
+street(10,(-50,-575),(-53,-512),(-72,-456),(-96,-383),(-111,-315),(-102,-299))
 street(9,(-47,-554),(58,-559),(191,-559))
 street(8,(-35,-601),(58,-610),(190,-600))
 street(8,(-33,-516),(69,-518),(135,-522),(191,-518))
 street(9,(31,-638),(31,-488),(20,-435))
 street(10,(136,-638),(136,-521),(148,-406),(130,-316))
-street(8,(190,-603),(191,-518),(194,-481),(189,-374))
+street(8,(190,-603),(191,-518),(194,-481),(185,-386))
+street(8,(191,-423),(219,-423),(224,-380),(222,-327),(198,-327))
+street(7,(196,-361),(223,-361))
 street(9,(104,-415),(78,-366),(20,-349),(20,-290))
-street(9,(-39,-290),(-39,-304),(15,-359),(32,-375),(146,-379),(197,-390),(197,-365))
+street(9,(-39,-290),(-39,-304),(15,-359),(32,-375),(146,-379),(185,-386))
 
 street(8,(-154,-423),(-96,-383),(-45,-359),(43,-359))
-street(8,(-114,-441),(-73,-393),(-29,-369))
-street(9,(-361,-404),(-321,-414))
+# Quay to the far abutment and a parallel service court behind it.
+street(14,(-214,-260.09),(-245,-271.36),(-280,-278))
+street(10,(-245,-271.36),(-264,-230),(-333,-252),(-363,-302),(-374,-334))
+street(8,(-333,-252),(-313,-293),(-280,-278))
+street(10,(-313,-293),(-363,-302))
 
-# Floating crossings of the Neva and the lines on Vasilyevsky.
-street(11,(-179,-537),(-188,-560),(-263,-602),(-268,-624),(-314,-620),(-321,-596),(-505,-519))
-street(10,(-304,-443),(-402,-496),(-494,-622))
-street(10,(-483,-667),(-355,-564),(-321,-540))
+street(7,(-72,-299),(-72,-290))
+street(9,(20,-307),(68,-314),(130,-316),(197,-323))
+street(10,(68,-314),(68,-290))
+street(9,(-349,-414),(-326,-414))
+
+# Bolshaya Neva. Reserve a 132 m raised crossing plus abutments.
+bridge=[(-304,-443),(-420,-506)]
+street(22,*bridge)
+street(11,(-420,-506),(-442,-518),(-493,-532))
+# Lines on Vasilyevsky run across two longitudinal prospects.
+street(11,(-505,-519),(-321,-596),(-314,-620),(-268,-624),(-263,-602))
 street(9,(-504,-596),(-370,-646),(-323,-607),(-296,-566))
-street(8,(-456,-471),(-478,-589),(-496,-685))
-street(9,(-427,-537),(-460,-615),(-480,-684))
-street(9,(-407,-531),(-342,-593),(-300,-644),(-308,-718),(-320,-794))
+for x,z,north in [(-458,-481,-627),(-442,-518,-677),(-414,-534,-661),(-367,-531,-638),(-332,-556,-612)]:
+    street(8,(x,z),(x+round((north-z)*.415,2),north))
+street(9,(-367,-531),(-332,-556),(-296,-566))
+street(10,(-342,-587),(-300,-644),(-308,-718),(-320,-794))
 street(8,(-448,-798),(-320,-794),(-204,-807),(-67,-804),(98,-792))
 street(9,(-433,-756),(-410,-828))
 street(8,(-367,-737),(-364,-826))
 street(8,(-244,-760),(-257,-831))
 street(8,(-153,-780),(-168,-832))
-street(8,(-56,-795),(-34,-729),(-3,-626),(-16,-602))
+street(8,(-56,-795),(-34,-729))
 street(9,(-39,-744),(102,-755),(98,-792))
 street(7,(44,-738),(35,-830))
 street(6,(-82,-730),(-43,-757))
 # Clip island street ends to the bank, leaving only deliberate bridges over open water.
 
-streets=unary_union([strip(l,w).buffer(.15) for w,l in roads])
-plazas=[box(-173,-601,-54,-491),box(-241,-546,-177,-500),box(-310,-445,-232,-352),
+# Join the 19 m prospect to the narrower carriageway beside Dyers Court.
+def boulevard(width):
+    approach=Polygon([(198-width/2,-320),(198+width/2,-320),(201.5,-290),(194,-290)])
+    return strip(rays[0][:-1],width).union(approach)
+streets=unary_union([boulevard(19).buffer(.15)]+[strip(l,w).buffer(.15) for w,l in roads[1:]])
+plazas=[box(-173,-601,-54,-491),box(-241,-546,-177,-500),box(-310,-445,-232,-340),
         box(-324,-478,-277,-439),box(-65,-443,-21,-386),box(8,-420,65,-378),box(-82,-335,-31,-302),
         box(-308,-628,-265,-578),box(153,-389,189,-344)]
-reserved=unary_union(plazas+[hare,box(-186,-607,-39,-482),box(-70,-617,-47,-584),box(-242,-555,-169,-482),box(-357,-447,-305,-424),box(-317,-634,-261,-570),box(-17,-637,53,-562),box(-148,-510,-61,-474)])
+reserved=unary_union(plazas+[hare,box(-186,-607,-39,-482),box(-70,-617,-47,-584),box(-242,-555,-169,-482),box(-357,-447,-305,-424),box(-317,-634,-261,-570),box(-17,-637,53,-562),box(-148,-510,-61,-474),box(-240,-280,-210,-242)])
 # Keep the entire footprint of each street wall on its plot, even at acute corners.
-blocks=land.buffer(-7,join_style=2).difference(streets.buffer(2.5)).difference(reserved.buffer(2))
+parks=[box(-245,-510,-226,-493),box(-311,-442,-297,-413),box(-459,-603,-420,-569),box(148,-549,180,-530)]
+reserved=reserved.union(unary_union(parks))
+blocks=land.buffer(-4.4,join_style=2).difference(streets.buffer(1.95)).difference(strip(rays[0],26.6)).difference(reserved.buffer(2))
 def parts(g):
     if g.is_empty: return
     if g.geom_type in ('Polygon','LineString'): yield g
     elif hasattr(g,'geoms'):
         for p in g.geoms: yield from parts(p)
 lots=[]
+axis_nevsky=LineString(rays[0])
+def frontage(edge):
+    # First reserve long street walls along Nevsky, then enclose the side courts.
+    a,b=edge
+    return (max(axis_nevsky.distance(Point(a)),axis_nevsky.distance(Point(b)))>15,-math.dist(a,b))
+courts=[]
+greens=[]
+paving=[]
+# Reserve the street wall first. For deep parcels a single arch serves four wings.
 for block in parts(blocks):
-    if block.area<125: continue
-    room=block.buffer(.01)
-    ring=list(block.simplify(.9).exterior.coords)
-    edges=sorted(zip(ring,ring[1:]),key=lambda ab:-math.dist(*ab))
+    if block.area<60: continue
+    room=block
+    ring=list(block.simplify(.28).exterior.coords)
+    edges=sorted(zip(ring,ring[1:]),key=frontage)
     for a,b in edges:
         length=math.dist(a,b)
-        if length<12:continue
+        if length<6:continue
         angle=math.atan2(b[1]-a[1],b[0]-a[0])
         u,v=math.cos(angle),math.sin(angle)
-        n=1 if block.contains(Point((a[0]+b[0])/2-v,(a[1]+b[1])/2+u)) else -1
-        count=max(1,round(length/24))
-        for i in range(count):
-            for d in [11,8,6]:
-                span=length/count
-                x=a[0]+span*(i+.5)*u-v*n*(d/2+.5)
-                z=a[1]+span*(i+.5)*v+u*n*(d/2+.5)
-                if not room.contains(Point(x,z)):continue
-                for width in [span-.6,span-5,span-10,10]:
-                    if width<9:continue
-                    outer=rotate(box(x-width/2,z-d/2,x+width/2,z+d/2),angle,use_radians=True)
-                    if room.contains(outer):
-                        lots.append([x,z,width,d,-angle+(math.pi if n>0 else 0),rng.choice([2,3,3,4])])
-                        room=room.difference(outer.buffer(.1));break
-                else: continue
-                break
+        n=1 if block.contains(Point((a[0]+b[0])/2-v*.55,(a[1]+b[1])/2+u*.55)) else -1
+        parade = not frontage((a,b))[0]
+        if streets.distance(Point((a[0]+b[0])/2,(a[1]+b[1])/2))>4.8:continue
+        # Intersect several lines parallel to the street, then verify the entire footprint.
+        def at(t,d):return (a[0]+t*u-v*n*d,a[1]+t*v+u*n*d)
+        local=rotate(room,-angle,origin=a,use_radians=True)
+        for depth in ([25,21,17] if length>=21 and block.area>=580 else [])+[10.2,7.8,5.1]:
+            if local.is_empty:break
+            runs=box(a[0],a[1]-1,a[0]+length,a[1]+1)
+            lo,hi=sorted([a[1]+.28*n,a[1]+(depth+.28)*n])
+            for yy in (lo,hi,(lo+hi)/2):
+                segment=local.intersection(LineString([(a[0],yy),(a[0]+length,yy)]))
+                runs=runs.intersection(translate(segment,yoff=-yy+a[1]))
+                if runs.is_empty:break
+            for line in parts(runs):
+                if line.geom_type!='LineString':continue
+                l,r=line.bounds[0]+.1,line.bounds[2]-.1
+                if r-l<(18 if depth>16 else 6.4):continue
+                span=r-l
+                count=max(1,math.ceil(span/(39 if depth>16 else 24)))
+                for i in range(count):
+                    start=l+span*i/count
+                    end=start+span/count-.06
+                    width=end-start
+                    if width<(16 if depth>16 else 6):continue
+                    outer=box(start,lo,end,hi)
+                    if not local.covers(outer):continue
+                    x,z=at((start+end)/2-a[0],depth/2+.28)
+                    yaw=-angle+(math.pi if n>0 else 0)
+                    floors=rng.choice([3,4,4,5] if parade else [2,3,3,4])
+                    if depth>16:
+                        courts.append([x,z,width,depth,yaw,floors,len(courts)%4])
+                    else:
+                        lots.append([x,z,width,depth,yaw,floors])
+                    local=local.difference(outer.buffer(.025,join_style=2))
+        room=rotate(local,angle,origin=a,use_radians=True)
+    for pocket in parts(room.buffer(-.55)):
+        if pocket.area<22:continue
+        (greens if pocket.area>90 and pocket.area/pocket.length>1.3 else paving).append(pocket)
+print("courts",len(courts),"greens",len(greens))
 def coords(p):return list(p.exterior.coords)[:-1]
 def polygons(shape):
     for p in parts(shape):
@@ -117,25 +178,99 @@ def lines(shape):
 def rounded(x):
     if isinstance(x,(list,tuple)):return [rounded(i) for i in x]
     return round(x,3)
-banks=land.boundary.difference(streets.buffer(.55)).difference(box(-92,-290.2,204,-288))
+banks=land.boundary.difference(box(-244,-260,-204,-203)).difference(box(-400,-290.1,-375,-289.9)).difference(streets.buffer(.55)).difference(box(-92,-290.2,214,-288))
+# Break only the parapet at stone boat landings. Orient the stairs outwards.
+landings_plan=[]
+for a,b in [(a,b) for line in lines(banks) for a,b in zip(line,line[1:])]:
+    if not any(math.dist(a,p)<.01 for p in [(-331.778,-370.626),(-68,-644),(-159,-615),(-331,-534),(-134.796,-416.738),(62.631,-564.2)]): continue
+    x,z=(a[0]+b[0])/2,(a[1]+b[1])/2
+    yaw=math.atan2(a[1]-b[1],b[0]-a[0])
+    if land.covers(Point(x+math.sin(yaw),z+math.cos(yaw))):yaw+=math.pi
+    landing=rotate(box(x-2,z,x+2,z+5.4),-yaw,origin=(x,z),use_radians=True)
+    assert landing.intersection(land).area<.001 and not streets.intersects(landing)
+    banks=banks.difference(Point(x,z).buffer(2.1))
+    landings_plan.append([x,z,yaw])
+assert len(landings_plan)==6
 # Short abutments meet the quay. Never cut the old town at the southern seam.
 decks=streets.difference(land).difference(box(-92,-290,205,-250))
-walks=streets.buffer(1.95,join_style=2).difference(streets).intersection(land)
+walks=streets.buffer(1.65,join_style=2).union(strip(rays[0],26)).difference(streets).intersection(land)
 # Lamps are allowed on dry sidewalks only, outside junctions.
 lights=[]
 for i,(width,path) in enumerate(roads):
     axis=LineString(path)
-    for j in range(13,int(axis.length)-6,24 if i<3 else 52):
+    for j in range(13,int(axis.length)-6,16 if i==0 else 24 if i<3 else 52):
         a,b=axis.interpolate(j),axis.interpolate(j+1)
-        offset=(width/2+1.25)*(-1 if j%3==0 else 1)
+        offset=(width/2+(2 if i==0 else 1.25))*(-1 if j%3==0 else 1)
         pole=Point(a.x+(b.y-a.y)*offset,a.y-(b.x-a.x)*offset)
         if land.contains(pole) and streets.distance(pole)>.75 and all(pole.distance(p)>8 for p in lights):
             lights.append(pole)
 # A raised granite apron follows the water even between the radial streets.
 quays=land.difference(land.buffer(-3.4,join_style=2)).difference(streets.buffer(2.1))
-assert streets.geom_type == "Polygon", "Detached street"
-data=dict(quays=list(polygons(quays)),lights=[(p.x,p.y) for p in lights],walks=list(polygons(walks)),land=list(polygons(land)),streets=list(polygons(streets)),plazas=list(polygons(unary_union(plazas).intersection(land))),
-          banks=list(lines(banks)),rails=list(lines(streets.boundary.difference(land.buffer(.4)))),lots=lots,rays=rays,
+# The two banks connect via the existing movable span and southern street grid.
+assert len(list(parts(streets))) == 2, "Detached street"
+# The connected carriageway must survive a 1.65 m inset on both sides.
+assert len(list(parts(streets.buffer(-1.65)))) == 2, "Pinched junction"
+landings = {(-214,-260.09),(-72,-290),(-39,-290),(20,-290),(68,-290),(197,-290)}
+for width,path in roads:
+    for end in (path[0],path[-1]):
+        assert end in landings or land.covers(Point(end)) or streets.boundary.distance(Point(end)) > 1.65, end
+# Road surface hierarchy shared by both charts.
+avenue=boulevard(18.8)
+trunk=unary_union([strip(path,w-.4) for w,path in roads[1:] if w>=10]).difference(avenue)
+# Distant banks continue beyond the playable quays. No new streets or districts.
+horizon = [
+ [(-565,-290),(-565,-404),(-521,-393),(-479,-372),(-438,-335),(-405,-290)],
+ [(-565,-875),(353,-875),(353,-842),(311,-825),(250,-803),(191,-754),(168,-758),(127,-837),(-498,-837),(-498,-773),(-565,-786)],
+ [(213,-290),(353,-290),(353,-748),(320,-723),(271,-709),(236,-672),(203,-623),(203,-511),(229,-473),(236,-379),(229,-318)],
+ [(-565,-717),(-525,-711),(-525,-451),(-565,-466)]]
+# Never leave a flat collision sheet across the moving leaves.
+cut=strip(bridge,25).difference(Point(bridge[0]).buffer(1)).difference(Point(bridge[1]).buffer(1))
+gardens=unary_union(parks).intersection(land).difference(streets.buffer(3.2))
+trees=[(x,z) for x in range(-460,182,6) for z in range(-606,-410,6) if gardens.contains(Point(x,z).buffer(1.7)) and not (-244<x<-230 and -509<z<-499)]
+# Walk on the dry side of the kerb, clear of railings, trees, shops and lamp bases.
+from shapely.geometry import MultiPoint
+avoids=unary_union([MultiPoint(lights).buffer(.69),MultiPoint(trees).buffer(1.05)])
+pavement=land.buffer(-1.1).difference(avoids)
+pedestrians=[]
+def walk(a,b):
+    if all(Point(a).distance(Point(p[:2]))>2.8 for p in pedestrians):
+        pedestrians.append([*a,*b])
+for i,(width,path) in enumerate(roads):
+    if i==0:
+        for sign in [-1,1]:
+            for offset in [10.2,12.3]:
+                for j in range(6 if offset<11 else 17,355,29):
+                    def foot(k):
+                        return (-208+k-.225*sign*offset,-487+k*3/13+.974*sign*offset)
+                    a,b=foot(j),foot(j+22)
+                    if pavement.covers(LineString([a,b])):walk(a,b) if j%2 else walk(b,a)
+        continue
+    if i<3 or i in [3,5,9,13,16,19,21,25] or i>30:
+        for j,(a,b) in enumerate(zip(path,path[1:])):
+            if math.dist(a,b)<28: continue
+            axis=LineString([a,b]).offset_curve((width/2+.63)*(1 if (i+j)%2 else -1))
+            for k in range(4,int(axis.length)-19,56):
+                leg=LineString([axis.interpolate(k),axis.interpolate(min(k+28,axis.length-3))])
+                if pavement.covers(leg) and not reserved.intersects(leg):
+                    walk(*list(leg.coords))
+# Only uninterrupted quay sections with room between parapet and first frontage.
+clear=pavement.difference(unary_union([rotate(box(x-w/2,z-d/2,x+w/2,z+d/2),-yaw,use_radians=True) for x,z,w,d,yaw,*_ in lots+courts]).buffer(.65)).difference(reserved)
+for segment in banks.geoms:
+    if segment.length<22: continue
+    for side in [-2.1,2.1]:
+        path=segment.offset_curve(side)
+        for k in range(3,int(path.length)-17,64):
+            leg=LineString([path.interpolate(k),path.interpolate(k+17)])
+            if clear.covers(leg) and all(leg.distance(Point(p[:2]))>26 for p in pedestrians): walk(*leg.coords)
+for x,z,w,d,yaw,*_ in courts[::6]:
+    walk((x,z),(x+math.sin(yaw)*(d/2+.5),z+math.cos(yaw)*(d/2+.5)))
+print("walkers",len(pedestrians))
+# Check all oriented lots before rounding to millimetres.
+envelopes=[rotate(box(x-w/2,z-d/2,x+w/2,z+d/2),-yaw,use_radians=True) for x,z,w,d,yaw,*_ in lots+courts]
+assert abs(sum(b.area for b in envelopes)-unary_union(envelopes).area)<.001
+assert all(not b.intersects(streets) for b in envelopes)
+data=dict(stairs=landings_plan,pedestrians=pedestrians,courts=courts,yardstone=list(polygons(unary_union(paving))),lawns=list(polygons(unary_union(greens))),trees=trees,bridge=bridge,gardens=list(polygons(gardens)),horizon=horizon,avenue=list(polygons(avenue)),trunk=list(polygons(trunk.difference(cut))),quays=list(polygons(quays)),lights=[(p.x,p.y) for p in lights],walks=list(polygons(walks)),land=list(polygons(land)),streets=list(polygons(streets.difference(cut))),plazas=list(polygons(unary_union(plazas).intersection(land))),
+          banks=list(lines(banks)),rails=list(lines(streets.boundary.difference(strip(bridge,26)).difference(land.buffer(.4)).difference(box(-223,-273,-202,-242)))),lots=lots,rays=rays,
           paths=[l for w,l in roads],area=land.area)
 Path(__file__).with_name('plan.json').write_text(json.dumps({k:rounded(v) for k,v in data.items()},separators=(',',':')))
 print('area',land.area,'lots',len(lots),'decks',decks.area,'roads',len(roads))

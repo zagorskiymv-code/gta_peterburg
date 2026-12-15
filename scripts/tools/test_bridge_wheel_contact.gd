@@ -11,6 +11,9 @@ func _initialize() -> void:
 func _run() -> void:
 	change_scene_to_file(ProjectSettings.get_setting("application/run/world_scene"))
 	await scene_changed
+	var lift := current_scene.get_node("NevskyProspekt/NevaBridge/Lift")
+	lift.set_physics_process(false)
+	lift.set_span(1.0)
 	for other in get_nodes_in_group(&"traffic_road_agents"):
 		other.queue_free()
 	await process_frame
@@ -46,7 +49,7 @@ func _run() -> void:
 	await physics_frame
 	# Both vehicles still meet the authored 70° barrier with their own controller.
 	for car: Car in [stock, racer]:
-		var origin := bridge.to_global(Vector3(-2, 0, -43))
+		var origin := bridge.to_global(Vector3(-2, 0, -39))
 		query.from = origin + Vector3.UP*4
 		query.to = origin - Vector3.UP
 		query.exclude = [car.get_rid()]
@@ -58,7 +61,7 @@ func _run() -> void:
 		car.set_drive_input(0.8, 0, false)
 		for tick in 480: await physics_frame
 		var distance := -bridge.to_local(car.global_position).z
-		var blocked := car.is_on_floor() and distance >= 47 and distance <= 51.5
+		var blocked := car.is_on_floor() and distance >= 41 and distance <= 45.1
 		print("PALACE OPEN BARRIER %s: %.2f m of approach; %s" % [car.display_name, distance, "PASS" if blocked else "FAIL"])
 		if not blocked: failures += 1
 		car.reset_drive(Transform3D(Basis.IDENTITY, Vector3(3, 0.1, 23)))

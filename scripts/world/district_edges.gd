@@ -30,10 +30,12 @@ func build(parent: Node3D, paving: Material, flagstone: Material) -> void:
 	_tile(east, "MillionnayaSeam", -255.4, -247.4, -0.6, 2.0, 0.037, paving)
 
 	var north := G.group(edges, "North", Vector3(0, 0, -289.65))
-	_wall(north, -90, -43, brick)
+	_wall(north, -90, -76, brick)
+	_wall(north, -68, -46, brick)
 	_tile(north, "Gorokhovaya", -43, -35, -1, 6, 0.006, paving)
 	_wall(north, -35, 14, plaster)
-	_wall(north, 26, 90, plaster)
+	_wall(north, 26, 62, plaster)
+	_wall(north, 74, 90, brick)
 	_tile(north, "ServiceLane", -42, -35, -0.7, 5.1, 0.008, paving)
 
 	var south := G.group(edges, "South", Vector3(0, 0, 89.65))

@@ -10,7 +10,7 @@ const Interiors = preload("res://scripts/world/district_interiors.gd")
 const RouteLinks = preload("res://scripts/world/district_route_links.gd")
 const Vegetation = preload("res://scripts/world/district_vegetation.gd")
 const MissionManager = preload("res://scripts/systems/mission_manager.gd")
-const WALK_TEST := preload("res://resources/missions/walk_test.tres")
+const NevskyStart := preload("res://scripts/world/nevsky_start.gd")
 const OPENING_MISSION := preload("res://resources/missions/again_twenty_five.tres")
 const CAR_MISSION := preload("res://resources/missions/wonder_on_wheels.tres")
 const BARANOV_MISSION := preload("res://resources/missions/the_right_man.tres")
@@ -124,6 +124,12 @@ func _ready() -> void:
 		var region := preload("res://scripts/world/region_1899.gd").new()
 		region.name = "Region1899"
 		add_child(region)
+		var start := NevskyStart.build(self, $VehicleTrial)
+		if not play_opening:
+			$PlayerSpawn.global_position = start.global_position
+			$DistrictRespawn.walk_heading = start.global_rotation.y
+			$PlayerSpawn/Player.respawn_at(start.global_position)
+			$DistrictRespawn.face_spawn()
 		$Lighting.index_street_lamps(self)
 		var registry := BuildingRegistry.new()
 		registry.name = "CityBuildingRegistry"
@@ -173,7 +179,7 @@ func _ready() -> void:
 		var missions := MissionManager.new()
 		missions.name = "MissionManager"
 		add_child(missions)
-		missions.configure(self, $PlayerSpawn/Player, hud, OPENING_MISSION if play_opening else WALK_TEST,
+		missions.configure(self, $PlayerSpawn/Player, hud, OPENING_MISSION if play_opening else null,
 				func() -> Node3D:
 					var car := driving.current_vehicle()
 					return car if car else riding.mounted_transport(),
@@ -213,7 +219,8 @@ func _ready() -> void:
 			add_child(city)
 			city.add_to_group(&"city_simulation")
 			city.configure(self, $PlayerSpawn/Player, hud, driving, riding)
-			pause_menu.petersburg_walk = city.walk
+			if play_opening or has_meta(&"city_lab"):
+				pause_menu.petersburg_walk = city.walk
 
 
 func _populate_animals() -> void:

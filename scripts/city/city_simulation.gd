@@ -49,6 +49,8 @@ var riding: Node
 var pathways := PedestrianGraph.new()
 var now := 0
 var _last_save := 0
+# Keep additional walkers out of mission assignments and scripted patrol rosters.
+var _capital_profiles: Dictionary = {}
 var _minute_cost := 0
 var _minute_peak := 0
 var _weather := -1
@@ -68,6 +70,7 @@ var _last_funds := -1
 var _wallet_elapsed := 1.0
 var _job_last_position := Vector3.ZERO
 var _lab_only := false
+var _missions_enabled := true
 var _apprehension := 0.0
 var _escort_separation := 0.0
 var _race_day := 0
@@ -83,6 +86,7 @@ func configure(city: Node3D, explorer: PLAYER, display: CanvasLayer, car: Node, 
 	riding = saddle
 	clock = city.get_node("Lighting")
 	_lab_only = city.get_meta(&"city_lab", false)
+	_missions_enabled = city.play_opening or _lab_only
 	if _lab_only:
 		record.path = "user://city_lab.cfg"
 	if city.has_meta(&"performance_benchmark"):
@@ -109,6 +113,10 @@ func configure(city: Node3D, explorer: PLAYER, display: CanvasLayer, car: Node, 
 	add_child(panel)
 	for node in get_tree().get_nodes_in_group(&"street_citizens"):
 		if not world.is_ancestor_of(node) or not node is Citizen:
+			continue
+		if node.is_in_group(&"capital_residents"):
+			_capital_profiles[node] = Roster.enroll(node, node.get_parent())
+			node.tree_exiting.connect(func(): _capital_profiles.erase(node), CONNECT_ONE_SHOT)
 			continue
 		var population := _population(node)
 		if not population:
@@ -221,7 +229,7 @@ func _minute_changed(minute: int) -> void:
 		if events.active:
 			events.finish(false)
 		events.next_attempt = now + 12
-	elif not scripted_pursuit:
+	elif _missions_enabled and not scripted_pursuit:
 		events.advance(now, player, citizens, _weather == Atmosphere.Weather.RAIN, _night())
 	if not scripted_pursuit:
 		law.advance(now, player, patrols, 8.0 if _weather == Atmosphere.Weather.FOG else 22.0)
@@ -262,6 +270,15 @@ func _street_activity() -> void:
 
 func _update_roster() -> void:
 	var minute := posmod(now, 1440)
+	for walker: Citizen in _capital_profiles:
+		var start := 330 + posmod(walker.variation_seed*17,145)
+		var finish := 1200 + posmod(walker.variation_seed*23,210)
+		var resting := (minute < start or minute >= finish) and walker.variation_seed%8 != 0
+		if resting:
+			walker.set_city_goal(0,1.0,2.1)
+		else:
+			Roster.update(walker,_capital_profiles[walker],minute,_weather == Atmosphere.Weather.RAIN,_weather == Atmosphere.Weather.FOG)
+		walker.update_city_presence(resting)
 	for npc in citizens:
 		if is_instance_valid(npc):
 			var profile: Profile = profiles[npc]
@@ -400,16 +417,17 @@ func _open_street() -> void:
 			var standing := reputation.standing("trade")
 			panel.line("%s · %02d:00–%02d:00" % [shop.title, shop.opens, shop.closes])
 			panel.button("%s · %d коп." % [shop.item, economy.price(shop, standing)], _buy.bind(shop))
-	for job: Dictionary in Economy.JOBS:
-		if economy.active_job().is_empty() and _near_post(job.start) and economy.available(job, now / 1440) \
-				and reputation.standing("residents") >= -20:
-			panel.button("%s · %d коп." % [job.title, job.pay], _accept_job.bind(job))
-	_add_cargo_actions()
-	if not economy.active_job().is_empty():
-		panel.button("Отказаться от поручения", func() -> void:
-			record.data.erase("job")
-			_save()
-			panel.close())
+	if _missions_enabled:
+		for job: Dictionary in Economy.JOBS:
+			if economy.active_job().is_empty() and _near_post(job.start) and economy.available(job, now / 1440) \
+					and reputation.standing("residents") >= -20:
+				panel.button("%s · %d коп." % [job.title, job.pay], _accept_job.bind(job))
+		_add_cargo_actions()
+		if not economy.active_job().is_empty():
+			panel.button("Отказаться от поручения", func() -> void:
+				record.data.erase("job")
+				_save()
+				panel.close())
 	if panel.buttons.is_empty():
 		panel.line("Подойдите к прохожему, лавке или месту происшествия.")
 	panel.button("Закрыть", panel.close)
@@ -512,6 +530,8 @@ func _talk(npc: Citizen, action: int) -> void:
 
 
 func _update_walk() -> void:
+	if not _missions_enabled:
+		return
 	if player.is_dead or not player.interior_location.is_empty():
 		return
 	var site := walk.check_visit(player.global_position)
@@ -530,7 +550,7 @@ func _start_walk() -> void:
 
 
 func _paper_walk() -> void:
-	if not walk.available():
+	if not _missions_enabled or not walk.available():
 		return
 	panel.line("Прогулка по Петербургу", 24)
 	if not walk.started():
@@ -568,11 +588,12 @@ func _open_paper(day := -1) -> void:
 		panel.line(article.title, 20, columns[0])
 		panel.line(article.result, 16, columns[0])
 	panel.line("Объявления", 24, columns[1])
-	panel.line("Заезд с соперником · 35 коп.\nПодъезжайте на автомобиле к началу Невского маршрута.", 16, columns[1])
-	for job: Dictionary in Economy.JOBS:
-		if economy.available(job, now / 1440):
-			var contact := _at_post(job.start)
-			panel.line("%s · %d коп.\n%s" % [job.title, job.pay, hud._area_at(contact)], 16, columns[1])
+	if _missions_enabled:
+		panel.line("Заезд с соперником · 35 коп.\nПодъезжайте на автомобиле к началу Невского маршрута.", 16, columns[1])
+		for job: Dictionary in Economy.JOBS:
+			if economy.available(job, now / 1440):
+				var contact := _at_post(job.start)
+				panel.line("%s · %d коп.\n%s" % [job.title, job.pay, hud._area_at(contact)], 16, columns[1])
 	for purchased in newspaper.owned_editions().slice(-5):
 		if int(latest.get("day", -1)) != int(purchased) and not newspaper.edition(int(purchased)).is_empty():
 			panel.button("Из собрания · выпуск № %d" % (int(purchased) + 1), _open_paper.bind(int(purchased)))
@@ -775,7 +796,7 @@ func _accept_job(job: Dictionary) -> void:
 
 func _race_available() -> bool:
 	var vehicle := driving.current_vehicle() as Node3D
-	return not law.escorting() and race.at_start(vehicle) \
+	return _missions_enabled and not law.escorting() and race.at_start(vehicle) \
 			and int(record.data.get("nevsky_race_day", -1)) != now / 1440
 
 
@@ -876,6 +897,8 @@ func _refresh_cargo(active: Dictionary) -> void:
 
 
 func _update_job() -> void:
+	if not _missions_enabled:
+		return
 	var active := economy.active_job()
 	_refresh_cargo(active)
 	_job_marker.hide()

@@ -149,8 +149,8 @@ func _boundary(parent: Node3D, cap: Material) -> void:
 	var brick := Finishes.brick(Color("#987665"))
 	# Three solid outer garden/back-lot walls end the playable ground, not invisible stops.
 	for r: Rect2 in [Rect2(90,-290,104,0.45),Rect2(201.55,-289.55,0.45,34.15),
-			Rect2(201.55,-247.4,0.45,69.95),
-			Rect2(90,-177.45,112,0.45)]:
+			Rect2(201.55,-247.4,0.45,56.4),
+			Rect2(90,-177.45,2,0.45),Rect2(102,-177.45,19,0.45),Rect2(130,-177.45,58,0.45),Rect2(198,-177.45,4,0.45)]:
 		var mid := r.get_center()
 		G.box(parent,"GardenBoundary",Vector3(mid.x,1.12,mid.y),Vector3(r.size.x,2.32,r.size.y),brick,true)
 		G.box(parent,"StoneCoping",Vector3(mid.x,2.32,mid.y),Vector3(r.size.x+0.12,0.12,r.size.y+0.12),cap)

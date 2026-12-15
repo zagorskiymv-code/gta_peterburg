@@ -6,6 +6,7 @@ const VIEW_TIME := 1.48
 
 @onready var player := $"../PlayerSpawn/Player"
 @onready var spawn: Marker3D = $"../PlayerSpawn"
+var walk_heading := INF
 var screen: CanvasLayer
 var _sequence: Tween
 var _view: Camera3D
@@ -113,8 +114,17 @@ func _camera_clearance(from: Vector3, to: Vector3) -> Vector3:
 	var safe: float = player.get_world_3d().direct_space_state.cast_motion(_view_probe)[0]
 	return from + motion * (maxf(safe - 0.02, 0.0) if safe < 1.0 else 1.0)
 
+func face_spawn() -> void:
+	if is_finite(walk_heading):
+		player.rotation.y = walk_heading
+		player.camera_yaw = walk_heading
+		player._update_camera_pivot()
+		player.reset_physics_interpolation()
+
+
 func _respawn() -> void:
 	player.revive_at(spawn.global_position + Vector3.UP * 0.05)
+	face_spawn()
 	if _view:
 		_view.queue_free()
 		_view = null

@@ -42,7 +42,7 @@ func configure(world: Node3D, player: CharacterBody3D, hud: CanvasLayer, mission
 	_player.died.connect(_on_player_death)
 	_mounted_transport = mounted_transport
 	_start_after_opening = start_after_opening
-	if not _start_after_opening:
+	if _mission and not _start_after_opening:
 		_load_progress()
 	var file := ConfigFile.new()
 	file.load(save_path)
@@ -105,6 +105,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if not _mission:
+		return
 	if _report_failure and not _player.is_dead:
 		_report_failure = false
 		_hud.post_message("ЗАДАНИЕ ПРОВАЛЕНО", "F4 — повторить задание")
@@ -180,7 +182,7 @@ func start() -> void:
 
 
 func transport_entered(vehicle: Node3D) -> void:
-	if status != Status.ACTIVE:
+	if not _mission or status != Status.ACTIVE:
 		return
 	var step := _current()
 	if step.kind == Step.Kind.ENTER_TRANSPORT and (step.target.is_empty() or vehicle == _target(step)):
@@ -190,7 +192,7 @@ func transport_entered(vehicle: Node3D) -> void:
 
 
 func transport_exited(vehicle: Node3D) -> void:
-	if status != Status.ACTIVE or _player.is_dead:
+	if not _mission or status != Status.ACTIVE or _player.is_dead:
 		return
 	var step := _current()
 	if step.kind == Step.Kind.PARK_AND_EXIT and vehicle == _world.get_node_or_null(step.required_transport) \
@@ -298,6 +300,9 @@ func _update_display() -> void:
 		_marker.queue_free()
 		_marker = null
 	_interaction = false
+	if not _mission:
+		_hud.set_mission_status("", "")
+		return
 	match status:
 		Status.AVAILABLE:
 			if _start_after_opening:

@@ -29,6 +29,9 @@ func _run() -> void:
 	_expect(player.is_on_floor() and not player.is_dead, "Safe spawn")
 
 	var bridge: Node3D = current_scene.get_node("NevskyProspekt/NevaBridge")
+	bridge.get_node("Lift").set_physics_process(false)
+	bridge.get_node("Lift").set_span(1.0)
+	await physics_frame
 	await _drop(bridge.to_global(Vector3(0, 4, -66)), &"water", false)
 	await _drop(Vector3(55, 2.5, -56), &"water", false)
 	await _drop(Vector3(3, -17, 12), &"fall", true)

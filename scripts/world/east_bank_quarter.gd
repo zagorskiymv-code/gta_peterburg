@@ -90,8 +90,9 @@ func build(world: Node3D, paving: Material) -> void:
 			_grass)
 	_wall(quarter, Vector3(200, 1.15, -56.5), Vector3(0.52, 2.4, 49))
 	_wall(quarter, Vector3(200, 1.15, 24.5), Vector3(0.52, 2.4, 93))
-	for z in [-80.8, 70.7]:
-		_wall(quarter, Vector3(144.85, 1.15, z), Vector3(110.3, 2.4, 0.52))
+	_wall(quarter, Vector3(144.85, 1.15, 70.7), Vector3(110.3, 2.4, 0.52))
+	for span in [Vector2(90,93),Vector2(102,145),Vector2(153,190),Vector2(196,200)]:
+		_wall(quarter,Vector3((span.x+span.y)*.5,1.15,-80.8),Vector3(span.y-span.x,2.4,.52))
 
 	var court := G.group(quarter, "LindenCourt", Vector3(124, 0, -55))
 	var market := G.group(quarter, "EastMarket", Vector3(173, 0, -49))

@@ -595,10 +595,12 @@ func city_route_point(index: int) -> Vector3:
 func update_city_presence(wants_home: bool) -> void:
 	if wants_home == city_at_home or not _has_route() or health.is_dead() or is_fleeing() 			or _city_pursuit.is_finite() or _city_hold > 0.0 or (combat and combat.is_active()):
 		return
-	if wants_home and global_position.distance_squared_to(_route_point(0)) > 0.2:
+	# Distant crowd members sleep in place and cannot walk home until reactivated.
+	var distant := is_in_group(&"capital_residents") and is_instance_valid(_observer) and global_position.distance_to(_observer.global_position) > ALLEY_RENDER_DISTANCE + 20.0
+	if wants_home and not distant and global_position.distance_squared_to(_route_point(0)) > 0.2:
 		return
 	var camera := get_viewport().get_camera_3d()
-	if not camera or _can_player_see(camera, global_position):
+	if not camera or (not distant and _can_player_see(camera, global_position)):
 		return
 	if not wants_home:
 		var shape: CollisionShape3D = $CollisionShape3D

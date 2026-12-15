@@ -12,7 +12,7 @@ const BYPASS_ROAD_MOUTH := Vector2(-107.55, -99.0)
 const BRIDGE_LENGTH := 132.0
 const BRIDGE_HALF_WIDTH := 11.0
 const WaterDeath = preload("res://scripts/world/water_death_zone.gd")
-const WING_ANGLE := 70.0
+const CROWN := 3.6
 const PIERS := [23.0, 50.0, 82.0, 109.0]
 const Junctions := preload("res://scripts/world/street_junction_plan.gd")
 
@@ -59,7 +59,11 @@ func build(parent: Node3D, paving: Material, flagstone: Material) -> void:
 	# The long bank faces reach the waterline, including the widened western footway.
 	Geometry.box(parent, "GraniteQuayFacing", Vector3(-91.93, -1.56, -147.65),
 			Vector3(0.29, 3.0, 111.3), stone)
-	Geometry.box(bridge, "FarAbutment", Vector3(0, -1.45, -137), Vector3(28, 2.9, 15), stone)
+	Geometry.box(bridge, "FarAbutment", Vector3(0, -1.45, -137), Vector3(28, 2.9, 15), stone, true)
+	if not Engine.is_editor_hint():
+		var lift := preload("res://scripts/world/neva_lift.gd").new()
+		lift.name = "Lift"
+		bridge.add_child(lift)
 
 
 func _with_crossings(points: PackedVector3Array) -> PackedVector3Array:
@@ -144,6 +148,17 @@ func _build_avenue(parent: Node3D, points: PackedVector3Array, widths: PackedFlo
 	parent.set_meta(&"route_points", points)
 	parent.set_meta(&"route_half_widths", widths)
 	parent.set_meta(&"bypass_road_mouth", BYPASS_ROAD_MOUTH)
+
+
+func island_crossing(parent: Node3D, ends: Array, paving: Material, stone_walk: Material) -> void:
+	var start := Vector3(ends[0][0],0,ends[0][1])
+	var finish := Vector3(ends[1][0],0,ends[1][1])
+	var bridge := Geometry.group(parent,"IslandBridge",start)
+	bridge.basis = Basis.looking_at(finish-start)
+	_build_bridge(bridge,paving,stone_walk)
+	var lift := preload("res://scripts/world/neva_lift.gd").new()
+	lift.name = "Lift"
+	bridge.add_child(lift)
 
 
 func _build_bridge(bridge: Node3D, paving: Material, flagstone: Material) -> void:
@@ -322,7 +337,7 @@ func _build_leaf(bridge: Node3D, label: String, distance: float, opposite: bool)
 	var hinge := Geometry.group(bridge, label, Vector3(0, _deck_height(distance), -distance))
 	hinge.rotation.y = PI if opposite else 0.0
 	var leaf := Geometry.group(hinge, "RaisedDeck")
-	leaf.rotation_degrees.x = WING_ANGLE
+	leaf.rotation_degrees.x = 0.0
 	Geometry.box(leaf, "TimberDeck", Vector3(0, -0.24, -8), Vector3(22, 0.48, 16), leaf_deck, true)
 	leaf.get_node("TimberDeckCollision").add_to_group(&"wheel_supported_bridge")
 	var beams: Array[Transform3D] = []
@@ -363,7 +378,8 @@ func _build_leaf(bridge: Node3D, label: String, distance: float, opposite: bool)
 
 
 func _deck_height(distance: float) -> float:
-	return 0.045 + 1.65 * sin(PI * distance / BRIDGE_LENGTH)
+	# Flat moving leaves meet the tangent of both rising approaches.
+	return .045 + CROWN*sin(PI*.5*minf(1.0,minf(distance,BRIDGE_LENGTH-distance)/50.0))
 
 
 func _right(points: PackedVector3Array, i: int) -> Vector3:
