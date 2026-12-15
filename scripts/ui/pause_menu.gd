@@ -11,6 +11,7 @@ const GAME := "res://scenes/world/new_game.tscn"
 const CONTINUE := "res://scenes/world/continue_game.tscn"
 const CityRecord = preload("res://scripts/city/city_record.gd")
 const Wallet = preload("res://scripts/systems/wallet.gd")
+const ISAAC := "res://scenes/world/isaac_1899.tscn"
 const DRIVING_GROUND := "res://scenes/vehicles/driving_ground.tscn"
 const MAIN := "res://scenes/ui/main_menu.tscn"
 const GOLD := Period.BRASS_LIGHT
@@ -158,7 +159,7 @@ func _change_scene(path: String) -> void:
 	column.add_child(_label("",25,GOLD))
 	var status := _label("Загрузка…",24,INK)
 	column.add_child(status)
-	column.add_child(_label("Esc  ·  Меню паузы и карта" if path in [GAME,CONTINUE] else "Esc  ·  Главное меню",17,GOLD))
+	column.add_child(_label("Esc  ·  Меню паузы и карта" if path in [GAME,CONTINUE,ISAAC] else "Esc  ·  Главное меню",17,GOLD))
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var error := ResourceLoader.load_threaded_request(path,"PackedScene")
 	_overlay.hide()
@@ -169,7 +170,7 @@ func _change_scene(path: String) -> void:
 		var state := ResourceLoader.load_threaded_get_status(path,progress)
 		if state==ResourceLoader.THREAD_LOAD_LOADED:
 			var scene := ResourceLoader.load_threaded_get(path) as PackedScene
-			status.text = "Петербург" if path in [GAME,CONTINUE] else ("Автополигон" if path==DRIVING_GROUND else "Главное меню")
+			status.text = "Петербург" if path in [GAME,CONTINUE,ISAAC] else ("Автополигон" if path==DRIVING_GROUND else "Главное меню")
 			await tree.process_frame
 			await tree.process_frame
 			if scene==null:
@@ -236,6 +237,7 @@ func _build_shell() -> void:
 		resume.disabled = not _valid_save()
 		navigation.add_child(resume)
 		navigation.add_child(_button("Новая игра",_start_game))
+		navigation.add_child(_button("Исаакий 1:1 · Прогулка",func(): _change_scene(ISAAC)))
 		navigation.add_child(_button("Автополигон",func(): _change_scene(DRIVING_GROUND)))
 	else:
 		navigation.add_child(_button("Продолжить",_resume))
@@ -370,7 +372,10 @@ func _build_map(page: Control) -> void:
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tools.add_child(hint)
 	tools.add_child(_button("К игроку",_map.center_player))
-	page.add_child(_label("▲  Вы здесь     ◆  Объект     ★  Цель     ┄  Тоннель     ●  Остановка прогулки",15,GOLD))
+	if _world.has_method("map_features"):
+		page.add_child(_label("▲  Вы здесь     ◆  Объект       © OpenStreetMap contributors · openstreetmap.org/copyright",15,GOLD))
+	else:
+		page.add_child(_label("▲  Вы здесь     ◆  Объект     ★  Цель     ┄  Тоннель     ●  Остановка прогулки",15,GOLD))
 	tools.add_child(_button("Вся карта", _map.reset_view))
 
 

@@ -56,7 +56,7 @@ var _lamp_glass := G.solid_material(Color("#ffe0a4"))
 var _fittings := G.solid_material(Color("#292c2a"))
 
 
-func configure(world: Node3D, player: CharacterBody3D) -> void:
+func configure(world: Node3D, player: CharacterBody3D, cathedral_only := false) -> void:
 	_player = player
 	_camera = player.get_game_camera()
 	_original_environment = _camera.environment
@@ -68,6 +68,31 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 	_lamp_glass.emission = Color("#ffcf82")
 	_lamp_glass.emission_energy_multiplier = 1.15
 
+	if cathedral_only:
+		_add_cathedral(world)
+	else:
+		_add_district(world, player)
+	for room in _environments:
+		_set_room_active(room, false)
+	_index_portals()
+	set_process(false) # Only the basement needs stair-camera clearance.
+	_player.died.connect(_on_player_died)
+
+
+func _add_cathedral(world: Node3D) -> void:
+	var cathedral: Node3D = world.get_node("Landmarks/SaintIsaacsCathedral")
+	var nave := G.group(self, "SaintIsaacsInterior", cathedral.global_position + Vector3.UP * (ROOM_HEIGHT + 48.0))
+	nave.set_meta(&"location", "Исаакиевский собор")
+	_environments[nave] = Lighting.environment(Color("#cfd4e0"), 0.31, 1.28)
+	nave.set_meta(&"allows_high_view", true)
+	nave.rotation_degrees.y = -90.0
+	Cathedral.new().build(nave)
+	_audio_zone(nave, Vector3(57, 34, 37), 0.44, &"Cathedral")
+	_link(cathedral, Vector3(0, 1.03, 25.75), 0.0, "F — войти в Исаакиевский собор", false,
+			nave, Vector3(25.2, 0.08, 0), -90.0, "F — выйти из собора")
+
+
+func _add_district(world: Node3D, player: CharacterBody3D) -> void:
 	var singer: Node3D = world.get_node("Landmarks/SingerHouse")
 	var palace: Node3D = world.get_node("Landmarks/WinterPalace")
 	_singer_room = _add_room(singer, "Магазин швейных машин", Vector3(-7.9, 0.18, -1.392), -90.0, false)
@@ -92,16 +117,7 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 	_link(gallery, Vector3(4.75, 0.08, -3.1), -90.0, "F — спуститься в подвал", true,
 			basement, Vector3(0, 1.48, 11.6), 180.0, "F — вернуться в галерею")
 
-	var cathedral: Node3D = world.get_node("Landmarks/SaintIsaacsCathedral")
-	var nave := G.group(self, "SaintIsaacsInterior", cathedral.global_position + Vector3.UP * (ROOM_HEIGHT + 48.0))
-	nave.set_meta(&"location", "Исаакиевский собор")
-	_environments[nave] = Lighting.environment(Color("#cfd4e0"), 0.31, 1.28)
-	nave.set_meta(&"allows_high_view", true)
-	nave.rotation_degrees.y = -90.0
-	Cathedral.new().build(nave)
-	_audio_zone(nave, Vector3(57, 34, 37), 0.44, &"Cathedral")
-	_link(cathedral, Vector3(0, 1.03, 25.75), 0.0, "F — войти в Исаакиевский собор", false,
-			nave, Vector3(25.2, 0.08, 0), -90.0, "F — выйти из собора")
+	_add_cathedral(world)
 	var draper: Node3D = world.get_node("Infill/UrbanBlocks/MainStreetWesternBlock/NevskyDraper")
 	_add_draper(draper)
 	var blocks := world.get_node("Infill/UrbanBlocks")
@@ -121,11 +137,6 @@ func configure(world: Node3D, player: CharacterBody3D) -> void:
 	_street_sign(_venues[CivicRoom.Kind.TAVERN], "ТРАКТИРЪ")
 	_street_sign(court_tavern, "ТРАКТИРЪ У ДВОРА")
 	_street_sign(_venues[CivicRoom.Kind.SHOP], "ГАЛАНТЕРЕЙНАЯ ЛАВКА")
-	for room in _environments:
-		_set_room_active(room, false)
-	_index_portals()
-	set_process(false) # Only the basement needs stair-camera clearance.
-	_player.died.connect(_on_player_died)
 
 
 func _add_room(building: Node3D, title: String, entry: Vector3, yaw: float, palace: bool) -> Node3D:
@@ -313,7 +324,7 @@ func _apply_stair_camera(clearance: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if _current_room == _singer_room:
+	if _singer_sleep and _current_room == _singer_room:
 		_singer_sleep.refresh_prompt(true)
 	var nearest: Portal
 	if _can_enter():
@@ -346,7 +357,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if not _can_enter():
 		return
 	if _nearby == null or _player.global_position.distance_to(_nearby.marker.global_position) > INTERACTION_RADIUS:
-		if _current_room == _singer_room and _singer_sleep.try_sleep():
+		if _singer_sleep and _current_room == _singer_room and _singer_sleep.try_sleep():
 			get_viewport().set_input_as_handled()
 		return
 	_use_portal(_nearby)
@@ -390,11 +401,12 @@ func _set_inside(room: Node3D) -> void:
 		_set_room_active(room, true)
 	if _current_room:
 		_set_room_active(_current_room, false)
-	if _current_room == _singer_room:
+	if _singer_sleep and _current_room == _singer_room:
 		_singer_sleep.refresh_prompt(false)
 	_current_room = room
-	set_process(room == _basement)
-	_armory.set_active(room == _basement)
+	if _armory:
+		set_process(room == _basement)
+		_armory.set_active(room == _basement)
 	_inside = room != null
 	if room != _basement:
 		_apply_stair_camera(INF)

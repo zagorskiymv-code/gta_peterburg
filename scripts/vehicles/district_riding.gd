@@ -33,12 +33,12 @@ func mounted_transport() -> Node3D:
 	return _mounted
 
 
-func configure(actor: Player, yard: Node3D) -> void:
+func configure(actor: Player, yard: Node3D, parking := PackedVector2Array()) -> void:
 	player = actor
 	stable = yard
 	_visual = player.character_visual
 	player.died.connect(func(_reason: StringName) -> void: _drowned = is_instance_valid(_mounted))
-	_spawn_bicycles.call_deferred()
+	_spawn_bicycles.call_deferred(parking)
 
 
 func _input(event: InputEvent) -> void:
@@ -110,7 +110,7 @@ func _follow_saddle(pose: Transform3D) -> void:
 	_tack.sync(pose)
 
 
-func _spawn_bicycles() -> void:
+func _spawn_bicycles(custom: PackedVector2Array) -> void:
 	await get_tree().physics_frame
 	var parking := PackedVector2Array([
 		Vector2(-5.8, 16), Vector2(6.2, -11), Vector2(6.1, 70), Vector2(-5.9, 48),
@@ -122,6 +122,8 @@ func _spawn_bicycles() -> void:
 		Vector2(51.0, -235), Vector2(-18.1, -236), Vector2(28, 79), Vector2(32, 63),
 		Vector2(-47, 75), Vector2(-58, 56), Vector2(83.0, 71.2), Vector2(67, 17),
 	])
+	if not custom.is_empty():
+		parking = custom
 	var blocked := _parking_exclusions(parking)
 	var world := stable.get_world_3d().direct_space_state
 	var container := Node3D.new()
@@ -159,7 +161,7 @@ func _spawn_bicycles() -> void:
 		container.add_child(ride)
 		_bike_parking[ride] = ride.global_transform
 		ride.rider_lost.connect(player.die)
-	if not OS.has_environment("PETERSBURG_BASELINE"):
+	if custom.is_empty() and not OS.has_environment("PETERSBURG_BASELINE"):
 		_add_rental_horse(container)
 
 

@@ -31,6 +31,8 @@ const STREET_NAMES := {
 	"StoneRamp": true, "EastFootbridgeApproach": true,
 }
 
+var map_bounds := Rect2(-267, -298, 1040, 452)
+var _labels := {}
 var _layers: Array[ArrayMesh] = []
 var _sites: Array[Vector2] = []
 var _site_names := PackedStringArray(["Исаакий", "Дворцовая пл.", "Конюшня"])
@@ -98,6 +100,16 @@ func build(world: Node3D, font: Font) -> void:
 		var surface := ArrayMesh.new()
 		surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		_layers.append(surface)
+	if world.has_method("map_features"):
+		var features: Dictionary = world.map_features()
+		map_bounds = features.bounds
+		_labels = features.labels
+		_site_names.clear()
+		for title in features.sites:
+			_sites.append(features.sites[title]*SCALE)
+			_site_names.append(title)
+		queue_redraw()
+		return
 	for path in ["Landmarks/SaintIsaacsCathedral", "Landmarks/PalaceSquare", "PalaceStables"]:
 		var landmark := world.get_node(path) as Node3D
 		_sites.append(project(landmark.global_position))
@@ -111,6 +123,8 @@ static func project(world: Vector3) -> Vector2:
 func _ink(mesh: MeshInstance3D) -> int:
 	if not mesh.mesh:
 		return -1
+	if mesh.has_meta(&"map_ink"):
+		return mesh.get_meta(&"map_ink")
 	var label := String(mesh.name).rstrip("0123456789")
 	var material := mesh.material_override as ShaderMaterial
 	if material and material.shader == WATER and mesh.mesh is PlaneMesh:
@@ -221,12 +235,40 @@ func _draw() -> void:
 		var origin: Vector2 = _regions[title]*SCALE - Vector2(180,0)
 		draw_string_outline(_font,origin,title,HORIZONTAL_ALIGNMENT_CENTER,360,region_font,5,Period.CREAM)
 		draw_string(_font,origin,title,HORIZONTAL_ALIGNMENT_CENTER,360,region_font,Period.INK)
+	var overview := not _labels.is_empty() and scale.x < .88
+	var street_size := clampi(roundi(13.0/scale.x),12,25)
+	if overview:
+		var start := Vector2(-344,-152)*SCALE
+		var end := start + Vector2(100*SCALE,0)
+		draw_line(start,end,Period.INK,3)
+		for point: Vector2 in [start,end]:
+			draw_line(point-Vector2(0,7),point+Vector2(0,7),Period.INK,3)
+		draw_string(_font,start-Vector2(0,12),"100 м",HORIZONTAL_ALIGNMENT_CENTER,100*SCALE,street_size,Period.INK)
+	for title in _labels:
+		if overview and _labels[title].y > -100:
+			continue
+		var origin: Vector2 = _labels[title]*SCALE - Vector2(190,0)
+		draw_string_outline(_font,origin,title,HORIZONTAL_ALIGNMENT_CENTER,380,street_size,4,Period.CREAM)
+		draw_string(_font,origin,title,HORIZONTAL_ALIGNMENT_CENTER,380,street_size,Period.INK)
 	for index in _sites.size():
 		var at := _sites[index]
 		var radius := clampf(5./scale.x,3.,10.)
 		draw_circle(at,radius,Period.CREAM)
 		draw_colored_polygon(PackedVector2Array([at+Vector2.UP*radius,at+Vector2.RIGHT*radius,
 			at+Vector2.DOWN*radius,at+Vector2.LEFT*radius]),Period.BURGUNDY)
+		if overview:
+			var west := at.x < -50
+			var edge := Vector2((-250 if west else 238)*SCALE,at.y)
+			if not west and at.y < -300:
+				edge.x = 308*SCALE
+			if not west and absf(at.y)<10:
+				edge.y -= 35
+			draw_line(at,edge,Period.BURGUNDY,1.0/scale.x,true)
+			var pos := edge + Vector2(-390 if west else 10,8)
+			var alignment := HORIZONTAL_ALIGNMENT_RIGHT if west else HORIZONTAL_ALIGNMENT_LEFT
+			draw_string_outline(_font,pos,_site_names[index],alignment,380,street_size,5,Period.CREAM)
+			draw_string(_font,pos,_site_names[index],alignment,380,street_size,Period.INK)
+			continue
 		if scale.x<.88 and _site_names[index]!="Литейный завод":
 			continue
 		var origin := at + Vector2(7, 4)
@@ -255,6 +297,8 @@ func set_walk_stops(stops: Array[Dictionary]) -> void:
 
 
 func copy_geometry_from(source: Node2D, world: Node3D) -> void:
+	map_bounds = source.map_bounds
+	_labels = source._labels
 	_layers.assign(source._layers)
 	_tunnel = source._tunnel
 	_sites.assign(source._sites)

@@ -3,7 +3,6 @@ extends Control
 const Period = preload("res://scripts/ui/period_theme.gd")
 
 const Plan = preload("res://scripts/ui/district_map_plan.gd")
-const DISTRICT := Rect2(-267, -298, 1040, 452)
 
 var _plan: Plan
 var _marker: Polygon2D
@@ -61,11 +60,11 @@ func reset_view() -> void:
 		_zoom.kill()
 	if not _plan or size.x < 1.0 or size.y < 1.0:
 		return
-	var extent := DISTRICT.size * Plan.SCALE
+	var extent := _plan.map_bounds.size * Plan.SCALE
 	_fit_zoom = maxf(0.08, minf((size.x - 36.0) / extent.x, (size.y - 32.0) / extent.y))
 	_plan.scale = Vector2.ONE * _fit_zoom
 	_plan.queue_redraw()
-	_plan.position = size * 0.5 - DISTRICT.get_center() * Plan.SCALE * _fit_zoom
+	_plan.position = size * 0.5 - _plan.map_bounds.get_center() * Plan.SCALE * _fit_zoom
 	_place_marker()
 	queue_redraw()
 

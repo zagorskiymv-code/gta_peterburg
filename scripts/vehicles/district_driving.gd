@@ -111,7 +111,8 @@ func configure(player: Player, car: Victoria, repair_bay: Marker3D, fuel_bay: Ma
 	_cockpit.name = "DriverView"
 	_cockpit.near = 0.06
 	_car.add_child(_cockpit)
-	_build_service_stands()
+	if repair_bay and fuel_bay:
+		_build_service_stands()
 
 
 
@@ -568,6 +569,8 @@ func _try_push() -> void:
 
 
 func _service_location() -> int:
+	if not _repair_bay or not _fuel_bay:
+		return 0
 	if _car.dynamics.planar_velocity.length() > 0.22:
 		return 0
 	if _car.global_position.distance_squared_to(GARAGE) <= 7.0 \
