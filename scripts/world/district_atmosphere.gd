@@ -64,6 +64,7 @@ func _ready() -> void:
 	add_to_group(&"district_atmosphere")
 	add_child(_audio)
 	hour = fposmod(start_hour, 24.0)
+	_update_window_clock()
 	_last_time_usec = Time.get_ticks_usec()
 	_environment = $WorldEnvironment.environment
 	_sky = _environment.sky.sky_material
@@ -128,6 +129,7 @@ func minute_of_day() -> int:
 func restore_city_time(absolute_minute: int) -> void:
 	day_index = absolute_minute / 1440
 	hour = (posmod(absolute_minute, 1440) + 0.001) / 60.0
+	_update_window_clock()
 	_last_time_usec = Time.get_ticks_usec()
 	_audio.reset_clock(minute_of_day())
 	_update_lighting()
@@ -190,11 +192,17 @@ func set_graphics_overrides(shadow: float, water: float, fog: float, reflections
 	_update_lighting()
 
 
+# The silhouettes behind the glass move every frame, between lighting ticks.
+func _update_window_clock() -> void:
+	RenderingServer.global_shader_parameter_set(&"district_minutes", day_index * 1440.0 + hour * 60.0)
+
+
 func _set_hour(value: float) -> void:
 	var previous := minute_of_day()
 	var previous_day := day_index
 	day_index += floori(value / 24.0)
 	hour = fposmod(value, 24.0)
+	_update_window_clock()
 	var current := minute_of_day()
 	if current != previous or day_index != previous_day:
 		minute_changed.emit(current)
@@ -264,7 +272,6 @@ func _update_lighting() -> void:
 	RenderingServer.global_shader_parameter_set(&"district_rain", _rain_strength)
 	RenderingServer.global_shader_parameter_set(&"district_wetness", _surface_wetness)
 	var lamp_level := _lamp_level()
-	RenderingServer.global_shader_parameter_set(&"district_minutes", day_index * 1440.0 + hour * 60.0)
 	RenderingServer.global_shader_parameter_set(&"district_lamplight", lamp_level)
 	if _distant_mantles:
 		_distant_mantles.visible = outdoors and lamp_level > 0.001

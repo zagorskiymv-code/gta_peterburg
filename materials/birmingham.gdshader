@@ -16,8 +16,14 @@ varying vec3 axis;
 
 void vertex() {
 	window_glow = 0.0;
+	visitor_pose = vec4(0.0);
+	visitor_point = vec2(0.0);
 	if (window_glass) {
-		window_glow = district_lamplight * window_occupancy(window_seed(MODEL_MATRIX[3].xyz));
+		float seed = window_seed(MODEL_MATRIX[3].xyz);
+		window_glow = district_lamplight * window_occupancy(seed);
+		vec2 point;
+		visitor_pose = window_visit(VERTEX.xy, MODEL_MATRIX, CAMERA_POSITION_WORLD, seed, window_glow, point);
+		visitor_point = point;
 	}
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	axis = normalize(MODEL_NORMAL_MATRIX * NORMAL);
@@ -45,5 +51,6 @@ void fragment() {
 	AO = clamp(1.-length(bump)*.45,.5,1.);
 	ROUGHNESS = clamp(detail.b-.12*wet,.06,1.);
 	METALLIC = metal;
-	EMISSION = (glow + window_glow)*vec3(1.,.48,.15)*(.32+base.r*4.);
+	float shadow = window_glass ? window_shadow() : 0.0;
+	EMISSION = (glow + window_glow * (1.0 - shadow))*vec3(1.,.48,.15)*(.32+base.r*4.);
 }
