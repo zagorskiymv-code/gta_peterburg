@@ -13,11 +13,14 @@ var _head: Node3D
 var _tail: Node3D
 var _legs: Array[Node3D]
 var _shins: Array[Node3D]
+var _ankles: Array[Node3D]
 var _paws: Array[Node3D]
 var _limb_bones: Array[int] = []
 var _spine := 0
 var _chest := 0
 var _pelvis := 0
+var _neck := 0
+var _ears: Array[int] = []
 var _head_bone := 0
 var _tail_base := 0
 var _tail_mid := 0
@@ -25,18 +28,26 @@ var _tail_tip := 0
 
 
 func build(cat: bool, body: Node3D, head: Node3D, tail: Node3D, legs: Array[Node3D],
-		shins: Array[Node3D], paws: Array[Node3D], body_mesh: Mesh, tail_mesh: Mesh, fur: Material,
+		shins: Array[Node3D], ankles: Array[Node3D], paws: Array[Node3D], body_mesh: Mesh, tail_mesh: Mesh, fur: Material,
 		leg_fur: Material) -> void:
 	_torso = body
 	_head = head
 	_tail = tail
 	_legs = legs
 	_shins = shins
+	_ankles = ankles
 	_paws = paws
 	_spine = _bone("Spine", -1, _torso.transform)
 	_chest = _bone("Chest", _spine, Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.24)))
 	_pelvis = _bone("Pelvis", _spine, Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.24)))
-	_head_bone = _bone("Head", _spine, _head.transform)
+	var pivot := Transform3D(Basis.IDENTITY, Vector3(0, 0.065, -0.29))
+	_neck = _bone("Neck", _spine, pivot)
+	_head_bone = _bone("Head", _neck, pivot.affine_inverse() * _head.transform)
+	for side in ["LeftEar", "RightEar"]:
+		var ear := _head.get_node(side) as Node3D
+		var joint := _bone(side, _head_bone, ear.transform)
+		_ears.append(joint)
+		_attach(joint, ear, side + "Skin")
 	_tail_base = _bone("TailBase", _spine, _tail.transform)
 	var tail_mid_at := Vector3(0, 0.14 if cat else 0.11, 0.18)
 	var tail_tip_at := Vector3(0, 0.34 if cat else 0.21, 0.35)
@@ -46,7 +57,8 @@ func build(cat: bool, body: Node3D, head: Node3D, tail: Node3D, legs: Array[Node
 		var label: String = LEG_LABELS[i]
 		var leg := _bone(label + "Upper", _spine, _legs[i].transform)
 		var lower := _bone(label + "Lower", leg, _shins[i].transform)
-		_bone(label + "Paw", lower, _paws[i].transform)
+		var ankle := _bone(label + ("Carpus" if i < 2 else "Hock"), lower, _ankles[i].transform)
+		_bone(label + "Paw", ankle, _paws[i].transform)
 		_limb_bones.append(leg)
 	if not _meshes.has(cat):
 		_meshes[cat] = _build_meshes(cat, body_mesh, tail_mesh)
@@ -58,14 +70,21 @@ func build(cat: bool, body: Node3D, head: Node3D, tail: Node3D, legs: Array[Node
 	_attach(_head_bone, _head, "HeadSkin")
 	for i in _limb_bones.size():
 		_mount_mesh(LEG_LABELS[i] + "Skin", meshes[i + 2], skin, leg_fur)
-		_attach(_limb_bones[i] + 2, _paws[i], LEG_LABELS[i] + "Pad")
+		_attach(_limb_bones[i] + 3, _paws[i], LEG_LABELS[i] + "Pad")
 
 
-func sync_pose(spine_sway: float, tail_curl: float, tail_sway: float) -> void:
+func sync_pose(spine_sway: float, tail_curl: float, tail_sway: float, ear_motion: Vector2) -> void:
 	set_bone_pose(_spine, _torso.transform)
 	set_bone_pose_rotation(_chest, Quaternion(Vector3.UP, spine_sway))
 	set_bone_pose_rotation(_pelvis, Quaternion(Vector3.UP, -spine_sway))
-	set_bone_pose(_head_bone, _head.transform)
+	# Distribute the turn along the neck while keeping the gaze direction.
+	var neck_rotation := Quaternion.IDENTITY.slerp(_head.quaternion, 0.46)
+	set_bone_pose_rotation(_neck, neck_rotation)
+	set_bone_pose_rotation(_head_bone, neck_rotation.inverse() * _head.quaternion)
+	for i in _ears.size():
+		var side := -1.0 if i == 0 else 1.0
+		set_bone_pose_rotation(_ears[i], Basis.from_euler(Vector3(ear_motion[i],
+				side * ear_motion[i] * 0.72, side * ear_motion[i] * 0.4)).get_rotation_quaternion())
 	set_bone_pose(_tail_base, _tail.transform)
 	set_bone_pose_rotation(_tail_mid, Basis.from_euler(Vector3(tail_curl, tail_sway, 0)).get_rotation_quaternion())
 	set_bone_pose_rotation(_tail_tip, Basis.from_euler(Vector3(tail_curl * 0.72, -tail_sway * 0.86, 0)).get_rotation_quaternion())
@@ -73,7 +92,8 @@ func sync_pose(spine_sway: float, tail_curl: float, tail_sway: float) -> void:
 		var upper := _limb_bones[i]
 		set_bone_pose(upper, _legs[i].transform)
 		set_bone_pose(upper + 1, _shins[i].transform)
-		set_bone_pose(upper + 2, _paws[i].transform)
+		set_bone_pose(upper + 2, _ankles[i].transform)
+		set_bone_pose(upper + 3, _paws[i].transform)
 
 
 func _bone(label: String, parent_index: int, rest: Transform3D) -> int:
@@ -136,7 +156,7 @@ func _limb_mesh(cat: bool, fore: bool) -> ArrayMesh:
 
 func _body_weights(point: Vector3) -> Vector3:
 	if point.z < -0.31:
-		return Vector3(_chest, _head_bone, smoothstep(0.31, 0.49, -point.z) * 0.73)
+		return Vector3(_chest, _neck, smoothstep(0.31, 0.46, -point.z))
 	var target := _chest if point.z < 0.0 else _pelvis
 	return Vector3(_spine, target, smoothstep(0.035, 0.28, absf(point.z)))
 
@@ -148,6 +168,8 @@ func _tail_weights(point: Vector3) -> Vector3:
 
 
 func _leg_weights(point: Vector3, upper: int) -> Vector3:
-	if point.z < 0.33:
-		return Vector3(upper, upper + 1, smoothstep(0.145, 0.265, point.z))
-	return Vector3(upper + 1, upper + 2, smoothstep(0.33, 0.419, point.z))
+	if point.z < 0.255:
+		return Vector3(upper, upper + 1, smoothstep(0.145, 0.255, point.z))
+	if point.z < 0.36:
+		return Vector3(upper + 1, upper + 2, smoothstep(0.261, 0.359, point.z))
+	return Vector3(upper + 2, upper + 3, smoothstep(0.36, 0.419, point.z))

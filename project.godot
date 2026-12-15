@@ -134,6 +134,10 @@ district_wetness={
 "type": "float",
 "value": 0.0
 }
+district_minutes={
+"type": "float",
+"value": 0.0
+}
 district_lamplight={
 "type": "float",
 "value": 0.0

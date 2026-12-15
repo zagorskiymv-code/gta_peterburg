@@ -28,6 +28,8 @@ var _head: Node3D
 var _tail: Node3D
 var _legs: Array[Node3D] = []
 var _shins: Array[Node3D] = []
+var _ankles: Array[Node3D] = []
+var _eyes: Array[Node3D] = []
 var _paws: Array[Node3D] = []
 var _rng := RandomNumberGenerator.new()
 var _home: Vector3
@@ -38,6 +40,8 @@ var _next_rest := Activity.LIE
 var _remaining := 0.0
 var _phase := 0.0
 var _voice_rest := -1.0
+var _look_turn := 0.0
+var _speed := 0.0
 var _idle_time := 0.0
 var _gait_blend := 0.0
 var _sit := 0.0
@@ -100,6 +104,8 @@ func _physics_process(delta: float) -> void:
 	var yaw := rotation.y
 	if _activity == Activity.WALK:
 		_walk(delta)
+	else:
+		_speed = 0.0
 	_animation_time += delta
 	_animation_travel += Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	_animation_turn += angle_difference(yaw, rotation.y)
@@ -151,11 +157,15 @@ func _walk(delta: float) -> void:
 		_remaining = 0.0
 		return
 	var direction := offset.normalized()
-	rotation.y = rotate_toward(rotation.y, atan2(-direction.x, -direction.z), delta * 5.2)
-	if -basis.z.dot(direction) < 0.88 or _sit + _lie > 0.22:
+	if _sit + _lie > 0.22:
+		return
+	rotation.y = rotate_toward(rotation.y, atan2(-direction.x, -direction.z), delta * 3.6)
+	if -basis.z.dot(direction) < 0.98:
 		return
 
-	var candidate := global_position + direction * delta * (0.77 if _cat else 1.07)
+	var pace := (0.77 if _cat else 1.07) * smoothstep(0.20, 0.66, offset.length())
+	_speed = move_toward(_speed, pace, delta * 3.8)
+	var candidate := global_position + direction * delta * _speed
 	var ground := _ground_at(candidate)
 	if ground.is_empty() or absf(ground.position.y - global_position.y) > 0.13 \
 			or _blocked(direction, 0.43 if _cat else 0.62):
@@ -205,39 +215,56 @@ func _animate(delta: float, travel: float, turn: float) -> void:
 	_body.rotation.x = (0.48 if _cat else 0.39) * _sit + grade * 0.6 * (1.0 - rest_weight)
 	_body.rotation.z = wave * (0.025 if _cat else 0.034) * gait
 	_head.rotation.x = -0.38 * _sit - 0.13 * _lie + wave * 0.036 * gait + sin(_idle_time) * 0.026
-	_head.rotation.y = clampf(turn * 5.0, -0.28, 0.28) + sin(_idle_time) * 0.12 * (1.0 - gait)
+	var steering := clampf(turn / maxf(delta, 0.001) * 0.095, -0.32, 0.32)
+	_look_turn = lerpf(_look_turn, steering, 1.0 - exp(-10.0 * delta))
+	_head.rotation.y = _look_turn + sin(_idle_time) * 0.12 * (1.0 - gait)
 	_tail.rotation.x = (-0.38 if _cat else -0.21) * _sit + 0.67 * _lie
 	var tail_wave := sin(_idle_time * (1.0 if _cat else 2.0))
 	_tail.rotation.y = 0.76 * _sit + 0.70 * _lie + tail_wave * (0.14 if _cat else 0.23) + wave * 0.12 * gait
+	var blink := 1.0 - 0.94 * smoothstep(0.972, 1.0, cos(_idle_time))
+	for eye in _eyes:
+		eye.scale.y = blink
+	var ear_motion := Vector2.ZERO
+	for i in 2:
+		var twitch := smoothstep(0.86, 1.0, sin(_idle_time + i * 2.7))
+		ear_motion[i] = (0.32 if _cat else -0.17) * twitch + wave * gait * (0.05 if _cat else 0.21)
 	var torso_inverse := _body.transform.affine_inverse()
 	var audible := _grounded and travel > 0.0001 and GameAudio.instance.audible(global_position, 10.0)
 	for index in _legs.size():
 		var front := index < 2
 		var hip := _legs[index].position
 		var step := Gait.foot_at(_cat, index, _phase) * gait
-		var rest_z := (-0.075 if front else -0.15) * _sit
-		rest_z += (-0.16 if _cat else -0.21) * _lie if front else -0.035 * _lie
+		var rest_z := (-0.075 if front else -0.27) * _sit
+		rest_z += (-0.374 if front else -0.205) * _lie
 		var z := hip.z + step.x + rest_z
 		var height := clampf(-(normal.x * hip.x + normal.z * z) / maxf(normal.y, 0.6), -0.12, 0.12)
 		var foot := Vector3(hip.x, 0.057 + step.y + height, z)
-		_pose_leg(index, torso_inverse * foot - hip, -1.0 if front else 1.0, grade)
+		_pose_leg(index, torso_inverse * foot - hip, -1.0 if front else 1.0, grade, step.y)
 		if audible and step.y <= 0.0001 and Gait.foot_at(_cat, index, previous_phase).y > 0.0001:
 			GameAudio.instance.play_event(&"paw", self, _rig.to_global(foot), -13.0 if _cat else -8.0, &"Animals")
 	_rig.sync_pose(wave * (0.047 if _cat else 0.030) * gait, -0.09 + 0.32 * _lie,
-			tail_wave * (0.17 if _cat else 0.22))
+			tail_wave * (0.17 if _cat else 0.22), ear_motion)
 
 
-func _pose_leg(index: int, reach: Vector3, bend: float, pitch: float) -> void:
+func _pose_leg(index: int, reach: Vector3, bend: float, pitch: float, lift: float) -> void:
+	# Solve to the wrist/hock, then roll the short distal segment through swing.
 	const UPPER := 0.20
-	const LOWER := 0.207
-	var distance := clampf(Vector2(reach.y, reach.z).length(), 0.045, UPPER + LOWER - 0.001)
+	const LOWER := 0.11
+	const DISTAL := 0.097
+	var distal_pitch := atan2(-reach.z, -reach.y) + bend * (0.27 + lift * 4.5)
+	distal_pitch = lerpf(distal_pitch, 0.08 if index < 2 else 1.19, _sit)
+	distal_pitch = lerpf(distal_pitch, 1.40 if index < 2 else 1.03, _lie)
+	var ankle_angle := pitch - _body.rotation.x + distal_pitch
+	reach -= Vector3(0, -DISTAL * cos(ankle_angle), -DISTAL * sin(ankle_angle))
+	var distance := clampf(Vector2(reach.y, reach.z).length(), UPPER - LOWER + 0.001, UPPER + LOWER - 0.001)
 	var hip_angle := acos(clampf((UPPER * UPPER + distance * distance - LOWER * LOWER) /
 			(2.0 * UPPER * distance), -1.0, 1.0))
 	var knee_angle := acos(clampf((distance * distance - UPPER * UPPER - LOWER * LOWER) /
 			(2.0 * UPPER * LOWER), -1.0, 1.0))
 	_legs[index].rotation.x = atan2(-reach.z, -reach.y) + bend * hip_angle
 	_shins[index].rotation.x = -bend * knee_angle
-	_paws[index].rotation.x = pitch - _shins[index].rotation.x - _legs[index].rotation.x - _body.rotation.x
+	_ankles[index].rotation.x = ankle_angle - _shins[index].rotation.x - _legs[index].rotation.x
+	_paws[index].rotation.x = pitch - _body.rotation.x - ankle_angle - lift * 2.4
 
 
 func _build_animal() -> void:
@@ -254,11 +281,11 @@ func _build_animal() -> void:
 	fur.set_shader_parameter(&"stripes", 0.32 if _striped else 0.0)
 	fur.set_shader_parameter(&"countershade", 0.64 if _cat else 0.36)
 	if not _bodies.has(_cat):
-		var waist := 0.125 if _cat else 0.14
+		var waist := 0.125 if _cat else 0.132
 		_bodies[_cat] = SectionMesh.build([
 			Vector4(-0.49, 0.10, 0.002, 0.002), Vector4(-0.41, 0.07, 0.107, 0.123),
-			Vector4(-0.31, 0.015, 0.162, 0.188), Vector4(-0.19, 0.0, 0.172, 0.18),
-			Vector4(0.04, 0.009, waist, 0.145), Vector4(0.16, 0.022, 0.145, 0.148),
+			Vector4(-0.31, 0.015, 0.162, 0.188), Vector4(-0.19, -0.012, 0.172, 0.18 if _cat else 0.202),
+			Vector4(0.04, 0.025, waist, 0.145), Vector4(0.16, 0.022, 0.145, 0.148),
 			Vector4(0.27, 0.006, 0.168, 0.174), Vector4(0.38, 0.025, 0.119, 0.135),
 			Vector4(0.438, 0.046, 0.002, 0.002)])
 	_head = G.group(_body, "Head", Vector3(0, 0.19, -0.37))
@@ -285,31 +312,54 @@ func _build_animal() -> void:
 	face_fur.set_shader_parameter(&"countershade", 0.71 if _cat else 0.48)
 	G.mesh_part(_head, "SkullAndMuzzle", Vector3.ZERO, _heads[_cat], face_fur)
 	_oval(_head, "Nose", Vector3(0, -0.025 if _cat else -0.032, -0.208 if _cat else -0.291),
-			Vector3(0.052, 0.031, 0.027) if _cat else Vector3(0.071, 0.041, 0.034), _dark)
+			Vector3(0.045, 0.029, 0.034) if _cat else Vector3(0.077, 0.052, 0.048), _dark)
 	var inner_ear := G.solid_material(_coat.albedo_color.lerp(Color("#94746c"), 0.44))
 	inner_ear.roughness = 0.9
-	for side in [-1, 1]:
-		var eye_at := Vector3(side * 0.102, 0.035, -0.135) if _cat else Vector3(side * 0.116, 0.043, -0.141)
-		var iris := G.solid_material(Color("#8d985b") if _cat else Color("#5b3927"))
-		iris.roughness = 0.31
-		_oval(_head, "Iris", eye_at, Vector3(0.025, 0.022, 0.031), iris)
-		_oval(_head, "Pupil", eye_at + Vector3(side * 0.0055, 0, -0.012),
-				Vector3(0.011, 0.018, 0.009) if _cat else Vector3(0.011, 0.012, 0.010), _dark)
+	var iris := G.solid_material(Color("#9ba956") if _cat else Color("#794325"))
+	iris.roughness = 0.19
+	var glint := G.solid_material(Color("#eee2c9"))
+	var muzzle := face_fur.duplicate() as ShaderMaterial
+	muzzle.set_shader_parameter(&"coat", _coat.albedo_color.lerp(_markings.albedo_color, 0.39))
+	var ear_fur := face_fur.duplicate() as ShaderMaterial
+	ear_fur.set_shader_parameter(&"coat", _coat.albedo_color.darkened(0.31))
+	ear_fur.set_shader_parameter(&"countershade", 0.09)
+	var whiskers: Array[Transform3D] = []
+	for side: int in [-1, 1]:
+		var eye_at := Vector3(side * 0.069, 0.032, -0.164) if _cat else Vector3(side * 0.084, 0.034, -0.158)
+		var eye := G.group(_head, "Eye", eye_at)
+		eye.rotation.y = -side * 0.59
+		_eyes.append(eye)
+		_oval(eye, "Lid", Vector3.ZERO, Vector3(0.054, 0.037, 0.024), _dark)
+		_oval(eye, "Iris", Vector3(0, 0, -0.005), Vector3(0.043, 0.032, 0.022), iris)
+		_oval(eye, "Pupil", Vector3(0, 0, -0.013),
+				Vector3(0.011, 0.028, 0.009) if _cat else Vector3(0.026, 0.025, 0.011), _dark)
+		_oval(eye, "Catchlight", Vector3(0.005, 0.006, -0.017), Vector3.ONE * 0.006, glint)
+		var pad := Vector3(side * 0.025, -0.051, -0.196) if _cat else Vector3(side * 0.034, -0.065, -0.258)
+		_oval(_head, "Muzzle", pad, Vector3(0.064, 0.046, 0.046) if _cat else Vector3(0.078, 0.063, 0.084), muzzle)
+		if _cat:
+			for i in range(-1, 2):
+				var start := pad + Vector3(side * 0.014, i * 0.005, -0.014)
+				var strand := Vector3(side * 0.143, i * 0.028, -0.027 + i * 0.013)
+				var axes := Basis.looking_at(strand).scaled_local(Vector3(0.0016, 0.0016, strand.length()))
+				whiskers.append(Transform3D(axes, start + strand * 0.5))
+		var root := G.group(_head, "LeftEar" if side < 0 else "RightEar",
+				Vector3(side * 0.09, 0.092, 0.009) if _cat else Vector3(side * 0.112, 0.101, 0.043))
 		if _cat:
 			var ear := CylinderMesh.new()
 			ear.top_radius = 0.0
 			ear.bottom_radius = 0.070
 			ear.height = 0.165
-			ear.radial_segments = 3
-			var outer := G.mesh_part(_head, "PointedEar", Vector3(side * 0.102, 0.158, 0.009), ear, face_fur)
+			ear.radial_segments = 8
+			var outer := G.mesh_part(root, "PointedEar", Vector3(side * 0.012, 0.066, 0), ear, face_fur)
 			outer.rotation.z = -side * 0.22
 			outer.scale.z = 0.63
 			var lining := G.mesh_part(outer, "InnerEar", Vector3(0, -0.013, -0.030), ear, inner_ear)
 			lining.scale = Vector3(0.69, 0.65, 0.76)
 		else:
-			var ear := _oval(_head, "FloppyEar", Vector3(side * 0.127, 0.002, 0.043),
-					Vector3(0.071, 0.217, 0.131), face_fur)
+			var ear := _oval(root, "FloppyEar", Vector3(side * 0.032, -0.074, -0.046),
+					Vector3(0.069, 0.224, 0.152), ear_fur)
 			ear.rotation.z = side * 0.19
+	G.batch(_head, "Whiskers", _oval_mesh, glint, whiskers)
 	_tail = G.group(_body, "Tail", Vector3(0, 0.065, 0.36))
 	if not _tails.has(_cat):
 		_tails[_cat] = SectionMesh.build([
@@ -324,21 +374,29 @@ func _build_animal() -> void:
 	leg_fur.set_shader_parameter(&"countershade", 0.18)
 	var paw_fur := leg_fur.duplicate() as ShaderMaterial
 	paw_fur.set_shader_parameter(&"coat", _coat.albedo_color.lerp(_markings.albedo_color, 0.27))
+	var toes: Array[Transform3D] = []
+	for digit in range(-1, 2):
+		var toe := Vector3(digit * 0.024, -0.036, -0.058 + absf(digit) * 0.006)
+		var scale_xz := 0.86 if _cat else 1.0
+		toes.append(G.box_transform(toe * Vector3(scale_xz, 1, scale_xz), Vector3(0.034, 0.04, 0.058)))
 	var leg_spacing := 0.25 if _cat else 0.28
 	for z in [-leg_spacing, leg_spacing]:
 		for side in [-1, 1]:
 			var leg := G.group(_body, "Leg", Vector3(side * (0.109 if _cat else 0.12), -0.09, z))
-			var shin := G.group(leg, "Hock", Vector3(0, -0.20, 0))
-			var paw := G.group(shin, "PawJoint", Vector3(0, -0.207, 0))
+			var shin := G.group(leg, "Lower", Vector3(0, -0.20, 0))
+			var ankle := G.group(shin, "Distal", Vector3(0, -0.11, 0))
+			_ankles.append(ankle)
+			var paw := G.group(ankle, "PawJoint", Vector3(0, -0.097, 0))
 			_oval(paw, "Paw", Vector3(0, -0.020, -0.019),
 					Vector3(0.073, 0.064, 0.101) if _cat else Vector3(0.092, 0.068, 0.121), paw_fur)
+			G.batch(paw, "Toes", _oval_mesh, paw_fur, toes)
 			_legs.append(leg)
 			_shins.append(shin)
 			_paws.append(paw)
 	_rig = PetRig.new()
 	_rig.name = "PetSkeleton"
 	model.add_child(_rig)
-	_rig.build(_cat, _body, _head, _tail, _legs, _shins, _paws, _bodies[_cat], _tails[_cat], fur, leg_fur)
+	_rig.build(_cat, _body, _head, _tail, _legs, _shins, _ankles, _paws, _bodies[_cat], _tails[_cat], fur, leg_fur)
 
 
 func _oval(parent: Node3D, title: String, at: Vector3, size: Vector3, material: Material) -> MeshInstance3D:

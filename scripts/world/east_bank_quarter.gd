@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
 
+const Relief := preload("res://scripts/world/street_relief.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Finish = Surfaces.Finish
@@ -144,6 +145,8 @@ func _wall(parent: Node3D, at: Vector3, size: Vector3) -> void:
 
 
 func _slab(parent: Node3D, title: String, at: Vector2, size: Vector2, height: float, surface: Material) -> void:
+	if Relief.build(parent, title, Rect2(at - size * 0.5, size), height, surface):
+		return
 	G.box(parent, title, Vector3(at.x, height - 0.12, at.y), Vector3(size.x, 0.24, size.y), surface, true)
 
 
@@ -152,10 +155,12 @@ func _garden(parent: Node3D, size: Vector2, gravel: Rect2) -> void:
 	for side in [-1, 1]:
 		for z in [-7.2, 6.7]:
 			var x: float = side * size.x * 0.32
-			_slab(parent, "Lawn", Vector2(x, z), Vector2(6.6, 6.0), 0.075, _grass)
-			Vegetation.tree(parent, Vector3(x + side, 0.075, z), 5.9, Vector3(0.54, 2.55, 0.54))
+			var elevation := Relief.lawn(parent, "Lawn", Vector2(x, z), Vector2(6.6, 6.0), 0.075, _grass)
+			var tree_y: float = elevation.call(Vector2(x + side, z))
+			Vegetation.tree(parent, Vector3(x + side, tree_y, z), 5.9, Vector3(0.54, 2.55, 0.54))
 			for offset in [-1.6, 1.6]:
-				Vegetation.shrub(parent, Vector3(x - side, 0.075, z + offset), 0.85)
+				var shrub_y: float = elevation.call(Vector2(x - side, z + offset))
+				Vegetation.shrub(parent, Vector3(x - side, shrub_y, z + offset), 0.85)
 		_prop(parent, BENCH, Vector3(side * 5.5, 0.025, -1.5), side * PI * 0.5)
 		_prop(parent, LAMP, Vector3(side * 6.2, 0.025, -4.1))
 

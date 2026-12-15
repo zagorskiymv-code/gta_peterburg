@@ -18,5 +18,8 @@ static func foot_at(cat: bool, index: int, phase: float) -> Vector2:
 		# Distance-driven phase gives the paw the opposite velocity to the torso.
 		return Vector2(-reach + cycle * stride, 0.0)
 	var swing := (cycle - stance) / (1.0 - stance)
-	var lift := sin(PI * swing) * (0.067 if cat else 0.083)
-	return Vector2(lerpf(reach, -reach, smoothstep(0.0, 1.0, swing)), lift)
+	# Flatten the ends of the lift and match stance velocity at toe-off
+	# and touchdown, so a planted paw does not abruptly reverse direction.
+	var lift := sin(PI * swing) ** 2 * (0.067 if cat else 0.083)
+	var follow := stride * (1.0 - stance) * swing * (1.0 - swing) * (1.0 - 2.0 * swing)
+	return Vector2(lerpf(reach, -reach, smoothstep(0.0, 1.0, swing)) + follow, lift)

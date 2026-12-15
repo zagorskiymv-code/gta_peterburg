@@ -1,13 +1,16 @@
 shader_type spatial;
 
-global uniform float district_lamplight;
+#include "res://materials/window_schedule.gdshaderinc"
+
+varying flat float occupied;
 varying vec3 pane_position;
 varying flat float pane_seed;
 
 void vertex() {
 	pane_position = VERTEX;
 	vec3 center = MODEL_MATRIX[3].xyz;
-	pane_seed = fract(sin(dot(center, vec3(12.13, 37.51, 21.63))) * 42161.7);
+	pane_seed = window_seed(center);
+	occupied = window_occupancy(pane_seed);
 }
 
 void fragment() {
@@ -19,6 +22,6 @@ void fragment() {
 	room += curtain * vec3(0.054, 0.041, 0.029);
 	ALBEDO = mix(room, vec3(0.24, 0.28, 0.29), reflection * 0.54 + dust * 0.13);
 	ROUGHNESS = mix(0.29, 0.61, dust);
-	EMISSION = vec3(0.94, 0.44, 0.15) * district_lamplight * smoothstep(0.72, 0.97, pane_seed)
+	EMISSION = vec3(0.94, 0.44, 0.15) * district_lamplight * occupied * (0.65 + 0.35 * pane_seed)
 		* (0.24 + 0.22 * curtain) * (1.0 - dust * 0.63);
 }

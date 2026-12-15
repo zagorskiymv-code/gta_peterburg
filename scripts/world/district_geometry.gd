@@ -47,7 +47,7 @@ static func mesh_part(parent: Node3D, label: String, center: Vector3,
 
 static func graded_surface(parent: Node3D, label: String, bounds: Rect2,
 		segments: Vector2i, elevation: Callable, material: Material,
-		fascia: Material = null, fascia_base := 0.0) -> void:
+		fascia: Material = null, fascia_base := 0.0) -> MeshInstance3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var stride := segments.x + 1
@@ -64,7 +64,7 @@ static func graded_surface(parent: Node3D, label: String, bounds: Rect2,
 				surface.add_index(index)
 	surface.generate_normals()
 	var mesh := surface.commit()
-	mesh_part(parent, label, Vector3.ZERO, mesh, material)
+	var road := mesh_part(parent, label, Vector3.ZERO, mesh, material)
 	var body := StaticBody3D.new()
 	body.name = label + "Collision"
 	body.collision_mask = 0
@@ -73,7 +73,7 @@ static func graded_surface(parent: Node3D, label: String, bounds: Rect2,
 	body.add_child(collision)
 	parent.add_child(body, true)
 	if fascia == null:
-		return
+		return road
 	var sides := SurfaceTool.new()
 	sides.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for z: float in [bounds.position.y, bounds.end.y]:
@@ -91,6 +91,7 @@ static func graded_surface(parent: Node3D, label: String, bounds: Rect2,
 				sides.add_vertex(point)
 	sides.generate_normals()
 	mesh_part(parent, label + "Fascia", Vector3.ZERO, sides.commit(), fascia)
+	return road
 
 
 static func collider(parent: Node3D, label: String, center: Vector3, size: Vector3) -> StaticBody3D:

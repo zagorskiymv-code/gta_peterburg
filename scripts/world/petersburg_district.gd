@@ -1,6 +1,7 @@
 @tool
 extends Node3D
 
+const Relief := preload("res://scripts/world/street_relief.gd")
 const Animal = preload("res://scripts/npc/district_animal.gd")
 const PalaceEast := preload("res://scripts/world/palace_east_quarter.gd")
 const EastBank = preload("res://scripts/world/east_bank_quarter.gd")
@@ -248,6 +249,8 @@ func _process(_delta: float) -> void:
 
 func _slab(parent: Node3D, label: String, x1: float, x2: float, z1: float, z2: float,
 		top: float, depth: float, material: Material, solid := true) -> void:
+	if solid and Relief.build(parent, label, Rect2(x1, z1, x2 - x1, z2 - z1), top, material):
+		return
 	var center := Vector3((x1 + x2) * 0.5, top - depth * 0.5, (z1 + z2) * 0.5)
 	Geometry.box(parent, label, center, Vector3(x2 - x1, depth, z2 - z1), material, solid)
 

@@ -40,6 +40,7 @@ func _paint(key: String, tile: String, tint: String = "ffffff", span := 2.0, glo
 	mat.set_shader_parameter("metal", 0.64 if tile == "iron" else 0.0)
 	mat.set_shader_parameter("span", span)
 	mat.set_shader_parameter("glow", glow)
+	mat.set_shader_parameter("window_glass", key == "glass")
 	mat.set_shader_parameter("paved", tile == "setts")
 	finishes[key] = mat
 
@@ -250,9 +251,9 @@ func _window(at: Vector3, factory: bool, door: bool) -> void:
 		h = 2.72 if factory else 2.35
 		var doorstep := frame * at
 		at.y = h*.5+.2+_height(doorstep.x,doorstep.z)-frame.origin.y
-	var pane := "lit" if rng.randf()<.21 else "glass"
+	rng.randf() # Preserve the seeded layout after moving the light schedule to the shader.
 	_piece("steel",at,Vector3(w+.24,h+.22,.15))
-	_piece("boards" if door else pane,at+Vector3.BACK*.085,Vector3(w,h,.07))
+	_piece("boards" if door else "glass",at+Vector3.BACK*.085,Vector3(w,h,.07))
 	var trim := "steel" if factory else "green"
 	for s in [-1,1]:
 		_piece(trim,at+Vector3(s*w*.5,0,.15),Vector3(.09,h,.14))

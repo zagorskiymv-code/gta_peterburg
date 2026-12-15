@@ -20,7 +20,8 @@ var walk := G.solid_material(Color("#a39b89"))
 var courtyard_grass := Surfaces.make(Color("#728053"), Surfaces.Finish.LAWN)
 var granite := G.solid_material(Color("#8a8d85"))
 var trim := Surfaces.make(Color("#baaf97"), Surfaces.Finish.CUT_STONE)
-var windows := G.solid_material(Color("#454f51"))
+var windows := Surfaces.glazing()
+var belfry := G.solid_material(Color("#454f51"))
 var flue_brick := Surfaces.brick(Color("#825a4d"))
 var roofs: Array[Material] = []
 var walls: Array[Material] = []
@@ -354,7 +355,7 @@ func _skyline(far: Node3D) -> void:
 				ornaments.append(face * G.box_transform(Vector3(x, 15.92, 4.30), Vector3(1.85, 0.20, 0.24)))
 			for x in [-3.61, 0.0, 3.61]:
 				ornaments.append(face * G.box_transform(Vector3(x, 14.14, 4.28), Vector3(0.37, 4.47, 0.33)))
-		G.batch(tower, "DarkBelfryOpenings", unit, windows, openings)
+		G.batch(tower, "DarkBelfryOpenings", unit, belfry, openings)
 		G.batch(tower, "BelfryPilasters", unit, trim, ornaments)
 		var top := CylinderMesh.new()
 		top.radial_segments = 12
