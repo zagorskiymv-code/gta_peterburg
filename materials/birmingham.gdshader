@@ -1,4 +1,8 @@
 shader_type spatial;
+#include "res://materials/window_schedule.gdshaderinc"
+
+uniform bool window_glass = false;
+varying flat float window_glow;
 uniform sampler2D diffuse : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D grime : repeat_enable, filter_linear_mipmap;
@@ -11,6 +15,10 @@ varying vec3 world;
 varying vec3 axis;
 
 void vertex() {
+	window_glow = 0.0;
+	if (window_glass) {
+		window_glow = district_lamplight * window_occupancy(window_seed(MODEL_MATRIX[3].xyz));
+	}
 	world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
 	axis = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
@@ -37,5 +45,5 @@ void fragment() {
 	AO = clamp(1.-length(bump)*.45,.5,1.);
 	ROUGHNESS = clamp(detail.b-.12*wet,.06,1.);
 	METALLIC = metal;
-	EMISSION = glow*vec3(1.,.48,.15)*(.32+base.r*4.);
+	EMISSION = (glow + window_glow)*vec3(1.,.48,.15)*(.32+base.r*4.);
 }

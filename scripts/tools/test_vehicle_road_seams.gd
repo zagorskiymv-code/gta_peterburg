@@ -93,7 +93,8 @@ func _city_run() -> void:
 			car.add_collision_exception_with(pedestrian)
 	# City collision remains live; use an unoccupied car with the stock input path so
 	# mounting animations/player camera cannot affect the repeatable driving line.
-	for route: Array in [[Vector3(98, 0.11, -41.0), Vector3.BACK, 24.0],
+	for route: Array in [[Vector3(0, 0.11, -35), Vector3.FORWARD, 57.0],
+			[Vector3(98, 0.11, -41.0), Vector3.BACK, 24.0],
 			[Vector3(-10, 0.15, 68), Vector3.RIGHT, 19.0]]:
 		var start: Vector3 = route[0]
 		var direction: Vector3 = route[1]
@@ -101,11 +102,16 @@ func _city_run() -> void:
 		car.reset_drive(Transform3D(Basis.looking_at(direction), start))
 		await _frames(20)
 		car.set_drive_input(1, 0, false)
-		for tick in 520:
+		var crest := car.global_position.y
+		for tick in 840:
 			await physics_frame
+			crest = maxf(crest, car.global_position.y)
 			if (car.global_position - start).dot(direction) >= length:
 				break
 		var travel := (car.global_position - start).dot(direction)
+		if direction == Vector3.FORWARD:
+			_expect(crest > 0.86 and car.global_position.y < 0.15,
+					"Nevsky ascent and descent: peak %.3f m, finish %.3f m" % [crest, car.global_position.y])
 		if travel < length:
 			print("City contact at %s, forward speed %.3f, engine %s" % [car.global_position, car.drive_speed, car.engine.running])
 			for index in car.get_slide_collision_count():

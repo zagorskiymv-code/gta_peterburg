@@ -37,6 +37,10 @@ func _height(x: float, z: float) -> float:
 	var d := absf(z-bend(x))
 	var fade := smoothstep(0,48,x)*(1.0-smoothstep(272,320,x))
 	var grade := 1.53 + .75*sin(x*.047) + 1.05*smoothstep(133,231,x)
+	# Beyond the village, climb through the woods, descend into a hollow,
+	# then crest again before the level portal. Props sample this same grade.
+	grade += 4.8 * (smoothstep(134, 187, x) - smoothstep(187, 235, x))
+	grade += 2.3 * (smoothstep(235, 271, x) - smoothstep(271, 309, x))
 	var rut := 1.0-smoothstep(.02,.4,absf(d-.85))
 	var ditch := 1.0-smoothstep(0,1.6,absf(d-6))
 	var roll := (.38*sin(x*.083+z*.16)+.31*cos(z*.31)+.17*sin(x*.44+z*.18))

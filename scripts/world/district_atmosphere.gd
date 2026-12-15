@@ -264,6 +264,7 @@ func _update_lighting() -> void:
 	RenderingServer.global_shader_parameter_set(&"district_rain", _rain_strength)
 	RenderingServer.global_shader_parameter_set(&"district_wetness", _surface_wetness)
 	var lamp_level := _lamp_level()
+	RenderingServer.global_shader_parameter_set(&"district_minutes", day_index * 1440.0 + hour * 60.0)
 	RenderingServer.global_shader_parameter_set(&"district_lamplight", lamp_level)
 	if _distant_mantles:
 		_distant_mantles.visible = outdoors and lamp_level > 0.001

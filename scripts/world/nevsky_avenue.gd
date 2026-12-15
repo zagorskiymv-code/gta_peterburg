@@ -1,6 +1,8 @@
 @tool
 extends RefCounted
 
+const Relief := preload("res://scripts/world/street_relief.gd")
+const AVENUE_RISES := [Vector3(36, 91, 0.86), Vector3(127, 174, 0.74)]
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Finish = Surfaces.Finish
@@ -73,6 +75,16 @@ func _with_crossings(points: PackedVector3Array) -> PackedVector3Array:
 	return result
 
 
+func _road_row(point: Vector3, right: Vector3, width: float, grade: float) -> PackedVector3Array:
+	var crest := Relief.rise(-point.z, AVENUE_RISES)
+	var row := PackedVector3Array()
+	for i in range(-10, 11):
+		var x := width * i / 10.0
+		var height := grade + crest * (1.0 - smoothstep(3.35, width - 0.5, absf(x)))
+		row.append(point + right * x + Vector3.UP * height)
+	return row
+
+
 func _build_avenue(parent: Node3D, points: PackedVector3Array, widths: PackedFloat32Array,
 		paving: Material, flagstone: Material) -> void:
 	var road := _mesh_begin()
@@ -94,8 +106,14 @@ func _build_avenue(parent: Node3D, points: PackedVector3Array, widths: PackedFlo
 		var b_grade := 0.045 * smoothstep(32.0, 34.0, -b.z)
 		# CrossStreet owns the whole junction tile up to the north edge.
 		if middle < -32.0:
-			_strip(road, a + Vector3.UP * a_grade, b + Vector3.UP * b_grade, right_a, right_b,
-					-widths[i], widths[i], -widths[i + 1], widths[i + 1], 0.0)
+			if Relief.rise(-a.z, AVENUE_RISES) == 0 and Relief.rise(-b.z, AVENUE_RISES) == 0:
+				_strip(road, a + Vector3.UP * a_grade, b + Vector3.UP * b_grade, right_a, right_b,
+						-widths[i], widths[i], -widths[i + 1], widths[i + 1], 0.0)
+			else:
+				var row_a := _road_row(a, right_a, widths[i], a_grade)
+				var row_b := _road_row(b, right_b, widths[i + 1], b_grade)
+				for j in row_a.size() - 1:
+					_quad(road, row_a[j], row_b[j], row_b[j + 1], row_a[j + 1])
 		for side in [-1.0, 1.0]:
 			# The Isaac bypass is a road junction on the west side of Nevsky.
 			if side < 0.0 and middle < BYPASS_ROAD_MOUTH.y and middle > BYPASS_ROAD_MOUTH.x:
@@ -425,7 +443,10 @@ func _add_surface(parent: Node3D, label: String, surface: SurfaceTool, material:
 	surface.generate_normals()
 	var mesh := surface.commit()
 	if visible:
-		Geometry.mesh_part(parent, label, Vector3.ZERO, mesh, material)
+		var part := Geometry.mesh_part(parent, label, Vector3.ZERO, mesh, material)
+		if label == "NevskyRoad":
+			part.add_to_group(&"graded_roads")
+			part.set_meta(&"base_grade", 0.045)
 	if solid:
 		var body := StaticBody3D.new()
 		body.name = label + "Collision"

@@ -168,7 +168,7 @@ func _project_footprint(outline: PackedVector2Array, pose: Transform3D,
 
 func _project(mesh: Mesh, pose: Transform3D, layers: Array[PackedVector3Array], ink: int) -> void:
 	var output := layers[ink]
-	if mesh is BoxMesh or mesh is PlaneMesh:
+	if mesh is BoxMesh or mesh is PlaneMesh or mesh.has_meta(&"rectangular_road"):
 		var flat := PackedVector2Array()
 		var bounds := mesh.get_aabb()
 		for index in 8:

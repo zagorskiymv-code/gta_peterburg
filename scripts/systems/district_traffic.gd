@@ -7,6 +7,7 @@ const G = preload("res://scripts/world/district_geometry.gd")
 const LANE_OFFSET := 2.20
 const ROAD_Y := 0.056
 
+var _grades: TriangleMesh
 var lanes: Dictionary[StringName, Path3D] = {}
 var _preview: Node3D
 var _fleet: Node3D
@@ -17,6 +18,17 @@ var _roaming: Array[Path3D] = []
 
 
 func configure(avenue: Node3D, bypass: Node3D) -> void:
+	# Bake the exact street surface into the lanes once, before physics starts.
+	# Exclude bridges, which have their own axle-specific support calculation.
+	var faces := PackedVector3Array()
+	for road: MeshInstance3D in get_tree().get_nodes_in_group(&"graded_roads"):
+		if get_parent().is_ancestor_of(road):
+			var pose := road.global_transform
+			pose.origin.y -= float(road.get_meta(&"base_grade"))
+			faces.append_array(pose * road.mesh.get_faces())
+	if not faces.is_empty():
+		_grades = TriangleMesh.new()
+		_grades.create_from_faces(faces)
 	var main: PackedVector3Array = avenue.get_meta(&"route_points")
 	var outer: PackedVector3Array = bypass.get_meta(&"route_points")
 	var main_points := _section(main, func(p: Vector3) -> bool: return p.z <= -33.0 and p.x >= -77.0)
@@ -47,7 +59,9 @@ func configure(avenue: Node3D, bypass: Node3D) -> void:
 	var quay := _section(outer, func(p: Vector3) -> bool: return p.x <= -22.0 and p.z >= -187.0)
 	fleet_lanes = [_make_circuit("NevskyCircuit", boulevard), _make_circuit("IsaacCircuit", quay)]
 	_roaming.assign(fleet_lanes)
-	var long_avenue := PackedVector3Array([Vector3(0, 0, 62), Vector3(0, 0, 14), Vector3(0, 0, -27)])
+	var long_avenue := PackedVector3Array()
+	for z in range(62, -28, -2):
+		long_avenue.append(Vector3(0, 0, z))
 	long_avenue.append_array(boulevard)
 	_roaming.append(_make_circuit("NorthSouthCirc", long_avenue))
 	_roaming.append(_make_district_loop("CanalCirc", [
@@ -65,6 +79,7 @@ func configure(avenue: Node3D, bypass: Node3D) -> void:
 	_roaming.append(_make_district_loop("WestLanesCirc", [
 		Vector2(0, -27), Vector2(0, 28), Vector2(-29, 28), Vector2(-29, -27),
 	]))
+	_grades = null
 
 
 func start_fleet() -> void:
@@ -221,12 +236,19 @@ func _add_lane(key: StringName, points: PackedVector3Array, terminal := "End of 
 
 
 func _build_path(label: String, points: PackedVector3Array, closed := false) -> Path3D:
+	points = points.duplicate()
+	for i in points.size():
+		var p := points[i]
+		var hit := _grades.intersect_ray(Vector3(p.x, 2, p.z), Vector3.DOWN) if _grades else {}
+		if not hit.is_empty():
+			p.y = maxf(0.0, hit.position.y)
+		points[i] = p
 	var path := Path3D.new()
 	path.name = label
 	path.curve = Curve3D.new()
 	path.curve.bake_interval = 0.27
 	for i in points.size():
-		var at := Vector3(points[i].x, ROAD_Y, points[i].z)
+		var at := points[i] + Vector3.UP * ROAD_Y
 		if path.curve.point_count > 0 and at.distance_to(path.curve.get_point_position(path.curve.point_count - 1)) < 0.10:
 			continue
 		var before := points[points.size() - 2 if closed and i == 0 else maxi(0, i - 1)]

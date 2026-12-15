@@ -64,7 +64,9 @@ func build(city: Node3D, batches: RefCounted) -> Dictionary:
 				survey.surfaces[key] = kind
 				survey.profiles[kind] = int(survey.profiles.get(kind, 0))+1
 			if STREET_NAMES.has(title):survey.street_names[key]={"name":STREET_NAMES[title],"rect":rect}
-			var site := {"rect":rect, "grade":bounds.end.y, "kind":kind}
+			# Drains sit at the edge, below the centre of a crowned road.
+			var grade := bounds.position.y if shape.mesh.has_meta(&"rectangular_road") else bounds.end.y
+			var site := {"rect":rect, "grade":grade, "kind":kind}
 			if walk:
 				survey.walks += 1
 				walks.append(site)
