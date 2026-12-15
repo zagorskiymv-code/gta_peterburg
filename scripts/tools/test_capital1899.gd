@@ -31,6 +31,11 @@ func _run() -> void:
 	_expect(marks.get_node("Admiralty").position.x < marks.get_node("WinterPalace").position.x,"Admiralty west")
 	_expect(city.get_node("Peter").position.z < isaac.z,"Peter on river side")
 	_expect(city.DESTINATIONS["Казанский собор"].y > -449,"Kazan south of Nevsky")
+	var hud := current_scene.get_node("DistrictHUD")
+	for sample in [[-159,-721,"Заячий остров"],[-151,-789,"Кронверк"],[-236,-584,"Наплавной Дворцовый мост"],
+			[-28,-693,"Троицкий мост"],[-65,-753,"Иоанновский мост"],[-49,-408,"Казанский собор"]]:
+		var district: String = hud._area_at(Vector3(sample[0],0,sample[1]))
+		_expect(district.begins_with(sample[2]),"Area "+district+" at "+str(sample))
 	var interior := current_scene.get_node("DistrictInteriors")
 	for path in ["WinterPalace","SaintIsaacsCathedral"]:
 		var door: Node3D = marks.get_node(path+"/InteriorDoor")
@@ -52,6 +57,34 @@ func _run() -> void:
 	for side in [-1,1]:
 		var dz: float = side*5.0
 		_scan([[12,-643+dz],[19,-644+dz],[61,-647+dz],[78,-645+dz]],omit,[0.])
+	# Inspect the actual door poses, including secondary court wings and
+	# manually placed houses at the junctions with the campaign district.
+	_expect(city.front_doors.size() >= city.survey.lots.size()+5*city.survey.courts.size(),"Door inventory")
+	for door: Transform3D in city.front_doors:
+		var a := door*Vector3(0,0,.4)
+		var b := door*Vector3(0,0,1.25)
+		_scan([[a.x,a.z],[b.x,b.z]],omit,[-.26,0.,.26])
+	print("Checked ",city.front_doors.size()," facades")
+	_expect(city.survey.columns.size()==96,"Kazan colonnade")
+	_expect(city.survey.gates.size()==5,"Fortress passages")
+	for lane in city.survey.fort_lanes + city.survey.moat_walks:
+		_scan(lane,omit,[-.85,0.,.85])
+	# Local axes of the two arcades and both cathedral entrances.
+	var pose: Array = city.survey.kazan
+	for line in [[[0,-28],[0,-9.6]], [[-21,0],[-17.35,0]],
+			[[-16.85,-28],[-16.85,-24],[-16.33,-22]], [[16.85,-28],[16.85,-24],[16.33,-22]]]:
+		var points := []
+		for pt in line:
+			var p := Vector2(pose[0],pose[1])+Vector2(pt[0],pt[1]).rotated(-pose[2])
+			points.append([p.x,p.y])
+		_scan(points,omit,[-.32,0.,.32])
+	for side in [-1,1]:
+		var aisle := []
+		for i in 28:
+			var angle: float = side*(1.34-.036*i)
+			var p := Vector2(pose[0],pose[1])+Vector2(17.25*sin(angle),17.25*cos(angle)-27.4).rotated(-pose[2])
+			aisle.append([p.x,p.y])
+		_scan(aisle,omit,[-.3,0.,.3])
 	var residents := get_nodes_in_group(&"capital_residents")
 	_expect(residents.size()>=105,"New residents")
 	for npc in residents:
@@ -83,7 +116,7 @@ func _run() -> void:
 	for node in current_scene.find_children("*","Node",true,false):
 		node.set_physics_process(false)
 		node.set_process(false)
-	var lines := [[-208,-487,104,-415],[-208,-487,-39,-300],[-208,-487,-163,-299],
+	var lines := [[-16,-639,-39,-744],[-249,-589,-194,-566],[84,-420,66,-378],[-208,-487,104,-415],[-208,-487,-39,-300],[-208,-487,-163,-299],
 			[197,-349,197,-254],[20,-342,20,-193],[-39,-282,-39,-299],[97,-186,97,-126],
 			[-90,-215,-245,-271.36],[-245,-271.36,-280,-278],[-72,-299,-72,-252],[68,-313,68,-252],[-304,-443,-420,-506],[193,-188,254,-188],[149,-126,149,-65]]
 	for reverse in [false,true]:

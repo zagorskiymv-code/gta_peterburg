@@ -9,9 +9,11 @@ const G = preload("res://scripts/world/district_geometry.gd")
 const DESTINATIONS := {
 	"Адмиралтейство":Vector2(-208,-513), "Зимний дворец":Vector2(-125,-584),
 	"Главный штаб":Vector2(-102,-503), "Медный всадник":Vector2(-307,-461),
-	"Казанский собор":Vector2(-43,-406), "Гостиный двор":Vector2(36,-397),
+	"Кронверк":Vector2(-151,-789), "Иоанновский мост":Vector2(-67,-752), "Петровские ворота":Vector2(-109,-730),
+	"Наплавной Дворцовый мост":Vector2(-231,-581), "Троицкий мост":Vector2(-28,-694),
+	"Казанский собор":Vector2(-49,-408), "Гостиный двор":Vector2(36,-398),
 	"Аничков мост":Vector2(104,-415), "Биржа":Vector2(-289,-597),
-	"Петропавловский собор":Vector2(-151,-725), "Николаевский вокзал":Vector2(170,-360),
+	"Петропавловский собор":Vector2(-159.53,-720.51), "Николаевский вокзал":Vector2(166,-360),
 	"Исаакиевский сквер":Vector2(-269,-350), "Александровский сад":Vector2(-208,-500),
 	"Сенная площадь":Vector2(-59,-316), "Летний сад":Vector2(37,-605),
 	"Марсово поле":Vector2(-5,-618), "Мраморный дворец":Vector2(-35,-617),
@@ -24,6 +26,7 @@ const POSITIONS := {"WinterPalace":Vector2(-125,-584),"GeneralStaff":Vector2(-10
 enum Facade { HOUSE, STREET_WING, INNER_WING, MONUMENT }
 const SHELLS := ["ochre","celadon","rose","chalk","pearl","cream"]
 var survey: Dictionary = Survey.data
+var front_doors: Array[Transform3D] = []
 var court_floors: Array[Transform3D] = []
 var southern_roads: Array[Transform3D] = []
 const Agent = preload("res://scripts/systems/traffic_agent.gd")
@@ -99,12 +102,21 @@ func _ground_plan() -> void:
 	Water.add_at_surface(self,river.position,river.mesh.size)
 	_sheet("horizon",-.11,finishes.lawn,Map.Ink.LAND)
 	_sheet("land",-.018,finishes.gravel,Map.Ink.LAND)
+	_sheet("fort_grass",.012,finishes.lawn,Map.Ink.PARK)
+	_sheet("fort_paving",.018,finishes.setts,Map.Ink.SQUARE)
 	_sheet("quays",.008,finishes.flags,Map.Ink.SQUARE)
 	_sheet("gardens",.014,finishes.lawn,Map.Ink.PARK)
 	_sheet("yardstone",.006,finishes.setts,Map.Ink.SQUARE)
 	_sheet("lawns",.011,finishes.lawn,Map.Ink.PARK)
 	_sheet("plazas",.004,finishes.flags,Map.Ink.SQUARE)
 	_sheet("streets",.026,get_parent().paving,Map.Ink.STREET)
+	_sheet("timber",.039,finishes.boards,Map.Ink.STREET)
+	for pontoon in survey.pontoons:
+		_site(pontoon[0],pontoon[1],pontoon[2])
+		_piece("boards",Vector3.DOWN*2.12,Vector3(17,1.91,3.8),false,Vector3.ZERO,"sack",210)
+		_piece("boards",Vector3.DOWN*.85,Vector3(14.8,1.22,2.4))
+		_piece("iron",Vector3.DOWN*.28,Vector3(15.1,.19,2.6))
+	frame = Transform3D.IDENTITY
 	_sheet("walks",.105,finishes.flags,Map.Ink.WALK)
 	_kerbs()
 	for line in survey.banks:
@@ -143,7 +155,7 @@ func _sheet(key: String,y: float,mat: Material,ink: int) -> void:
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	part.set_meta(&"map_ink",ink)
 	add_child(part)
-	if key == "horizon":
+	if key in ["horizon","timber"]:
 		return
 	var hit := CollisionShape3D.new()
 	hit.shape = part.mesh.create_trimesh_shape()
@@ -265,7 +277,7 @@ func _court(lot: Array, castle := false) -> void:
 			for i in 4:
 				_piece("boards",corner+Vector3(-i%2,.48+floori(i/2.)*.96,0),Vector3(.94,.94,.98),true)
 			for i in 3:
-				_piece("burnt",Vector3(-corner.x,.64,corner.z+i),Vector3(.88,1.28,.88),true,Vector3.ZERO,"tube")
+				_piece("burnt",Vector3(-corner.x+i*.94,.64,corner.z),Vector3(.88,1.28,.88),true,Vector3.ZERO,"tube")
 			if w>21 and d>=21:
 				var cart := Vector3(-corner.x,.55,1.3)
 				_piece("boards",cart,Vector3(1.48,.21,2.1),true)
@@ -289,7 +301,7 @@ func _court(lot: Array, castle := false) -> void:
 					_piece("iron",bed+Vector3(k,.38,0),Vector3(.05,.06,3),false,Vector3.ZERO,"box",65)
 					for j in [-1.46,0.,1.46]:
 						_piece("iron",bed+Vector3(k,.2,j),Vector3(.055,.5,.055),false,Vector3.ZERO,"box",65)
-			_piece("stone",Vector3(0,.44,corner.z),Vector3(1.7,.88,1.7),true,Vector3.ZERO,"tube")
+			_piece("stone",Vector3(-corner.x*.48,.44,corner.z),Vector3(1.7,.88,1.7),true,Vector3.ZERO,"tube")
 	frame = Transform3D.IDENTITY
 
 
@@ -348,6 +360,7 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE) -> void:
 					_piece("boards",Vector3(u,1.68,face+.28),Vector3(.07,2.18,.08))
 					continue
 				if entry:
+					front_doors.append(frame.translated_local(Vector3(u,0,face)))
 					_piece("boards",Vector3(u,1.36,face+.08),Vector3(1.67,2.79,.15))
 					_piece("iron",Vector3(u,1.4,face+.17),Vector3(.07,2.69,.06),false,Vector3.ZERO,"box",72)
 				else:
@@ -466,30 +479,12 @@ func _monuments() -> void:
 	rider.rotation.y = 2.65
 	_site(-307,-461,.45)
 	_piece("stone",Vector3.UP*1.45,Vector3(7,4.84,4.9),true,Vector3(0,0,.24),"sack")
-	# Kazan Cathedral: a shallow concave colonnade opens north onto Nevsky.
-	_house([-43,-405,28,16,PI,3],"",Facade.MONUMENT)
-	_site(-43,-405,PI)
-	_piece("chalk",Vector3.UP*14,Vector3(12,10,12),false,Vector3.ZERO,"tube",310)
-	for i in 16:
-		var a := i*TAU/16
-		_piece("trim",Vector3(5.96*cos(a),14,5.96*sin(a)),Vector3(.56,9,.56),false,Vector3.ZERO,"tube")
-	_piece("copper",Vector3.UP*19,Vector3(13.6,15,13.6),false,Vector3.ZERO,"sack",350)
-	_piece("gold",Vector3.UP*27,Vector3(.95,1.5,.95),false,Vector3.ZERO,"tube")
-	_piece("gold",Vector3.UP*28.6,Vector3(.15,2.4,.15))
-	_piece("gold",Vector3.UP*29,Vector3(1.34,.14,.14))
-	for y in [10.8,18.3,19.1]:
-		_piece("trim",Vector3.UP*y,Vector3(13.45,.42,13.45),false,Vector3.ZERO,"tube")
-	_pediment(13,9.1,10.5)
-	for i in range(-10,11):
-		var angle := i*.118
-		var point := Vector3(sin(angle)*22,0,31-cos(angle)*21)
-		_column(point,8.5,.8)
-		footprints.append(frame.translated_local(point).rotated_local(Vector3.UP,-angle).scaled_local(Vector3(3,1,2)))
-		_piece("cream",point+Vector3.UP*8.7,Vector3(2.94,1.08,2),false,Vector3(0,-angle,0))
-		_piece("trim",point+Vector3.UP*9.38,Vector3(3,.3,2.3),false,Vector3(0,-angle,0))
+	shapes.angel = sculpture.angel()
+	shapes.statue = sculpture.roof_figure()
+	preload("res://scripts/world/capital1899/historic_architecture.gd").new(self).build()
 	# Gostiny Dvor has a walkable two-storey gallery.
-	_house([36,-397,43,21,PI,2],"",Facade.MONUMENT)
-	_site(36,-397,PI)
+	_house([36,-398,43,21,PI-atan(3.0/13),2],"",Facade.MONUMENT)
+	_site(36,-398,PI-atan(3.0/13))
 	for i in range(-7,8):
 		var x := i*3.
 		_column(Vector3(x,0,14.4),6.6,.6)
@@ -513,28 +508,8 @@ func _monuments() -> void:
 		for y in [4,7,10]:
 			_piece("copper",Vector3.UP*y,Vector3(5,.83,1.2),false,Vector3(0,y,0),"sack")
 		_piece("iron",Vector3.UP*14.25,Vector3(2.6,.7,2.6),false,Vector3.ZERO,"tube")
-	# Bastions of the island fortress, with a gap at the eastern bridge.
-	_house([-151,-725,35,12,0,3],"",Facade.MONUMENT)
-	_site(-163,-725)
-	_piece("ochre",Vector3.UP*12,Vector3(8,24,8),true)
-	for y in [12,18,24]:
-		_piece("trim",Vector3.UP*y,Vector3(9,.62,9))
-	_piece("chalk",Vector3.UP*27,Vector3(5.6,6,5.6))
-	_spire(Vector3.UP*30,23)
-	var forts := [Vector2(-92,-742),Vector2(-112,-758),Vector2(-206,-732),Vector2(-234,-702),Vector2(-192,-691),Vector2(-95,-722)]
-	for i in forts.size():
-		var a: Vector2 = forts[i]
-		var b: Vector2 = forts[(i+1)%forts.size()]
-		_site(a.x,a.y)
-		_piece("burnt",Vector3.UP*3.4,Vector3(12,7,12),true,Vector3.ZERO,"tube")
-		footprints.append(frame.scaled_local(Vector3(10,1,10)))
-		if i<5:
-			frame = Transform3D(Basis.looking_at(_point(b.x,b.y)-_point(a.x,a.y)),_point((a.x+b.x)/2,(a.y+b.y)/2))
-			footprints.append(frame.scaled_local(Vector3(3.8,1,a.distance_to(b))))
-			_piece("brick",Vector3.UP*2.74,Vector3(3.8,5.6,a.distance_to(b)),true)
-			_piece("stone",Vector3.UP*5.61,Vector3(4.2,.35,a.distance_to(b)))
-	_house([170,-360,28,13,PI,3],"",Facade.MONUMENT)
-	_site(170,-360,PI)
+	_house([166,-360,28,13,PI,3],"",Facade.MONUMENT)
+	_site(166,-360,PI)
 	_piece("ochre",Vector3.UP*11,Vector3(5,9,5),true)
 	_piece("slate",Vector3.UP*15.61,Vector3(6,.5,6))
 	_piece("trim",Vector3(0,13,2.54),Vector3(2.8,.22,2.8),false,Vector3(PI/2,0,0),"tube")
@@ -613,7 +588,7 @@ func _east_courts() -> void:
 		lamp.position = _point(pt[0],pt[1])
 		add_child(lamp)
 	for point in survey.trees:
-		_tree(point[0],point[1],true,false)
+		_tree(point[0],point[1],true,false,205 if point[1]<-700 else 145)
 	frame = Transform3D.IDENTITY
 
 
@@ -625,7 +600,7 @@ func _street_life() -> void:
 	var lines := [[-198,-478,-157,-469],[-151,-468,-119,-460],[-88,-466,-55,-458],
 		[-40,-442,-20,-437],[0,-446,35,-438],[41,-423,83,-413],[123,-417,154,-410],
 		[-222,-450,-220,-413],[-144,-420,-116,-389],[-232,-365,-269,-365],
-		[-6,-604,-6,-628],[143,-518,143,-547],[-403,-558,-356,-578],[-179,-809,-134,-808],
+		[-6,-604,-6,-628],[143,-518,143,-547],[-403,-558,-356,-578],
 		[-90,-307,-69,-307],[162,-372,179,-376]]
 	lines.append_array(survey.pedestrians)
 	lines.append_array([[125,-168,125,-137],[130,-127,157,-127],[193,-98,193,-135],
@@ -657,7 +632,7 @@ func _street_life() -> void:
 		add_child(citizen)
 	var circuit := Path3D.new()
 	circuit.curve = Curve3D.new()
-	for p in [[-194,-484],[100,-416],[104,-412],[81,-369],[76,-366],[22,-350],[15,-356],
+	for p in [[-194,-484],[82,-421],[84,-418],[66,-378],[40,-354],[22,-350],[15,-356],
 			[-35,-359],[-96,-383],[-154,-423],[-201,-479],[-201,-485],[-194,-484]]:
 		circuit.curve.add_point(_point(p[0],p[1])+Vector3.UP*.036)
 	add_child(circuit)

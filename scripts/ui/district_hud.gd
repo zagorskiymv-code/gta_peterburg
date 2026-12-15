@@ -14,7 +14,10 @@ const GOLD := Period.BRASS
 const INK := Period.INK
 const INTRO_HINT := "WASD — ходьба · Shift — бег · Пробел — прыжок"
 const AREAS := [
-	[Rect2(-244,-764,179,79), "Заячий остров · Петропавловская крепость"],
+	[Rect2(23,-640,32,55), "Летний сад"],
+	[Rect2(-13,-638,20,45), "Марсово поле"],
+	[Rect2(35,-553,29,30), "Инженерный замок"],
+	[Rect2(-186,-805,69,34), "Кронверк · Артиллерийский остров"],
 	[Rect2(-525,-850,705,145), "Петербургская сторона"],
 	[Rect2(-530,-711,197,245), "Васильевский остров"],
 	[Rect2(-333,-690,84,150), "Стрелка Васильевского острова"],
@@ -24,7 +27,7 @@ const AREAS := [
 	[Rect2(-314,-439,85,101), "Исаакиевская площадь"],
 	[Rect2(-85,-340,64,43), "Сенная площадь"],
 	[Rect2(91,-426,28,23), "Аничков мост"],
-	[Rect2(-66,-430,48,42), "Казанский собор"],
+	[Rect2(-74,-439,53,49), "Казанский собор"],
 	[Rect2(3,-421,64,45), "Гостиный двор"],
 	[Rect2(150,-387,49,46), "Знаменская площадь"],
 	[Rect2(-410,-359,249,69), "Коломна"],
@@ -85,6 +88,7 @@ var _hint: Label
 var _hint_card: PanelContainer
 var _notices: Notifications
 var _paint := Period.typeface()
+var _hare_shore := PackedVector2Array()
 var _area_announced_at: Dictionary[String, float] = {}
 var _clock := 0.0
 var _hint_fade: Tween
@@ -102,6 +106,9 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 	_player = player
 	_driving = driving
 	_riding = riding
+	_hare_shore.clear()
+	for p in preload("res://scripts/world/capital1899/plan.json").data.hare:
+		_hare_shore.append(Vector2(p[0],p[1]))
 
 	var health_card := _card(Period.DARK, Period.BRASS, Vector4(12, 9, 12, 10))
 	health_card.name = "Health"
@@ -356,6 +363,14 @@ func _player_area() -> String:
 
 func _area_at(world: Vector3) -> String:
 	var point := Vector2(world.x, world.z)
+	if point.y < -550:
+		for span in [[Vector2(-259,-597),Vector2(-231,-581),"Наплавной Дворцовый мост"],
+				[Vector2(-19,-652),Vector2(-34,-722),"Троицкий мост"],
+				[Vector2(-72,-747),Vector2(-58,-761),"Иоанновский мост"]]:
+			if point.distance_to(Geometry2D.get_closest_point_to_segment(point,span[0],span[1])) < 6:
+				return span[2]
+		if not _hare_shore.is_empty() and Geometry2D.is_point_in_polygon(point,_hare_shore):
+			return "Заячий остров · Петропавловская крепость"
 	if point.distance_to(Geometry2D.get_closest_point_to_segment(point,Vector2(-304,-443),Vector2(-420,-506)))<11:
 		return "Николаевский мост"
 	if Rect2(-193, -476, 32, 15).has_point(point):
@@ -369,7 +384,7 @@ func _area_at(world: Vector3) -> String:
 	if point.x < -215 and point.y > -290:
 		return "Коломна"
 	if point.x < -90 and point.y < -191 and point.y > -290:
-		return "Дворцовый мост"
+		return "Переправа в Коломну"
 	for area in AREAS:
 		if area[0].has_point(point):
 			return area[1]

@@ -235,7 +235,7 @@ func _solid_tree(x: float,z: float) -> bool:
 	return absf(z-bend(x)) < boundary(x)+.5
 
 
-func _tree(x: float, z: float, birch: bool, far: bool) -> void:
+func _tree(x: float, z: float, birch: bool, far: bool, reach := 116) -> void:
 	var size := rng.randf_range(.67,1.31)
 	var pine := rng.randf()<.38
 	var h := (10.0 if birch else (20.0 if pine else 14.0))*size
@@ -243,12 +243,12 @@ func _tree(x: float, z: float, birch: bool, far: bool) -> void:
 	var bark := "white" if birch else "bark"
 	var radius := (.14 if birch else .23)*size
 	var solid_trunk := _solid_tree(x,z)
-	_piece("far_bark" if far else bark,Vector3.UP*(h*.44-.4),Vector3(radius*2,h*.88+1.4,radius*2),solid_trunk,Vector3.ZERO,"stack",145)
+	_piece("far_bark" if far else bark,Vector3.UP*(h*.44-.4),Vector3(radius*2,h*.88+1.4,radius*2),solid_trunk,Vector3.ZERO,"stack",maxi(145,reach))
 	if far:
 		_piece("distant",Vector3.UP*h*.36,Vector3(size*1.35,h*.07,size*1.35),false,Vector3.ZERO,"silhouette",147)
 		return
 	if birch:
-		_piece("leaves",Vector3.UP*h*.53,Vector3.ONE*size,false,Vector3.ZERO,"birch",116)
+		_piece("leaves",Vector3.UP*h*.53,Vector3.ONE*size,false,Vector3.ZERO,"birch",reach)
 		for j in 9:
 			var a := j*2.4
 			var branch := Vector3(.94*sin(a),.77,.94*cos(a))*size
