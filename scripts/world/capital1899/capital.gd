@@ -13,12 +13,15 @@ const DESTINATIONS := {
 	"Аничков мост":Vector2(104,-415), "Биржа":Vector2(-289,-597),
 	"Петропавловский собор":Vector2(-151,-725), "Николаевский вокзал":Vector2(170,-360),
 	"Исаакиевский сквер":Vector2(-269,-350), "Александровский сад":Vector2(-208,-500),
-	"Сенная площадь":Vector2(-59,-316), "Летний сад":Vector2(25,-588)
+	"Сенная площадь":Vector2(-59,-316), "Летний сад":Vector2(37,-605),
+	"Марсово поле":Vector2(-5,-618), "Мраморный дворец":Vector2(-35,-617),
+	"Летний дворец Петра I":Vector2(41,-630), "Инженерный замок":Vector2(49,-540)
 }
 const POSITIONS := {"WinterPalace":Vector2(-125,-584),"GeneralStaff":Vector2(-102,-503),
 			"PalaceSquare":Vector2(-113,-535),"NewHermitage":Vector2(-59,-605),
 			"Admiralty":Vector2(-208,-513),"AlexanderGarden":Vector2(-208,-500),
 			"SaintIsaacsCathedral":Vector2(-270,-405),"SaintIsaacGarden":Vector2(-269,-350)}
+enum Facade { HOUSE, STREET_WING, INNER_WING, MONUMENT }
 const SHELLS := ["ochre","celadon","rose","chalk","pearl","cream"]
 var survey: Dictionary = Survey.data
 var court_floors: Array[Transform3D] = []
@@ -55,6 +58,7 @@ func _ready() -> void:
 		_house(lot)
 	for lot in survey.courts:
 		_court(lot)
+	_summer_quarter()
 	_monuments()
 	_southern_links()
 	_east_courts()
@@ -102,6 +106,7 @@ func _ground_plan() -> void:
 	_sheet("plazas",.004,finishes.flags,Map.Ink.SQUARE)
 	_sheet("streets",.026,get_parent().paving,Map.Ink.STREET)
 	_sheet("walks",.105,finishes.flags,Map.Ink.WALK)
+	_kerbs()
 	for line in survey.banks:
 		_edge(line,false)
 	for landing in survey.stairs:
@@ -145,6 +150,25 @@ func _sheet(key: String,y: float,mat: Material,ink: int) -> void:
 	solid.add_child(hit)
 
 
+# The collision surface is the continuous footway. Individual stone joints
+# are visual only, so wheels and feet never catch on a block corner.
+func _kerbs() -> void:
+	for line in survey.kerbs:
+		for i in range(1,line.size()):
+			var a := Vector3(line[i-1][0],0,line[i-1][1])
+			var b := Vector3(line[i][0],0,line[i][1])
+			var length := a.distance_to(b)
+			if length < .035:
+				continue
+			var count := maxi(1,roundi(length/1.35))
+			frame = Transform3D(Basis.looking_at(b-a),a)
+			var span := length/count
+			for j in count:
+				var z := -(j+.5)*span
+				_piece("stone",Vector3(0,.044,z),Vector3(.24,.138,span-.012),false,Vector3.ZERO,"box",66)
+	frame = Transform3D.IDENTITY
+
+
 func _edge(line: Array,bridge: bool) -> void:
 	for i in range(1,line.size()):
 		var a := Vector3(line[i-1][0],0,line[i-1][1])
@@ -169,26 +193,26 @@ func _edge(line: Array,bridge: bool) -> void:
 	frame = Transform3D.IDENTITY
 
 
-func _court(lot: Array) -> void:
+func _court(lot: Array, castle := false) -> void:
 	var w: float = lot[2]
 	var d: float = lot[3]
 	var yaw: float = lot[4]
 	var floors := int(lot[5])
-	var kind := int(lot[6])
+	var kind := 3 if castle else int(lot[6])
 	var thickness := 4.1
 	_site(lot[0],lot[1],yaw)
 	var yard := frame
-	var tint: String = ["pearl","celadon","brick","cream"][kind]
+	var tint: String = "rose" if castle else ["pearl","celadon","brick","cream"][kind]
 	var gap := 4.4
 	var wing := (w-gap)*.5
 	var z := (d-thickness)*.5
 	for signum in [-1,1]:
 		var start := yard * Vector3(signum*(w+gap)*.25,0,z)
-		_house([start.x,start.z,wing,thickness,yaw,floors],tint,true)
+		_house([start.x,start.z,wing,thickness,yaw,floors],tint,Facade.STREET_WING)
 		var side := yard * Vector3(signum*(w-thickness)*.5,0,0)
-		_house([side.x,side.z,d-2*thickness,thickness,yaw-signum*PI/2,floors],tint)
+		_house([side.x,side.z,d-2*thickness,thickness,yaw-signum*PI/2,floors],tint,Facade.INNER_WING)
 	var back := yard * Vector3(0,0,-z)
-	_house([back.x,back.z,w,thickness,yaw,floors],tint)
+	_house([back.x,back.z,w,thickness,yaw,floors],tint,Facade.INNER_WING)
 	frame = yard
 	var h := floors*3.23+.52
 	_piece(tint,Vector3(0,(h+3.45)*.5,z),Vector3(gap,h-3.45,thickness),true)
@@ -210,6 +234,9 @@ func _court(lot: Array) -> void:
 	var floor_pose := yard.scaled_local(Vector3(w-.2,1,d-.2))
 	court_floors.append(floor_pose)
 	_piece(["setts","soil","boards","flags"][kind],Vector3(0,-.041,0),Vector3(w-.2,.11,d-.2),true)
+	if castle:
+		frame = Transform3D.IDENTITY
+		return
 	var corner := Vector3((w*.5-thickness)*.69,0,(d*.5-thickness)*-.64)
 	# Keep the axis of the gateway clear of furniture.
 	for side in [-1,1]:
@@ -266,7 +293,9 @@ func _court(lot: Array) -> void:
 	frame = Transform3D.IDENTITY
 
 
-func _house(lot: Array, wing_tint := "", street_wing := false) -> void:
+func _house(lot: Array, tint := "", facade := Facade.HOUSE) -> void:
+	var monument := facade == Facade.MONUMENT
+	var wing := facade == Facade.STREET_WING or facade == Facade.INNER_WING
 	var x: float = lot[0]
 	var z: float = lot[1]
 	var w: float = lot[2]
@@ -279,9 +308,9 @@ func _house(lot: Array, wing_tint := "", street_wing := false) -> void:
 	var wall: String = SHELLS[rng.randi()%SHELLS.size()]
 	if (z > -352 or x>145 or z < -740) and rng.randf()<.58:
 		wall = "burnt" if rng.randf()<.5 else "brick"
-	if not wing_tint.is_empty():
-		wall = wing_tint
-	var frontage := wing_tint.is_empty() or street_wing
+	if not tint.is_empty():
+		wall = tint
+	var frontage := facade == Facade.HOUSE or facade == Facade.STREET_WING
 	var shop := frontage and absf(z+487-(x+208)*.23077)<27 and x>-190 and x<182 and w>=7 and w<27
 	_piece(wall,Vector3.UP*(h*.5-.09),Vector3(w,h+.27,d),true,Vector3.ZERO,"box",310)
 	_piece("stone",Vector3.UP*.36,Vector3(w+.14,.81,d+.15))
@@ -291,7 +320,7 @@ func _house(lot: Array, wing_tint := "", street_wing := false) -> void:
 		_piece("slate",Vector3(0,h+d*.088,side*d*.25),Vector3(w+.43,.19,d*.54),false,Vector3(side*.31,0,0),"box",250)
 	_piece("brick",Vector3(.29*w,h+1.14,0),Vector3(.88,2.8,.72))
 	for side in 4:
-		if not wing_tint.is_empty() and side%2: continue
+		if wing and side%2: continue
 		frame = base.rotated_local(Vector3.UP,side*PI/2)
 		var length := w if side%2==0 else d
 		var face := (d if side%2==0 else w)*.5
@@ -301,7 +330,7 @@ func _house(lot: Array, wing_tint := "", street_wing := false) -> void:
 			for floor_no in floors:
 				var entry := side==0 and floor_no==0 and j==bays/2
 				var y := 1.94+floor_no*3.23
-				if not wing_tint.is_empty() and floor_no>0 and (not street_wing or side!=0):
+				if wing and floor_no>0 and (facade == Facade.INNER_WING or side!=0):
 					_piece("panes",Vector3(u,y,face+.06),Vector3(1.28,1.92,.1),false,Vector3.ZERO,"box",112)
 					_piece("trim",Vector3(u,y-.98,face+.11),Vector3(1.46,.11,.26),false,Vector3.ZERO,"box",62)
 					_piece("boards",Vector3(u,y,face+.125),Vector3(.062,1.94,.04),false,Vector3.ZERO,"box",56)
@@ -330,7 +359,7 @@ func _house(lot: Array, wing_tint := "", street_wing := false) -> void:
 					_piece("trim",Vector3(u,y+1.12,face+.16),Vector3(1.7,.14,.35),false,Vector3.ZERO,"box",95)
 		if side==0:
 			_piece("trim",Vector3(0,3.51,face+.14),Vector3(w,.2,.3))
-			if floors>=3 and w>14 and not wall in ["brick","burnt"]:
+			if not monument and floors>=3 and w>14 and not wall in ["brick","burnt"]:
 				var cx := (float(bays/2)+.5)*length/bays-length*.5
 				_piece("trim",Vector3(cx,3.98,face+.72),Vector3(4.4,.21,1.56),false,Vector3.ZERO,"box",103)
 				_piece("iron",Vector3(cx,4.99,face+1.4),Vector3(4.35,.09,.09),false,Vector3.ZERO,"box",85)
@@ -369,6 +398,66 @@ func _spire(at: Vector3,h: float) -> void:
 	_piece("gold",at+Vector3.UP*(h+1),Vector3(1.23,.12,.12))
 
 
+func _summer_quarter() -> void:
+	var marble: Array = survey.palaces[0]
+	_house(marble,"pearl",Facade.MONUMENT)
+	_site(marble[0],marble[1],marble[4])
+	# Granite basement and the two-storey order on the Neva facade.
+	for side in [-1,1]:
+		var face: float = side*(marble[3]*.5+.25)
+		_piece("stone",Vector3(0,.53,face),Vector3(26.4,1.1,.38))
+		_piece("trim",Vector3(0,3.38,face),Vector3(26.6,.38,.55))
+		for i in 10:
+			var x := (i/9.0-.5)*25.55
+			_piece("rose",Vector3(x,6.52,face),Vector3(.56,5.94,.39))
+			_piece("trim",Vector3(x,9.42,face),Vector3(.84,.34,.64))
+		for i in 27:
+			_piece("trim",Vector3(i-13,10.64,face),Vector3(.18,1,.18))
+		_piece("trim",Vector3(0,11.1,face),Vector3(26.5,.18,.31))
+	var palace: Array = survey.palaces[1]
+	_house(palace,"cream",Facade.MONUMENT)
+	_site(palace[0],palace[1])
+	for side in [-1,1]:
+		for i in 4:
+			_piece("ochre",Vector3((i-1.5)*2.75,3.58,side*4.68),Vector3(1.38,.73,.19),false,Vector3.ZERO,"sack")
+	_piece("gold",Vector3.UP*9,Vector3(.09,3,.09))
+	_piece("gold",Vector3(.39,10.12,0),Vector3(.83,.41,.09))
+	# Benches face the cross alleys, clear of the long paths.
+	for x in [33,41]:
+		for z in [-607,-594]:
+			_site(x,z)
+			for leg in [-.78,.78]:
+				_piece("iron",Vector3(leg,.27,0),Vector3(.1,.54,.48))
+			_piece("boards",Vector3(0,.52,0),Vector3(2.2,.11,.52),true)
+			_piece("boards",Vector3(0,.84,-.23),Vector3(2.2,.47,.09),false,Vector3(-.12,0,0))
+	# North grille, with an opening on the long alley.
+	_site(25.8,-637)
+	for i in 11:
+		var x := i*2.15
+		_piece("stone",Vector3(x,1.35,0),Vector3(.46,2.7,.46),true,Vector3.ZERO,"tube")
+		_piece("gold",Vector3(x,2.87,0),Vector3(.4,.55,.4),false,Vector3.ZERO,"sack")
+		if i == 1 or i == 10:
+			continue
+		_piece("stone",Vector3(x+1.075,.18,0),Vector3(2.15,.36,.38),true)
+		for y in [.48,2.2]:
+			_piece("iron",Vector3(x+1.075,y,0),Vector3(2.15,.09,.09),y>2)
+		for j in range(1,9):
+			var u := x+j*2.15/9
+			_piece("iron",Vector3(u,1.41,0),Vector3(.047,2.15,.047),false,Vector3.ZERO,"box",65)
+			_piece("gold",Vector3(u,2.52,0),Vector3(.1,.23,.1),false,Vector3.ZERO,"stack",65)
+	# Engineers' Castle, south gate and the church spire on the west wing.
+	var castle: Array = survey.palaces[2]
+	_court(castle,true)
+	_site(castle[0],castle[1])
+	for x in [-5.4,-3.15,3.15,5.4]:
+		_column(Vector3(x,0,11.52),9.78,.74)
+	_pediment(13,9.98,11.52)
+	_piece("rose",Vector3(-9.95,11,0),Vector3(4.4,4,5))
+	_piece("copper",Vector3(-9.95,13,0),Vector3(5,5,5),false,Vector3.ZERO,"sack")
+	_spire(Vector3(-9.95,15,0),8)
+	frame = Transform3D.IDENTITY
+
+
 func _monuments() -> void:
 	var sculpture := preload("res://scripts/world/landmark_sculpture.gd").new()
 	var peter := G.group(self,"Peter",Vector3(-307,0,-461))
@@ -378,7 +467,7 @@ func _monuments() -> void:
 	_site(-307,-461,.45)
 	_piece("stone",Vector3.UP*1.45,Vector3(7,4.84,4.9),true,Vector3(0,0,.24),"sack")
 	# Kazan Cathedral: a shallow concave colonnade opens north onto Nevsky.
-	_house([-43,-405,28,16,PI,3])
+	_house([-43,-405,28,16,PI,3],"",Facade.MONUMENT)
 	_site(-43,-405,PI)
 	_piece("chalk",Vector3.UP*14,Vector3(12,10,12),false,Vector3.ZERO,"tube",310)
 	for i in 16:
@@ -399,7 +488,7 @@ func _monuments() -> void:
 		_piece("cream",point+Vector3.UP*8.7,Vector3(2.94,1.08,2),false,Vector3(0,-angle,0))
 		_piece("trim",point+Vector3.UP*9.38,Vector3(3,.3,2.3),false,Vector3(0,-angle,0))
 	# Gostiny Dvor has a walkable two-storey gallery.
-	_house([36,-397,43,21,PI,2])
+	_house([36,-397,43,21,PI,2],"",Facade.MONUMENT)
 	_site(36,-397,PI)
 	for i in range(-7,8):
 		var x := i*3.
@@ -411,7 +500,7 @@ func _monuments() -> void:
 			_piece("trim",Vector3(x-1.5+cos(a)*1.48,1.79+sin(a)*1.42,14.4),Vector3(.58,.36,.63),false,Vector3(0,0,a+PI/2))
 	_sign("ГОСТИНЫЙ ДВОРЪ",Vector3(0,6.84,15.1),11)
 	# Exchange and paired rostral columns.
-	_house([-289,-597,27,17,PI/2,3])
+	_house([-289,-597,27,17,PI/2,3],"",Facade.MONUMENT)
 	_site(-289,-597,PI/2)
 	for i in range(-5,6):
 		_column(Vector3(i*2.52,0,11),10.7,.92)
@@ -425,7 +514,7 @@ func _monuments() -> void:
 			_piece("copper",Vector3.UP*y,Vector3(5,.83,1.2),false,Vector3(0,y,0),"sack")
 		_piece("iron",Vector3.UP*14.25,Vector3(2.6,.7,2.6),false,Vector3.ZERO,"tube")
 	# Bastions of the island fortress, with a gap at the eastern bridge.
-	_house([-151,-725,35,12,0,3])
+	_house([-151,-725,35,12,0,3],"",Facade.MONUMENT)
 	_site(-163,-725)
 	_piece("ochre",Vector3.UP*12,Vector3(8,24,8),true)
 	for y in [12,18,24]:
@@ -444,7 +533,7 @@ func _monuments() -> void:
 			footprints.append(frame.scaled_local(Vector3(3.8,1,a.distance_to(b))))
 			_piece("brick",Vector3.UP*2.74,Vector3(3.8,5.6,a.distance_to(b)),true)
 			_piece("stone",Vector3.UP*5.61,Vector3(4.2,.35,a.distance_to(b)))
-	_house([170,-360,28,13,PI,3])
+	_house([170,-360,28,13,PI,3],"",Facade.MONUMENT)
 	_site(170,-360,PI)
 	_piece("ochre",Vector3.UP*11,Vector3(5,9,5),true)
 	_piece("slate",Vector3.UP*15.61,Vector3(6,.5,6))
@@ -453,9 +542,9 @@ func _monuments() -> void:
 	_sign("НИКОЛАЕВСКІЙ ВОКЗАЛЪ",Vector3(0,4,6.86),13)
 	for s in [-1,1]:
 		for t in [-1,1]:
-			var p: Vector3 = Vector3(104,0,-415)+Vector3(1,0,.231).normalized()*s*13+Vector3(-.231,0,1).normalized()*t*8
-			_site(p.x,p.z)
-			_piece("stone",Vector3.UP*1.28,Vector3(2.3,2.65,1.82),true)
+			var p: Vector3 = Vector3(104,0,-415)+Vector3(1,0,.231).normalized()*s*10.8+Vector3(-.231,0,1).normalized()*t*11.85
+			_site(p.x,p.z,-atan(.231))
+			_piece("stone",Vector3.UP*1.28,Vector3(2.3,2.65,1.62),true)
 			var horse := Horse.new()
 			horse.position = p+Vector3.UP*2.64
 			horse.rotation.y = s*PI/2
@@ -484,12 +573,6 @@ func _southern_links() -> void:
 			_piece("bark",Vector3(side*2.33,1.6,0),Vector3(.12,2.86,.13))
 		for j in 6:
 			_piece("boards",Vector3(j*.76-1.9,1.33,0),Vector3(.72,.47,1.33))
-	for bed in [[14,-581,23,36],[44,-581,17,36]]:
-		G.box(self,"Lawn",Vector3(bed[0],-.05,bed[1]),Vector3(bed[2],.15,bed[3]),finishes.lawn)
-	for x in [9,20,42,49]:
-		for z in range(-603,-564,6):
-			if abs(z+601)>4 and abs(z+610)>3:
-				_tree(x,z,true,false)
 	frame = Transform3D.IDENTITY
 
 
@@ -542,7 +625,7 @@ func _street_life() -> void:
 	var lines := [[-198,-478,-157,-469],[-151,-468,-119,-460],[-88,-466,-55,-458],
 		[-40,-442,-20,-437],[0,-446,35,-438],[41,-423,83,-413],[123,-417,154,-410],
 		[-222,-450,-220,-413],[-144,-420,-116,-389],[-232,-365,-269,-365],
-		[25,-574,25,-597],[143,-518,143,-547],[-403,-558,-356,-578],[-179,-809,-134,-808],
+		[-6,-604,-6,-628],[143,-518,143,-547],[-403,-558,-356,-578],[-179,-809,-134,-808],
 		[-90,-307,-69,-307],[162,-372,179,-376]]
 	lines.append_array(survey.pedestrians)
 	lines.append_array([[125,-168,125,-137],[130,-127,157,-127],[193,-98,193,-135],

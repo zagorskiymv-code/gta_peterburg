@@ -45,6 +45,13 @@ func _run() -> void:
 		omit.append(agent.get_rid())
 	for npc in get_nodes_in_group(&"street_citizens"):
 		omit.append(npc.get_rid())
+	# North gate, Lower Swan Bridge, castle arch and the two pavements
+	# of the embankment across the Swan Canal and Fontanka.
+	_scan([[29,-644],[29,-592],[9,-592]],omit,[-.48,0.,.48])
+	_scan([[49,-540],[49,-519]],omit,[-.7,0.,.7])
+	for side in [-1,1]:
+		var dz: float = side*5.0
+		_scan([[12,-643+dz],[19,-644+dz],[61,-647+dz],[78,-645+dz]],omit,[0.])
 	var residents := get_nodes_in_group(&"capital_residents")
 	_expect(residents.size()>=105,"New residents")
 	for npc in residents:
