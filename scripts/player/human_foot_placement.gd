@@ -8,9 +8,9 @@ const Step = preload("res://scripts/world/character_step.gd")
 const NONE := {}
 const ENDS := [HEEL, TOE]
 
-var settling: bool:
-	get:
-		return _step_index != -1 or _step_progress > 0.0
+# Published with the foot contacts; idle sleepers can read it without
+# evaluating another script getter on every physics tick.
+var settling := false
 
 var unwinding_turn: bool:
 	get:
@@ -65,6 +65,7 @@ func reset() -> void:
 	_release_yaw = Vector2.ZERO
 	_step_index = -1
 	_step_progress = 0.0
+	settling = false
 
 
 func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector3],
@@ -174,6 +175,7 @@ func sample(visual: Node3D, delta: float, normal: Vector3, offsets: Array[Vector
 	if _step_index != -1:
 		load = (1.0 if _step_index == 0 else -1.0) * sin(PI * _step_progress)
 	pressure = lerpf(pressure, load, 1.0 - exp(-delta * 18.0))
+	settling = _step_index != -1 or _step_progress > 0.0
 
 
 func _probe(space: PhysicsDirectSpaceState3D, point: Vector3) -> Dictionary:

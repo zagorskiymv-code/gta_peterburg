@@ -398,6 +398,16 @@ func _settled_wake() -> void:
 	_expect(actor._lod_sleeping and is_equal_approx(actor._talk_cooldown, tick)
 			and actor._recovery_cooldown == 0.0 and is_equal_approx(actor._lod_check, 3.0 * tick),
 			"Sleeping actors still advance both cooldowns and their camera LOD clock")
+	actor._apply_lod(0)
+	actor._lod_check = tick
+	await physics_frame
+	_expect(actor.visual.character_lod == 3 and actor._lod_check > tick,
+			"The exact deadline still runs camera LOD for a sleeping citizen")
+	actor.set_preview_lod(1)
+	await physics_frame
+	_expect(actor.visual.character_lod == 1 and actor._lod_check == 0.0,
+			"Preview LOD keeps its override and does not advance the automatic clock")
+	actor.set_preview_lod(-1)
 	var before := actor.position.x
 	actor.velocity = Vector3.RIGHT * 0.5
 	await physics_frame

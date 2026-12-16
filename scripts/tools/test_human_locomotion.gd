@@ -148,7 +148,10 @@ func _pivot() -> void:
 		visual.animate(dt, Vector3.ZERO, heading, true, Vector3.UP, 0.0, false, 1.0, true)
 		var info := visual.locomotion_snapshot()
 		worst_rate = maxf(worst_rate, absf(angle_difference(old, visual.global_rotation.y)) * hz)
-		var stepping := visual._foot_placement._step_index != -1
+		var foot := visual._foot_placement
+		var stepping := foot._step_index != -1
+		_expect(foot.settling == (stepping or foot._step_progress > 0.0),
+				"The published settling flag follows the actual foot solver")
 		if stepping and not was_stepping:
 			steps += 1
 		was_stepping = stepping

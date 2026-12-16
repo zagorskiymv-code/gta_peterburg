@@ -225,7 +225,8 @@ func set_idle_phase(phase_offset: float) -> void:
 
 
 func is_motion_settled() -> bool:
-	return pose == Pose.IDLE and movement_blend <= 0.01 and not _foot_placement.settling and not is_damage_reacting()
+	return pose == Pose.IDLE and movement_blend <= 0.01 and not _foot_placement.settling \
+			and not (_damage_elapsed < DAMAGE_REACTION_TIME)
 
 
 func is_damage_reacting() -> bool:
