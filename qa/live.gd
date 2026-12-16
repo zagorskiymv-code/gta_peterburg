@@ -181,6 +181,12 @@ func _run() -> void:
 	print("LIVE_ENV ",JSON.stringify([info.engine,info.rendered,info.display,info.adapter,info.method,info.preset,info.viewport,info.load_ms,info.graphics]))
 	quit(0)
 
+func _cover_pending() -> bool:
+	for layer in root.get_children():
+		if layer is CanvasLayer and layer.layer == 125:
+			return true
+	return false
+
 func _frame() -> void:
 	await process_frame
 	if rendered:
@@ -211,6 +217,13 @@ func _drive(label: String, route: Dictionary, frames: int, warm: int, out: Strin
 	if route.has("yaw"):
 		player.camera_yaw=float(route.yaw)
 		player._update_camera_pivot()
+	for i in 48:
+		if not _cover_pending():
+			break
+		await _frame()
+	if _cover_pending():
+		push_error("Menu transition did not finish")
+		return false
 	for i in warm:
 		if i==maxi(0,warm-5):
 			Input.action_press("move_forward")
