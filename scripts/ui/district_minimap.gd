@@ -41,7 +41,7 @@ func configure(world: Node3D, player: CharacterBody3D, font: Font) -> void:
 	paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_plan = Plan.new()
 	_sheet.add_child(_plan)
-	_plan.build(world, font)
+	_plan.build(world, font, true)
 
 	var grain := Period.grain_overlay()
 	_sheet.add_child(grain)
@@ -58,6 +58,10 @@ func configure(world: Node3D, player: CharacterBody3D, font: Font) -> void:
 	edge.antialiased = true
 	_arrow.add_child(edge)
 	_sheet.add_child(_arrow)
+	# The HUD can resize with process callbacks paused (e.g. display settings).
+	_sheet.resized.connect(func() -> void:
+		if is_instance_valid(_plan):
+			_plan.limit_hud_ink(Rect2(Vector2.ZERO, _sheet.size)))
 	place_marker()
 
 
@@ -73,3 +77,4 @@ func place_marker() -> void:
 	_arrow.position = _sheet.size * 0.5
 	_plan.position = _arrow.position - Plan.project(map_position)
 	_arrow.rotation = atan2(forward.x, -forward.z)
+	_plan.limit_hud_ink(Rect2(Vector2.ZERO, _sheet.size))

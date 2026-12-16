@@ -1,5 +1,6 @@
 extends "res://scripts/world/east_birmingham.gd"
 
+const GasFixture = preload("res://scripts/world/gas_fixture_render.gd")
 const Foliage = preload("res://scripts/world/birmenburg_foliage.gd")
 const ROAD = preload("res://materials/birmenburg_road.gdshader")
 const LENGTH := 320
@@ -170,7 +171,7 @@ func _village() -> void:
 			_site(x,side*5.25)
 			_piece("flags",Vector3(0,-.13,0),Vector3(4,.44,1.55),true,Vector3(0,0,atan((_height(x+2,0)-_height(x-2,0))/4)))
 		for x in [9,33]:
-			var lamp := LAMP.instantiate() as Node3D
+			var lamp := GasFixture.instantiate() as Node3D
 			lamp.position = _point(x,side*5.25)+Vector3.UP*.1
 			add_child(lamp)
 	for plot in [[50,14],[69,-15],[99,16],[125,-16]]:

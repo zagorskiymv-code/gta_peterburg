@@ -297,7 +297,7 @@ func _petersburg() -> void:
 
 
 func _lamp(x: float,z: float) -> void:
-	var lamp := LAMP.instantiate()
+	var lamp := GasFixture.instantiate()
 	lamp.position = _point(x,z)
 	add_child(lamp)
 

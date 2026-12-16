@@ -31,6 +31,16 @@ const STREET_NAMES := {
 	"StoneRamp": true, "EastFootbridgeApproach": true,
 }
 
+# HUD-only batches keep stock triangles; the shared full sheets also serve
+# the pause atlas, so atlas zoom, order and resource identity are unchanged.
+const HUD_TILE_SIZE := 256.0
+const HUD_TILE_SLACK := 24.0
+const HUD_SPLIT_MIN_VERTS := 6000
+const HUD_ALPHA_VERTS := 1536 * 3
+
+class HudBucket:
+	var vertices := PackedVector3Array()
+
 var map_bounds := Rect2(-267, -298, 1040, 452)
 var _labels := {}
 var _layers: Array[ArrayMesh] = []
@@ -45,6 +55,12 @@ var _tunnel := PackedVector2Array()
 var _closed_spans := {}
 var _closed_bridge := Vector2.INF
 var _objective := Vector2.INF
+
+var _hud_ink: Node2D
+var _hud_meshes: Array[ArrayMesh] = []
+var _hud_bounds: Array[Rect2] = []
+var _hud_draws := PackedInt32Array()
+var _hud_retained_rect: Rect2
 
 
 func _process(_delta: float) -> void:
@@ -69,9 +85,15 @@ func _watch_bridge(world: Node3D) -> void:
 		update.call(lift.progress>0)
 
 
-func build(world: Node3D, font: Font) -> void:
+func build(world: Node3D, font: Font, clip_hud_ink := false) -> void:
 	_watch_bridge(world)
 	_font = font
+	if clip_hud_ink:
+		_hud_ink = Node2D.new()
+		_hud_ink.name = "StaticInk"
+		_hud_ink.show_behind_parent = true
+		_hud_ink.draw.connect(_draw_hud_ink)
+		add_child(_hud_ink)
 	var layers: Array[PackedVector3Array] = []
 	for color in COLORS:
 		layers.append(PackedVector3Array())
@@ -165,16 +187,12 @@ func build(world: Node3D, font: Font) -> void:
 	for index in layers.size():
 		if layers[index].is_empty():
 			continue
-		var colors := PackedColorArray()
-		colors.resize(layers[index].size())
-		colors.fill(inks[index])
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = layers[index]
-		arrays[Mesh.ARRAY_COLOR] = colors
-		var surface := ArrayMesh.new()
-		surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var vertices := layers[index]
+		var ink: Color = inks[index]
+		var surface := _ink_mesh(vertices, ink)
 		_layers.append(surface)
+		if _hud_ink:
+			_build_hud_ink(index, vertices, ink, surface)
 	if world.has_method("map_features"):
 		var features: Dictionary = world.map_features()
 		map_bounds = features.bounds
@@ -203,6 +221,92 @@ func build(world: Node3D, font: Font) -> void:
 			_sites.append(region.PLACES[title]*SCALE)
 			_site_names.append(title)
 	queue_redraw()
+
+
+static func _ink_mesh(vertices: PackedVector3Array, ink: Color) -> ArrayMesh:
+	var colors := PackedColorArray()
+	colors.resize(vertices.size())
+	colors.fill(ink)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var surface := ArrayMesh.new()
+	surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return surface
+
+
+func _add_hud_mesh(mesh: ArrayMesh) -> void:
+	var box := mesh.get_aabb()
+	_hud_bounds.append(Rect2(box.position.x, box.position.y, box.size.x, box.size.y))
+	_hud_meshes.append(mesh)
+
+
+func _build_hud_ink(index: int, vertices: PackedVector3Array, ink: Color, complete: ArrayMesh) -> void:
+	if vertices.size() < HUD_SPLIT_MIN_VERTS:
+		_add_hud_mesh(complete)
+		return
+	if ink.a < 1.0:
+		# Restrict translucent ink by contiguous runs, without changing its
+		# triangle order or the number of overlapping crown stamps.
+		for start in range(0, vertices.size(), HUD_ALPHA_VERTS):
+			_add_hud_mesh(_ink_mesh(vertices.slice(start, start + HUD_ALPHA_VERTS), ink))
+		return
+	if index != Ink.LAND and index != Ink.STREET:
+		_add_hud_mesh(complete)
+		return
+	# These two inks are flat and opaque. Spatial grouping changes neither
+	# their fill nor their position in the painter stack. Keep large triangles
+	# in a single batch rather than duplicating them across tiles.
+	var grid: Dictionary[Vector2i, HudBucket] = {}
+	var broad := HudBucket.new()
+	for i in range(0, vertices.size(), 3):
+		var a := vertices[i]
+		var b := vertices[i + 1]
+		var c := vertices[i + 2]
+		var lo := a.min(b).min(c)
+		var hi := a.max(b).max(c)
+		var bucket: HudBucket
+		if hi.x - lo.x > HUD_TILE_SIZE * 0.4 or hi.y - lo.y > HUD_TILE_SIZE * 0.4:
+			bucket = broad
+		else:
+			var center := (lo + hi) / (2.0 * HUD_TILE_SIZE)
+			var tile := Vector2i(floori(center.x), floori(center.y))
+			bucket = grid.get(tile)
+			if not bucket:
+				bucket = HudBucket.new()
+				grid[tile] = bucket
+		bucket.vertices.append(a)
+		bucket.vertices.append(b)
+		bucket.vertices.append(c)
+	if not broad.vertices.is_empty():
+		_add_hud_mesh(_ink_mesh(broad.vertices, ink))
+	for bucket in grid.values():
+		_add_hud_mesh(_ink_mesh(bucket.vertices, ink))
+
+
+func limit_hud_ink(sheet_rect: Rect2) -> void:
+	if not _hud_ink or sheet_rect.size.x <= 0.0 or sheet_rect.size.y <= 0.0:
+		return
+	var view := transform.affine_inverse() * sheet_rect
+	if _hud_retained_rect.encloses(view):
+		return
+	# Retain a padded selection between nearby player updates. The parent
+	# Control still scissors the exact glass edge, including fractional
+	# offsets, so crossing a bucket edge cannot change the image.
+	_hud_retained_rect = view.grow(HUD_TILE_SLACK)
+	var draws := PackedInt32Array()
+	for i in _hud_bounds.size():
+		if _hud_bounds[i].intersects(_hud_retained_rect, true):
+			draws.append(i)
+	if draws != _hud_draws:
+		_hud_draws = draws
+		_hud_ink.queue_redraw()
+
+
+func _draw_hud_ink() -> void:
+	for i in _hud_draws:
+		_hud_ink.draw_mesh(_hud_meshes[i], null)
 
 
 static func project(world: Vector3) -> Vector2:
@@ -310,8 +414,9 @@ func _place_label(used: Array[Rect2], box: Rect2) -> bool:
 
 
 func _draw() -> void:
-	for layer in _layers:
-		draw_mesh(layer, null)
+	if not _hud_ink:
+		for layer in _layers:
+			draw_mesh(layer, null)
 	for origin in _fields:
 		var plot := Rect2(origin*SCALE,Vector2(38,13)*SCALE)
 		draw_rect(plot,Color("be9e60"))
