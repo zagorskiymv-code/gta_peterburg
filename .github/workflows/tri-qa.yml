@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"set":"rain-visual","case":"rain","tier":3,"res":"640x480","frames":0,"os":"ubuntu-24.04"},{"set":"live","case":"dry_night","tier":3,"res":"1920x1080","frames":20,"os":"ubuntu-24.04"},{"set":"live","case":"wet_night","tier":1,"res":"1280x720","frames":18,"os":"ubuntu-24.04"}]
+        include: [{"set":"live","case":"wet_night","tier":3,"res":"1920x1080","frames":24,"os":"ubuntu-24.04"},{"set":"live","case":"dry_night","tier":3,"res":"1920x1080","frames":24,"os":"ubuntu-24.04"},{"set":"live","case":"nevsky","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"winter","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"strelka","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"rental","tier":2,"res":"1280x720","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"wet_night","tier":1,"res":"1280x720","frames":18,"os":"ubuntu-24.04"},{"set":"cpu-abba","case":"wet_night","tier":3,"res":"-","frames":240,"os":"macos-26"},{"set":"menu","case":"all","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"},{"set":"weather-bench","case":"weather","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"},{"set":"rain-visual","case":"rain","tier":3,"res":"640x480","frames":0,"os":"ubuntu-24.04"},{"set":"regress","case":"rain_contacts,gas_pool_masks,gas_pool_handoff,window_lights","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 16
     env:
@@ -22,8 +22,8 @@ jobs:
       TIER: ${{ matrix.tier }}
       BASE_SHA: '65b46ff2568a7e8c52fc17cfd2b6a1e4cc079d6a'
       BASE_TREE: '7f83500a6a34a0b3c9cd1589b1eccdc99b1ae6d1'
-      GAME_SHA: '13798ea074c3fb8122f429a7e0168e966fb483b3'
-      GAME_TREE: '3656ed990e9120edd64978015a576b77985a7c38'
+      GAME_SHA: 'def2819c5b41f7e7e6c83ad8143e80eb72fdaa72'
+      GAME_TREE: '78445628580292669b81ea2e866aeb5c028b13dd'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
