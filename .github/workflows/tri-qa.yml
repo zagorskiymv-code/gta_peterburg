@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"set":"live","case":"lampwalk","tier":3,"res":"1920x1080","frames":20,"os":"ubuntu-24.04"},{"set":"live","case":"lampwalk_wet","tier":3,"res":"1920x1080","frames":20,"os":"ubuntu-24.04"},{"set":"live","case":"lampwalk_day","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"regress","case":"gas_fixture_render,gas_pool_masks","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"}]
+        include: [{"set":"live","case":"nevsky","tier":3,"res":"1920x1080","frames":20,"os":"ubuntu-24.04"},{"set":"live","case":"wet_night","tier":3,"res":"1920x1080","frames":24,"os":"ubuntu-24.04"},{"set":"live","case":"winter","tier":3,"res":"1920x1080","frames":20,"os":"ubuntu-24.04"},{"set":"live","case":"strelka","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"lampwalk","tier":3,"res":"1920x1080","frames":24,"os":"ubuntu-24.04"},{"set":"live","case":"lampwalk_wet","tier":3,"res":"1920x1080","frames":24,"os":"ubuntu-24.04"},{"set":"live","case":"rental","tier":2,"res":"1280x720","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"wet_night","tier":4,"res":"1280x720","frames":18,"os":"ubuntu-24.04"},{"set":"menu","case":"all","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"},{"set":"weather-bench","case":"weather","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"},{"set":"rain-visual","case":"rain","tier":3,"res":"640x480","frames":0,"os":"ubuntu-24.04"},{"set":"cpu-abba","case":"all","tier":3,"res":"-","frames":150,"os":"ubuntu-24.04"},{"set":"regress","case":"gas_fixture_render,rain_contacts,gas_pool_masks,gas_pool_handoff,neva_lift","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 16
     env:
@@ -22,8 +22,8 @@ jobs:
       TIER: ${{ matrix.tier }}
       BASE_SHA: '03d237b4f380997b8fbae4647725d620fe8dec50'
       BASE_TREE: 'bfa3b1c8316abe3529e1501caf803fdeeba5e2f5'
-      GAME_SHA: 'e5f9bea1db46efbe811ec4bee2742ef4c0e204ff'
-      GAME_TREE: '3579ddd70bf095ad4e8622bbef46c4cd53c587de'
+      GAME_SHA: '41070a8c13d44ac567ce6709dfa2d119bfee6ea4'
+      GAME_TREE: '4ad6cec8f70ee39081e5a4584b7819da9d8080c3'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
