@@ -245,6 +245,9 @@ func _project_approach(road: Node3D, layers: Array[PackedVector3Array]) -> void:
 	var unit := BoxMesh.new()
 	for pose: Transform3D in road.footprints:
 		_project(unit, road.global_transform * pose, layers, Ink.BUILDING)
+	var crossing := Rect2(road.TURN-3,road.NORTH_EDGE,6,road.SOUTH_EDGE-road.NORTH_EDGE)
+	_project_footprint(PackedVector2Array([crossing.position, crossing.position+Vector2.RIGHT*6,
+			crossing.end, crossing.end-Vector2.RIGHT*6]),road.global_transform,layers,Ink.STREET)
 	for x in range(0, road.LENGTH, 4):
 		var a := Vector2(x,road.bend(x))
 		var b := Vector2(x+4,road.bend(x+4))
@@ -253,8 +256,9 @@ func _project_approach(road: Node3D, layers: Array[PackedVector3Array]) -> void:
 		var plot := PackedVector2Array([a-near_edge,b-far_edge,b+far_edge,a+near_edge])
 		_project_footprint(plot,road.global_transform,layers,Ink.LAND)
 		for side: int in [-1,1]:
-			var margin := Vector2.DOWN*side*46
-			var belt := PackedVector2Array([a+near_edge*side,b+far_edge*side,b+margin,a+margin])
+			var edge_z: float = road.NORTH_EDGE if side<0 else road.SOUTH_EDGE
+			var margin := Vector2(x,edge_z)
+			var belt := PackedVector2Array([a+near_edge*side,b+far_edge*side,margin+Vector2.RIGHT*4,margin])
 			_project_footprint(belt,road.global_transform,layers,Ink.GARDEN)
 		var edge := Vector2.DOWN*4.5
 		var strip := PackedVector2Array([a-edge,b-edge,b+edge,a+edge])

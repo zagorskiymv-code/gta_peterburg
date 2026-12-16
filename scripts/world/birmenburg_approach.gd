@@ -3,6 +3,9 @@ extends "res://scripts/world/east_birmingham.gd"
 const Foliage = preload("res://scripts/world/birmenburg_foliage.gd")
 const ROAD = preload("res://materials/birmenburg_road.gdshader")
 const LENGTH := 320
+const TURN := 154
+const NORTH_EDGE := -87
+const SOUTH_EDGE := 105
 const STRIPS := [-60,-48,-40,-34,-30,-26,-22,-18,-16,-14,-12,-10,-8,-7,-6,-5,-4,-3,-1.25,-.85,-.45,0,.45,.85,1.25,3,4,5,6,7,8,10,12,14,16,18,22,26,30,34,40,48,60]
 
 
@@ -22,6 +25,7 @@ func _ready() -> void:
 	_woodland()
 	_fields()
 	_portal()
+	_post_road()
 	_flush()
 
 
@@ -31,6 +35,20 @@ static func bend(x: float) -> float:
 
 static func boundary(x: float) -> float:
 	return 5.2 + 28.0*smoothstep(0,20,x) - 22.0*smoothstep(116,175,x) - 6.1*smoothstep(295,320,x)
+
+
+static func country_grade(x: float, z: float) -> float:
+	if x >= 585:
+		var old := town_grade(minf(244,x-521),clampf(z+27,-90,90))
+		var apron := maxf(smoothstep(765,771,x),smoothstep(90,110,absf(z+27)))
+		return lerpf(old,2.85,apron)
+	var bank := smoothstep(528,585,x)
+	var rise := 3.8 + 1.65*sin(x*.034) + 1.3*cos(z*.043) + 1.25*sin(x*.025+z*.035)
+	var edge := smoothstep(265,340,x) * (1.0-smoothstep(475,551,x))
+	var plateau := lerpf(town_grade(64,clampf(z+27,-90,90)),2.85,smoothstep(90,110,absf(z+27)))
+	var ground := lerpf(.006 + edge*rise,plateau,bank)
+	var brook := smoothstep(44,78,z) * (1.0-smoothstep(10,36,absf(x-504)))
+	return lerpf(ground,2.85,brook)
 
 
 func _height(x: float, z: float) -> float:
@@ -47,16 +65,29 @@ func _height(x: float, z: float) -> float:
 	var field := smoothstep(5,14,d)
 	var bank := smoothstep(boundary(x)-2,boundary(x)+7,d)
 	var rise := 3.2 + 2.2*sin(x*.18+z*.06) + 6.5*smoothstep(275,320,x)
-	return .006 + fade*(grade-.043*rut-.42*ditch+field*roll) + bank*rise*smoothstep(2,27,x)
+	var roadside := .006 + fade*(grade-.043*rut-.42*ditch+field*roll)
+	var terrain := country_grade(x+201,z-27)
+	var junction := 1.0-smoothstep(4,17,absf(x-TURN))
+	var ridge := bank*rise*smoothstep(2,27,x)*(1.0-junction)
+	var slope := lerpf(roadside+ridge,terrain,smoothstep(27,56,d))
+	# Run the side road down both slopes without a drainage ditch across it.
+	var crossing := lerpf(.006+fade*grade,terrain,smoothstep(3,53,d))
+	return lerpf(slope,crossing,junction)
 
 
-func _terrain() -> void:
+func _road_material() -> ShaderMaterial:
 	var road := ShaderMaterial.new()
 	road.shader = ROAD
 	road.set_shader_parameter("soil",preload("res://resources/birmingham/soil.jpg"))
 	road.set_shader_parameter("stone",preload("res://resources/birmingham/setts.jpg"))
 	road.set_shader_parameter("soil_detail",preload("res://resources/birmingham/soil_pbr.png"))
 	road.set_shader_parameter("stone_detail",preload("res://resources/birmingham/setts_pbr.png"))
+	return road
+
+
+func _terrain() -> void:
+	var road := _road_material()
+	road.set_shader_parameter("turn",float(TURN))
 	# Separate supports let tyre grip and footsteps follow the rendered surface.
 	var dirt := StaticBody3D.new()
 	dirt.name = "TractDirt"
@@ -72,10 +103,18 @@ func _strip(road: Material, support: StaticBody3D, first: int, last: int) -> voi
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_material(road)
-	var count := STRIPS.size()
+	# The outer rows terminate exactly on the adjoining pasture edges.
+	var rows := 14
+	var count := STRIPS.size()+rows*2
 	for x in range(first,last+1,2):
 		for j in count:
-			var offset: float = STRIPS[j]
+			var offset: float
+			if j < rows:
+				offset = lerpf(NORTH_EDGE-bend(x), -60, float(j)/rows)
+			elif j >= count-rows:
+				offset = lerpf(60, SOUTH_EDGE-bend(x), float(j-count+rows+1)/rows)
+			else:
+				offset = STRIPS[j-rows]
 			st.set_uv(Vector2(x,offset))
 			st.add_vertex(_point(x,bend(x)+offset))
 			if x>first and j>0:
@@ -93,23 +132,16 @@ func _strip(road: Material, support: StaticBody3D, first: int, last: int) -> voi
 
 
 func _banks() -> void:
-	# Buried side barriers follow the crest of the banks and meet both portals.
+	# Masonry returns at the city gate give way to open farm fences.
 	for side in [-1,1]:
 		frame = Transform3D.IDENTITY
 		_piece("burnt",Vector3(-.5,1.08,side*5.36),Vector3(1.3,2.52,.72),true)
 		for x in range(0,LENGTH,4):
 			var a := Vector3(x,0,bend(x)+side*boundary(x))
 			var b := Vector3(x+4,0,bend(x+4)+side*boundary(x+4))
-			var wall := CollisionShape3D.new()
-			var shape := BoxShape3D.new()
-			shape.size = Vector3(a.distance_to(b)+.5,19,.65)
-			wall.shape = shape
-			wall.position = (a+b)*.5 + Vector3.UP*8
-			wall.rotation.y = -atan2(b.z-a.z,4)
-			solid.add_child(wall)
 			if x<20:
 				frame = Transform3D.IDENTITY
-				_piece("burnt",(a+b)*.5+Vector3.UP*1.13,Vector3(a.distance_to(b)+.3,2.7,.73),false,wall.rotation)
+				_piece("burnt",(a+b)*.5+Vector3.UP*1.13,Vector3(a.distance_to(b)+.3,2.7,.73),true,Vector3(0,-atan2(b.z-a.z,4),0))
 			if x>=20 and x<144:
 				_fence(a,b)
 	frame = Transform3D.IDENTITY
@@ -174,6 +206,10 @@ func _village() -> void:
 			_piece("hay",straw,Vector3(.49,2.38,.49),false,Vector3(-.43,angle,0),"stack",60)
 	_crates(39,10)
 	_cart(52,-10)
+	for side in [-1,1]:
+		_site(TURN+5,bend(TURN)+side*6,-PI/2)
+		_piece("boards",Vector3.UP*1.25,Vector3(.2,3,.2),true)
+		_sign("ВЪ ЛИПКИ" if side<0 else "ВЪ ГОРКИ",Vector3(0,2.36,.16),3.7)
 	for x in [7,79,148]:
 		_site(x,bend(x)+4.65,-PI/2)
 		_piece("boards",Vector3(0,1.24,0),Vector3(.19,2.87,.19),true)
@@ -191,6 +227,8 @@ func _fields() -> void:
 	for side: int in [-1,1]:
 		for j in 105:
 			var x := rng.randf_range(148,307)
+			if absf(x-TURN)<5:
+				continue
 			var z := bend(x)+side*rng.randf_range(4.1,7.3)
 			_site(x,z,rng.randf()*TAU)
 			_piece("moss" if j%3 else "stone",Vector3.DOWN*.1,Vector3(1,.52,.76)*rng.randf_range(.42,1.23),false,Vector3.ZERO,"sack",58)
@@ -232,6 +270,9 @@ func _cottage(x: float,z: float,side: int,barn: bool) -> void:
 	_piece("slate",Vector3(3,2.83,face+.83),Vector3(2.26,.15,1.74),false,Vector3(.16,0,0))
 
 func _solid_tree(x: float,z: float) -> bool:
+	# Other districts also reuse this tree builder outside the tract.
+	if x>=0 and x<=LENGTH and z>=NORTH_EDGE and z<=SOUTH_EDGE:
+		return true
 	return absf(z-bend(x)) < boundary(x)+.5
 
 
@@ -243,9 +284,9 @@ func _tree(x: float, z: float, birch: bool, far: bool, reach := 116) -> void:
 	var bark := "white" if birch else "bark"
 	var radius := (.14 if birch else .23)*size
 	var solid_trunk := _solid_tree(x,z)
-	_piece("far_bark" if far else bark,Vector3.UP*(h*.44-.4),Vector3(radius*2,h*.88+1.4,radius*2),solid_trunk,Vector3.ZERO,"stack",maxi(145,reach))
+	_piece("far_bark" if far else bark,Vector3.UP*(h*.44-.4),Vector3(radius*2,h*.88+1.4,radius*2),solid_trunk,Vector3.ZERO,"stack",230 if far else maxi(145,reach))
 	if far:
-		_piece("distant",Vector3.UP*h*.36,Vector3(size*1.35,h*.07,size*1.35),false,Vector3.ZERO,"silhouette",147)
+		_piece("distant",Vector3.UP*h*.36,Vector3(size*1.35,h*.07,size*1.35),false,Vector3.ZERO,"silhouette",230)
 		return
 	if birch:
 		_piece("leaves",Vector3.UP*h*.53,Vector3.ONE*size,false,Vector3.ZERO,"birch",reach)
@@ -266,29 +307,38 @@ func _tree(x: float, z: float, birch: bool, far: bool, reach := 116) -> void:
 
 func _woodland() -> void:
 	for side: int in [-1,1]:
-		for i in 490:
+		for i in 840:
 			var x := rng.randf_range(8,319)
 			var edge := boundary(x)
-			var d := rng.randf_range(edge+1,56)
+			var limit := SOUTH_EDGE if side > 0 else NORTH_EDGE
+			var d := rng.randf_range(edge+1,absf(limit-bend(x))-2)
+			if absf(x-TURN)<5 or (x>307 and d<14):
+				continue
 			_tree(x,bend(x)+side*d,false,true)
 		for i in 138:
 			var x := rng.randf_range(138,318)
+			if absf(x-TURN)<6:
+				continue
 			var d := rng.randf_range(9 if x>292 else 7.5,23)
 			_tree(x,bend(x)+side*d,rng.randf()<.14,false)
 		for x in [36,57,79,91,112,135,143]:
 			_tree(x,bend(x)+side*rng.randf_range(7.4,8.7),true,false)
 		for i in 370:
 			var x := rng.randf_range(15,319)
+			if absf(x-TURN)<5:
+				continue
 			var d := boundary(x)+rng.randf_range(-1.55,1.8)
 			_site(x,bend(x)+side*d,rng.randf()*PI)
 			_piece("leaves",Vector3.DOWN*.3,Vector3.ONE*rng.randf_range(1.25,2.4),false,Vector3.ZERO,"bush",91)
 		for i in 1900:
 			var x := rng.randf_range(36,317)
 			var d := rng.randf_range(4.05,9.86) if i%2 else rng.randf_range(5,29)
+			if absf(x-TURN)<4:
+				continue
 			var fern := x>145 and d>6 and i%3==0
 			_site(x,bend(x)+d*side,rng.randf()*PI)
 			_piece("leaves",Vector3.DOWN*.065,Vector3.ONE*rng.randf_range(.65,1.7),false,Vector3.ZERO,"fern" if fern else "grass",55)
-		for x in range(153,303,9):
+		for x in range(166,303,9):
 			var z := bend(x)+side*(boundary(x)-.67)
 			_site(x,z,-atan2(bend(x+2)-bend(x-2),4))
 			_piece("bark",Vector3.UP*.43,Vector3(.59,6.8,.59),true,Vector3(0,0,1.48),"tube",95)
@@ -317,3 +367,21 @@ func _portal() -> void:
 			frame = Transform3D(Basis(Vector3.UP,rng.randf()*TAU),Vector3(x,9.48,z))
 			_piece("needles",Vector3.UP*2,Vector3(1.07,.87,1.07),false,Vector3.ZERO,"spruce",117)
 			_piece("bark",Vector3.UP*2.5,Vector3(.31,5.8,.31),false,Vector3.ZERO,"tube",117)
+
+
+func _post_road() -> void:
+	# Leave the carriageway and the post station doors clear.
+	for side in [-1,1]:
+		for x in [4,8,36,47]:
+			if side < 0 and x >= 36:
+				continue
+			_tree(x,side*8.5,true,false)
+		for x in range(8,41,3):
+			_site(x,side*6.45)
+			_piece("stone",Vector3.UP*.3,Vector3(.32,.89,.32),true,Vector3.ZERO,"tube")
+		for x in range(21,123,6):
+			_site(x,side*30)
+			_piece("leaves",Vector3.DOWN*.1,Vector3(2.4,1.8,2.4),false,Vector3.ZERO,"bush",98)
+	_site(44,6.6,-PI/2)
+	_piece("boards",Vector3.UP*1.35,Vector3(.18,3,.18),true)
+	_sign("БИРМЕНБУРГЪ",Vector3(0,2.42,.14),4)

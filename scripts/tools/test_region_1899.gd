@@ -25,6 +25,13 @@ func _run() -> void:
 		forest.append(Vector2(201+x,-27+approach.bend(x)))
 	forest.append(Vector2(607,-27))
 	_strip(forest,true)
+	var turn: float = region.CROSSROAD
+	_strip([Vector2(turn,-218),Vector2(turn,-114)])
+	_strip([Vector2(turn,-114),Vector2(turn,78)],true)
+	_strip([Vector2(turn,78),Vector2(turn,162)])
+	for center: Vector2 in region.PARISHES:
+		_strip([center-Vector2.RIGHT*31,center+Vector2.RIGHT*31])
+	_check_country_seams()
 	_strip([Vector2(170,-251.4)]+region.NORTH+[Vector2(607,-71),Vector2(607,-27)])
 	_strip([Vector2(71,81)]+region.SOUTH+[Vector2(607,-27)])
 	for z in [-71,-27]:
@@ -39,7 +46,8 @@ func _run() -> void:
 	root.add_child(car)
 	for person in get_nodes_in_group(&"street_citizens"):
 		car.add_collision_exception_with(person)
-	for line in [[71,81,71,102],[191,-251.4,214,-251.4],[515,-27,593,-27],
+	for line in [[turn,-122,turn,-104],[turn,68,turn,88],[turn,-29,turn,1],
+			[71,81,71,102],[191,-251.4,214,-251.4],[515,-27,593,-27],
 			[575,-71,600,-71],[607,75,607,51],[155,212,155,248],[489,137,518,137],
 			[756,-27,841,-27],[756,-71,841,-71]]:
 		var a := Vector2(line[0],line[1])
@@ -49,6 +57,18 @@ func _run() -> void:
 	car.free()
 	print("REGION 1899: %d failures" % failures)
 	quit(int(failures>0))
+
+
+func _check_country_seams() -> void:
+	# Probe both sides of each former gap, allowing for trees above the floor.
+	for x in range(203,521,3):
+		for z in [-114.1,-113.9,-102.0,56.0,77.9,78.1]:
+			var p := Vector3(x+.03,0,z)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP*30,p-Vector3.UP,1))
+			if hit.is_empty():
+				failures += 1
+				printerr("Missing country ground ",p)
+				return
 
 
 func _strip(route: Array, forest := false) -> void:
