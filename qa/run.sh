@@ -83,6 +83,8 @@ if [[ $SET == vk-* || $SET == arm-* ]]; then
   cmd=()
   case "$SET" in
     vk-preflight) filter=merchant-gate,merchant-gate-rain,rental-gate,rental-inside,downpour; frames=8; reps=1; warm=8;;
+    vk-safe1080) res=1920x1080; filter=nevsky,downpour,merchant-gate,rental-gate,rental-inside; frames=4; reps=1; warm=6;;
+    vk-safe-*) filter=nevsky,downpour,merchant-gate,rental-gate,rental-inside; frames=5; reps=1; warm=6;;
     vk-low|vk-medium|vk-adaptive) filter=admiralty,nevsky,sadovaya,night,downpour,forest,merchant-gate,merchant-gate-rain,rental-gate,rental-inside;;
     vk-high) filter=admiralty,nevsky,sadovaya,night,downpour,vasilievsky,forest,merchant-gate,merchant-gate-rain,rental-gate,rental-inside;;
     vk-ultra1080) res=1920x1080; filter=nevsky,downpour,winter,isaac,merchant-gate,merchant-gate-rain,rental-gate,rental-inside; frames=12; warm=10;;

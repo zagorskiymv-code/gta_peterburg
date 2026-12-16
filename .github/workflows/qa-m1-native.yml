@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"set":"arm-abba","os":"macos-26","tier":3}]
+        include: [{"set":"vk-safe-low","os":"ubuntu-24.04","tier":0},{"set":"vk-safe-medium","os":"ubuntu-24.04","tier":1},{"set":"vk-safe-high","os":"ubuntu-24.04","tier":2},{"set":"vk-safe-ultra","os":"ubuntu-24.04","tier":3},{"set":"vk-safe-adaptive","os":"ubuntu-24.04","tier":4},{"set":"vk-safe1080","os":"ubuntu-24.04","tier":3}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -18,8 +18,8 @@ jobs:
       TIER: ${{ matrix.tier }}
       BASE_SHA: '01108babbf1c1081643d8a785fcb434b12a15704'
       BASE_TREE: '67c4ad83fa4a6286bdff06a9e52cc6e26a787b03'
-      GAME_SHA: '69461e6c94e6ad10d54503d13f5a4f8c4ae140c5'
-      GAME_TREE: 'f044154d134ee167c1ee261b90a73612a3f18dbb'
+      GAME_SHA: 'd19e63b2dde4d2702e96bdba339ad8fa1c50e980'
+      GAME_TREE: '2b5a934dc2aba73efc8459ffb6cecaff3aeaba95'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
