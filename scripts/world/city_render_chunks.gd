@@ -101,6 +101,7 @@ func configure(district: Node3D) -> void:
 	for tile in tiles:
 		_build_tile(tiles[tile])
 		_publish_batches(false)
+	_add_resident_court_occluders(district)
 	# Never defer a missing facade into gameplay. Jobs cannot outlive configure.
 	_publish_batches(true)
 	_bounds_frame = global_transform
@@ -329,6 +330,42 @@ func _build_tile(buildings: Array) -> void:
 				"path": cached, "pending": false, "usable": true})
 	if not occluder_boxes.is_empty():
 		_build_occluder(local_center, occluder_boxes)
+
+
+## These mapped courts are outside STATIC_ROOTS. Their masonry already
+## stays at full detail at all ranges, with no visibility parent. Use its
+## solid interior for native culling; never install a simplified facade or
+## use the footprint of an entire block (which would seal the well and gate).
+func _add_resident_court_occluders(district: Node3D) -> void:
+	for name_root in [&"Capital1899", &"Region1899"]:
+		var region := district.get_node_or_null(NodePath(name_root))
+		if region == null:
+			continue
+		for court in region.get_children():
+			if not court is Node3D or not court.is_in_group(&"perimeter_courtyards"):
+				continue
+			var center := Transform3D(Basis.IDENTITY, to_local(court.global_position))
+			var world_to_center := (global_transform * center).affine_inverse()
+			var solids: Array[Transform3D] = []
+			for wing in court.get_children():
+				var wall := wing.get_node_or_null("PolygonMasonry") as MeshInstance3D
+				if wall == null or not wing.has_meta(&"plan_polygon") or not wall.is_visible_in_tree() \
+						or wall.visibility_range_begin != 0.0 or wall.visibility_range_end != 0.0 \
+						or not wall.visibility_parent.is_empty() or wall.transparency != 0.0:
+					continue
+				var material := wall.material_override as ShaderMaterial
+				# This specific authored wall is closed masonry, with no
+				# alpha, vertex animation or depth exceptions. Do not copy
+				# arbitrary visual meshes, fences, roofs or colliders.
+				if material == null or material.shader != MASONRY_SHADER:
+					continue
+				var wing_box := _inscribed_court_box(wing.get_meta(&"plan_polygon"), wall.get_aabb().size.y)
+				if wing_box.basis.determinant() > 0.0001:
+					solids.append(world_to_center * wall.global_transform * wing_box)
+			if not solids.is_empty():
+				var occluder := _build_occluder(center.origin, solids)
+				occluder.name = "ResidentCourtOccluder"
+				occluder.set_meta(&"resident_court", court.get_path())
 
 
 ## Conservative unit-box transform inside a convex courtyard wing. A widened
@@ -649,7 +686,7 @@ func _exit_tree() -> void:
 		ResourceLoader.load_threaded_get(record.path)
 
 
-func _build_occluder(center: Vector3, boxes: Array[Transform3D]) -> void:
+func _build_occluder(center: Vector3, boxes: Array[Transform3D]) -> OccluderInstance3D:
 	var box := BoxMesh.new()
 	var arrays := box.surface_get_arrays(0)
 	var unit_vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -670,6 +707,7 @@ func _build_occluder(center: Vector3, boxes: Array[Transform3D]) -> void:
 	instance.occluder = volume
 	add_child(instance, true)
 	_occluders.append(instance)
+	return instance
 
 
 func _window_pattern() -> ImageTexture:

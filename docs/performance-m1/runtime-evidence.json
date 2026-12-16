@@ -1,0 +1,2556 @@
+{
+  "schema": "petersburg-m1-runtime-v2",
+  "baseline": "01108babbf1c1081643d8a785fcb434b12a15704",
+  "tested_render": "d19e63b2dde4d2702e96bdba339ad8fa1c50e980",
+  "renderer_gate": "ae2184d6649202def035ab72263d81c44c1fefbb",
+  "hardware_gameplay_m1_not_verified": true,
+  "render_cases": {
+    "Low": {
+      "views": {
+        "nevsky": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1105.0638000000001,
+              "median": 1220.827,
+              "p95": 1346.853,
+              "p99": 1346.853,
+              "maximum": 1346.853
+            },
+            {
+              "n": 5,
+              "mean": 1275.6608,
+              "median": 1270.638,
+              "p95": 1390.843,
+              "p99": 1390.843,
+              "maximum": 1390.843
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "a0cc9789085215cd5cc6ce360f6b73634411925b493aee8a438fe4ab9534ede3",
+              "a0cc9789085215cd5cc6ce360f6b73634411925b493aee8a438fe4ab9534ede3"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "downpour": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1248.5348,
+              "median": 1255.608,
+              "p95": 1258.072,
+              "p99": 1258.072,
+              "maximum": 1258.072
+            },
+            {
+              "n": 5,
+              "mean": 1295.3884,
+              "median": 1299.754,
+              "p95": 1339.776,
+              "p99": 1339.776,
+              "maximum": 1339.776
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "2cbcbace9cdf9746c30437de4f8ef9c49e84f271acf024be1ffb2510e79f960b",
+              "2cbcbace9cdf9746c30437de4f8ef9c49e84f271acf024be1ffb2510e79f960b"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "merchant-gate": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 185.0122,
+              "median": 186.389,
+              "p95": 195.09,
+              "p99": 195.09,
+              "maximum": 195.09
+            },
+            {
+              "n": 5,
+              "mean": 105.6116,
+              "median": 106.994,
+              "p95": 108.025,
+              "p99": 108.025,
+              "maximum": 108.025
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "0f1adeab405c0f9aa9e51393317236b10a76247dc84d5e58a70ccb04a665ed7d",
+              "0f1adeab405c0f9aa9e51393317236b10a76247dc84d5e58a70ccb04a665ed7d"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-gate": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1321.5618,
+              "median": 1346.233,
+              "p95": 1412.475,
+              "p99": 1412.475,
+              "maximum": 1412.475
+            },
+            {
+              "n": 5,
+              "mean": 103.2272,
+              "median": 103.047,
+              "p95": 107.329,
+              "p99": 107.329,
+              "maximum": 107.329
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "e1f1f08dd5606c989e70b53c440fd7e1f3110071f37fa59241ed7781ae4adcf7",
+              "e1f1f08dd5606c989e70b53c440fd7e1f3110071f37fa59241ed7781ae4adcf7"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-inside": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 122.40740000000001,
+              "median": 122.012,
+              "p95": 126.6,
+              "p99": 126.6,
+              "maximum": 126.6
+            },
+            {
+              "n": 5,
+              "mean": 121.2008,
+              "median": 121.507,
+              "p95": 125.464,
+              "p99": 125.464,
+              "maximum": 125.464
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "f16b3ed6403b2169dc018cbbcb226ff048361082aba15c30dcd05a0d598e7d74",
+              "f16b3ed6403b2169dc018cbbcb226ff048361082aba15c30dcd05a0d598e7d74"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        }
+      },
+      "engine": [
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1280,
+            720
+          ],
+          9068.191,
+          5
+        ],
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1280,
+            720
+          ],
+          9074.955,
+          5
+        ]
+      ],
+      "warnings": [],
+      "hardware": [
+        "CPU(s):                                  4",
+        "Model name:                              Intel(R) Xeon(R) 6975P-C",
+        "NUMA node0 CPU(s):                       0-3"
+      ],
+      "pair": {
+        "viewport": [
+          [
+            1280,
+            720
+          ],
+          [
+            1280,
+            720
+          ]
+        ],
+        "preset": [
+          0,
+          0
+        ],
+        "load_to_ready_ms": [
+          9068.191,
+          9074.955
+        ],
+        "total": [
+          {
+            "ms": {
+              "n": 25,
+              "mean": 796.5160000000001,
+              "median": 1197.901,
+              "p95": 1372.236,
+              "p99": 1412.475,
+              "maximum": 1412.475
+            },
+            "visible_draws": 2272.84,
+            "shadow_draws": 103.2,
+            "visible_primitives": 1184257.04,
+            "shadow_primitives": 72987.6,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.08943999999999999,
+            "npc_move_ms": 0.24036,
+            "npc_pose_ms": 0.40156000000000003,
+            "scales": {
+              "min": 0.670000016689301,
+              "max": 0.670000016689301
+            }
+          },
+          {
+            "ms": {
+              "n": 25,
+              "mean": 580.21776,
+              "median": 121.507,
+              "p95": 1339.776,
+              "p99": 1390.843,
+              "maximum": 1390.843
+            },
+            "visible_draws": 1032.44,
+            "shadow_draws": 103.2,
+            "visible_primitives": 555339.04,
+            "shadow_primitives": 72987.6,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.08796000000000001,
+            "npc_move_ms": 0.24284,
+            "npc_pose_ms": 0.38996,
+            "scales": {
+              "min": 0.670000016689301,
+              "max": 0.670000016689301
+            }
+          }
+        ]
+      }
+    },
+    "Medium": {
+      "views": {
+        "nevsky": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1184.2508,
+              "median": 1324.259,
+              "p95": 1440.415,
+              "p99": 1440.415,
+              "maximum": 1440.415
+            },
+            {
+              "n": 5,
+              "mean": 1186.0819999999999,
+              "median": 1293.746,
+              "p95": 1446.956,
+              "p99": 1446.956,
+              "maximum": 1446.956
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "a4efcf6478b19191bc251d65a3dcee60e6994a3d613a0f482b273288852e8b12",
+              "a4efcf6478b19191bc251d65a3dcee60e6994a3d613a0f482b273288852e8b12"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "downpour": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1355.9376,
+              "median": 1345.622,
+              "p95": 1411.251,
+              "p99": 1411.251,
+              "maximum": 1411.251
+            },
+            {
+              "n": 5,
+              "mean": 1331.6044,
+              "median": 1338.294,
+              "p95": 1356.125,
+              "p99": 1356.125,
+              "maximum": 1356.125
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "aec5da30686144a9568ee5073aa03bd89c6b97b96069f63f4357b99ef02d572f",
+              "aec5da30686144a9568ee5073aa03bd89c6b97b96069f63f4357b99ef02d572f"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "merchant-gate": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 658.2686,
+              "median": 346.981,
+              "p95": 1153.137,
+              "p99": 1153.137,
+              "maximum": 1153.137
+            },
+            {
+              "n": 5,
+              "mean": 201.4324,
+              "median": 198.802,
+              "p95": 220.357,
+              "p99": 220.357,
+              "maximum": 220.357
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "6a84588950273735e7b19e839d61b8fcb772bbfc4e7307c51c78deb81c4827ed",
+              "6a84588950273735e7b19e839d61b8fcb772bbfc4e7307c51c78deb81c4827ed"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-gate": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1519.518,
+              "median": 1515.035,
+              "p95": 1580.127,
+              "p99": 1580.127,
+              "maximum": 1580.127
+            },
+            {
+              "n": 5,
+              "mean": 165.0838,
+              "median": 161.516,
+              "p95": 181.41,
+              "p99": 181.41,
+              "maximum": 181.41
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "0913f6f2a510c2a5ab36325d4be81bb54cd48764ac6f82af9b6990e3fb915073",
+              "0913f6f2a510c2a5ab36325d4be81bb54cd48764ac6f82af9b6990e3fb915073"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-inside": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 187.7986,
+              "median": 184.938,
+              "p95": 206.652,
+              "p99": 206.652,
+              "maximum": 206.652
+            },
+            {
+              "n": 5,
+              "mean": 180.7948,
+              "median": 175.542,
+              "p95": 203.555,
+              "p99": 203.555,
+              "maximum": 203.555
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "df87de2a847a1511360df2ef7a9337e1a755eeaecf3f939c17dba4d53d2a9d90",
+              "df87de2a847a1511360df2ef7a9337e1a755eeaecf3f939c17dba4d53d2a9d90"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        }
+      },
+      "engine": [
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1280,
+            720
+          ],
+          11058.439,
+          5
+        ],
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1280,
+            720
+          ],
+          10337.995,
+          5
+        ]
+      ],
+      "warnings": [],
+      "hardware": [
+        "CPU(s):                                  4",
+        "Model name:                              AMD EPYC 9V74 80-Core Processor",
+        "NUMA node0 CPU(s):                       0-3"
+      ],
+      "pair": {
+        "viewport": [
+          [
+            1280,
+            720
+          ],
+          [
+            1280,
+            720
+          ]
+        ],
+        "preset": [
+          1,
+          1
+        ],
+        "load_to_ready_ms": [
+          11058.439,
+          10337.995
+        ],
+        "total": [
+          {
+            "ms": {
+              "n": 25,
+              "mean": 981.15472,
+              "median": 1295.595,
+              "p95": 1575.407,
+              "p99": 1580.127,
+              "maximum": 1580.127
+            },
+            "visible_draws": 2287.52,
+            "shadow_draws": 176.04000000000002,
+            "visible_primitives": 1255663.92,
+            "shadow_primitives": 122481.6,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.08388,
+            "npc_move_ms": 0.22956,
+            "npc_pose_ms": 0.48200000000000004,
+            "scales": {
+              "min": 0.800000011920929,
+              "max": 0.800000011920929
+            }
+          },
+          {
+            "ms": {
+              "n": 25,
+              "mean": 612.9994800000001,
+              "median": 200.834,
+              "p95": 1375.141,
+              "p99": 1446.956,
+              "maximum": 1446.956
+            },
+            "visible_draws": 1031.52,
+            "shadow_draws": 176.04000000000002,
+            "visible_primitives": 583503.92,
+            "shadow_primitives": 122481.6,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.07456,
+            "npc_move_ms": 0.20772,
+            "npc_pose_ms": 0.43335999999999997,
+            "scales": {
+              "min": 0.800000011920929,
+              "max": 0.800000011920929
+            }
+          }
+        ]
+      }
+    },
+    "High": {
+      "views": {
+        "nevsky": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1003.9068,
+              "median": 875.578,
+              "p95": 1555.824,
+              "p99": 1555.824,
+              "maximum": 1555.824
+            },
+            {
+              "n": 5,
+              "mean": 984.3291999999999,
+              "median": 908.178,
+              "p95": 1511.689,
+              "p99": 1511.689,
+              "maximum": 1511.689
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "3e14e6a337a70e350d2cb61904d395437b613b4b3a18de7d1caa0a550f46f009",
+              "3e14e6a337a70e350d2cb61904d395437b613b4b3a18de7d1caa0a550f46f009"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "downpour": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1396.0358,
+              "median": 1498.244,
+              "p95": 1781.715,
+              "p99": 1781.715,
+              "maximum": 1781.715
+            },
+            {
+              "n": 5,
+              "mean": 1378.9533999999999,
+              "median": 1466.436,
+              "p95": 1761.884,
+              "p99": 1761.884,
+              "maximum": 1761.884
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "3070758880ea3f32c87e6ec2339307851ec99f81d9db44890c822731fd9c4bed",
+              "3070758880ea3f32c87e6ec2339307851ec99f81d9db44890c822731fd9c4bed"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "merchant-gate": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 895.2472,
+              "median": 643.449,
+              "p95": 1588.84,
+              "p99": 1588.84,
+              "maximum": 1588.84
+            },
+            {
+              "n": 5,
+              "mean": 342.2444,
+              "median": 331.998,
+              "p95": 382.161,
+              "p99": 382.161,
+              "maximum": 382.161
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "ad9ef5ba8f3fd6f30ec21c115222bb592c695745cc5e0d8a5349d1bb1888892b",
+              "ad9ef5ba8f3fd6f30ec21c115222bb592c695745cc5e0d8a5349d1bb1888892b"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-gate": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1717.2038,
+              "median": 1718.854,
+              "p95": 1797.818,
+              "p99": 1797.818,
+              "maximum": 1797.818
+            },
+            {
+              "n": 5,
+              "mean": 272.8876,
+              "median": 267.303,
+              "p95": 283.188,
+              "p99": 283.188,
+              "maximum": 283.188
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "a11a6e92fa28bab6df8de100c6b304f8b3e2dc795b07368013ba17788cd7cf2e",
+              "a11a6e92fa28bab6df8de100c6b304f8b3e2dc795b07368013ba17788cd7cf2e"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-inside": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 287.8644,
+              "median": 285.131,
+              "p95": 303.297,
+              "p99": 303.297,
+              "maximum": 303.297
+            },
+            {
+              "n": 5,
+              "mean": 274.4848,
+              "median": 272.237,
+              "p95": 287.868,
+              "p99": 287.868,
+              "maximum": 287.868
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "1e1024c1ee5b40b3c27020349eee7344b399edf5dc5018196176440e57bfc306",
+              "1e1024c1ee5b40b3c27020349eee7344b399edf5dc5018196176440e57bfc306"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        }
+      },
+      "engine": [
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1280,
+            720
+          ],
+          9260.109,
+          5
+        ],
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1280,
+            720
+          ],
+          9122.775,
+          5
+        ]
+      ],
+      "warnings": [],
+      "hardware": [
+        "CPU(s):                                  4",
+        "Model name:                              Intel(R) Xeon(R) 6975P-C",
+        "NUMA node0 CPU(s):                       0-3"
+      ],
+      "pair": {
+        "viewport": [
+          [
+            1280,
+            720
+          ],
+          [
+            1280,
+            720
+          ]
+        ],
+        "preset": [
+          2,
+          2
+        ],
+        "load_to_ready_ms": [
+          9260.109,
+          9122.775
+        ],
+        "total": [
+          {
+            "ms": {
+              "n": 25,
+              "mean": 1060.0516,
+              "median": 891.134,
+              "p95": 1781.715,
+              "p99": 1797.818,
+              "maximum": 1797.818
+            },
+            "visible_draws": 2329.04,
+            "shadow_draws": 503.56000000000006,
+            "visible_primitives": 1321295.1199999999,
+            "shadow_primitives": 340914.07999999996,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.08236,
+            "npc_move_ms": 0.2428,
+            "npc_pose_ms": 0.57124,
+            "scales": {
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "ms": {
+              "n": 25,
+              "mean": 650.57988,
+              "median": 331.998,
+              "p95": 1565.452,
+              "p99": 1761.884,
+              "maximum": 1761.884
+            },
+            "visible_draws": 1039.44,
+            "shadow_draws": 502.96000000000004,
+            "visible_primitives": 594404.72,
+            "shadow_primitives": 340914.07999999996,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.0804,
+            "npc_move_ms": 0.2158,
+            "npc_pose_ms": 0.55488,
+            "scales": {
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    },
+    "Ultra": {
+      "views": {
+        "nevsky": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1853.9353999999998,
+              "median": 2154.92,
+              "p95": 2204.366,
+              "p99": 2204.366,
+              "maximum": 2204.366
+            },
+            {
+              "n": 5,
+              "mean": 1500.1226000000001,
+              "median": 1299.258,
+              "p95": 2096.612,
+              "p99": 2096.612,
+              "maximum": 2096.612
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "a3943bf65be7975e61e1592ef19ac50c3f053818ab31759d9309d0b8c7f4ea9d",
+              "a3943bf65be7975e61e1592ef19ac50c3f053818ab31759d9309d0b8c7f4ea9d"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "downpour": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1922.861,
+              "median": 2131.471,
+              "p95": 2202.497,
+              "p99": 2202.497,
+              "maximum": 2202.497
+            },
+            {
+              "n": 5,
+              "mean": 1881.5324,
+              "median": 2063.032,
+              "p95": 2179.67,
+              "p99": 2179.67,
+              "maximum": 2179.67
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "521dc5680b37a5f7b7c8805307ea289261d8bb0e649ca4edb681537d13aecf46",
+              "521dc5680b37a5f7b7c8805307ea289261d8bb0e649ca4edb681537d13aecf46"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "merchant-gate": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 967.356,
+              "median": 758.563,
+              "p95": 1807.147,
+              "p99": 1807.147,
+              "maximum": 1807.147
+            },
+            {
+              "n": 5,
+              "mean": 550.2902,
+              "median": 557.182,
+              "p95": 569.214,
+              "p99": 569.214,
+              "maximum": 569.214
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "a3667d7fdcf160aead9b4b59f86ba9ad6782726d263335679a6ff025646c8505",
+              "a3667d7fdcf160aead9b4b59f86ba9ad6782726d263335679a6ff025646c8505"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-gate": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 2452.7563999999998,
+              "median": 2433.936,
+              "p95": 2570.708,
+              "p99": 2570.708,
+              "maximum": 2570.708
+            },
+            {
+              "n": 5,
+              "mean": 460.7646000000001,
+              "median": 457.129,
+              "p95": 470.697,
+              "p99": 470.697,
+              "maximum": 470.697
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "dfb648b05538673f156f0908a2432fa3c469e37b5869731a89f95cf7e65eb927",
+              "dfb648b05538673f156f0908a2432fa3c469e37b5869731a89f95cf7e65eb927"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-inside": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 457.4124,
+              "median": 451.021,
+              "p95": 480.403,
+              "p99": 480.403,
+              "maximum": 480.403
+            },
+            {
+              "n": 5,
+              "mean": 442.10699999999997,
+              "median": 437.756,
+              "p95": 461.994,
+              "p99": 461.994,
+              "maximum": 461.994
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "0663fb7c795b3e64be9e90bc06d7f1b75a014d4dd30ecfa5fca4b413f079ec2e",
+              "0663fb7c795b3e64be9e90bc06d7f1b75a014d4dd30ecfa5fca4b413f079ec2e"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        }
+      },
+      "engine": [
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1280,
+            720
+          ],
+          12671.774,
+          5
+        ],
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1280,
+            720
+          ],
+          12521.924,
+          5
+        ]
+      ],
+      "warnings": [],
+      "hardware": [
+        "CPU(s):                                  4",
+        "Model name:                              INTEL(R) XEON(R) PLATINUM 8573C",
+        "NUMA node0 CPU(s):                       0-3"
+      ],
+      "pair": {
+        "viewport": [
+          [
+            1280,
+            720
+          ],
+          [
+            1280,
+            720
+          ]
+        ],
+        "preset": [
+          3,
+          3
+        ],
+        "load_to_ready_ms": [
+          12671.774,
+          12521.924
+        ],
+        "total": [
+          {
+            "ms": {
+              "n": 25,
+              "mean": 1530.8642399999999,
+              "median": 1807.147,
+              "p95": 2506.519,
+              "p99": 2570.708,
+              "maximum": 2570.708
+            },
+            "visible_draws": 2353.6400000000003,
+            "shadow_draws": 1006.32,
+            "visible_primitives": 1362048.6,
+            "shadow_primitives": 542245.92,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.09468000000000001,
+            "npc_move_ms": 0.25676,
+            "npc_pose_ms": 0.7266,
+            "scales": {
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "ms": {
+              "n": 25,
+              "mean": 966.96336,
+              "median": 557.182,
+              "p95": 2145.604,
+              "p99": 2179.67,
+              "maximum": 2179.67
+            },
+            "visible_draws": 1038.64,
+            "shadow_draws": 1004.1200000000001,
+            "visible_primitives": 599106,
+            "shadow_primitives": 542245.92,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.0908,
+            "npc_move_ms": 0.25336,
+            "npc_pose_ms": 0.7072,
+            "scales": {
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    },
+    "GTX 1660 Ti Optimized": {
+      "views": {
+        "nevsky": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1290.3454,
+              "median": 1311.747,
+              "p95": 1363.277,
+              "p99": 1363.277,
+              "maximum": 1363.277
+            },
+            {
+              "n": 5,
+              "mean": 1115.7456,
+              "median": 1223.752,
+              "p95": 1355.972,
+              "p99": 1355.972,
+              "maximum": 1355.972
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "a4efcf6478b19191bc251d65a3dcee60e6994a3d613a0f482b273288852e8b12",
+              "a4efcf6478b19191bc251d65a3dcee60e6994a3d613a0f482b273288852e8b12"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "downpour": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1303.0567999999998,
+              "median": 1294.593,
+              "p95": 1342.46,
+              "p99": 1342.46,
+              "maximum": 1342.46
+            },
+            {
+              "n": 5,
+              "mean": 1284.5834,
+              "median": 1278.846,
+              "p95": 1315.658,
+              "p99": 1315.658,
+              "maximum": 1315.658
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "aec5da30686144a9568ee5073aa03bd89c6b97b96069f63f4357b99ef02d572f",
+              "aec5da30686144a9568ee5073aa03bd89c6b97b96069f63f4357b99ef02d572f"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "merchant-gate": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 582.2636,
+              "median": 277.941,
+              "p95": 1058.01,
+              "p99": 1058.01,
+              "maximum": 1058.01
+            },
+            {
+              "n": 5,
+              "mean": 165.27439999999999,
+              "median": 164.88,
+              "p95": 167.715,
+              "p99": 167.715,
+              "maximum": 167.715
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "6a84588950273735e7b19e839d61b8fcb772bbfc4e7307c51c78deb81c4827ed",
+              "6a84588950273735e7b19e839d61b8fcb772bbfc4e7307c51c78deb81c4827ed"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-gate": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 1338.8319999999999,
+              "median": 1341.052,
+              "p95": 1448.762,
+              "p99": 1448.762,
+              "maximum": 1448.762
+            },
+            {
+              "n": 5,
+              "mean": 136.2682,
+              "median": 136.326,
+              "p95": 140.718,
+              "p99": 140.718,
+              "maximum": 140.718
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "0913f6f2a510c2a5ab36325d4be81bb54cd48764ac6f82af9b6990e3fb915073",
+              "0913f6f2a510c2a5ab36325d4be81bb54cd48764ac6f82af9b6990e3fb915073"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-inside": {
+          "ms": [
+            {
+              "n": 5,
+              "mean": 160.0214,
+              "median": 159.786,
+              "p95": 173.076,
+              "p99": 173.076,
+              "maximum": 173.076
+            },
+            {
+              "n": 5,
+              "mean": 154.10520000000002,
+              "median": 152.89,
+              "p95": 158.886,
+              "p99": 158.886,
+              "maximum": 158.886
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "df87de2a847a1511360df2ef7a9337e1a755eeaecf3f939c17dba4d53d2a9d90",
+              "df87de2a847a1511360df2ef7a9337e1a755eeaecf3f939c17dba4d53d2a9d90"
+            ],
+            "pixels": 921600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        }
+      },
+      "engine": [
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1280,
+            720
+          ],
+          9052.179,
+          5
+        ],
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1280,
+            720
+          ],
+          9047.872,
+          5
+        ]
+      ],
+      "warnings": [],
+      "hardware": [
+        "CPU(s):                                  4",
+        "Model name:                              Intel(R) Xeon(R) 6975P-C",
+        "NUMA node0 CPU(s):                       0-3"
+      ],
+      "pair": {
+        "viewport": [
+          [
+            1280,
+            720
+          ],
+          [
+            1280,
+            720
+          ]
+        ],
+        "preset": [
+          4,
+          4
+        ],
+        "load_to_ready_ms": [
+          9052.179,
+          9047.872
+        ],
+        "total": [
+          {
+            "ms": {
+              "n": 25,
+              "mean": 934.9038400000001,
+              "median": 1243.804,
+              "p95": 1363.277,
+              "p99": 1448.762,
+              "maximum": 1448.762
+            },
+            "visible_draws": 2287.52,
+            "shadow_draws": 176.04000000000002,
+            "visible_primitives": 1255663.92,
+            "shadow_primitives": 122481.6,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.08344,
+            "npc_move_ms": 0.22644000000000003,
+            "npc_pose_ms": 0.38476,
+            "scales": {
+              "min": 0.800000011920929,
+              "max": 0.800000011920929
+            },
+            "render_cpu_ms": {
+              "n": 25,
+              "mean": 5.642199993133544,
+              "median": 5.29400014877319,
+              "p95": 9.9980001449585,
+              "p99": 10.2290000915527,
+              "maximum": 10.2290000915527
+            },
+            "render_gpu_ms": {
+              "n": 25,
+              "mean": 959.8283233642587,
+              "median": 1261.90405273438,
+              "p95": 1415.20300292969,
+              "p99": 1418.02795410156,
+              "maximum": 1418.02795410156
+            }
+          },
+          {
+            "ms": {
+              "n": 25,
+              "mean": 571.19536,
+              "median": 164.88,
+              "p95": 1319.311,
+              "p99": 1355.972,
+              "maximum": 1355.972
+            },
+            "visible_draws": 1031.52,
+            "shadow_draws": 176.04000000000002,
+            "visible_primitives": 583503.92,
+            "shadow_primitives": 122481.6,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.08484,
+            "npc_move_ms": 0.22608,
+            "npc_pose_ms": 0.3828,
+            "scales": {
+              "min": 0.800000011920929,
+              "max": 0.800000011920929
+            },
+            "render_cpu_ms": {
+              "n": 25,
+              "mean": 3.3772399950027467,
+              "median": 1.58599996566772,
+              "p95": 7.90100002288818,
+              "p99": 8.29199981689453,
+              "maximum": 8.29199981689453
+            },
+            "render_gpu_ms": {
+              "n": 25,
+              "mean": 597.1012036132817,
+              "median": 151.567001342773,
+              "p95": 1331.66296386719,
+              "p99": 1350.57604980469,
+              "maximum": 1350.57604980469
+            }
+          }
+        ]
+      }
+    },
+    "Ultra 1080p": {
+      "views": {
+        "nevsky": {
+          "ms": [
+            {
+              "n": 4,
+              "mean": 1437.1535,
+              "median": 1380.4989999999998,
+              "p95": 1885.09,
+              "p99": 1885.09,
+              "maximum": 1885.09
+            },
+            {
+              "n": 4,
+              "mean": 1478.02625,
+              "median": 1348.8229999999999,
+              "p95": 1988.582,
+              "p99": 1988.582,
+              "maximum": 1988.582
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "4dd1ba1f9a2de23e1c2592b0979a99dc3f390390c91fc9c531186af13e55b50b",
+              "4dd1ba1f9a2de23e1c2592b0979a99dc3f390390c91fc9c531186af13e55b50b"
+            ],
+            "pixels": 2073600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "downpour": {
+          "ms": [
+            {
+              "n": 4,
+              "mean": 1903.41475,
+              "median": 1905.604,
+              "p95": 1943.162,
+              "p99": 1943.162,
+              "maximum": 1943.162
+            },
+            {
+              "n": 4,
+              "mean": 1904.80875,
+              "median": 1907.891,
+              "p95": 1932.887,
+              "p99": 1932.887,
+              "maximum": 1932.887
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "2e381a6bc518480418114c084cacf90b754eb3075b44ea808519a24f11345605",
+              "2e381a6bc518480418114c084cacf90b754eb3075b44ea808519a24f11345605"
+            ],
+            "pixels": 2073600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "merchant-gate": {
+          "ms": [
+            {
+              "n": 4,
+              "mean": 1439.447,
+              "median": 1633.5430000000001,
+              "p95": 1649.445,
+              "p99": 1649.445,
+              "maximum": 1649.445
+            },
+            {
+              "n": 4,
+              "mean": 712.86375,
+              "median": 711.306,
+              "p95": 722.661,
+              "p99": 722.661,
+              "maximum": 722.661
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "100138344a5f81d4619ef51b2878aa6323c795acf0800a32ef08cd2ec4b915f5",
+              "100138344a5f81d4619ef51b2878aa6323c795acf0800a32ef08cd2ec4b915f5"
+            ],
+            "pixels": 2073600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-gate": {
+          "ms": [
+            {
+              "n": 4,
+              "mean": 2116.0685,
+              "median": 2116.4755,
+              "p95": 2210.139,
+              "p99": 2210.139,
+              "maximum": 2210.139
+            },
+            {
+              "n": 4,
+              "mean": 649.55725,
+              "median": 652.067,
+              "p95": 661.853,
+              "p99": 661.853,
+              "maximum": 661.853
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "13133829ff7386667319bb679f55ef8dadd937aed5fa3ffe6045d86b9b7920c0",
+              "13133829ff7386667319bb679f55ef8dadd937aed5fa3ffe6045d86b9b7920c0"
+            ],
+            "pixels": 2073600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        },
+        "rental-inside": {
+          "ms": [
+            {
+              "n": 4,
+              "mean": 664.59075,
+              "median": 667.021,
+              "p95": 670.401,
+              "p99": 670.401,
+              "maximum": 670.401
+            },
+            {
+              "n": 4,
+              "mean": 641.1825,
+              "median": 642.066,
+              "p95": 647.901,
+              "p99": 647.901,
+              "maximum": 647.901
+            }
+          ],
+          "pix": {
+            "sha256": [
+              "1b2da4869ff0de634364612484e4588a34914d83304ac7d9778ba3498cf203bf",
+              "1b2da4869ff0de634364612484e4588a34914d83304ac7d9778ba3498cf203bf"
+            ],
+            "pixels": 2073600,
+            "changed": 0,
+            "above8": 0,
+            "above8_pc": 0,
+            "max": 0,
+            "mean_channel": 0
+          }
+        }
+      },
+      "engine": [
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1920,
+            1080
+          ],
+          9466.263,
+          5
+        ],
+        [
+          "4.7.2-stable (official)",
+          true,
+          "llvmpipe (LLVM 20.1.2, 256 bits)",
+          "forward_plus",
+          [
+            1920,
+            1080
+          ],
+          9498.21,
+          5
+        ]
+      ],
+      "warnings": [],
+      "hardware": [
+        "CPU(s):                                  4",
+        "Model name:                              Intel(R) Xeon(R) 6975P-C",
+        "NUMA node0 CPU(s):                       0-3"
+      ],
+      "pair": {
+        "viewport": [
+          [
+            1920,
+            1080
+          ],
+          [
+            1920,
+            1080
+          ]
+        ],
+        "preset": [
+          3,
+          3
+        ],
+        "load_to_ready_ms": [
+          9466.263,
+          9498.21
+        ],
+        "total": [
+          {
+            "ms": {
+              "n": 20,
+              "mean": 1512.1349,
+              "median": 1644.5275,
+              "p95": 2143.313,
+              "p99": 2210.139,
+              "maximum": 2210.139
+            },
+            "visible_draws": 2356.4,
+            "shadow_draws": 1006.4,
+            "visible_primitives": 1384955.3,
+            "shadow_primitives": 544019.95,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.0858,
+            "npc_move_ms": 0.23505000000000004,
+            "npc_pose_ms": 0.6305,
+            "scales": {
+              "min": 1,
+              "max": 1
+            }
+          },
+          {
+            "ms": {
+              "n": 20,
+              "mean": 1077.2877,
+              "median": 711.306,
+              "p95": 1932.887,
+              "p99": 1988.582,
+              "maximum": 1988.582
+            },
+            "visible_draws": 1040.8,
+            "shadow_draws": 1004.2,
+            "visible_primitives": 613182.7,
+            "shadow_primitives": 544019.95,
+            "npc_move_calls": 7.2,
+            "npc_decision_ms": 0.08099999999999999,
+            "npc_move_ms": 0.20869999999999997,
+            "npc_pose_ms": 0.58925,
+            "scales": {
+              "min": 1,
+              "max": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "render_preflight": {
+    "views": {
+      "downpour": {
+        "ms": [
+          {
+            "n": 8,
+            "mean": 1513.766,
+            "median": 1606.4475000000002,
+            "p95": 1669.475,
+            "p99": 1669.475,
+            "maximum": 1669.475
+          },
+          {
+            "n": 8,
+            "mean": 1477.31825,
+            "median": 1646.498,
+            "p95": 1693.778,
+            "p99": 1693.778,
+            "maximum": 1693.778
+          }
+        ],
+        "pix": {
+          "sha256": [
+            "c22a4605fc6adf88ef888735621b5bf7a879910812625adcb710ad9e1b5ec3e5",
+            "c22a4605fc6adf88ef888735621b5bf7a879910812625adcb710ad9e1b5ec3e5"
+          ],
+          "pixels": 921600,
+          "changed": 0,
+          "above8": 0,
+          "above8_pc": 0,
+          "max": 0,
+          "mean_channel": 0
+        }
+      },
+      "merchant-gate": {
+        "ms": [
+          {
+            "n": 8,
+            "mean": 1380.60675,
+            "median": 1485.691,
+            "p95": 1542.063,
+            "p99": 1542.063,
+            "maximum": 1542.063
+          },
+          {
+            "n": 8,
+            "mean": 661.886125,
+            "median": 447.9315,
+            "p95": 1361.113,
+            "p99": 1361.113,
+            "maximum": 1361.113
+          }
+        ],
+        "pix": {
+          "sha256": [
+            "9d05ae43750c736b23005ae43e9bf42af9a5383708417cd1ee9846a94a55b7d2",
+            "9d05ae43750c736b23005ae43e9bf42af9a5383708417cd1ee9846a94a55b7d2"
+          ],
+          "pixels": 921600,
+          "changed": 0,
+          "above8": 0,
+          "above8_pc": 0,
+          "max": 0,
+          "mean_channel": 0
+        }
+      },
+      "merchant-gate-rain": {
+        "ms": [
+          {
+            "n": 3,
+            "mean": 529.8226666666666,
+            "median": 528.539,
+            "p95": 536.472,
+            "p99": 536.472,
+            "maximum": 536.472
+          },
+          {
+            "n": 3,
+            "mean": 385.44533333333334,
+            "median": 387.05,
+            "p95": 396.88,
+            "p99": 396.88,
+            "maximum": 396.88
+          }
+        ],
+        "pix": {
+          "sha256": [
+            "ce9a797cf88fbea7ddbe00a3b4fbb386aa773421a5a422b4b0ca8470bbf340fc",
+            "ce9a797cf88fbea7ddbe00a3b4fbb386aa773421a5a422b4b0ca8470bbf340fc"
+          ],
+          "pixels": 921600,
+          "changed": 0,
+          "above8": 0,
+          "above8_pc": 0,
+          "max": 0,
+          "mean_channel": 0
+        }
+      },
+      "rental-gate": {
+        "ms": [
+          {
+            "n": 8,
+            "mean": 1713.475875,
+            "median": 1794.952,
+            "p95": 1976.049,
+            "p99": 1976.049,
+            "maximum": 1976.049
+          },
+          {
+            "n": 8,
+            "mean": 359.4095,
+            "median": 356.7605,
+            "p95": 383.253,
+            "p99": 383.253,
+            "maximum": 383.253
+          }
+        ],
+        "pix": {
+          "sha256": [
+            "7c9f1c2e73f9c58ccbf3ec1caada2ab96d2f28358d664b507199ab5004a4737c",
+            "7c9f1c2e73f9c58ccbf3ec1caada2ab96d2f28358d664b507199ab5004a4737c"
+          ],
+          "pixels": 921600,
+          "changed": 0,
+          "above8": 0,
+          "above8_pc": 0,
+          "max": 0,
+          "mean_channel": 0
+        }
+      },
+      "rental-inside": {
+        "ms": [
+          {
+            "n": 8,
+            "mean": 350.0115,
+            "median": 346.1165,
+            "p95": 368.559,
+            "p99": 368.559,
+            "maximum": 368.559
+          },
+          {
+            "n": 8,
+            "mean": 341.320375,
+            "median": 341.339,
+            "p95": 350.68,
+            "p99": 350.68,
+            "maximum": 350.68
+          }
+        ],
+        "pix": {
+          "sha256": [
+            "bb6b25ec7b3870a06b8de5bcf74336bc9902b25384f864166af7f251bece641e",
+            "bb6b25ec7b3870a06b8de5bcf74336bc9902b25384f864166af7f251bece641e"
+          ],
+          "pixels": 921600,
+          "changed": 0,
+          "above8": 0,
+          "above8_pc": 0,
+          "max": 0,
+          "mean_channel": 0
+        }
+      }
+    },
+    "engine": [
+      [
+        "4.7.2-stable (official)",
+        true,
+        "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "forward_plus",
+        [
+          1280,
+          720
+        ],
+        9025.651,
+        5
+      ],
+      [
+        "4.7.2-stable (official)",
+        true,
+        "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "forward_plus",
+        [
+          1280,
+          720
+        ],
+        9105.997,
+        5
+      ]
+    ],
+    "warnings": [],
+    "hardware": [
+      "CPU(s):                                  4",
+      "Model name:                              Intel(R) Xeon(R) 6975P-C",
+      "NUMA node0 CPU(s):                       0-3"
+    ],
+    "pair": {
+      "viewport": [
+        [
+          1280,
+          720
+        ],
+        [
+          1280,
+          720
+        ]
+      ],
+      "preset": [
+        3,
+        3
+      ],
+      "load_to_ready_ms": [
+        9025.651,
+        9105.997
+      ],
+      "total": [
+        {
+          "ms": {
+            "n": 32,
+            "mean": 1239.46503125,
+            "median": 1507.3490000000002,
+            "p95": 1965.206,
+            "p99": 1976.049,
+            "maximum": 1976.049
+          },
+          "visible_draws": 2338.5,
+          "shadow_draws": 1029.90625,
+          "visible_primitives": 1370756.125,
+          "shadow_primitives": 562410.53125,
+          "npc_move_calls": 5.5,
+          "npc_decision_ms": 0.06887499999999999,
+          "npc_move_ms": 0.1710625,
+          "npc_pose_ms": 0.50765625,
+          "scales": {
+            "min": 1,
+            "max": 1
+          }
+        },
+        {
+          "ms": {
+            "n": 32,
+            "mean": 709.9835625000001,
+            "median": 404.784,
+            "p95": 1691.295,
+            "p99": 1693.778,
+            "maximum": 1693.778
+          },
+          "visible_draws": 695.40625,
+          "shadow_draws": 1027.15625,
+          "visible_primitives": 417190.875,
+          "shadow_primitives": 562410.53125,
+          "npc_move_calls": 5.5,
+          "npc_decision_ms": 0.074375,
+          "npc_move_ms": 0.18865625,
+          "npc_pose_ms": 0.5759687499999999,
+          "scales": {
+            "min": 1,
+            "max": 1
+          }
+        }
+      ]
+    }
+  },
+  "run_ids": {
+    "preflight": 49777953765,
+    "matrix": 49780754514,
+    "safe_gates": 49781691486,
+    "experimental_cpu": 49779366604
+  },
+  "adaptive_reference": [],
+  "local_cpu_isolation": {
+    "pools": {
+      "base": {
+        "n": 1296,
+        "mean": 20.82640046296296,
+        "median": 18.0365,
+        "p95": 37.455,
+        "p99": 75.461
+      },
+      "safe": {
+        "n": 1296,
+        "mean": 23.502016975308642,
+        "median": 20.8555,
+        "p95": 37.293,
+        "p99": 98.288
+      },
+      "candidate": {
+        "n": 1296,
+        "mean": 26.081770833333334,
+        "median": 21.707500000000003,
+        "p95": 48.399,
+        "p99": 99.775
+      }
+    },
+    "runs": [
+      {
+        "label": "isolated-1-base",
+        "n": 648,
+        "mean": 22.58643672839506,
+        "median": 19.378999999999998,
+        "p95": 42.135,
+        "p99": 79.482
+      },
+      {
+        "label": "isolated-2-safe",
+        "n": 648,
+        "mean": 22.960364197530865,
+        "median": 21.097,
+        "p95": 34.274,
+        "p99": 74.184
+      },
+      {
+        "label": "isolated-3-candidate",
+        "n": 648,
+        "mean": 25.657510802469133,
+        "median": 20.3405,
+        "p95": 53.300000000000004,
+        "p99": 121.58500000000001
+      },
+      {
+        "label": "isolated-4-candidate",
+        "n": 648,
+        "mean": 26.50603086419753,
+        "median": 23.844,
+        "p95": 45.366,
+        "p99": 66.845
+      },
+      {
+        "label": "isolated-5-safe",
+        "n": 648,
+        "mean": 24.04366975308642,
+        "median": 20.525,
+        "p95": 40.266,
+        "p99": 111.753
+      },
+      {
+        "label": "isolated-6-base",
+        "n": 648,
+        "mean": 19.066364197530866,
+        "median": 16.5685,
+        "p95": 36.01,
+        "p99": 70.749
+      }
+    ]
+  },
+  "experimental_virtual_macos26": {
+    "views": {
+      "admiralty": {
+        "ms": [
+          {
+            "n": 288,
+            "mean": 12.994888888888887,
+            "median": 11.068000000000001,
+            "p95": 22.27,
+            "p99": 35.705,
+            "maximum": 74.265
+          },
+          {
+            "n": 288,
+            "mean": 17.027114583333333,
+            "median": 16.045,
+            "p95": 28.11,
+            "p99": 35.82,
+            "maximum": 45.676
+          }
+        ],
+        "pix": {}
+      },
+      "nevsky": {
+        "ms": [
+          {
+            "n": 288,
+            "mean": 10.531864583333334,
+            "median": 8.879000000000001,
+            "p95": 17.692,
+            "p99": 31.724,
+            "maximum": 73.471
+          },
+          {
+            "n": 288,
+            "mean": 13.155319444444444,
+            "median": 12.691,
+            "p95": 20.129,
+            "p99": 23.733,
+            "maximum": 27.944
+          }
+        ],
+        "pix": {}
+      },
+      "sadovaya": {
+        "ms": [
+          {
+            "n": 288,
+            "mean": 12.621416666666667,
+            "median": 11.181000000000001,
+            "p95": 23.424,
+            "p99": 29.965,
+            "maximum": 50.251
+          },
+          {
+            "n": 288,
+            "mean": 15.886947916666665,
+            "median": 14.4175,
+            "p95": 26.451,
+            "p99": 67.554,
+            "maximum": 87.936
+          }
+        ],
+        "pix": {}
+      },
+      "night": {
+        "ms": [
+          {
+            "n": 288,
+            "mean": 10.72459375,
+            "median": 9.7835,
+            "p95": 17.912,
+            "p99": 19.664,
+            "maximum": 21.692
+          },
+          {
+            "n": 288,
+            "mean": 15.088729166666667,
+            "median": 13.634,
+            "p95": 23.452,
+            "p99": 51.354,
+            "maximum": 115.938
+          }
+        ],
+        "pix": {}
+      },
+      "downpour": {
+        "ms": [
+          {
+            "n": 288,
+            "mean": 9.72579513888889,
+            "median": 8.757000000000001,
+            "p95": 15.594,
+            "p99": 16.984,
+            "maximum": 17.496
+          },
+          {
+            "n": 288,
+            "mean": 12.522920138888889,
+            "median": 11.3535,
+            "p95": 20.492,
+            "p99": 31.881,
+            "maximum": 60.493
+          }
+        ],
+        "pix": {}
+      },
+      "vasilievsky": {
+        "ms": [
+          {
+            "n": 288,
+            "mean": 8.806322916666666,
+            "median": 7.0525,
+            "p95": 15.795,
+            "p99": 35.75,
+            "maximum": 47.472
+          },
+          {
+            "n": 288,
+            "mean": 10.9679375,
+            "median": 9.169,
+            "p95": 19.077,
+            "p99": 50.053,
+            "maximum": 69.474
+          }
+        ],
+        "pix": {}
+      },
+      "petersburg": {
+        "ms": [
+          {
+            "n": 288,
+            "mean": 8.988409722222222,
+            "median": 8.035,
+            "p95": 16.477,
+            "p99": 18.971,
+            "maximum": 22.088
+          },
+          {
+            "n": 288,
+            "mean": 10.226333333333335,
+            "median": 8.17,
+            "p95": 17.382,
+            "p99": 46.344,
+            "maximum": 72.978
+          }
+        ],
+        "pix": {}
+      },
+      "forest": {
+        "ms": [
+          {
+            "n": 288,
+            "mean": 10.58251388888889,
+            "median": 9.8585,
+            "p95": 17.43,
+            "p99": 24.631,
+            "maximum": 38.86
+          },
+          {
+            "n": 288,
+            "mean": 8.669798611111112,
+            "median": 7.1445,
+            "p95": 15.267,
+            "p99": 26.754,
+            "maximum": 58.057
+          }
+        ],
+        "pix": {}
+      },
+      "merchant-gate": {
+        "ms": [
+          {
+            "n": 288,
+            "mean": 13.096722222222223,
+            "median": 12.193,
+            "p95": 21.368,
+            "p99": 31.203,
+            "maximum": 47.422
+          },
+          {
+            "n": 288,
+            "mean": 10.744993055555556,
+            "median": 8.712499999999999,
+            "p95": 19.097,
+            "p99": 54.111,
+            "maximum": 75.338
+          }
+        ],
+        "pix": {}
+      },
+      "rental-inside": {
+        "ms": [
+          {
+            "n": 288,
+            "mean": 10.508753472222223,
+            "median": 9.4845,
+            "p95": 18.689,
+            "p99": 22.649,
+            "maximum": 38.682
+          },
+          {
+            "n": 288,
+            "mean": 8.431277777777778,
+            "median": 7.16,
+            "p95": 14.421,
+            "p99": 25.724,
+            "maximum": 61.559
+          }
+        ],
+        "pix": {}
+      }
+    },
+    "engine": [
+      [
+        "4.7.2-stable (official)",
+        false,
+        "HEADLESS",
+        "forward_plus",
+        [
+          64,
+          64
+        ],
+        10706.375,
+        10
+      ],
+      [
+        "4.7.2-stable (official)",
+        false,
+        "HEADLESS",
+        "forward_plus",
+        [
+          64,
+          64
+        ],
+        10118.971,
+        10
+      ]
+    ],
+    "warnings": [],
+    "hardware": [
+      "Apple M1 (Virtual)",
+      "VirtualMac2,1"
+    ],
+    "pair": {
+      "viewport": [
+        [
+          64,
+          64
+        ],
+        [
+          64,
+          64
+        ]
+      ],
+      "preset": [
+        3,
+        3
+      ],
+      "load_to_ready_ms": [
+        10118.971,
+        10706.375
+      ],
+      "total": [
+        {
+          "ms": {
+            "n": 2880,
+            "mean": 10.858128125,
+            "median": 9.5175,
+            "p95": 18.693,
+            "p99": 27.272,
+            "maximum": 74.265
+          },
+          "npc_move_calls": 9.25590277777778,
+          "npc_decision_ms": 0.1427774305555555,
+          "npc_move_ms": 0.38694583333333327,
+          "npc_pose_ms": 0.7676927083333335
+        },
+        {
+          "ms": {
+            "n": 2880,
+            "mean": 12.272137152777777,
+            "median": 10.547,
+            "p95": 22.681,
+            "p99": 44.049,
+            "maximum": 115.938
+          },
+          "npc_move_calls": 9.25590277777778,
+          "npc_decision_ms": 0.18034340277777774,
+          "npc_move_ms": 0.46257499999999996,
+          "npc_pose_ms": 1.0147916666666665
+        }
+      ]
+    }
+  },
+  "gameplay": {
+    "menu": [
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/petersburg_district.tscn",
+        "end": "(-175.9657, 0.106, -469.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 246.557,
+        "menu_to_scene_ms": 5783.872,
+        "mission": "",
+        "mode": "free",
+        "moving": 4,
+        "scale": 0.670000016689301,
+        "start": "(-177.8033, 0.105687, -468.7941)",
+        "status": 0,
+        "step": 0,
+        "taa": false,
+        "tier": 0,
+        "walk_m": 1.95113706588745
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/petersburg_district.tscn",
+        "end": "(-175.9657, 0.106, -469.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 200.011,
+        "menu_to_scene_ms": 5786.971,
+        "mission": "",
+        "mode": "free",
+        "moving": 4,
+        "scale": 0.800000011920929,
+        "start": "(-177.8033, 0.105687, -468.7941)",
+        "status": 0,
+        "step": 0,
+        "taa": false,
+        "tier": 1,
+        "walk_m": 1.95113706588745
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/petersburg_district.tscn",
+        "end": "(-175.9657, 0.106, -469.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 197.121,
+        "menu_to_scene_ms": 5777.847,
+        "mission": "",
+        "mode": "free",
+        "moving": 4,
+        "scale": 1,
+        "start": "(-177.8033, 0.105687, -468.7941)",
+        "status": 0,
+        "step": 0,
+        "taa": true,
+        "tier": 2,
+        "walk_m": 1.95113706588745
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/petersburg_district.tscn",
+        "end": "(-175.9657, 0.106, -469.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 199.285,
+        "menu_to_scene_ms": 5773.224,
+        "mission": "",
+        "mode": "free",
+        "moving": 4,
+        "scale": 1,
+        "start": "(-177.8033, 0.105687, -468.7941)",
+        "status": 0,
+        "step": 0,
+        "taa": true,
+        "tier": 3,
+        "walk_m": 1.95113706588745
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/petersburg_district.tscn",
+        "end": "(-175.9657, 0.106, -469.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 200.113,
+        "menu_to_scene_ms": 5748.801,
+        "mission": "",
+        "mode": "free",
+        "moving": 4,
+        "scale": 0.800000011920929,
+        "start": "(-177.8033, 0.105687, -468.7941)",
+        "status": 0,
+        "step": 0,
+        "taa": false,
+        "tier": 4,
+        "walk_m": 1.95113706588745
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/new_game.tscn",
+        "end": "(23.88, 0.025122, 111.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 200.232,
+        "menu_to_scene_ms": 5758.197,
+        "mission": "again_twenty_five",
+        "mode": "story",
+        "moving": 1,
+        "scale": 1,
+        "start": "(23.88, 0.025122, 111.45)",
+        "status": 1,
+        "step": 0,
+        "taa": true,
+        "tier": 3,
+        "walk_m": 0
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/continue_game.tscn",
+        "end": "(0.0, 0.000264, 12.0)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 201.533,
+        "menu_to_scene_ms": 5837.384,
+        "mission": "again_twenty_five",
+        "mode": "continue",
+        "moving": 2,
+        "scale": 1,
+        "start": "(0.0, 0.000264, 12.0)",
+        "status": 1,
+        "step": 0,
+        "taa": true,
+        "tier": 3,
+        "walk_m": 0
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/petersburg_district.tscn",
+        "end": "(-175.9657, 0.106, -469.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 199.182,
+        "menu_to_scene_ms": 5813.101,
+        "mission": "",
+        "mode": "free",
+        "moving": 4,
+        "scale": 0.670000016689301,
+        "start": "(-177.8033, 0.105687, -468.7941)",
+        "status": 0,
+        "step": 0,
+        "taa": false,
+        "tier": 0,
+        "walk_m": 1.95113706588745
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/petersburg_district.tscn",
+        "end": "(-175.9657, 0.106, -469.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 199.111,
+        "menu_to_scene_ms": 5822.769,
+        "mission": "",
+        "mode": "free",
+        "moving": 4,
+        "scale": 0.800000011920929,
+        "start": "(-177.8033, 0.105687, -468.7941)",
+        "status": 0,
+        "step": 0,
+        "taa": false,
+        "tier": 1,
+        "walk_m": 1.95113706588745
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/petersburg_district.tscn",
+        "end": "(-175.9657, 0.106, -469.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 205.786,
+        "menu_to_scene_ms": 5869.589,
+        "mission": "",
+        "mode": "free",
+        "moving": 4,
+        "scale": 1,
+        "start": "(-177.8033, 0.105687, -468.7941)",
+        "status": 0,
+        "step": 0,
+        "taa": true,
+        "tier": 2,
+        "walk_m": 1.95113706588745
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/petersburg_district.tscn",
+        "end": "(-175.9657, 0.106, -469.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 200.514,
+        "menu_to_scene_ms": 5849.942,
+        "mission": "",
+        "mode": "free",
+        "moving": 4,
+        "scale": 1,
+        "start": "(-177.8033, 0.105687, -468.7941)",
+        "status": 0,
+        "step": 0,
+        "taa": true,
+        "tier": 3,
+        "walk_m": 1.95113706588745
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/petersburg_district.tscn",
+        "end": "(-175.9657, 0.106, -469.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 200.895,
+        "menu_to_scene_ms": 5806.09,
+        "mission": "",
+        "mode": "free",
+        "moving": 4,
+        "scale": 0.800000011920929,
+        "start": "(-177.8033, 0.105687, -468.7941)",
+        "status": 0,
+        "step": 0,
+        "taa": false,
+        "tier": 4,
+        "walk_m": 1.95113706588745
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/new_game.tscn",
+        "end": "(23.88, 0.025122, 111.45)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 201.592,
+        "menu_to_scene_ms": 5858.534,
+        "mission": "again_twenty_five",
+        "mode": "story",
+        "moving": 1,
+        "scale": 1,
+        "start": "(23.88, 0.025122, 111.45)",
+        "status": 1,
+        "step": 0,
+        "taa": true,
+        "tier": 3,
+        "walk_m": 0
+      },
+      {
+        "citizens": 316,
+        "city": "res://scenes/world/continue_game.tscn",
+        "end": "(0.0, 0.000264, 12.0)",
+        "failures": 0,
+        "grounded": 100,
+        "intro_ms": 201.037,
+        "menu_to_scene_ms": 5854.845,
+        "mission": "again_twenty_five",
+        "mode": "continue",
+        "moving": 2,
+        "scale": 1,
+        "start": "(0.0, 0.000264, 12.0)",
+        "status": 1,
+        "step": 0,
+        "taa": true,
+        "tier": 3,
+        "walk_m": 0
+      }
+    ],
+    "world": [
+      "CENTER 1899: 514 checks, 0 failures",
+      "CAPITAL: 0 failures",
+      "REGION 1899: 0 failures",
+      "RESIDENTIAL: 3780 surveyed profile apertures checked; 0 failures",
+      "PERFORMANCE STREAMING: 0 failures",
+      "GAS POOL MASKS: 359 sources, 6 embedded, 22976 sectors checked; 0 failures",
+      "STATIC DEPTH: 4 districts, 9 welded sources, 237595 shadow-enabled instances; 6435462 -> 2145154 position records (inventory, not visible GPU work); 0 failures",
+      "RESIDENT COURT OCCLUSION: 14 courts, 840 triangles, 3096 checks, 0 failures"
+    ],
+    "mobility": [
+      "MOBILITY EQUIVALENCE: 1683 sweeps, 712 obstructed, 0 failures",
+      "TRAFFIC VISUAL LOD: 0 failures",
+      "DISTRICT TRAFFIC: 0 failures",
+      "TRAFFIC margin 0.934 m noticed true end (4.911641, 0.000937, 0.0)",
+      "HUMAN CROWD: 0 failures",
+      "HORSE STRIDE samples=16395 worst slide=0.0229mm gap error=0.0081mm failures=0",
+      "WHEEL BRIDGE Benz Victoria arched canal drive=1; travel 13.55 m; 388 probes, 0 misses; max |tyre gap| 0.0149 m; max chassis angle error 1.08 deg; PASS",
+      "WHEEL BRIDGE Benz Victoria drivable Palace leaf drive=1; travel 8.02 m; 268 probes, 0 misses; max |tyre gap| 0.0010 m; max chassis angle error 0.00 deg; PASS",
+      "WHEEL BRIDGE Benz Victoria arched canal drive=-1; travel 7.03 m; 104 probes, 0 misses; max |tyre gap| 0.0272 m; max chassis angle error 1.31 deg; PASS",
+      "WHEEL BRIDGE Benz Victoria drivable Palace leaf drive=-1; travel 8.00 m; 116 probes, 0 misses; max |tyre gap| 0.0015 m; max chassis angle error 0.00 deg; PASS",
+      "WHEEL BRIDGE Гоночный 1899 arched canal drive=1; travel 13.57 m; 304 probes, 0 misses; max |tyre gap| 0.0198 m; max chassis angle error 1.05 deg; PASS",
+      "WHEEL BRIDGE Гоночный 1899 drivable Palace leaf drive=1; travel 8.01 m; 184 probes, 0 misses; max |tyre gap| 0.0010 m; max chassis angle error 0.00 deg; PASS",
+      "WHEEL BRIDGE Гоночный 1899 arched canal drive=-1; travel 7.02 m; 104 probes, 0 misses; max |tyre gap| 0.0274 m; max chassis angle error 1.27 deg; PASS",
+      "WHEEL BRIDGE Гоночный 1899 drivable Palace leaf drive=-1; travel 8.05 m; 120 probes, 0 misses; max |tyre gap| 0.0014 m; max chassis angle error 0.00 deg; PASS",
+      "BRIDGE WHEEL CONTACT: 0 failures",
+      "BICYCLE CONTROLS: 0 failures"
+    ],
+    "fixtures": [
+      "TRAFFIC INTERACTIONS: 0 failures",
+      "HORSE CARRIAGES: 0 failures",
+      "TRAFFIC INTERACTIONS: 0 failures",
+      "HORSE CARRIAGES: 0 failures"
+    ]
+  }
+}

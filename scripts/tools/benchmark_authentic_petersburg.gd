@@ -15,6 +15,7 @@ var clock_node: Node
 var out: String
 var rendered: bool
 var cpu_steps: bool
+var render_timing: bool
 var results: Array[Dictionary] = []
 
 func _initialize() -> void:
@@ -71,6 +72,9 @@ func _run() -> void:
 	var t2:=Time.get_ticks_usec()
 	prefs.apply_graphics(root)
 	Engine.max_fps=0
+	render_timing=rendered and (_arg("--render-timing")=="1" or prefs.dynamic_resolution)
+	if render_timing:
+		RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(),true)
 	root.disable_3d=true
 	if rendered: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	hero=city.get_node("PlayerSpawn/Player") as CharacterBody3D
@@ -94,7 +98,10 @@ func _run() -> void:
 	var report:={"engine":Engine.get_version_info().string,"rendered":rendered,"display":DisplayServer.get_name(),
 		"adapter":RenderingServer.get_video_adapter_name() if rendered else "HEADLESS","method":RenderingServer.get_current_rendering_method(),
 		"viewport":[root.size.x,root.size.y],"render_scale":root.scaling_3d_scale,"preset":preset,"native":_arg("--native","1"),
-		"seed":SEED,"ticks_hz":Engine.physics_ticks_per_second,"load_resource_ms":(t1-t0)/1000.0,"load_to_ready_ms":(t2-t0)/1000.0,
+		"seed":SEED,"ticks_hz":Engine.physics_ticks_per_second,"render_timing":render_timing,
+		"adapter_vendor":RenderingServer.get_video_adapter_vendor() if rendered else "",
+		"scaling_mode":root.scaling_3d_mode,"atlas_px":Preferences.SHADOW_ATLASES[prefs.shadow_quality],
+		"root_occlusion":root.use_occlusion_culling,"load_resource_ms":(t1-t0)/1000.0,"load_to_ready_ms":(t2-t0)/1000.0,
 		"memory_end":_mem(),"views":results}
 	report["preset_check"]={
 		"taa":root.use_taa,"texture_quality":prefs.texture_quality,"mipmap_bias":root.texture_mipmap_bias,
@@ -160,6 +167,9 @@ func _view(v: Dictionary, frames: int, reps:int, warm:int, probe: bool) -> bool:
 	for n in reps:
 		var times:=PackedFloat64Array()
 		var draws:=0.0;var shadows:=0.0;var prim:=0.0;var shadow_prim:=0.0
+		var scales:=PackedFloat32Array()
+		var render_cpu:=PackedFloat64Array()
+		var render_gpu:=PackedFloat64Array()
 		Citizen.benchmark_usec=Vector4i.ZERO
 		var last:=Time.get_ticks_usec()
 		for f in frames:
@@ -173,6 +183,10 @@ func _view(v: Dictionary, frames: int, reps:int, warm:int, probe: bool) -> bool:
 			times.append((now-last)/1000.0)
 			last=now
 			if rendered:
+				scales.append(root.scaling_3d_scale)
+				if render_timing:
+					render_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid))
+					render_gpu.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
 				draws+=RenderingServer.viewport_get_render_info(rid,RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 				shadows+=RenderingServer.viewport_get_render_info(rid,RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW,RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
 				prim+=RenderingServer.viewport_get_render_info(rid,RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE,RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
@@ -183,7 +197,10 @@ func _view(v: Dictionary, frames: int, reps:int, warm:int, probe: bool) -> bool:
 		if rendered:
 			all_times.append_array(times)
 			row.merge({"ticks_ms":Array(times),"visible_draws":draws/frames,"shadow_draws":shadows/frames,
-				"visible_primitives":prim/frames,"shadow_primitives":shadow_prim/frames})
+				"visible_primitives":prim/frames,"shadow_primitives":shadow_prim/frames,"scales":Array(scales)})
+			if render_timing:
+				row["render_cpu_ms"]=Array(render_cpu)
+				row["render_gpu_ms"]=Array(render_gpu)
 		elif cpu_steps:
 			row["simulation_step_us"]=Array(times).map(func(ms):return ms*1000.0)
 		rows.append(row)
