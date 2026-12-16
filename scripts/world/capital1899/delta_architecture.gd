@@ -14,7 +14,6 @@ func build() -> void:
 		_crossing(link)
 	_vatny()
 	_trinity_square()
-	_quay_landmarks()
 	city.frame = Transform3D.IDENTITY
 
 
@@ -42,14 +41,10 @@ func _crossing(link: Array) -> void:
 
 
 func _vatny() -> void:
-	for lot in city.survey.vatny_works:
-		city._house(lot,"brick",city.Facade.MONUMENT)
-		city._site(lot[0],lot[1],lot[4])
-		# Low industrial roof ridge, vents and a masonry stack.
-		for u in [-.3,0.,.15]:
-			city._piece("slate",Vector3(lot[2]*u,7.36,0),Vector3(2,.76,1.3))
-		city._piece("brick",Vector3(lot[2]*.4,10,0),Vector3(1.05,7,1.05),false,Vector3.ZERO,"tube",260)
-		city._piece("burnt",Vector3(lot[2]*.4,13.43,0),Vector3(1.24,.42,1.24),false,Vector3.ZERO,"tube",260)
+	for i in city.survey.vatny_works.size():
+		# The old monument consumes one palette draw per shed.
+		city.rng.randi()
+		city.island_landmarks.build_brick_hall(city.survey.vatny_works[i],i == 0)
 
 
 func _pavilion(lot: Array, wall: String, height: float) -> void:
@@ -99,20 +94,3 @@ func _trinity_square() -> void:
 		city._piece("boards",Vector3(0,1.28,side*3.8),Vector3(1.36,2.53,.1))
 		city._piece("slate",Vector3(0,3.21,side*3.12),Vector3(2.47,.2,1.71))
 	city.front_doors.append(city.frame.translated_local(Vector3(0,0,3.8)))
-
-
-func _quay_landmarks() -> void:
-	# Leave the Academy's five OSM courtyard holes open, including its
-	# circular court. The drum sits over the river-facing entrance only.
-	var sites: Dictionary = city.AddressBook.data.sites
-	var academy: Array = sites["165182"].center
-	city._site(academy[0],academy[1],atan(16./23.))
-	city._piece("cream",Vector3(0,10.95,6.27),Vector3(3.8,1.74,3.1),false,Vector3.ZERO,"tube",280)
-	city._piece("slate",Vector3(0,11.67,6.27),Vector3(.41,.34,.33),false,Vector3.ZERO,"kazan_dome",280)
-	# The former port customs house is on the Malaya Neva, behind
-	# the northern exchange warehouse, not by the university steps.
-	var customs: Array = sites["28566721"].center
-	city._site(customs[0],customs[1],-atan(16./33.))
-	city._piece("ochre",Vector3.UP*11.05,Vector3(3.67,2.2,3.67),false,Vector3.ZERO,"tube",280)
-	city._piece("trim",Vector3.UP*12.23,Vector3(4,.3,4),false,Vector3.ZERO,"tube",280)
-	city._piece("copper",Vector3.UP*12.38,Vector3.ONE*.39,false,Vector3.ZERO,"kazan_dome",280)

@@ -5,6 +5,7 @@ from pathlib import Path
 from shapely.geometry import Polygon, Point, LineString
 from shapely.ops import unary_union
 from historic_sites import outline
+from northern_islands import OBOLENSKY_ID
 
 root = Path(__file__).parent
 plan = json.loads((root / "plan.json").read_text())
@@ -30,7 +31,8 @@ fixed = [
     (-270,-405,39,42,0), (-289,-597,27,17,math.pi/2),
     (36,-398,43,21,-math.atan(3/13)), (166,-360,28,13,0),
 ]
-plots = [outline(lot) for lot in houses + plan["palaces"] + plan["fort_houses"]
+replaced, = [lot for lot in plan["lots"] if lot[:2] == plan["replaced_island_house"]]
+plots = [outline(lot) for lot in [house for house in houses if house != replaced] + plan["palaces"] + plan["fort_houses"]
          + plan["arsenal"] + plan["kaz_parts"] + plan["vatny_works"] + plan["trinity"] + fixed]
 occupied = unary_union(plots)
 # Allow only sub-centimetre discrepancies where rounded parts of one building meet.
@@ -83,7 +85,14 @@ for key, site in records['sites'].items():
     assert footprint.is_valid and land.covers(footprint), key
     assert footprint.disjoint(streets.union(walks)), key
     assert footprint.disjoint(occupied), key
+    if key == OBOLENSKY_ID:
+        assert outline(replaced).covers(footprint) and site["levels"] == 4
     assert all(footprint.distance(Point(pt))>.2 for pt in plan['trees']+plan['lights']), key
+    if site.get("hipped"):
+        hip = site["hipped"]
+        tiled = unary_union([Polygon([(hip[j],hip[j+2]) for j in range(i,i+9,3)])
+                            for i in range(0,len(hip),9)])
+        assert abs(tiled.symmetric_difference(footprint).area) < .014, ("uncovered roof",key)
     raw = site['roof']
     roof = unary_union([Polygon(list(zip(raw[i:i+6:2],raw[i+1:i+6:2]))) for i in range(0,len(raw),6)])
     assert roof.symmetric_difference(footprint).area < .01, key

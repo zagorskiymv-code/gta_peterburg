@@ -7,6 +7,7 @@ const Finish = preload("res://scripts/world/district_surfaces.gd")
 const Water = preload("res://scripts/world/water_death_zone.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
 const Frontages = preload("res://scripts/world/isaac1899/frontages.gd")
+const IslandLandmarks = preload("res://scripts/world/capital1899/island_landmarks.gd")
 const AddressBook = preload("res://scripts/world/capital1899/addresses.json")
 const DESTINATIONS := {
 	"Николаевский мост":Vector2(-362,-474.5), "Знаменская площадь":Vector2(166,-378),
@@ -50,6 +51,8 @@ const STREET_LABELS := {
 
 var address_edges: Array = []
 var survey: Dictionary = Survey.data
+@onready var island_landmarks := IslandLandmarks.new(self)
+@onready var island_residential = preload("res://scripts/world/capital1899/island_residential.gd").new(survey.get("estate_shores",[]))
 var front_doors: Array[Transform3D] = []
 var court_floors: Array[Transform3D] = []
 var southern_roads: Array[Transform3D] = []
@@ -72,6 +75,13 @@ func _ready() -> void:
 		var point: Array = AddressBook.data.nevsky[key].center
 		addresses[Vector2i(roundi(point[0]),roundi(point[1]))] = key
 	for lot in survey.lots:
+		if lot.slice(0,2) == survey.replaced_island_house:
+			# Consume the original 15 m non-shop house's palette and
+			# sign draws so unrelated facades retain their seeded finishes.
+			rng.randi()
+			if rng.randf()<.32:
+				rng.randi()
+			continue
 		var osm: String = addresses.get(Vector2i(roundi(lot[0]),roundi(lot[1])),"")
 		if osm in ["1028087","1588865"]:
 			_house(lot,"rose",Facade.MONUMENT)
@@ -384,6 +394,17 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "") ->
 		wall = tint
 	var frontage := facade == Facade.HOUSE or facade == Facade.STREET_WING
 	var shop := frontage and absf(z+487-(x+208)*.23077)<27 and x>-190 and x<182 and w>=7 and w<27
+	var island: String = "" if monument else island_residential.district(Vector2(x,z))
+	if not island.is_empty():
+		# Advance the original facade RNG even though the island work is
+		# selected by coordinates. Houses beyond the survey stay identical.
+		var sign_title := ""
+		if shop or (frontage and w>15 and rng.randf()<.32):
+			sign_title = ["КНИГИ","ЧАЙ И КОФЕ","БУЛОЧНАЯ","МОДЫ","СУКНА","АПТЕКА"][rng.randi()%6]
+		wall = island_residential.shell(island,lot,wall,not wing)
+		_piece(wall,Vector3.UP*(h*.5-.09),Vector3(w,h+.27,d),true,Vector3.ZERO,"box",310)
+		island_residential.build(self,lot,island,wall,frontage,wing,sign_title)
+		return
 	_piece(wall,Vector3.UP*(h*.5-.09),Vector3(w,h+.27,d),true,Vector3.ZERO,"box",310)
 	_piece("stone",Vector3.UP*.36,Vector3(w+.14,.81,d+.15))
 	_piece("trim",Vector3.UP*(h-.29),Vector3(w+.44,.32,d+.48))
@@ -558,11 +579,9 @@ func _monuments() -> void:
 			_piece("trim",Vector3(x-1.5+cos(a)*1.48,1.79+sin(a)*1.42,14.4),Vector3(.58,.36,.63),false,Vector3(0,0,a+PI/2))
 	_sign("ГОСТИНЫЙ ДВОРЪ",Vector3(0,6.84,15.1),11)
 	# Exchange and paired rostral columns.
-	_house([-289,-597,27,17,PI/2,3],"",Facade.MONUMENT)
-	_site(-289,-597,PI/2)
-	for i in range(-5,6):
-		_column(Vector3(i*2.52,0,11),10.7,.92)
-	_pediment(28,10.8,11)
+	# Keep the original monument wall-colour draw in the city seed stream.
+	rng.randi()
+	island_landmarks.build_exchange()
 	# Stand clear of the terminal portico shafts and the two warehouses.
 	for z in [-610,-587]:
 		_site(-273,z)
@@ -781,7 +800,10 @@ func _modern_sites() -> void:
 			height = 8.0
 		elif key in ["3107676","284113","69741370"]:
 			height = 2.25*float(record.levels)+.6
-		builder.build_house(quarter,"Site"+key,record,height,record.levels,Color(record.color),true)
+		if record.has("quay_yaw"):
+			island_landmarks.build(quarter,key,record)
+		else:
+			builder.build_house(quarter,"Site"+key,record,height,record.levels,Color(record.color),true)
 		var outline := Frontages.points(record.walls[0])
 		_address_outline(outline,_period_address(record.address))
 	for record in AddressBook.data.nevsky.values():
@@ -793,16 +815,6 @@ func _modern_sites() -> void:
 		_address_outline(outline,_period_address(record.address))
 	var profiles := preload("res://scripts/world/capital1899/historic_architecture.gd").new(self)
 	profiles.resurrection_domes(self,Vector3(17.45,10.2,-537.5),Vector3(.208,.31,.208))
-	var museum: Array = AddressBook.data.sites["3296328"].center
-	_site(museum[0],museum[1],atan(.75))
-	_piece("celadon",Vector3.UP*11.9,Vector3(4.5,4.2,4.5),false,Vector3.ZERO,"tube",310)
-	for i in 8:
-		var a := PI*i/4.
-		_piece("panes",Vector3(2.23*sin(a),12,2.23*cos(a)),Vector3(.83,2.65,.16),false,Vector3(0,a,0),"box",230)
-	for y in [10.4,13.8]:
-		_piece("trim",Vector3.UP*y,Vector3(4.9,.4,4.9),false,Vector3.ZERO,"tube",310)
-	_piece("copper",Vector3.UP*14,Vector3.ONE*.46,false,Vector3.ZERO,"kazan_dome",310)
-	_piece("gold",Vector3.UP*17,Vector3.ONE*1.35,false,Vector3.ZERO,"sack",310)
 	# Upper storey over Galernaya. The carriageway stays clear below.
 	_site(-312,-420)
 	_piece("ochre",Vector3.UP*8.15,Vector3(6,3.8,13),true)
