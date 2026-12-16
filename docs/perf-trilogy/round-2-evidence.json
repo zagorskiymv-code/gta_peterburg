@@ -1,0 +1,3497 @@
+{
+  "benchmark": "R2 true Free Play with exact visual settings",
+  "fresh_base": {
+    "sha": "65b46ff2568a7e8c52fc17cfd2b6a1e4cc079d6a",
+    "tree": "7f83500a6a34a0b3c9cd1589b1eccdc99b1ae6d1"
+  },
+  "runtime_and_fixture_candidate": {
+    "sha": "def2819c5b41f7e7e6c83ad8143e80eb72fdaa72",
+    "tree": "78445628580292669b81ea2e866aeb5c028b13dd"
+  },
+  "physical_m1": false,
+  "rows_are": [
+    "base",
+    "candidate"
+  ],
+  "baseline_run": 49882221849,
+  "baseline_results": {
+    "153720595722": {
+      "name": "verify (live, winter, 3, 1920x1080, 18, ubuntu-24.04)",
+      "env": [
+        "4.7.2-stable (official)",
+        true,
+        "X11",
+        "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "forward_plus",
+        3,
+        [
+          1920,
+          1080
+        ],
+        93667.384,
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        }
+      ],
+      "result": {
+        "finish": {
+          "active_citizens": 316,
+          "at": [
+            -42.25,
+            0.00900010764598846,
+            -626.84130859375
+          ],
+          "camera": [
+            -0.296705961227417,
+            3.14159250259399,
+            -1.6562042404189e-8
+          ],
+          "carriages": 4,
+          "cars": 6,
+          "citizens": 316,
+          "eye": [
+            -42.25,
+            2.72683787345886,
+            -631.162780761719
+          ],
+          "fog": 0.00179999996908009,
+          "fog_enabled": true,
+          "fov": 64,
+          "grounded": true,
+          "hero_visible": true,
+          "hour": 12.0462290833333,
+          "rain": 0,
+          "scale": 1,
+          "wetness": 0
+        },
+        "grounded": 18,
+        "heap_end": 1084075936,
+        "heap_peak": 1098574852,
+        "moved_m": 0.158692464232445,
+        "name": "winter",
+        "nodes": 87055,
+        "render_cpu_ms": {
+          "max": 20.3770008087158,
+          "mean": 15.026777850257,
+          "n": 18,
+          "p50": 14.2589998245239,
+          "p95": 20.3770008087158,
+          "p99": 20.3770008087158
+        },
+        "render_device_ms": {
+          "max": 5223.01220703125,
+          "mean": 2162.33894178602,
+          "n": 18,
+          "p50": 2013.28002929688,
+          "p95": 5223.01220703125,
+          "p99": 5223.01220703125
+        },
+        "scale_range": [
+          1,
+          1
+        ],
+        "shadow_draws": 1322.83333333333,
+        "shadow_primitives": 993667.555555556,
+        "start": {
+          "active_citizens": 316,
+          "at": [
+            -42.25,
+            0.00842033326625824,
+            -627
+          ],
+          "camera": [
+            -0.296705961227417,
+            3.14159250259399,
+            -1.6562042404189e-8
+          ],
+          "carriages": 4,
+          "cars": 6,
+          "citizens": 316,
+          "eye": [
+            -42.25,
+            2.72408962249756,
+            -631.303283691406
+          ],
+          "fog": 0.00179999996908009,
+          "fog_enabled": true,
+          "fov": 64,
+          "grounded": true,
+          "hero_visible": true,
+          "hour": 12.0412024166667,
+          "rain": 0,
+          "scale": 1,
+          "wetness": 0
+        },
+        "ticks": 18,
+        "visible_draws": 5158.33333333333,
+        "visible_primitives": 2334309.66666667,
+        "vram": 798836928,
+        "wall_ms": {
+          "max": 5269.687,
+          "mean": 2241.40266666667,
+          "n": 18,
+          "p50": 2126.489,
+          "p95": 5269.687,
+          "p99": 5269.687
+        }
+      }
+    },
+    "153720595894": {
+      "name": "verify (live, nevsky, 3, 1920x1080, 18, ubuntu-24.04)",
+      "env": [
+        "4.7.2-stable (official)",
+        true,
+        "X11",
+        "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "forward_plus",
+        3,
+        [
+          1920,
+          1080
+        ],
+        131395.077,
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        }
+      ],
+      "result": {
+        "finish": {
+          "active_citizens": 316,
+          "at": [
+            -177.492965698242,
+            0.106000237166882,
+            -468.904907226562
+          ],
+          "camera": [
+            -0.296705961227417,
+            -1.22759997844696,
+            -5.1347090135323e-8
+          ],
+          "carriages": 4,
+          "cars": 6,
+          "citizens": 316,
+          "eye": [
+            -181.575820922852,
+            2.82663679122925,
+            -467.445922851562
+          ],
+          "fog": 0.00179999996908009,
+          "fog_enabled": true,
+          "fov": 64,
+          "grounded": true,
+          "hero_visible": true,
+          "hour": 12.2629039333333,
+          "rain": 0,
+          "scale": 1,
+          "wetness": 0
+        },
+        "grounded": 18,
+        "heap_end": 1072692208,
+        "heap_peak": 1086967332,
+        "moved_m": 0.311626434326172,
+        "name": "nevsky",
+        "nodes": 87055,
+        "render_cpu_ms": {
+          "max": 8.1899995803833,
+          "mean": 6.45344440142314,
+          "n": 18,
+          "p50": 6.24499988555908,
+          "p95": 8.1899995803833,
+          "p99": 8.1899995803833
+        },
+        "render_device_ms": {
+          "max": 9823.7724609375,
+          "mean": 1869.07241482205,
+          "n": 18,
+          "p50": 1199.07299804688,
+          "p95": 9823.7724609375,
+          "p99": 9823.7724609375
+        },
+        "scale_range": [
+          1,
+          1
+        ],
+        "shadow_draws": 1737.77777777778,
+        "shadow_primitives": 1203123.77777778,
+        "start": {
+          "active_citizens": 316,
+          "at": [
+            -177.78645324707,
+            0.105999872088432,
+            -468.800140380859
+          ],
+          "camera": [
+            -0.296705961227417,
+            -1.22759997844696,
+            -5.1347090135323e-8
+          ],
+          "carriages": 4,
+          "cars": 6,
+          "citizens": 316,
+          "eye": [
+            -181.840530395508,
+            2.82160353660583,
+            -467.351409912109
+          ],
+          "fog": 0.00179999996908009,
+          "fog_enabled": true,
+          "fov": 64,
+          "grounded": true,
+          "hero_visible": true,
+          "hour": 12.2578847166667,
+          "rain": 0,
+          "scale": 1,
+          "wetness": 0
+        },
+        "ticks": 18,
+        "visible_draws": 1602.61111111111,
+        "visible_primitives": 1127192.88888889,
+        "vram": 790654080,
+        "wall_ms": {
+          "max": 9859.736,
+          "mean": 1751.81272222222,
+          "n": 18,
+          "p50": 1234.892,
+          "p95": 9859.736,
+          "p99": 9859.736
+        }
+      }
+    },
+    "153720595976": {
+      "name": "verify (live, rental, 3, 1920x1080, 18, ubuntu-24.04)",
+      "env": [
+        "4.7.2-stable (official)",
+        true,
+        "X11",
+        "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "forward_plus",
+        3,
+        [
+          1920,
+          1080
+        ],
+        87541.109,
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        }
+      ],
+      "result": {
+        "finish": {
+          "active_citizens": 316,
+          "at": [
+            95.9999847412109,
+            0.054998368024826,
+            183.670227050781
+          ],
+          "camera": [
+            -0.296705961227417,
+            3.11640455663564e-8,
+            -1.65620637204711e-8
+          ],
+          "carriages": 4,
+          "cars": 6,
+          "citizens": 316,
+          "eye": [
+            95.9999847412109,
+            2.77564716339111,
+            188.005996704102
+          ],
+          "fog": 0.00179999996908009,
+          "fog_enabled": true,
+          "fov": 64,
+          "grounded": true,
+          "hero_visible": true,
+          "hour": 12.9295596,
+          "rain": 0,
+          "scale": 1,
+          "wetness": 0
+        },
+        "grounded": 18,
+        "heap_end": 1071988960,
+        "heap_peak": 1086358964,
+        "moved_m": 0.3118896484375,
+        "name": "rental",
+        "nodes": 87055,
+        "render_cpu_ms": {
+          "max": 6.03900003433228,
+          "mean": 3.98738888899485,
+          "n": 18,
+          "p50": 3.88700008392334,
+          "p95": 6.03900003433228,
+          "p99": 6.03900003433228
+        },
+        "render_device_ms": {
+          "max": 3280.71606445312,
+          "mean": 1085.61038208008,
+          "n": 18,
+          "p50": 685.427978515625,
+          "p95": 3280.71606445312,
+          "p99": 3280.71606445312
+        },
+        "scale_range": [
+          1,
+          1
+        ],
+        "shadow_draws": 2275.5,
+        "shadow_primitives": 1085878.66666667,
+        "start": {
+          "active_citizens": 316,
+          "at": [
+            95.9999847412109,
+            0.054998368024826,
+            183.982116699219
+          ],
+          "camera": [
+            -0.296705961227417,
+            3.11640455663564e-8,
+            -1.65620637204711e-8
+          ],
+          "carriages": 4,
+          "cars": 6,
+          "citizens": 316,
+          "eye": [
+            95.9999847412109,
+            2.77053928375244,
+            188.28727722168
+          ],
+          "fog": 0.00179999996908009,
+          "fog_enabled": true,
+          "fov": 64,
+          "grounded": true,
+          "hero_visible": true,
+          "hour": 12.9245304,
+          "rain": 0,
+          "scale": 1,
+          "wetness": 0
+        },
+        "ticks": 18,
+        "visible_draws": 219.222222222222,
+        "visible_primitives": 157623,
+        "vram": 790334256,
+        "wall_ms": {
+          "max": 3318.991,
+          "mean": 1030.11577777778,
+          "n": 18,
+          "p50": 711.633,
+          "p95": 3318.991,
+          "p99": 3318.991
+        }
+      }
+    },
+    "153720596009": {
+      "name": "verify (headless, nevsky, 3, -, 180, macos-26)",
+      "env": [
+        "4.7.2-stable (official)",
+        false,
+        "headless",
+        "HEADLESS",
+        "forward_plus",
+        3,
+        [
+          64,
+          64
+        ],
+        9271.21,
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        }
+      ],
+      "result": {
+        "finish": {
+          "active_citizens": 316,
+          "at": [
+            -174.285461425781,
+            0.0270001888275146,
+            -469.900390625
+          ],
+          "camera": [
+            -0.296705961227417,
+            -1.22759997844696,
+            -5.1347090135323e-8
+          ],
+          "carriages": 4,
+          "cars": 6,
+          "citizens": 316,
+          "eye": [
+            -178.365249633789,
+            2.74661207199097,
+            -468.450347900391
+          ],
+          "fog": 0.00179999996908009,
+          "fog_enabled": true,
+          "fov": 64,
+          "grounded": true,
+          "hero_visible": true,
+          "hour": 12.3082734,
+          "rain": 0,
+          "scale": 1,
+          "wetness": 0
+        },
+        "grounded": 180,
+        "heap_end": 833834988,
+        "heap_peak": 833874877,
+        "moved_m": 3.67065858840942,
+        "name": "nevsky",
+        "nodes": 87055,
+        "start": {
+          "active_citizens": 316,
+          "at": [
+            -177.78645324707,
+            0.105999872088432,
+            -468.800140380859
+          ],
+          "camera": [
+            -0.296705961227417,
+            -1.22759997844696,
+            -5.1347090135323e-8
+          ],
+          "carriages": 4,
+          "cars": 6,
+          "citizens": 316,
+          "eye": [
+            -181.840530395508,
+            2.82160377502441,
+            -467.351409912109
+          ],
+          "fog": 0.00179999996908009,
+          "fog_enabled": true,
+          "fov": 64,
+          "grounded": true,
+          "hero_visible": true,
+          "hour": 12.2579417333333,
+          "rain": 0,
+          "scale": 1,
+          "wetness": 0
+        },
+        "ticks": 180,
+        "wall_ms": {
+          "max": 104.548,
+          "mean": 12.8514888888889,
+          "n": 180,
+          "p50": 10.647,
+          "p95": 19.984,
+          "p99": 47.119
+        }
+      }
+    },
+    "153720596268": {
+      "name": "verify (live, wet_night, 3, 1920x1080, 18, ubuntu-24.04)",
+      "env": [
+        "4.7.2-stable (official)",
+        true,
+        "X11",
+        "llvmpipe (LLVM 20.1.2, 256 bits)",
+        "forward_plus",
+        3,
+        [
+          1920,
+          1080
+        ],
+        110803.905,
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        }
+      ],
+      "result": {
+        "finish": {
+          "active_citizens": 316,
+          "at": [
+            -60.6976928710938,
+            0.0270001590251923,
+            -452.268920898438
+          ],
+          "camera": [
+            -0.296705961227417,
+            -1.97999966144562,
+            -1.25899774161553e-7
+          ],
+          "carriages": 4,
+          "cars": 6,
+          "citizens": 316,
+          "eye": [
+            -64.6754302978516,
+            2.7476282119751,
+            -453.994018554688
+          ],
+          "fog": 0.00595000013709068,
+          "fog_enabled": true,
+          "fov": 64,
+          "grounded": true,
+          "hero_visible": true,
+          "hour": 22.5128859,
+          "rain": 1,
+          "scale": 1,
+          "wetness": 1
+        },
+        "grounded": 18,
+        "heap_end": 1077628674,
+        "heap_peak": 1092116466,
+        "moved_m": 0.311608999967575,
+        "name": "wet_night",
+        "nodes": 87055,
+        "render_cpu_ms": {
+          "max": 10.7779998779297,
+          "mean": 8.38349999321832,
+          "n": 18,
+          "p50": 7.78399991989136,
+          "p95": 10.7779998779297,
+          "p99": 10.7779998779297
+        },
+        "render_device_ms": {
+          "max": 7137.0390625,
+          "mean": 2330.65581597222,
+          "n": 18,
+          "p50": 2392.31591796875,
+          "p95": 7137.0390625,
+          "p99": 7137.0390625
+        },
+        "scale_range": [
+          1,
+          1
+        ],
+        "shadow_draws": 442.888888888889,
+        "shadow_primitives": 288650.666666667,
+        "start": {
+          "active_citizens": 316,
+          "at": [
+            -60.9835968017578,
+            0.026999831199646,
+            -452.392852783203
+          ],
+          "camera": [
+            -0.296705961227417,
+            -1.97999966144562,
+            -1.25899774161553e-7
+          ],
+          "carriages": 4,
+          "cars": 6,
+          "citizens": 316,
+          "eye": [
+            -64.9333267211914,
+            2.74254035949707,
+            -454.105743408203
+          ],
+          "fog": 0.00595000013709068,
+          "fog_enabled": true,
+          "fov": 64,
+          "grounded": true,
+          "hero_visible": true,
+          "hour": 22.50786575,
+          "rain": 1,
+          "scale": 1,
+          "wetness": 1
+        },
+        "ticks": 18,
+        "visible_draws": 2848.66666666667,
+        "visible_primitives": 1547721,
+        "vram": 793805536,
+        "wall_ms": {
+          "max": 7183.054,
+          "mean": 2301.18622222222,
+          "n": 18,
+          "p50": 1796.393,
+          "p95": 7183.054,
+          "p99": 7183.054
+        }
+      }
+    }
+  },
+  "paired_run": 49883705501,
+  "software_renderer": {
+    "nevsky:3": {
+      "job": 153725856486,
+      "artifact": 17038688931,
+      "engine": "4.7.2-stable (official)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "mode": "forward_plus",
+      "preset": 3,
+      "graphics": [
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        },
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        }
+      ],
+      "load_ms": [
+        131164.807,
+        131918.84
+      ],
+      "rendered": true,
+      "samples": {
+        "nevsky": {
+          "ticks": [
+            18,
+            18
+          ],
+          "grounded": [
+            18,
+            18
+          ],
+          "moved_m": [
+            0.311626434326172,
+            0.311626434326172
+          ],
+          "nodes": [
+            87055,
+            87055
+          ],
+          "wall_ms": [
+            {
+              "max": 8311.911,
+              "mean": 1618.82694444444,
+              "n": 18,
+              "p50": 1221.147,
+              "p95": 8311.911,
+              "p99": 8311.911
+            },
+            {
+              "max": 9783.363,
+              "mean": 1712.86972222222,
+              "n": 18,
+              "p50": 1233.201,
+              "p95": 9783.363,
+              "p99": 9783.363
+            }
+          ],
+          "heap_peak": [
+            1086943576,
+            1087016370
+          ],
+          "heap_end": [
+            1072674344,
+            1072741246
+          ],
+          "visible_draws": [
+            1602.66666666667,
+            1602.44444444444
+          ],
+          "shadow_draws": [
+            1737.77777777778,
+            1737.77777777778
+          ],
+          "visible_primitives": [
+            1127193.22222222,
+            1127160.88888889
+          ],
+          "shadow_primitives": [
+            1203123.77777778,
+            1203123.77777778
+          ],
+          "vram": [
+            790803632,
+            790498768
+          ],
+          "render_cpu_ms": [
+            {
+              "max": 10.206000328064,
+              "mean": 7.0707778400845,
+              "n": 18,
+              "p50": 7.02299976348877,
+              "p95": 10.206000328064,
+              "p99": 10.206000328064
+            },
+            {
+              "max": 9.28899955749512,
+              "mean": 6.88327773412069,
+              "n": 18,
+              "p50": 6.86899995803833,
+              "p95": 9.28899955749512,
+              "p99": 9.28899955749512
+            }
+          ],
+          "render_device_ms": [
+            {
+              "max": 8278.89453125,
+              "mean": 1730.35087754991,
+              "n": 18,
+              "p50": 1184.44201660156,
+              "p95": 8278.89453125,
+              "p99": 8278.89453125
+            },
+            {
+              "max": 9750.69140625,
+              "mean": 1812.21525065104,
+              "n": 18,
+              "p50": 1197.0400390625,
+              "p95": 9750.69140625,
+              "p99": 9750.69140625
+            }
+          ],
+          "scale_range": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "states": {
+            "start": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.00016300000208246956,
+              "fog": 0.00179999996908009,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 0
+            },
+            "finish": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.000059000004029030606,
+              "fog": 0.00179999996908009,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 0
+            }
+          },
+          "pixels": {
+            "start": {
+              "sha": [
+                "0e5c51a81d9e963c8426fa594fde36ce21e6ed8c0d2b8f22b4e082a45c0a32e0",
+                "ab1acedb9d5f428a9f93596f281392086b523cdc864aa2eed3ec992d5da0c880"
+              ],
+              "above8": 11420,
+              "above8_pc": 0.550733,
+              "exact": false,
+              "mean_abs_rgb": 0.379649,
+              "max": 113,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            "finish": {
+              "sha": [
+                "cc2d38499030c0d86289eebbcf1e1e22d7c44ddbbd4611cb25fca83cf333d070",
+                "c5c87e6c1c131129d1a0d571228d6520707d4be81ab70ec9ff357c9eeefce517"
+              ],
+              "above8": 10440,
+              "above8_pc": 0.503472,
+              "exact": false,
+              "mean_abs_rgb": 0.390057,
+              "max": 177,
+              "scale": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    "winter:3": {
+      "job": 153725856721,
+      "artifact": 17038863367,
+      "engine": "4.7.2-stable (official)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "mode": "forward_plus",
+      "preset": 3,
+      "graphics": [
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        },
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        }
+      ],
+      "load_ms": [
+        75733.105,
+        79565.888
+      ],
+      "rendered": true,
+      "samples": {
+        "winter": {
+          "ticks": [
+            18,
+            18
+          ],
+          "grounded": [
+            18,
+            18
+          ],
+          "moved_m": [
+            0.158692464232445,
+            0.158692464232445
+          ],
+          "nodes": [
+            87055,
+            87055
+          ],
+          "wall_ms": [
+            {
+              "max": 4698.054,
+              "mean": 1954.82461111111,
+              "n": 18,
+              "p50": 1833.449,
+              "p95": 4698.054,
+              "p99": 4698.054
+            },
+            {
+              "max": 5290.135,
+              "mean": 1972.31316666667,
+              "n": 18,
+              "p50": 1818.87,
+              "p95": 5290.135,
+              "p99": 5290.135
+            }
+          ],
+          "heap_peak": [
+            1099006324,
+            1098562974
+          ],
+          "heap_end": [
+            1084508924,
+            1084071694
+          ],
+          "visible_draws": [
+            5158.33333333333,
+            5158.33333333333
+          ],
+          "shadow_draws": [
+            1322.77777777778,
+            1322.72222222222
+          ],
+          "visible_primitives": [
+            2334309.66666667,
+            2334309.66666667
+          ],
+          "shadow_primitives": [
+            993667.555555556,
+            993667.555555556
+          ],
+          "vram": [
+            799981696,
+            799033424
+          ],
+          "render_cpu_ms": [
+            {
+              "max": 20.6900005340576,
+              "mean": 14.2854999436273,
+              "n": 18,
+              "p50": 13.3599996566772,
+              "p95": 20.6900005340576,
+              "p99": 20.6900005340576
+            },
+            {
+              "max": 18.1690006256104,
+              "mean": 12.5492221514384,
+              "n": 18,
+              "p50": 12.1940002441406,
+              "p95": 18.1690006256104,
+              "p99": 18.1690006256104
+            }
+          ],
+          "render_device_ms": [
+            {
+              "max": 4655.009765625,
+              "mean": 1885.41848076714,
+              "n": 18,
+              "p50": 1780.9580078125,
+              "p95": 4655.009765625,
+              "p99": 4655.009765625
+            },
+            {
+              "max": 5250.06591796875,
+              "mean": 1845.79304334852,
+              "n": 18,
+              "p50": 1737.16101074219,
+              "p95": 5250.06591796875,
+              "p99": 5250.06591796875
+            }
+          ],
+          "scale_range": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "states": {
+            "start": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.0004620000000699065,
+              "fog": 0.00179999996908009,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 0
+            },
+            "finish": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.0005179999979887384,
+              "fog": 0.00179999996908009,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 0
+            }
+          },
+          "pixels": {
+            "start": {
+              "sha": [
+                "1ddac26642ab2cbfb03503969f00f49985dbb01dee1fe01fbfaeeed35da2be79",
+                "12bf621dda2a2e55f7448ff27a589913ad77a97dc866b24003fdac1b08795c53"
+              ],
+              "above8": 5235,
+              "above8_pc": 0.252459,
+              "exact": false,
+              "mean_abs_rgb": 0.255561,
+              "max": 109,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            "finish": {
+              "sha": [
+                "9b6524b2599626a4937596b51d9fa0a26193ac84d1cd374fea5e327ca5b884ca",
+                "109c96ed17cf18d274c115fa45cd0d901cbae95d1178c21791ca625d57447ed6"
+              ],
+              "above8": 10003,
+              "above8_pc": 0.482398,
+              "exact": false,
+              "mean_abs_rgb": 0.319324,
+              "max": 159,
+              "scale": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    "wet_night:1": {
+      "job": 153725856757,
+      "artifact": 17040502219,
+      "engine": "4.7.2-stable (official)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "mode": "forward_plus",
+      "preset": 1,
+      "graphics": [
+        {
+          "city": 1,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 1,
+          "mipmap_bias": 0.349999994039536,
+          "npc": 24,
+          "reflections": false,
+          "scale": 0.800000011920929,
+          "scaling": 1,
+          "shadow": 1,
+          "shadow_atlas": 2048,
+          "shadow_distance": 1,
+          "taa": false,
+          "texture": 1,
+          "vegetation": 0.9,
+          "view": 0.9,
+          "water": 0.5,
+          "weather": 1
+        },
+        {
+          "city": 1,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 1,
+          "mipmap_bias": 0.349999994039536,
+          "npc": 24,
+          "reflections": false,
+          "scale": 0.800000011920929,
+          "scaling": 1,
+          "shadow": 1,
+          "shadow_atlas": 2048,
+          "shadow_distance": 1,
+          "taa": false,
+          "texture": 1,
+          "vegetation": 0.9,
+          "view": 0.9,
+          "water": 0.5,
+          "weather": 1
+        }
+      ],
+      "load_ms": [
+        80232.548,
+        78289.656
+      ],
+      "rendered": true,
+      "samples": {
+        "wet_night": {
+          "ticks": [
+            18,
+            18
+          ],
+          "grounded": [
+            18,
+            18
+          ],
+          "moved_m": [
+            0.311608999967575,
+            0.311608999967575
+          ],
+          "nodes": [
+            87055,
+            87055
+          ],
+          "wall_ms": [
+            {
+              "max": 5526.196,
+              "mean": 1268.12222222222,
+              "n": 18,
+              "p50": 735.815,
+              "p95": 5526.196,
+              "p99": 5526.196
+            },
+            {
+              "max": 5289.857,
+              "mean": 1262.16527777778,
+              "n": 18,
+              "p50": 732.846,
+              "p95": 5289.857,
+              "p99": 5289.857
+            }
+          ],
+          "heap_peak": [
+            1021657637,
+            1021715059
+          ],
+          "heap_end": [
+            1015227765,
+            1015285187
+          ],
+          "visible_draws": [
+            2813.33333333333,
+            2813.33333333333
+          ],
+          "shadow_draws": [
+            341.166666666667,
+            341.166666666667
+          ],
+          "visible_primitives": [
+            1481912,
+            1481912
+          ],
+          "shadow_primitives": [
+            258312.666666667,
+            258312.666666667
+          ],
+          "vram": [
+            590542496,
+            586348192
+          ],
+          "render_cpu_ms": [
+            {
+              "max": 11.1750001907349,
+              "mean": 7.5896111064487,
+              "n": 18,
+              "p50": 7.06099987030029,
+              "p95": 11.1750001907349,
+              "p99": 11.1750001907349
+            },
+            {
+              "max": 10.3009996414185,
+              "mean": 7.40516665246752,
+              "n": 18,
+              "p50": 7.12200021743774,
+              "p95": 10.3009996414185,
+              "p99": 10.3009996414185
+            }
+          ],
+          "render_device_ms": [
+            {
+              "max": 5495.77490234375,
+              "mean": 1303.60799831814,
+              "n": 18,
+              "p50": 911.158020019531,
+              "p95": 5495.77490234375,
+              "p99": 5495.77490234375
+            },
+            {
+              "max": 5248.98681640625,
+              "mean": 1298.66604614258,
+              "n": 18,
+              "p50": 1098.82800292969,
+              "p95": 5248.98681640625,
+              "p99": 5248.98681640625
+            }
+          ],
+          "scale_range": [
+            [
+              0.800000011920929,
+              0.800000011920929
+            ],
+            [
+              0.800000011920929,
+              0.800000011920929
+            ]
+          ],
+          "states": {
+            "start": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.000021000000032245225,
+              "fog": 0.00595000013709068,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                0.800000011920929,
+                0.800000011920929
+              ],
+              "actor_count": 316,
+              "weather": 1
+            },
+            "finish": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.0000060000000701165845,
+              "fog": 0.00595000013709068,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                0.800000011920929,
+                0.800000011920929
+              ],
+              "actor_count": 316,
+              "weather": 1
+            }
+          },
+          "pixels": {
+            "start": {
+              "sha": [
+                "1fd13e13eba63b3cdb93471fa2a8065a90858ef2f4aa790a1f85c8cd2a28e7ca",
+                "79998ae3e03c607301681ebaf1a785951b324ebe4a5dc97fcfbef80925fafa1c"
+              ],
+              "above8": 66,
+              "above8_pc": 0.007161,
+              "exact": false,
+              "mean_abs_rgb": 0.004345,
+              "max": 39,
+              "scale": [
+                0.800000011920929,
+                0.800000011920929
+              ]
+            },
+            "finish": {
+              "sha": [
+                "55af82f653b128caf20b31b61688bf4b89e417de22c1d978de8e20dc59a8c116",
+                "3e7ba351dd7e42bff9efd7da2408cbe693f536aacc139ae1b83ed3be7228ccbc"
+              ],
+              "above8": 60,
+              "above8_pc": 0.00651,
+              "exact": false,
+              "mean_abs_rgb": 0.004163,
+              "max": 48,
+              "scale": [
+                0.800000011920929,
+                0.800000011920929
+              ]
+            }
+          }
+        }
+      }
+    },
+    "wet_night:3": {
+      "job": 153725856832,
+      "artifact": 17040552753,
+      "engine": "4.7.2-stable (official)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "mode": "forward_plus",
+      "preset": 3,
+      "graphics": [
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        },
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        }
+      ],
+      "load_ms": [
+        84875.011,
+        85723.801
+      ],
+      "rendered": true,
+      "samples": {
+        "wet_night": {
+          "ticks": [
+            24,
+            24
+          ],
+          "grounded": [
+            24,
+            24
+          ],
+          "moved_m": [
+            0.439626604318619,
+            0.439626604318619
+          ],
+          "nodes": [
+            87055,
+            87055
+          ],
+          "wall_ms": [
+            {
+              "max": 6770.281,
+              "mean": 1478.44154166667,
+              "n": 24,
+              "p50": 968.747,
+              "p95": 1941.414,
+              "p99": 6770.281
+            },
+            {
+              "max": 6732.024,
+              "mean": 1451.54608333333,
+              "n": 24,
+              "p50": 937.705,
+              "p95": 1908.637,
+              "p99": 6732.024
+            }
+          ],
+          "heap_peak": [
+            1092188238,
+            1092127184
+          ],
+          "heap_end": [
+            1077690822,
+            1077636636
+          ],
+          "visible_draws": [
+            2848.16666666667,
+            2848.16666666667
+          ],
+          "shadow_draws": [
+            442.166666666667,
+            442.166666666667
+          ],
+          "visible_primitives": [
+            1547202.75,
+            1547202.75
+          ],
+          "shadow_primitives": [
+            287649.25,
+            287649.25
+          ],
+          "vram": [
+            793962624,
+            793826768
+          ],
+          "render_cpu_ms": [
+            {
+              "max": 7.82299995422363,
+              "mean": 7.13229167461395,
+              "n": 24,
+              "p50": 7.10500001907349,
+              "p95": 7.6269998550415,
+              "p99": 7.82299995422363
+            },
+            {
+              "max": 7.77799987792969,
+              "mean": 7.06679165363312,
+              "n": 24,
+              "p50": 7.08699989318848,
+              "p95": 7.67500019073486,
+              "p99": 7.77799987792969
+            }
+          ],
+          "render_device_ms": [
+            {
+              "max": 6716.22998046875,
+              "mean": 1481.22588094076,
+              "n": 24,
+              "p50": 939.307006835938,
+              "p95": 1910.57202148438,
+              "p99": 6716.22998046875
+            },
+            {
+              "max": 6701.44091796875,
+              "mean": 1460.03658040365,
+              "n": 24,
+              "p50": 962.711975097656,
+              "p95": 1872.19201660156,
+              "p99": 6701.44091796875
+            }
+          ],
+          "scale_range": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "states": {
+            "start": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.000020000003999598448,
+              "fog": 0.00595000013709068,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 1
+            },
+            "finish": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.000059000004029030606,
+              "fog": 0.00595000013709068,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 1
+            }
+          },
+          "pixels": {
+            "start": {
+              "sha": [
+                "c4a9edc2935a5ae7b4fd6edacf89e04dc93ad69555d991c983541f879e0c7569",
+                "b5d7172ae54e7271866341a269b699b16050bb46f521d18538b000604721b95f"
+              ],
+              "above8": 0,
+              "above8_pc": 0,
+              "exact": false,
+              "mean_abs_rgb": 0.000002,
+              "max": 1,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            "finish": {
+              "sha": [
+                "a584d7ba11049bdc6b699d8eaae1bf2b94e692497f87816ea7affbc9c61a2a3b",
+                "d20828b65d3d026c38aca6d2c37de839d9deae2d1e73a27caef3ffed9b14d413"
+              ],
+              "above8": 0,
+              "above8_pc": 0,
+              "exact": false,
+              "mean_abs_rgb": 0.000032,
+              "max": 1,
+              "scale": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    "dry_night:3": {
+      "job": 153725856895,
+      "artifact": 17039609806,
+      "engine": "4.7.2-stable (official)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "mode": "forward_plus",
+      "preset": 3,
+      "graphics": [
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        },
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        }
+      ],
+      "load_ms": [
+        84511.15,
+        84296.755
+      ],
+      "rendered": true,
+      "samples": {
+        "dry_night": {
+          "ticks": [
+            24,
+            24
+          ],
+          "grounded": [
+            24,
+            24
+          ],
+          "moved_m": [
+            0.439626604318619,
+            0.439626604318619
+          ],
+          "nodes": [
+            87055,
+            87055
+          ],
+          "wall_ms": [
+            {
+              "max": 7066.832,
+              "mean": 1399.737125,
+              "n": 24,
+              "p50": 888.334,
+              "p95": 1846.825,
+              "p99": 7066.832
+            },
+            {
+              "max": 6952.726,
+              "mean": 1402.08141666667,
+              "n": 24,
+              "p50": 904.964,
+              "p95": 1794.741,
+              "p99": 6952.726
+            }
+          ],
+          "heap_peak": [
+            1091914814,
+            1091948584
+          ],
+          "heap_end": [
+            1077416406,
+            1077455860
+          ],
+          "visible_draws": [
+            2851.08333333333,
+            2851.08333333333
+          ],
+          "shadow_draws": [
+            442.166666666667,
+            442.166666666667
+          ],
+          "visible_primitives": [
+            1531702.75,
+            1531702.75
+          ],
+          "shadow_primitives": [
+            287649.25,
+            287649.25
+          ],
+          "vram": [
+            793830496,
+            793978992
+          ],
+          "render_cpu_ms": [
+            {
+              "max": 9.97599983215332,
+              "mean": 7.188416659832,
+              "n": 24,
+              "p50": 6.92199993133545,
+              "p95": 9.89200019836426,
+              "p99": 9.97599983215332
+            },
+            {
+              "max": 7.47399997711182,
+              "mean": 7.08762496709824,
+              "n": 24,
+              "p50": 7.07999992370605,
+              "p95": 7.30499982833862,
+              "p99": 7.47399997711182
+            }
+          ],
+          "render_device_ms": [
+            {
+              "max": 7036.18994140625,
+              "mean": 1405.66937001546,
+              "n": 24,
+              "p50": 866.653015136719,
+              "p95": 1814.74194335938,
+              "p99": 7036.18994140625
+            },
+            {
+              "max": 6921.38916015625,
+              "mean": 1405.35034942627,
+              "n": 24,
+              "p50": 875.7080078125,
+              "p95": 1761.57604980469,
+              "p99": 6921.38916015625
+            }
+          ],
+          "scale_range": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "states": {
+            "start": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.0004029999960408759,
+              "fog": 0.00179999996908009,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 0
+            },
+            "finish": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.00042500000404288585,
+              "fog": 0.00179999996908009,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 0
+            }
+          },
+          "pixels": {
+            "start": {
+              "sha": [
+                "f967968ea25beda7cb49f96b8a6c4c9725d9bfe2cc587f0f7e9871cbe798de86",
+                "2b69e710a510752c6bed458cc39717cd95c049d093f35cf1d4a201cc62eeb1a5"
+              ],
+              "above8": 0,
+              "above8_pc": 0,
+              "exact": false,
+              "mean_abs_rgb": 0.002783,
+              "max": 4,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            "finish": {
+              "sha": [
+                "62cf1a6cd2f6309ea6036b93b015c0e96bfe257c2b03530621e83d7d6db644fa",
+                "bfb0522c1677c7bc875d98fee3966fbd849db9d9cded1a7a2a21654c7ae20019"
+              ],
+              "above8": 0,
+              "above8_pc": 0,
+              "exact": false,
+              "mean_abs_rgb": 0.003051,
+              "max": 5,
+              "scale": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rental:2": {
+      "job": 153725856943,
+      "artifact": 17040251761,
+      "engine": "4.7.2-stable (official)",
+      "viewport": [
+        1280,
+        720
+      ],
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "mode": "forward_plus",
+      "preset": 2,
+      "graphics": [
+        {
+          "city": 2,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 2,
+          "mipmap_bias": 0,
+          "npc": 28,
+          "reflections": false,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 2,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 2,
+          "vegetation": 1,
+          "view": 1,
+          "water": 0.75,
+          "weather": 2
+        },
+        {
+          "city": 2,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 2,
+          "mipmap_bias": 0,
+          "npc": 28,
+          "reflections": false,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 2,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 2,
+          "vegetation": 1,
+          "view": 1,
+          "water": 0.75,
+          "weather": 2
+        }
+      ],
+      "load_ms": [
+        85345.278,
+        84506.108
+      ],
+      "rendered": true,
+      "samples": {
+        "rental": {
+          "ticks": [
+            18,
+            18
+          ],
+          "grounded": [
+            18,
+            18
+          ],
+          "moved_m": [
+            0.3118896484375,
+            0.3118896484375
+          ],
+          "nodes": [
+            87055,
+            87055
+          ],
+          "wall_ms": [
+            {
+              "max": 3007.702,
+              "mean": 821.430777777778,
+              "n": 18,
+              "p50": 414.851,
+              "p95": 3007.702,
+              "p99": 3007.702
+            },
+            {
+              "max": 2987.761,
+              "mean": 833.0325,
+              "n": 18,
+              "p50": 426.762,
+              "p95": 2987.761,
+              "p99": 2987.761
+            }
+          ],
+          "heap_peak": [
+            1069520209,
+            1069524299
+          ],
+          "heap_end": [
+            1063220353,
+            1063233643
+          ],
+          "visible_draws": [
+            188.833333333333,
+            188.833333333333
+          ],
+          "shadow_draws": [
+            878.333333333333,
+            878.333333333333
+          ],
+          "visible_primitives": [
+            148996.333333333,
+            148996.333333333
+          ],
+          "shadow_primitives": [
+            522303.333333333,
+            522303.333333333
+          ],
+          "vram": [
+            673469232,
+            672944944
+          ],
+          "render_cpu_ms": [
+            {
+              "max": 3.84899997711182,
+              "mean": 3.24133333894942,
+              "n": 18,
+              "p50": 3.29900002479553,
+              "p95": 3.84899997711182,
+              "p99": 3.84899997711182
+            },
+            {
+              "max": 5.91499996185303,
+              "mean": 3.49711110856798,
+              "n": 18,
+              "p50": 3.15000009536743,
+              "p95": 5.91499996185303,
+              "p99": 5.91499996185303
+            }
+          ],
+          "render_device_ms": [
+            {
+              "max": 2981.5380859375,
+              "mean": 802.8357357449,
+              "n": 18,
+              "p50": 397.516998291016,
+              "p95": 2981.5380859375,
+              "p99": 2981.5380859375
+            },
+            {
+              "max": 2962.19897460938,
+              "mean": 809.689171685113,
+              "n": 18,
+              "p50": 407.608001708984,
+              "p95": 2962.19897460938,
+              "p99": 2962.19897460938
+            }
+          ],
+          "scale_range": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "states": {
+            "start": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.0008339999999407155,
+              "fog": 0.00179999996908009,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 0
+            },
+            "finish": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.0008710000019362951,
+              "fog": 0.00179999996908009,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 0
+            }
+          },
+          "pixels": {
+            "start": {
+              "sha": [
+                "27551c40eceedcd26d28fcd181836ff4877e38617dd8777a5f9e012e2bc7c3b3",
+                "36be6485ec483188c3c1795eda82860772d855b4c6ed7d12064e5547cf479158"
+              ],
+              "above8": 227,
+              "above8_pc": 0.024631,
+              "exact": false,
+              "mean_abs_rgb": 0.009558,
+              "max": 33,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            "finish": {
+              "sha": [
+                "50331a6b01eb0872b8945058ddcc9accd8b49c900e5cb512111e153a8346f4e5",
+                "84b0fb782de5994a838b6891f9bf8fb33d23d590c16fcdd43e1cfb8fa8e00358"
+              ],
+              "above8": 103,
+              "above8_pc": 0.011176,
+              "exact": false,
+              "mean_abs_rgb": 0.011695,
+              "max": 26,
+              "scale": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    "strelka:3": {
+      "job": 153725856997,
+      "artifact": 17039352627,
+      "engine": "4.7.2-stable (official)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+      "mode": "forward_plus",
+      "preset": 3,
+      "graphics": [
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        },
+        {
+          "city": 3,
+          "dynamic": false,
+          "dynamic_min": 0.6,
+          "dynamic_target": 2,
+          "fog": 1,
+          "light": 3,
+          "mipmap_bias": 0,
+          "npc": 32,
+          "reflections": true,
+          "scale": 1,
+          "scaling": 0,
+          "shadow": 3,
+          "shadow_atlas": 4096,
+          "shadow_distance": 1,
+          "taa": true,
+          "texture": 3,
+          "vegetation": 1,
+          "view": 1,
+          "water": 1,
+          "weather": 3
+        }
+      ],
+      "load_ms": [
+        83494.262,
+        83351.819
+      ],
+      "rendered": true,
+      "samples": {
+        "strelka": {
+          "ticks": [
+            18,
+            18
+          ],
+          "grounded": [
+            18,
+            18
+          ],
+          "moved_m": [
+            0.383877456188202,
+            0.383877456188202
+          ],
+          "nodes": [
+            87055,
+            87055
+          ],
+          "wall_ms": [
+            {
+              "max": 683.13,
+              "mean": 670.806055555556,
+              "n": 18,
+              "p50": 672.382,
+              "p95": 683.13,
+              "p99": 683.13
+            },
+            {
+              "max": 707.245,
+              "mean": 689.238555555556,
+              "n": 18,
+              "p50": 687.353,
+              "p95": 707.245,
+              "p99": 707.245
+            }
+          ],
+          "heap_peak": [
+            1086348624,
+            1086488786
+          ],
+          "heap_end": [
+            1071847052,
+            1071977926
+          ],
+          "visible_draws": [
+            740,
+            740
+          ],
+          "shadow_draws": [
+            942.166666666667,
+            942.166666666667
+          ],
+          "visible_primitives": [
+            298658.666666667,
+            298658.666666667
+          ],
+          "shadow_primitives": [
+            385520,
+            385520
+          ],
+          "vram": [
+            790311680,
+            790526672
+          ],
+          "render_cpu_ms": [
+            {
+              "max": 3.24699997901917,
+              "mean": 2.92788887023926,
+              "n": 18,
+              "p50": 2.96700000762939,
+              "p95": 3.24699997901917,
+              "p99": 3.24699997901917
+            },
+            {
+              "max": 3.30800008773804,
+              "mean": 2.99794444772932,
+              "n": 18,
+              "p50": 2.9909999370575,
+              "p95": 3.30800008773804,
+              "p99": 3.30800008773804
+            }
+          ],
+          "render_device_ms": [
+            {
+              "max": 663.200988769531,
+              "mean": 648.128553602431,
+              "n": 18,
+              "p50": 648.677001953125,
+              "p95": 663.200988769531,
+              "p99": 663.200988769531
+            },
+            {
+              "max": 681.171997070312,
+              "mean": 665.719662136502,
+              "n": 18,
+              "p50": 665.198974609375,
+              "p95": 681.171997070312,
+              "p99": 681.171997070312
+            }
+          ],
+          "scale_range": [
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              1
+            ]
+          ],
+          "states": {
+            "start": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.000012000000033651759,
+              "fog": 0.00179999996908009,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 0
+            },
+            "finish": {
+              "hero": 0,
+              "cam": 0,
+              "rad": 0,
+              "minute": 0.000015000000068710051,
+              "fog": 0.00179999996908009,
+              "active": [
+                316,
+                316
+              ],
+              "scale": [
+                1,
+                1
+              ],
+              "actor_count": 316,
+              "weather": 0
+            }
+          },
+          "pixels": {
+            "start": {
+              "sha": [
+                "09df77a0f0d3fcc74374188c03a879501f1ef91f6804da24b8af6c4e9ad57899",
+                "defcf35b730b63bd272b50bbfebcaa68addd04b51e667d99abedeff85ff84d05"
+              ],
+              "above8": 6866,
+              "above8_pc": 0.331115,
+              "exact": false,
+              "mean_abs_rgb": 0.414527,
+              "max": 160,
+              "scale": [
+                1,
+                1
+              ]
+            },
+            "finish": {
+              "sha": [
+                "93f6498347a9bd4b4d2eb18abcf8b94aea32c8f2a970c60619beefd33f74a6ed",
+                "93d2a43bf5f5df100ac646a0400cdc46ed3b5cb565ae7b03db417ab192690e1c"
+              ],
+              "above8": 6112,
+              "above8_pc": 0.294753,
+              "exact": false,
+              "mean_abs_rgb": 0.371479,
+              "max": 84,
+              "scale": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "cpu_same_host": {
+    "fresh_base": "65b46ff2568a7e8c52fc17cfd2b6a1e4cc079d6a",
+    "environment": "Godot 4.7.2 x86_64 virtual CPU headless; no GPU or physical M1 evidence",
+    "same_snapshot_abba": {
+      "base": [
+        {
+          "elapsed_us": 275520,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 277121,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 293373,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 283831,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 295132,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 321967,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 272498,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 649724,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 544011,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 265122,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        }
+      ],
+      "base_warmup": {
+        "elapsed_us": 299370,
+        "hits": [
+          803,
+          13818,
+          3979
+        ],
+        "peak_probes": 16,
+        "queries": 18601,
+        "sha256": "a895a97ddc00c2ce4609f1a7e1a63d3e79829212ff7cbd5711a4301df1716ffc",
+        "water_count": 74
+      },
+      "candidate": [
+        {
+          "elapsed_us": 175092,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 193436,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 176190,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 192460,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 190956,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 177697,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 191490,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 363747,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 184444,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        },
+        {
+          "elapsed_us": 176891,
+          "hits": [
+            0,
+            0,
+            0
+          ],
+          "peak_probes": 16,
+          "queries": 18601,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "water_count": 74
+        }
+      ],
+      "candidate_warmup": {
+        "elapsed_us": 171949,
+        "hits": [
+          803,
+          13818,
+          3979
+        ],
+        "peak_probes": 16,
+        "queries": 18601,
+        "sha256": "a895a97ddc00c2ce4609f1a7e1a63d3e79829212ff7cbd5711a4301df1716ffc",
+        "water_count": 74
+      },
+      "engine": "4.7.2-stable (official)",
+      "failures": 0,
+      "max_candidates": 22,
+      "profile": "Ultra",
+      "scene": "actual world loaded",
+      "tile_count": 216,
+      "median_us": [
+        288602,
+        187700
+      ],
+      "pairs_faster": 10
+    },
+    "weather_work_median_us": [
+      149446,
+      76088
+    ],
+    "fresh_script_profiler": {
+      "traffic_agent.gd:_physics_process": {
+        "captures": 21,
+        "self_us_median": 70,
+        "self_us_peak": 291,
+        "calls_median": 15
+      },
+      "traffic_agent.gd:_braking_distance": {
+        "captures": 21,
+        "self_us_median": 21,
+        "self_us_peak": 93,
+        "calls_median": 15
+      },
+      "traffic_agent.gd:_clear_distance": {
+        "captures": 21,
+        "self_us_median": 13,
+        "self_us_peak": 76,
+        "calls_median": 15
+      },
+      "traffic_agent.gd:_apply_pose": {
+        "captures": 21,
+        "self_us_median": 265,
+        "self_us_peak": 8975,
+        "calls_median": 15
+      },
+      "traffic_agent.gd:_empty_corridor": {
+        "captures": 21,
+        "self_us_median": 111,
+        "self_us_peak": 337,
+        "calls_median": 8
+      },
+      "traffic_agent.gd:_pose_at": {
+        "captures": 21,
+        "self_us_median": 12,
+        "self_us_peak": 19,
+        "calls_median": 93
+      },
+      "traffic_agent.gd:_lane_pose": {
+        "captures": 21,
+        "self_us_median": 158,
+        "self_us_peak": 455,
+        "calls_median": 93
+      },
+      "traffic_agent.gd:_free_step": {
+        "captures": 21,
+        "self_us_median": 190,
+        "self_us_peak": 1707,
+        "calls_median": 27
+      },
+      "audio_manager.gd:ImmersiveAudio._physics_process": {
+        "captures": 21,
+        "self_us_median": 67,
+        "self_us_peak": 168,
+        "calls_median": 1
+      },
+      "audio_manager.gd:ImmersiveAudio.audible": {
+        "captures": 21,
+        "self_us_median": 30,
+        "self_us_peak": 446,
+        "calls_median": 44
+      },
+      "district_audio.gd:update_mix": {
+        "captures": 21,
+        "self_us_median": 17,
+        "self_us_peak": 65,
+        "calls_median": 1
+      },
+      "traffic_agent.gd:visual_update_due": {
+        "captures": 21,
+        "self_us_median": 24,
+        "self_us_peak": 88,
+        "calls_median": 15
+      },
+      "district_audio.gd:blend_at": {
+        "captures": 21,
+        "self_us_median": 14,
+        "self_us_peak": 93,
+        "calls_median": 1
+      },
+      "traffic_agent.gd:bridge_section": {
+        "captures": 21,
+        "self_us_median": 16,
+        "self_us_peak": 98,
+        "calls_median": 63
+      },
+      "district_audio.gd:_process": {
+        "captures": 21,
+        "self_us_median": 14,
+        "self_us_peak": 169,
+        "calls_median": 1
+      },
+      "traffic_agent.gd:_roaming_forecast_allowed": {
+        "captures": 21,
+        "self_us_median": 9,
+        "self_us_peak": 16,
+        "calls_median": 15
+      },
+      "district_audio.gd:layer_levels": {
+        "captures": 21,
+        "self_us_median": 3,
+        "self_us_peak": 5,
+        "calls_median": 1
+      },
+      "traffic_agent.gd:_bridge_height": {
+        "captures": 2,
+        "self_us_median": 1.5,
+        "self_us_peak": 2,
+        "calls_median": 4.5
+      },
+      "traffic_agent.gd:_pick_other_route": {
+        "captures": 21,
+        "self_us_median": 5,
+        "self_us_peak": 8,
+        "calls_median": 10
+      },
+      "traffic_agent.gd:_finish_shift_if_due": {
+        "captures": 21,
+        "self_us_median": 1,
+        "self_us_peak": 4,
+        "calls_median": 15
+      },
+      "rain_contact_field.gd:update_field": {
+        "captures": 21,
+        "self_us_median": 2,
+        "self_us_peak": 73,
+        "calls_median": 1
+      },
+      "traffic_agent.gd:_consider_pass": {
+        "captures": 21,
+        "self_us_median": 2,
+        "self_us_peak": 10,
+        "calls_median": 10
+      },
+      "traffic_agent.gd:has_driver": {
+        "captures": 1,
+        "self_us_median": 2,
+        "self_us_peak": 2,
+        "calls_median": 4
+      },
+      "audio_manager.gd:ImmersiveAudio.play_surface": {
+        "captures": 3,
+        "self_us_median": 8,
+        "self_us_peak": 11,
+        "calls_median": 1
+      },
+      "audio_manager.gd:ImmersiveAudio.play_event": {
+        "captures": 3,
+        "self_us_median": 4,
+        "self_us_peak": 5,
+        "calls_median": 1
+      },
+      "audio_manager.gd:ImmersiveAudio._start": {
+        "captures": 3,
+        "self_us_median": 79,
+        "self_us_peak": 145,
+        "calls_median": 1
+      },
+      "audio_manager.gd:ImmersiveAudio._pick_variant": {
+        "captures": 3,
+        "self_us_median": 4,
+        "self_us_peak": 4,
+        "calls_median": 1
+      },
+      "audio_manager.gd:ImmersiveAudio.wetness": {
+        "captures": 3,
+        "self_us_median": 3,
+        "self_us_peak": 16,
+        "calls_median": 1
+      },
+      "audio_manager.gd:ImmersiveAudio._score": {
+        "captures": 3,
+        "self_us_median": 1,
+        "self_us_peak": 1,
+        "calls_median": 1
+      },
+      "traffic_agent.gd:_lead_ahead": {
+        "captures": 1,
+        "self_us_median": 28,
+        "self_us_peak": 28,
+        "calls_median": 3
+      },
+      "rain_contact_field.gd:_physics_process": {
+        "captures": 4,
+        "self_us_median": 23,
+        "self_us_peak": 128,
+        "calls_median": 1
+      },
+      "rain_contact_field.gd:_sample": {
+        "captures": 3,
+        "self_us_median": 322,
+        "self_us_peak": 1794,
+        "calls_median": 16
+      },
+      "audio_manager.gd:ImmersiveAudio._clear": {
+        "captures": 1,
+        "self_us_median": 17,
+        "self_us_peak": 17,
+        "calls_median": 1
+      },
+      "traffic_agent.gd:_shift_pose": {
+        "captures": 3,
+        "self_us_median": 3,
+        "self_us_peak": 6,
+        "calls_median": 12
+      }
+    },
+    "movement": {
+      "actor_count": 316,
+      "ticks_per_case": 108,
+      "details": "Godot PlayerController receives W for 108 ticks per view after floor/capsule checks and 72 warm-up ticks; deterministic state digest every five ticks includes player, characters, traffic poses, rain slots, positions, normals, kinds, pending queue and probe timing/counts. Raw frame timing with fingerprinting is not performance evidence.",
+      "views": [
+        {
+          "name": "nevsky",
+          "initial": "(-65.0, 0.146, -459.0)",
+          "yaw": -1.97568809742703,
+          "base": [
+            {
+              "end": "(-63.03051, 0.027328, -458.157)",
+              "fingerprint": "5a893acbc3fcf6b5ae959969f35b7373fe6740b93daacf0def4ea62492a4ab56",
+              "floor_ticks": 108,
+              "travel": 2.14234018325806
+            }
+          ],
+          "candidate": [
+            {
+              "end": "(-63.03051, 0.027328, -458.157)",
+              "fingerprint": "5a893acbc3fcf6b5ae959969f35b7373fe6740b93daacf0def4ea62492a4ab56",
+              "floor_ticks": 108,
+              "travel": 2.14234018325806
+            }
+          ]
+        },
+        {
+          "name": "night",
+          "initial": "(-65.0, 0.146, -459.0)",
+          "yaw": -1.97568809742703,
+          "base": [
+            {
+              "end": "(-63.03051, 0.027, -458.157)",
+              "fingerprint": "979b6cee93b843f92d0fa255f98ce737bb29577dab171f96286e5d179f0f2f94",
+              "floor_ticks": 108,
+              "travel": 2.14234018325806
+            }
+          ],
+          "candidate": [
+            {
+              "end": "(-63.03051, 0.027, -458.157)",
+              "fingerprint": "979b6cee93b843f92d0fa255f98ce737bb29577dab171f96286e5d179f0f2f94",
+              "floor_ticks": 108,
+              "travel": 2.14234018325806
+            }
+          ]
+        },
+        {
+          "name": "downpour",
+          "initial": "(-65.0, 0.146, -459.0)",
+          "yaw": -1.97568809742703,
+          "base": [
+            {
+              "end": "(-63.03051, 0.027, -458.157)",
+              "fingerprint": "ad0c30be5b1794b103e4cda07a00457c2f8a6a4098e3f1233a2c3a82cda257db",
+              "floor_ticks": 108,
+              "travel": 2.14234018325806
+            }
+          ],
+          "candidate": [
+            {
+              "end": "(-63.03051, 0.027, -458.157)",
+              "fingerprint": "ad0c30be5b1794b103e4cda07a00457c2f8a6a4098e3f1233a2c3a82cda257db",
+              "floor_ticks": 108,
+              "travel": 2.14234018325806
+            }
+          ]
+        },
+        {
+          "name": "winter",
+          "initial": "(-45.4, 0.146, -639.0)",
+          "yaw": -3.14159265358979,
+          "base": [
+            {
+              "end": "(-45.40001, 0.027, -636.8546)",
+              "fingerprint": "5b899ce00a9c1818673a9a488fb0d067ee4dec2f8becd568979abd47bbde5846",
+              "floor_ticks": 108,
+              "travel": 2.14538598060608
+            }
+          ],
+          "candidate": [
+            {
+              "end": "(-45.40001, 0.027, -636.8546)",
+              "fingerprint": "5b899ce00a9c1818673a9a488fb0d067ee4dec2f8becd568979abd47bbde5846",
+              "floor_ticks": 108,
+              "travel": 2.14538598060608
+            }
+          ]
+        },
+        {
+          "name": "strelka",
+          "initial": "(-258.0, 0.146, -599.0)",
+          "yaw": 1.45368757918116,
+          "base": [
+            {
+              "end": "(-260.0214, 0.027, -599.2388)",
+              "fingerprint": "d3ba95378bcce0c041aa5ca91003c34276397b4c45ed302b77e8c8429a93e782",
+              "floor_ticks": 108,
+              "travel": 2.03547620773315
+            }
+          ],
+          "candidate": [
+            {
+              "end": "(-260.0214, 0.027, -599.2388)",
+              "fingerprint": "d3ba95378bcce0c041aa5ca91003c34276397b4c45ed302b77e8c8429a93e782",
+              "floor_ticks": 108,
+              "travel": 2.03547620773315
+            }
+          ]
+        },
+        {
+          "name": "rental-gate",
+          "initial": "(96.0, 0.173998, 184.0)",
+          "yaw": 0,
+          "base": [
+            {
+              "end": "(95.99998, 0.054998, 181.8972)",
+              "fingerprint": "bba201e32ed491b76e9df21abf054f77dfdb21aceb2e1b0c538cadab098ec866",
+              "floor_ticks": 108,
+              "travel": 2.10284447669983
+            }
+          ],
+          "candidate": [
+            {
+              "end": "(95.99998, 0.054998, 181.8972)",
+              "fingerprint": "bba201e32ed491b76e9df21abf054f77dfdb21aceb2e1b0c538cadab098ec866",
+              "floor_ticks": 108,
+              "travel": 2.10284447669983
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "cpu_virtual_m1": {
+    "adapter": "headless, CPU only",
+    "order": [
+      "base",
+      "game",
+      "game",
+      "base"
+    ],
+    "rows": {
+      "wet_night": {
+        "base": {
+          "n": 480,
+          "mean": 12.146489583333333,
+          "p50": 10.591,
+          "p95": 21.044,
+          "p99": 53.927
+        },
+        "game": {
+          "n": 480,
+          "mean": 9.6742625,
+          "p50": 8.063,
+          "p95": 18.357,
+          "p99": 23.414
+        }
+      }
+    }
+  },
+  "standard_weather_pair": [
+    {
+      "adapter": null,
+      "calls_per_series": 1000,
+      "facades": {
+        "distinct_resources": 148,
+        "parameter_sets": 134,
+        "values_sha256": "e425dc632092f94cafb8dddf9b898be5391525dd8a3e2166f97a6eca815e8db5"
+      },
+      "failures": 0,
+      "godot": "4.7.2-stable (official)",
+      "lamps": 359,
+      "lighting_sha256": "b0e170e2faa5637f36e614b4083ede23ec3ab05ff2a935ff074d7dde15374ba6",
+      "rain": {
+        "contacts_sha256": "fff4ae3c72a94fafa03d98917032e826a3900fe21653f78fb9c54c67e4c805fd",
+        "corners": 30,
+        "elapsed_us": 69766,
+        "expanded_sha256": "0876eb533bad1df3dc613b31ccf66fc34cb7d3793983cd587ae9898427ae95d3",
+        "hits": [
+          803,
+          7650,
+          847
+        ],
+        "peak_per_tick": 16,
+        "queries": 9301,
+        "slots": 1550,
+        "vertices": 20,
+        "water_boxes": 74
+      },
+      "series": [
+        {
+          "lamp_pool_us": 657,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 331,
+          "rain_us": 71454,
+          "sky_13_us": 3109,
+          "sky_18_us": 3462,
+          "sky_23_us": 3016
+        },
+        {
+          "lamp_pool_us": 633,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 341,
+          "rain_us": 72223,
+          "sky_13_us": 3098,
+          "sky_18_us": 3486,
+          "sky_23_us": 3031
+        },
+        {
+          "lamp_pool_us": 645,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 337,
+          "rain_us": 71660,
+          "sky_13_us": 3128,
+          "sky_18_us": 3430,
+          "sky_23_us": 3009
+        },
+        {
+          "lamp_pool_us": 657,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 341,
+          "rain_us": 71994,
+          "sky_13_us": 3109,
+          "sky_18_us": 3473,
+          "sky_23_us": 2970
+        },
+        {
+          "lamp_pool_us": 624,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 335,
+          "rain_us": 72391,
+          "sky_13_us": 3047,
+          "sky_18_us": 3450,
+          "sky_23_us": 3051
+        },
+        {
+          "lamp_pool_us": 633,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 332,
+          "rain_us": 71954,
+          "sky_13_us": 3044,
+          "sky_18_us": 3513,
+          "sky_23_us": 2986
+        },
+        {
+          "lamp_pool_us": 636,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 332,
+          "rain_us": 72369,
+          "sky_13_us": 3089,
+          "sky_18_us": 3451,
+          "sky_23_us": 2997
+        }
+      ],
+      "test": "CPU only / single physics snapshot"
+    },
+    {
+      "adapter": null,
+      "calls_per_series": 1000,
+      "facades": {
+        "distinct_resources": 148,
+        "parameter_sets": 134,
+        "values_sha256": "e425dc632092f94cafb8dddf9b898be5391525dd8a3e2166f97a6eca815e8db5"
+      },
+      "failures": 0,
+      "godot": "4.7.2-stable (official)",
+      "lamps": 359,
+      "lighting_sha256": "b0e170e2faa5637f36e614b4083ede23ec3ab05ff2a935ff074d7dde15374ba6",
+      "rain": {
+        "contacts_sha256": "fff4ae3c72a94fafa03d98917032e826a3900fe21653f78fb9c54c67e4c805fd",
+        "corners": 30,
+        "elapsed_us": 41616,
+        "expanded_sha256": "0876eb533bad1df3dc613b31ccf66fc34cb7d3793983cd587ae9898427ae95d3",
+        "hits": [
+          803,
+          7650,
+          847
+        ],
+        "peak_per_tick": 16,
+        "queries": 9301,
+        "slots": 1550,
+        "vertices": 20,
+        "water_boxes": 74
+      },
+      "series": [
+        {
+          "lamp_pool_us": 653,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 332,
+          "rain_us": 40505,
+          "sky_13_us": 3043,
+          "sky_18_us": 3419,
+          "sky_23_us": 2989
+        },
+        {
+          "lamp_pool_us": 665,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 332,
+          "rain_us": 40440,
+          "sky_13_us": 2978,
+          "sky_18_us": 3351,
+          "sky_23_us": 2956
+        },
+        {
+          "lamp_pool_us": 638,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 336,
+          "rain_us": 40212,
+          "sky_13_us": 3005,
+          "sky_18_us": 3394,
+          "sky_23_us": 2937
+        },
+        {
+          "lamp_pool_us": 618,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 329,
+          "rain_us": 40501,
+          "sky_13_us": 3062,
+          "sky_18_us": 3395,
+          "sky_23_us": 2968
+        },
+        {
+          "lamp_pool_us": 629,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 332,
+          "rain_us": 39533,
+          "sky_13_us": 3018,
+          "sky_18_us": 3401,
+          "sky_23_us": 2987
+        },
+        {
+          "lamp_pool_us": 991,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 517,
+          "rain_us": 40022,
+          "sky_13_us": 2986,
+          "sky_18_us": 3472,
+          "sky_23_us": 3579
+        },
+        {
+          "lamp_pool_us": 632,
+          "near_lamps": 12,
+          "rain_queries": 9300,
+          "rain_uniforms_us": 342,
+          "rain_us": 39997,
+          "sky_13_us": 3018,
+          "sky_18_us": 3444,
+          "sky_23_us": 2985
+        }
+      ],
+      "test": "CPU only / single physics snapshot"
+    }
+  ],
+  "preset_story_save": [
+    {
+      "mode": "free",
+      "tier": 0,
+      "scale": 0.670000016689301,
+      "taa": false,
+      "city": "res://scenes/world/petersburg_district.tscn",
+      "mission": "",
+      "step": 0,
+      "citizens": 316,
+      "moving": 4,
+      "start": "(-177.8033, 0.105687, -468.7941)",
+      "end": "(-175.9657, 0.106, -469.45)",
+      "grounded": 100,
+      "walk_m": 1.95113706588745,
+      "failures": 0
+    },
+    {
+      "mode": "free",
+      "tier": 1,
+      "scale": 0.800000011920929,
+      "taa": false,
+      "city": "res://scenes/world/petersburg_district.tscn",
+      "mission": "",
+      "step": 0,
+      "citizens": 316,
+      "moving": 4,
+      "start": "(-177.8033, 0.105687, -468.7941)",
+      "end": "(-175.9657, 0.106, -469.45)",
+      "grounded": 100,
+      "walk_m": 1.95113706588745,
+      "failures": 0
+    },
+    {
+      "mode": "free",
+      "tier": 2,
+      "scale": 1,
+      "taa": true,
+      "city": "res://scenes/world/petersburg_district.tscn",
+      "mission": "",
+      "step": 0,
+      "citizens": 316,
+      "moving": 4,
+      "start": "(-177.8033, 0.105687, -468.7941)",
+      "end": "(-175.9657, 0.106, -469.45)",
+      "grounded": 100,
+      "walk_m": 1.95113706588745,
+      "failures": 0
+    },
+    {
+      "mode": "free",
+      "tier": 3,
+      "scale": 1,
+      "taa": true,
+      "city": "res://scenes/world/petersburg_district.tscn",
+      "mission": "",
+      "step": 0,
+      "citizens": 316,
+      "moving": 4,
+      "start": "(-177.8033, 0.105687, -468.7941)",
+      "end": "(-175.9657, 0.106, -469.45)",
+      "grounded": 100,
+      "walk_m": 1.95113706588745,
+      "failures": 0
+    },
+    {
+      "mode": "free",
+      "tier": 4,
+      "scale": 0.800000011920929,
+      "taa": false,
+      "city": "res://scenes/world/petersburg_district.tscn",
+      "mission": "",
+      "step": 0,
+      "citizens": 316,
+      "moving": 4,
+      "start": "(-177.8033, 0.105687, -468.7941)",
+      "end": "(-175.9657, 0.106, -469.45)",
+      "grounded": 100,
+      "walk_m": 1.95113706588745,
+      "failures": 0
+    },
+    {
+      "mode": "story",
+      "tier": 3,
+      "scale": 1,
+      "taa": true,
+      "city": "res://scenes/world/new_game.tscn",
+      "mission": "again_twenty_five",
+      "step": 0,
+      "citizens": 316,
+      "moving": 1,
+      "start": "(23.88, 0.025122, 111.45)",
+      "end": "(23.88, 0.025122, 111.45)",
+      "grounded": 100,
+      "walk_m": 0,
+      "failures": 0
+    },
+    {
+      "mode": "continue",
+      "tier": 3,
+      "scale": 1,
+      "taa": true,
+      "city": "res://scenes/world/continue_game.tscn",
+      "mission": "again_twenty_five",
+      "step": 0,
+      "citizens": 316,
+      "moving": 2,
+      "start": "(0.0, 0.000264, 12.0)",
+      "end": "(0.0, 0.000264, 12.0)",
+      "grounded": 100,
+      "walk_m": 0,
+      "failures": 0
+    },
+    {
+      "mode": "free",
+      "tier": 0,
+      "scale": 0.670000016689301,
+      "taa": false,
+      "city": "res://scenes/world/petersburg_district.tscn",
+      "mission": "",
+      "step": 0,
+      "citizens": 316,
+      "moving": 4,
+      "start": "(-177.8033, 0.105687, -468.7941)",
+      "end": "(-175.9657, 0.106, -469.45)",
+      "grounded": 100,
+      "walk_m": 1.95113706588745,
+      "failures": 0
+    },
+    {
+      "mode": "free",
+      "tier": 1,
+      "scale": 0.800000011920929,
+      "taa": false,
+      "city": "res://scenes/world/petersburg_district.tscn",
+      "mission": "",
+      "step": 0,
+      "citizens": 316,
+      "moving": 4,
+      "start": "(-177.8033, 0.105687, -468.7941)",
+      "end": "(-175.9657, 0.106, -469.45)",
+      "grounded": 100,
+      "walk_m": 1.95113706588745,
+      "failures": 0
+    },
+    {
+      "mode": "free",
+      "tier": 2,
+      "scale": 1,
+      "taa": true,
+      "city": "res://scenes/world/petersburg_district.tscn",
+      "mission": "",
+      "step": 0,
+      "citizens": 316,
+      "moving": 4,
+      "start": "(-177.8033, 0.105687, -468.7941)",
+      "end": "(-175.9657, 0.106, -469.45)",
+      "grounded": 100,
+      "walk_m": 1.95113706588745,
+      "failures": 0
+    },
+    {
+      "mode": "free",
+      "tier": 3,
+      "scale": 1,
+      "taa": true,
+      "city": "res://scenes/world/petersburg_district.tscn",
+      "mission": "",
+      "step": 0,
+      "citizens": 316,
+      "moving": 4,
+      "start": "(-177.8033, 0.105687, -468.7941)",
+      "end": "(-175.9657, 0.106, -469.45)",
+      "grounded": 100,
+      "walk_m": 1.95113706588745,
+      "failures": 0
+    },
+    {
+      "mode": "free",
+      "tier": 4,
+      "scale": 0.800000011920929,
+      "taa": false,
+      "city": "res://scenes/world/petersburg_district.tscn",
+      "mission": "",
+      "step": 0,
+      "citizens": 316,
+      "moving": 4,
+      "start": "(-177.8033, 0.105687, -468.7941)",
+      "end": "(-175.9657, 0.106, -469.45)",
+      "grounded": 100,
+      "walk_m": 1.95113706588745,
+      "failures": 0
+    },
+    {
+      "mode": "story",
+      "tier": 3,
+      "scale": 1,
+      "taa": true,
+      "city": "res://scenes/world/new_game.tscn",
+      "mission": "again_twenty_five",
+      "step": 0,
+      "citizens": 316,
+      "moving": 1,
+      "start": "(23.88, 0.025122, 111.45)",
+      "end": "(23.88, 0.025122, 111.45)",
+      "grounded": 100,
+      "walk_m": 0,
+      "failures": 0
+    },
+    {
+      "mode": "continue",
+      "tier": 3,
+      "scale": 1,
+      "taa": true,
+      "city": "res://scenes/world/continue_game.tscn",
+      "mission": "again_twenty_five",
+      "step": 0,
+      "citizens": 316,
+      "moving": 2,
+      "start": "(0.0, 0.000264, 12.0)",
+      "end": "(0.0, 0.000264, 12.0)",
+      "grounded": 100,
+      "walk_m": 0,
+      "failures": 0
+    }
+  ],
+  "checks": {
+    "rain_png_exact": 6,
+    "gas_rgb_pairs_exact": 12,
+    "gas_sectors": 22976,
+    "gas_camera_ticks": 85768,
+    "gas_slot_changes": 3018,
+    "gas_jumps": 0,
+    "gas_nonzero_swaps": 0,
+    "gas_mismatches": 0,
+    "windows_forward_plus_run": 49883775287,
+    "real_menu_footing_pairs": 750
+  }
+}
