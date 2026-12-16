@@ -1,0 +1,70 @@
+name: GTA Petersburg — normal-gameplay performance trilogy
+on:
+  push:
+    branches:
+      - qa/three-rounds-bc1e930
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{"set":"live","case":"nevsky","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"wet_night","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"strelka","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"winter","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"rental","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"headless","case":"nevsky","tier":3,"res":"-","frames":180,"os":"ubuntu-24.04"}]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 16
+    env:
+      SET: ${{ matrix.set }}
+      CASE: ${{ matrix.case }}
+      RES: ${{ matrix.res }}
+      FRAMES: ${{ matrix.frames }}
+      PAIR: '0'
+      TIER: ${{ matrix.tier }}
+      BASE_SHA: 'bc1e9308e42f5b3951a85c3549613a3365ead48f'
+      BASE_TREE: '1b517b9493feec0bd636b8be69ad5a84598ded0b'
+      GAME_SHA: 'bc1e9308e42f5b3951a85c3549613a3365ead48f'
+      GAME_TREE: '1b517b9493feec0bd636b8be69ad5a84598ded0b'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: probe
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ env.BASE_SHA }}
+          path: base
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: env.PAIR == '1'
+        with:
+          persist-credentials: false
+          ref: ${{ env.GAME_SHA }}
+          path: game
+      - name: Install official Godot, verify pinned download
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          if [[ $RUNNER_OS == macOS ]]; then
+            curl -fLSs --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip' -o godot.zip
+            echo '38aa16e5bba2083941fc5b3e54be0089bd4cc35e32415f5b9fd9a8a6a7b9818255d44532ea8ef94b5aef56c4b407c2d634fa4f657e4ebe681ebbf59b7bac69ca  godot.zip' | shasum -a 512 -c
+            unzip -q godot.zip
+            ln -s "$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot" godot
+          else
+            sudo apt-get -q update
+            sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1 python3-pil
+            curl -fLSs --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o godot.zip
+            echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  godot.zip' | sha512sum -c
+            unzip -q godot.zip
+            mv Godot_v4.7.2-stable_linux.x86_64 godot
+          fi
+          chmod +x godot
+      - name: Matched workload
+        run: bash probe/qa/run.sh
+      - name: Store paired measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: tri-${{ matrix.set }}-${{ matrix.case }}-${{ matrix.tier }}
+          retention-days: 2
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/measure/
