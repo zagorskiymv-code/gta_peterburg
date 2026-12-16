@@ -436,7 +436,13 @@ func _physics_process(delta: float) -> void:
 			and _flee_left <= 0.0 and _yield_left == 0.0 and not _city_pursuit.is_finite() \
 			and gait_profile == _daily_gait and (not combat or not combat.is_active()) \
 			and is_on_floor() and velocity.length_squared() < 0.0001 and visual.is_motion_settled():
-		_update_lod(delta, distance, false)
+		# A sleeping actor is outside the 5 m immediate LOD-check zone.
+		# Only dispatch the camera query on the exact same deadline.
+		if _preview_lod < 0:
+			if _lod_check > delta:
+				_lod_check -= delta
+			else:
+				_update_lod(delta, distance, false)
 		_conversation_duration = 0.0
 		_animation_time = 0.0
 		_animation_travel = Vector3.ZERO

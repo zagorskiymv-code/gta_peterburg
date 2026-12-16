@@ -25,7 +25,12 @@ func _run() -> void:
 	var chunks := current_scene.get_node("CityRenderChunks") as Chunks
 	var recorded := {}
 	var triangle_count := 0
+	var masonry := {}
 	for occluder in chunks._occluders:
+		if occluder.has_meta(&"resident_masonry"):
+			var path: NodePath = occluder.get_meta(&"resident_masonry")
+			_check(not masonry.has(path), "Duplicate resident masonry: " + String(path))
+			masonry[path] = occluder
 		if not occluder.has_meta(&"resident_court"):
 			continue
 		var court := current_scene.get_node(occluder.get_meta(&"resident_court")) as Node3D
@@ -40,18 +45,38 @@ func _run() -> void:
 				_check(recorded.has(node), "Missing resident occluder: " + String(node.get_path()))
 	_check(courts >= 14 and recorded.size() == courts, "Regional court coverage")
 	_check(triangle_count >= 840, "Fewer than 70 masonry wing boxes")
+	_check(masonry.size() == Chunks.RESIDENT_MASONRY.size(), "Resident landmark shell coverage")
+	for path in Chunks.RESIDENT_MASONRY:
+		if masonry.has(path):
+			_inspect_masonry(masonry[path], current_scene.get_node(path))
 	for preset in 4:
 		chunks.set_profile(preset)
+		for path in masonry:
+			var wall := current_scene.get_node(path) as MeshInstance3D
+			_check(_has_no_range_limit(wall), "Preset hid resident shell: " + String(path))
 		for court in recorded:
 			for wing in court.get_children():
 				var wall := wing.get_node_or_null("PolygonMasonry") as MeshInstance3D
 				if wall != null:
-					_check(wall.is_visible_in_tree() and wall.visibility_parent.is_empty()
-							and wall.visibility_range_begin == 0.0 and wall.visibility_range_end == 0.0,
+					_check(_has_no_range_limit(wall),
 							"Preset changed full-detail masonry: " + String(wall.get_path()))
-	print("RESIDENT COURT OCCLUSION: %d courts, %d triangles, %d checks, %d failures" %
-			[courts, triangle_count, checks, failures])
+	print("RESIDENT OCCLUSION: %d courts, %d court triangles, %d opaque landmark cores, %d checks, %d failures" %
+			[courts, triangle_count, masonry.size(), checks, failures])
 	quit(int(failures > 0))
+
+
+func _has_no_range_limit(wall: MeshInstance3D) -> bool:
+	return wall.is_visible_in_tree() and wall.visibility_parent.is_empty() \
+			and wall.visibility_range_begin == 0.0 and wall.visibility_range_end == 0.0
+
+
+func _inspect_masonry(node: OccluderInstance3D, wall: MeshInstance3D) -> void:
+	var shape := node.occluder as ArrayOccluder3D
+	_check(wall.mesh is BoxMesh and shape.indices.size() == 36, "Expected a closed masonry core")
+	var bounds := wall.get_aabb().grow(-0.02)
+	for corner in shape.vertices:
+		_check(bounds.has_point(wall.to_local(node.to_global(corner))),
+				"Landmark occluder outside the actual opaque shell")
 
 
 func _inspect_court(node: OccluderInstance3D, court: Node3D) -> int:

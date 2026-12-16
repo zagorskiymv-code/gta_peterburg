@@ -17,6 +17,12 @@ const STATIC_ROOTS := [
 	"EastBankQuarter", "StreetDetails", "DistrictEdges", "Canal", "Square", "Props", "PalaceStables",
 	"Streets", "QuayAndCourtyardRoutes", "ResidentialCourts", "PalaceEastQuarter",
 ]
+# Closed shells, not the roofs, portico, gates or polygonal courtyards
+# attached to these monuments. The existing render meshes stay untouched.
+const RESIDENT_MASONRY := [
+	^"Landmarks/NewHermitage/MuseumBody",
+	^"Landmarks/WinterPalace/WinterPalaceMasonry",
+]
 const SMALL_NAMES := ["streetlamp", "gaslamp", "bench", "bollard", "grassblade",
 	"flower", "glazing", "windowreveal", "brickflue", "fluecap", "drainpipe", "ornament", "shutters"]
 
@@ -102,6 +108,7 @@ func configure(district: Node3D) -> void:
 		_build_tile(tiles[tile])
 		_publish_batches(false)
 	_add_resident_court_occluders(district)
+	_add_resident_masonry_occluders(district)
 	# Never defer a missing facade into gameplay. Jobs cannot outlive configure.
 	_publish_batches(true)
 	_bounds_frame = global_transform
@@ -366,6 +373,30 @@ func _add_resident_court_occluders(district: Node3D) -> void:
 				var occluder := _build_occluder(center.origin, solids)
 				occluder.name = "ResidentCourtOccluder"
 				occluder.set_meta(&"resident_court", court.get_path())
+
+
+## Hide geometry that is really behind the intact, continuously drawn
+## canal-side shells. These are occlusion volumes only: never replace
+## the landmark mesh, modify its material or borrow a physics envelope.
+func _add_resident_masonry_occluders(district: Node3D) -> void:
+	for path: NodePath in RESIDENT_MASONRY:
+		var wall := district.get_node_or_null(path) as MeshInstance3D
+		if wall == null or not wall.mesh is BoxMesh or not wall.is_visible_in_tree() \
+				or wall.visibility_range_begin != 0.0 or wall.visibility_range_end != 0.0 \
+				or not wall.visibility_parent.is_empty() or wall.transparency != 0.0 \
+				or wall.layers != 1:
+			continue
+		var material := wall.material_override as ShaderMaterial
+		if material == null or material.shader != MASONRY_SHADER:
+			continue
+		var bounds := wall.get_aabb()
+		var relative := global_transform.affine_inverse() * wall.global_transform
+		var center := relative * bounds.get_center()
+		var inner := Transform3D(relative.basis.scaled_local(bounds.size * Vector3(0.87, 0.94, 0.87)),
+				Vector3.ZERO)
+		var occluder := _build_occluder(center, [inner])
+		occluder.name = "ResidentMasonryOccluder"
+		occluder.set_meta(&"resident_masonry", path)
 
 
 ## Conservative unit-box transform inside a convex courtyard wing. A widened

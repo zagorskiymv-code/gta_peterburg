@@ -148,7 +148,10 @@ func _pivot() -> void:
 		visual.animate(dt, Vector3.ZERO, heading, true, Vector3.UP, 0.0, false, 1.0, true)
 		var info := visual.locomotion_snapshot()
 		worst_rate = maxf(worst_rate, absf(angle_difference(old, visual.global_rotation.y)) * hz)
-		var stepping := visual._foot_placement._step_index != -1
+		var foot := visual._foot_placement
+		var stepping := foot._step_index != -1
+		_expect(foot.settling == (stepping or foot._step_progress > 0.0),
+				"The published settling flag follows the actual foot solver")
 		if stepping and not was_stepping:
 			steps += 1
 		was_stepping = stepping
@@ -316,12 +319,32 @@ func _run() -> void:
 	_directional_step(Vector3.RIGHT, 2.45)
 	_directional_step((Vector3.BACK + Vector3.LEFT).normalized(), 2.85)
 	_profile_gaits()
-	# Let the mixer release its pooled step voices on accelerated test runs.
 	actor.queue_free()
 	await process_frame
-	for driver in root.find_children("*", "AudioStreamPlayer3D", true, false):
-		if driver.playing:
-			driver.stop()
-	await _wait(0.30)
+	await _drain_step_audio()
 	print("HUMAN LOCOMOTION %d Hz: %d failures" % [hz, failures])
 	quit(int(failures > 0))
+
+
+func _drain_step_audio() -> void:
+	var playbacks: Array[WeakRef] = []
+	for driver: AudioStreamPlayer3D in root.find_children("*", "AudioStreamPlayer3D", true, false):
+		var playback := driver.get_stream_playback() if driver.has_stream_playback() else null
+		if playback:
+			playbacks.append(weakref(playback))
+		driver.stop()
+		driver.stream = null
+	await _wait(0.30)
+	# Fixed-FPS tests can complete those simulated frames before the audio
+	# thread processes a stopped playback. Leave actual time for its buffer
+	# and wait for observed playback refs to leave the mixer.
+	var start := Time.get_ticks_usec()
+	var minimum := clampi(ceili(AudioServer.get_output_latency() * 3000000.0), 120000, 500000)
+	var drained := func() -> bool:
+		return playbacks.all(func(playback: WeakRef) -> bool: return playback.get_ref() == null)
+	while Time.get_ticks_usec() - start < minimum + 750000:
+		if Time.get_ticks_usec() - start >= minimum and drained.call():
+			break
+		OS.delay_msec(4)
+		await process_frame
+	_expect(drained.call(), "Stopped WAV playbacks drain before the test exits")

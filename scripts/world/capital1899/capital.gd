@@ -208,6 +208,9 @@ func _sheet(key: String,y: float,mat: Material,ink: int) -> void:
 			st.set_uv(p)
 			st.set_normal(Vector3.UP)
 			st.add_vertex(Vector3(p.x,y,p.y))
+	# Preserve the triangle stream and wet world-space shading, but share
+	# identical corners within each continuously visible ground surface.
+	st.index()
 	var part := MeshInstance3D.new()
 	part.name = key.capitalize()
 	part.mesh = st.commit()
