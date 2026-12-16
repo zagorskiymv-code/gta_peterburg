@@ -12,13 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: f766dca6c8e015f38784773275b75b94b71ebc52
+          ref: 25e7d38958fdf1d2608e2a5db0f1d80cb0eb8945
           persist-credentials: false
       - name: Install X11, software Vulkan and the official Godot binary
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "f766dca6c8e015f38784773275b75b94b71ebc52"
-          test "$(git rev-parse 'HEAD^{tree}')" = "4c0e24fcfafc101c8454a623305bc62605986749"
+          test "$(git rev-parse HEAD)" = "25e7d38958fdf1d2608e2a5db0f1d80cb0eb8945"
+          test "$(git rev-parse 'HEAD^{tree}')" = "5ff69cf2b8003ee0c83e8c9e3b9683e748773360"
           sudo apt-get -q update
           sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1
           cd "$RUNNER_TEMP"
@@ -120,6 +120,9 @@ jobs:
           	await _scene("UniversityRain", Vector3(-359, 3.8, -522), Vector3(-383, 4, -526), 1380, true)
           	await _scene("WinterControl", Vector3(-45.4, 3.8, -639), Vector3(-45.4, 4, -616), 720, false)
           	await _scene("IsaacControl", Vector3(-268, 22, -371), Vector3(-235, 4, -352), 720, false)
+          	await _scene("Obolensky", Vector3(-263, 4, -704), Vector3(-268, 5, -717), 720, false)
+          	await _scene("PorticoStreet", Vector3(-399, 4, -519), Vector3(-389.4, 4.3, -530.4), 720, false)
+          	await _scene("BuyanBalcony", Vector3(-397, 3.8, -697), Vector3(-402, 4.9, -713), 720, false)
           	await _atlas()
           	var report := {"engine":Engine.get_version_info().string, "method":RenderingServer.get_current_rendering_method(),
           		"adapter":RenderingServer.get_video_adapter_name() if rendered else "headless", "rendered":rendered,
@@ -218,12 +221,12 @@ jobs:
           if grep -E "SCRIPT ERROR|ERROR:" "$RUNNER_TEMP/import.log"; then exit 1; fi
           xvfb-run -a -s '-screen 0 1280x720x24' "$RUNNER_TEMP/godot" --resolution 960x540 --fixed-fps 60 --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --script "$RUNNER_TEMP/optics.gd" -- --out="$RUNNER_TEMP/views" 2>&1 | tee "$RUNNER_TEMP/game.log"
           if grep -E "SCRIPT ERROR|ERROR:" "$RUNNER_TEMP/game.log"; then exit 1; fi
-          test "$(find "$RUNNER_TEMP/views" -name '*.png' | wc -l)" = 25
+          test "$(find "$RUNNER_TEMP/views" -name '*.png' | wc -l)" = 28
       - name: Upload city views and camera metadata only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: before-island-architecture
+          name: candidate-island-architecture
           retention-days: 3
           if-no-files-found: warn
           path: ${{ runner.temp }}/views/
