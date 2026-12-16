@@ -90,7 +90,72 @@ case "$SET" in
       if grep '^ERROR:' "$log" | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
     done
     ;;
+  cpu-abba)
+    test "$PAIR" = 1
+    for sample in base:1 game:1 game:2 base:2; do
+      rev="${sample%:*}"; trial="${sample#*:}"
+      isolate "$rev-$CASE-$trial"
+      log="$out/$rev-$trial.log"
+      "$engine" --headless --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$probe/live.gd" -- \
+        --probe=1 --case="$CASE" --preset="$TIER" --routes="$probe/routes.json" --warm=16 --frames="$FRAMES" \
+        --clock=stepped --out="$out/$rev-$trial" > "$log" 2>&1 || { tail -100 "$log"; exit 1; }
+      check_log "$log"
+      grep '^LIVE_CASE ' "$log"
+    done
+    python3 - "$out" <<'PY'
+import json, math, sys
+from pathlib import Path
+out=Path(sys.argv[1])
+by_rev={}
+for rev in ("base","game"):
+    by_rev[rev]=[json.loads((out/f"{rev}-{i}"/"metrics.json").read_text()) for i in (1,2)]
+def summary(a):
+    s=sorted(a)
+    return dict(n=len(s),mean=sum(s)/len(s),**{f"p{p}":s[math.ceil(len(s)*p/100)-1] for p in (50,95,99)})
+rows={}
+for idx,a in enumerate(by_rev["base"][0]["results"]):
+    data={rev:[d["results"][idx] for d in batch] for rev,batch in by_rev.items()}
+    for batch in data.values():
+        for d in batch:
+            assert d["name"]==a["name"] and d["grounded"]==a["grounded"] and d["ticks"]==a["ticks"]
+            assert abs(d["moved_m"]-a["moved_m"])<0.03
+    rows[a["name"]]={rev:summary([s for d in ds for s in d["samples_ms"]]) for rev,ds in data.items()}
+report={"adapter":"headless, CPU only","order":["base","game","game","base"],"rows":rows}
+(out/"abba.json").write_text(json.dumps(report,indent=2)+"\n")
+print("CPU_ABBA "+json.dumps(report,separators=(",",":")))
+PY
+    ;;
+  weather-bench)
+    for rev in "${revs[@]}"; do
+      isolate "$rev-weather"
+      log="$out/$rev-weather.log"
+      timeout 180 "$engine" --headless --path "$rev" --fixed-fps 60 --audio-driver Dummy \
+        --script res://scripts/tools/benchmark_weather_work.gd > "$log" 2>&1 || { tail -100 "$log"; exit 1; }
+      check_log "$log"
+      grep '^WEATHER_WORK ' "$log"
+    done
+    ;;
+  rain-visual)
+    mkdir -p "$out/png"
+    for rev in "${revs[@]}"; do
+      isolate "$rev-rain-visual"
+      log="$out/$rev-rain-visual.log"
+      timeout 180 xvfb-run -a -s '-screen 0 640x480x24' "$engine" --path "$rev" \
+        --fixed-fps 60 --disable-vsync --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy \
+        --script res://scripts/tools/test_rain_contact_pixels.gd -- --out="$out/png/$rev" > "$log" 2>&1 \
+        || { tail -100 "$log"; exit 1; }
+      check_log "$log"
+      grep '^RAIN_CONTACT_PIXELS ' "$log"
+    done
+    if [[ $PAIR == 1 ]]; then
+      test "$(find "$out/png/base" -name '*.png' | wc -l)" -eq 6
+      test "$(find "$out/png/game" -name '*.png' | wc -l)" -eq 6
+      for image in "$out/png/base/"*.png; do cmp "$image" "$out/png/game/${image##*/}"; done
+      echo RAIN_PNG_MATCH exact_6_of_6
+    fi
+    ;;
   regress)
+    test "$PAIR" = 1
     IFS=',' read -r -a tests <<< "$CASE"
     for t in "${tests[@]}"; do
       [[ "$t" =~ ^[a-z0-9_]+$ ]]; test -f "game/scripts/tools/test_$t.gd"
