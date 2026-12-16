@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"set":"world-gates","os":"ubuntu-24.04","tier":3},{"set":"fixture-gates","os":"ubuntu-24.04","tier":3},{"set":"mobility-safe","os":"ubuntu-24.04","tier":3},{"set":"menu","os":"ubuntu-24.04","tier":3}]
+        include: [{"set":"vk-reference-080","os":"ubuntu-24.04","tier":4},{"set":"vk-reference-060","os":"ubuntu-24.04","tier":4}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -18,8 +18,8 @@ jobs:
       TIER: ${{ matrix.tier }}
       BASE_SHA: '01108babbf1c1081643d8a785fcb434b12a15704'
       BASE_TREE: '67c4ad83fa4a6286bdff06a9e52cc6e26a787b03'
-      GAME_SHA: 'ae2184d6649202def035ab72263d81c44c1fefbb'
-      GAME_TREE: 'e0ecb897697106f0a7a1ddaa40a480d9d2b0fe94'
+      GAME_SHA: 'd19e63b2dde4d2702e96bdba339ad8fa1c50e980'
+      GAME_TREE: '2b5a934dc2aba73efc8459ffb6cecaff3aeaba95'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

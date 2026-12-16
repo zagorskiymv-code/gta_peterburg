@@ -80,9 +80,14 @@ if [[ $SET == vk-* || $SET == arm-* ]]; then
   reps=2
   warm=14
   order=(base game)
+  reference=""
   cmd=()
   case "$SET" in
     vk-preflight) filter=merchant-gate,merchant-gate-rain,rental-gate,rental-inside,downpour; frames=8; reps=1; warm=8;;
+    vk-reference-080|vk-reference-060)
+      if [[ $SET == vk-reference-080 ]]; then reference=0.8; else reference=0.6; fi
+      filter=nevsky,downpour,forest,merchant-gate,merchant-gate-rain,rental-inside
+      frames=3; reps=1; warm=5;;
     vk-safe1080) res=1920x1080; filter=nevsky,downpour,merchant-gate,rental-gate,rental-inside; frames=4; reps=1; warm=6;;
     vk-safe-*) filter=nevsky,downpour,merchant-gate,rental-gate,rental-inside; frames=5; reps=1; warm=6;;
     vk-low|vk-medium|vk-adaptive) filter=admiralty,nevsky,sadovaya,night,downpour,forest,merchant-gate,merchant-gate-rain,rental-gate,rental-inside;;
@@ -112,7 +117,7 @@ if [[ $SET == vk-* || $SET == arm-* ]]; then
     isolate "$rev-$SET"
     "${cmd[@]}" --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$probe/m1bench.gd" -- \
       --preset="$TIER" --native=0 --filter="$filter" --views="$probe/views.json" --warm="$warm" --frames="$frames" --repeats="$reps" \
-      --proxy-cache="$RUNNER_TEMP/cache-$rev" --out="$out/$rev" "${extras[@]}" 2>&1 | tee "$out/$rev.log"
+      --proxy-cache="$RUNNER_TEMP/cache-$rev" --out="$out/$rev" --adaptive-reference-scale="$reference" "${extras[@]}" 2>&1 | tee "$out/$rev.log"
     check_log "$out/$rev.log"
   done
   if [[ $RUNNER_OS == Linux ]]; then /usr/bin/python3 "$probe/compare.py" "$out"; else python3 "$probe/compare.py" "$out"; fi

@@ -90,6 +90,15 @@ func _run() -> void:
 	city.add_child(cam)
 	cam.make_current()
 	for i in 4:await physics_frame
+	var ref_scale:=_arg("--adaptive-reference-scale")
+	if not ref_scale.is_empty():
+		var ratio:=float(ref_scale)
+		var adaptive:=root.get_node_or_null("DynamicResolution")
+		if not rendered or not prefs.dynamic_resolution or adaptive==null or ratio < prefs.resolution_min or ratio > prefs.render_scale:
+			push_error("Adaptive reference is a visual control within the selected preset's scale range")
+			quit(2);return
+		adaptive.set_process(false)
+		root.scaling_3d_scale=ratio
 	for entry: Dictionary in views:
 		if filter!="" and not str(entry.name) in filter.split(","):continue
 		if not await _view(entry, count if entry.get("profile",false) else 3, reps if entry.get("profile",false) else 1, warm, probe):
