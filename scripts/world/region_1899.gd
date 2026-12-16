@@ -80,6 +80,9 @@ func _river(z: float) -> float:
 
 func _surface(label: String, st: SurfaceTool, mat: Material, ink: int, collision := true) -> void:
 	st.generate_normals()
+	# Index after computing the original normals, so neither the grade
+	# mesh's smooth shading nor the collision triangle order changes.
+	st.index()
 	var part := MeshInstance3D.new()
 	part.name = label
 	part.mesh = st.commit()
