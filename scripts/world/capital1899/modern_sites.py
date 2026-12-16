@@ -5,14 +5,17 @@ import math
 import json
 from pathlib import Path
 
+from central_survey import FRONTS
+
 import shapely as geo
+from northern_islands import front_angles, quay_sites
 from shapely.affinity import rotate, scale, translate
 from shapely.geometry.polygon import orient
 
 # OSM id, display name, playable envelope, finish, storeys (0 uses OSM).
 # Several adjoining buildings share a single compressed street block.
 SITES = [
-    ("28966446","Спас на Крови",(13.4,-544,21.5,-531),"ae6445",3),
+    ("28966446","Спас на Крови (строится)",(13.4,-544,21.5,-531),"ae6445",3),
     ('1374229','Сенат',(-329,-431,-308,-426),'e2bd82',3),
     ('1604296','Синод',(-325,-414,-308,-409),'e2bd82',3),
     ('11284410','Конногвардейский манеж',(-320,-397,-308,-392),'e6cd98',1),
@@ -20,9 +23,15 @@ SITES = [
     ('69741370','Дом Зубова',(-312,-380,-307.5,-373),'c59779',4),
     ('284113','Дом Миллера',(-317,-380,-312.5,-373),'caba9c',5),
     ('3077276','Дом Лобанова-Ростовского',(-233,-428,-225,-401),'e6c593',3),
-    ('1026243','',(-233,-400,-223,-391),'c9b394',4),
-    ('49861780','Англетер',(-233,-390,-222,-372),'daba94',0),
-    ('3107676','Астория',(-242,-355,-228,-347),'b77e72',0),
+    ('1026243','Дом Шиля',(-233,-400,-223,-391),'c9b394',4),
+    ('49861780','Гостиница «Англия»',(-233,-390,-222,-372),'daba94',0),
+    ('3107676','Дом князя Львова',(-242,-355,-228,-347),'cfb693',4),
+    ('1067948','Малый Эрмитаж',(-77,-623.4,-71,-603.4),'d6c6a9',3),
+    ('270634','Большой Эрмитаж',(-68.8,-626.8,-49.4,-619.7),'d7c59f',3),
+    ('1084724','Эрмитажный театр',(-41.3,-630.1,-26.5,-624.9),'b4c9bd',3),
+    ('1502547','Михайловский дворец (Русский музей)',(14.1,-510.4,23.7,-502.4),'ebce92',3),
+    ('3798383','Аничков дворец',(61.2,-407.9,67.5,-399.8),'e5c594',3),
+    ('16774540','Городская дума',(-1.9,-424.2,2.7,-417.5),'bf856e',3),
     ('2001070','Мариинский дворец',(-286,-318,-252,-306),'ae8c76',3),
 ]
 
@@ -38,7 +47,7 @@ QUAY = [
 
 
 def quay_plots():
-    for key,name,x,z,dx,dz,u,v,w,h,color,levels in QUAY:
+    for key,name,x,z,dx,dz,u,v,w,h,color,levels in QUAY + quay_sites:
         angle = math.atan2(dz,dx)
         cx = x+u*math.cos(angle)+v*math.sin(angle)
         cz = z+u*math.sin(angle)-v*math.cos(angle)
@@ -67,8 +76,10 @@ def compile_sites(lots, land, streets, walks, built):
         paths = [list(zip(raw[::2],raw[1::2])) for raw in rings]
         shape = geo.Polygon(paths[0], paths[1:])
         # Align the long embankment facades before fitting their block.
-        correction = {"3296328":6,"28566714":-5,"3170387":-9,"216655164":-9,"2001070":-13}
-        shape = rotate(shape,correction.get(key,0))
+        correction = {"3296328":6,"28566714":-5,"3170387":-9,"216655164":-9,"2001070":-13,
+                      "1067948":-3,"270634":-3,"1084724":-3,
+                      "1502547":-52,"3798383":-52,"16774540":-69}
+        shape = rotate(shape,correction.get(key,front_angles.get(key,0)))
         x0,z0,x1,z1 = shape.bounds
         p = translate(scale(shape,(r-x)/(x1-x0),(b-z)/(z1-z0),origin=(x0,z0)),x-x0,z-z0)
         p = rotate(p,angle,use_radians=True)
@@ -92,17 +103,13 @@ def compile_sites(lots, land, streets, walks, built):
 def nevsky_frontages(source, houses):
     # Anchors on the compressed Nevsky, ordered from the Admiralty.
     # Preserve drive-through arches and the geometry of the campaign courtyards.
-    anchors = [
-        (-167.2,-461,'1027334'), (-122.1,-448,'1028087'),
-        (-71,-436.2,'1268114'), (-41.1,-467.7,'102305449'),
-        (9.5,-454.7,'7034614'), (33.9,-450.3,'2873195'),
-        (55.3,-453,'60203061'), (79.3,-447.5,'16655507'),
-    ]
     result = {}
-    for x,z,key in anchors:
-        lot, = [l for l in houses if abs(l[0]-x)<.1 and abs(l[1]-z)<.1]
-        _,title,address,floors,*_ = source[key]
-        number = int(address.split()[-1])
+    for x,z,key,title,floors in FRONTS:
+        # The two Sadovaya corners have been cut back, keeping their outer walls.
+        radius = 3 if key in ('60203061','16655507') else .1
+        lot, = [l for l in houses if math.dist(l[:2],(x,z))<radius]
+        address = source[key][2]
+        number = int(address.split()[-1].split('/')[0])
         assert (z > -487+(x+208)*3/13) == (number%2 == 1)
         lot[5] = floors
         result[key] = dict(title=title,address=address,center=lot[:2],levels=floors,

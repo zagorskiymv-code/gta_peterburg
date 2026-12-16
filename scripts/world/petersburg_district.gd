@@ -130,6 +130,13 @@ func _ready() -> void:
 			$DistrictRespawn.walk_heading = start.global_rotation.y
 			$PlayerSpawn/Player.respawn_at(start.global_position)
 			$DistrictRespawn.face_spawn()
+		# Procedural districts and relocated landmarks can queue physics transforms
+		# after entering the tree. Resolve them before the one-time shadow queries
+		# so the new streets don't bake masonry at the old campaign positions.
+		for district: Node3D in [$Landmarks, $EastBirmingham, capital]:
+			for body: StaticBody3D in district.find_children("*", "StaticBody3D", true, false):
+				if not body is AnimatableBody3D:
+					body.force_update_transform()
 		$Lighting.index_street_lamps(self)
 		var registry := BuildingRegistry.new()
 		registry.name = "CityBuildingRegistry"

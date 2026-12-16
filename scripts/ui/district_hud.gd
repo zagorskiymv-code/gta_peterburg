@@ -18,7 +18,9 @@ const AREAS := [
 	[Rect2(-13,-638,20,45), "Марсово поле"],
 	[Rect2(35,-553,29,30), "Инженерный замок"],
 	[Rect2(-186,-805,69,34), "Кронверк · Артиллерийский остров"],
-	[Rect2(-525,-850,705,145), "Петроградская сторона"],
+	[Rect2(-44,-776,43,27), "Троицкая площадь"],
+	[Rect2(-6,-740,22,17), "Домик Петра I"],
+	[Rect2(-525,-850,705,145), "Петербургская сторона"],
 	[Rect2(-530,-711,197,245), "Васильевский остров"],
 	[Rect2(-333,-690,84,150), "Стрелка Васильевского острова"],
 	[Rect2(-180,-615,130,121), "Дворцовая площадь"],
@@ -29,7 +31,8 @@ const AREAS := [
 	[Rect2(91,-426,28,23), "Аничков мост"],
 	[Rect2(-74,-439,53,49), "Казанский собор"],
 	[Rect2(3,-421,64,45), "Гостиный двор"],
-	[Rect2(150,-387,49,46), "Площадь Восстания"],
+	[Rect2(150,-387,49,46), "Знаменская площадь"],
+	[Rect2(12,-511,13,35), "Михайловская площадь"],
 	[Rect2(-410,-359,249,69), "Коломна"],
 	[Rect2(-410,-644,230,285), "Адмиралтейская часть"],
 	[Rect2(-180,-670,387,380), "Литейная часть"],
@@ -90,6 +93,8 @@ var _notices: Notifications
 var _paint := Period.typeface()
 var _capital: Node
 var _hare_shore := PackedVector2Array()
+var _delta_shores: Array = []
+var _delta_spans: Array = []
 var _area_announced_at: Dictionary[String, float] = {}
 var _clock := 0.0
 var _hint_fade: Tween
@@ -109,8 +114,18 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 	_riding = riding
 	_capital = get_parent().get_node_or_null("Capital1899")
 	_hare_shore.clear()
-	for p in preload("res://scripts/world/capital1899/plan.json").data.hare:
+	var survey: Dictionary = preload("res://scripts/world/capital1899/plan.json").data
+	for p in survey.hare:
 		_hare_shore.append(Vector2(p[0],p[1]))
+	_delta_shores.clear()
+	for site in survey.islet_banks:
+		var shore := PackedVector2Array()
+		for p in site[1]:
+			shore.append(Vector2(p[0],p[1]))
+		_delta_shores.append([site[0],shore])
+	_delta_spans.clear()
+	for link in survey.north_links:
+		_delta_spans.append([Vector2(link[1],link[2]),Vector2(link[3],link[4]),link[5]*.5,link[0]])
 
 	var health_card := _card(Period.DARK, Period.BRASS, Vector4(12, 9, 12, 10))
 	health_card.name = "Health"
@@ -374,24 +389,41 @@ func _area_at(world: Vector3) -> String:
 	var point := Vector2(world.x, world.z)
 	if point.distance_to(Vector2(-269,-333))<11:
 		return "Синий мост · Мойка"
-	if point.distance_to(Geometry2D.get_closest_point_to_segment(point,Vector2(-242,-683),Vector2(-265,-722)))<3:
-		return "Кронверкский мост"
+	if point.y < -645:
+		for span in _delta_spans:
+			if point.distance_to(Geometry2D.get_closest_point_to_segment(point,span[0],span[1])) < span[2]:
+				return span[3]
+		for site in _delta_shores:
+			if Geometry2D.is_point_in_polygon(point,site[1]):
+				return site[0]
 	if point.y < -550:
 		for span in [[Vector2(-259,-597),Vector2(-231,-581),"Дворцовый мост"],
-				[Vector2(-19,-652),Vector2(-34,-722),"Троицкий мост"],
-				[Vector2(-72,-747),Vector2(-58,-761),"Иоанновский мост"]]:
+				[Vector2(-19,-652),Vector2(-34,-722),"Троицкий мост"]]:
 			if point.distance_to(Geometry2D.get_closest_point_to_segment(point,span[0],span[1])) < 6:
 				return span[2]
 		if not _hare_shore.is_empty() and Geometry2D.is_point_in_polygon(point,_hare_shore):
 			return "Заячий остров · Петропавловская крепость"
 	if point.distance_to(Geometry2D.get_closest_point_to_segment(point,Vector2(-304,-443),Vector2(-420,-506)))<11:
-		return "Благовещенский мост"
+		return "Николаевский мост"
+	if Rect2(-48,-642,6,12).has_point(point):
+		return "Эрмитажный мост"
+	if absf(point.x+45.4)<2.2 and absf(point.y+587.22+(point.x+45.4)*.3724)<5.6:
+		return "Зимний мост"
 	if Rect2(-193, -476, 32, 15).has_point(point):
 		return "Невский проспект · Адмиралтейство"
 	if Rect2(90,-177,112,96).has_point(point):
 		return "Торговые дворы"
 	if point.x >= -209 and point.x < 162 and absf(point.y+487-(point.x+208)*.23077)<9:
+		# A diagonal bridge: follow the banks, not just the X coordinate.
+		var moika := Geometry2D.get_closest_point_to_segment(point,Vector2(-54,-478),Vector2(-95,-456))
+		var bend := Geometry2D.get_closest_point_to_segment(point,Vector2(-95,-456),Vector2(-135,-407))
+		if minf(point.distance_to(moika),point.distance_to(bend)) < 6:
+			return "Полицейский мост"
+		if absf(point.x+12)<5:
+			return "Казанский мост"
 		return "Аничков мост" if absf(point.x-104)<13 else "Невский проспект"
+	if point.distance_to(Geometry2D.get_closest_point_to_segment(point,Vector2(74.29,-480.45),Vector2(61.45,-424.88))) < 4.8:
+		return "Садовая улица"
 	if point.x >= 162 and point.x <= 207 and point.y < -290 and (absf(point.y+400-(point.x-162))<12 or (point.x>188 and point.y>-373)):
 		return "Невский проспект"
 	if point.x < -215 and point.y > -290:
