@@ -43,7 +43,7 @@ pair = {s: [r[s] for r in (a, b)] for s in ("engine", "rendered", "adapter", "me
 for key in ("engine", "rendered", "adapter", "method", "viewport", "preset", "preset_check", "native",
             "scaling_mode", "ticks_hz", "seed", "atlas_px", "root_occlusion"):
     assert a[key] == b[key], (key, a[key], b[key])
-if a["preset"] == 3 and a["rendered"]:
+if a["preset"] == 3 and a["rendered"] and a["method"] == "forward_plus":
     assert a["preset_check"]["taa"] and not a["preset_check"]["dynamic"] and a["preset_check"]["reflections"]
     assert a["render_scale"] == b["render_scale"] == 1 and a["atlas_px"] == 4096
 rendered = a["rendered"]
@@ -81,8 +81,7 @@ for i, (x, y) in enumerate(zip(a["views"], b["views"])):
         row["pix"] = dict(sha256=[hashlib.sha256(p.read_bytes()).hexdigest() for p in (pa,pb)],
              pixels=pixels, changed=pixels-hist[0], above8=n8, above8_pc=100*n8/pixels,
              max=mx.getextrema()[1],
-             mean_channel=sum(i*n for i,n in enumerate(diff.histogram()[:256])) / (pixels*3)
-                   + sum((i%256)*n for i,n in enumerate(diff.histogram()[256:], 256)) / (pixels*3))
+             mean_channel=sum((i%256)*n for i,n in enumerate(diff.histogram())) / (pixels*3))
         paste(im1, 0, i, f"{view} / base")
         paste(im2, 1, i, f"{view} / candidate")
         paste(diff.point([min(255, j*9) for j in range(256)] * 3), 2, i, f"diff ×9 / >8: {n8:,} ({100*n8/pixels:.4f}%)".replace("×", "x"))

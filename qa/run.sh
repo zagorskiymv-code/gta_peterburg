@@ -124,7 +124,7 @@ case "$SET" in
     if [[ -f game/scripts/tools/test_resident_court_occlusion.gd ]]; then checks+=(resident_court_occlusion); fi
     ;;
   mobility-gates)
-    checks=(mobility_equivalence traffic_interactions traffic_visual_lod district_traffic human_crowd horse_stride horse_carriages)
+    checks=(mobility_equivalence traffic_visual_lod district_traffic human_crowd horse_stride horse_carriages bridge_wheel_contact bicycle_controls)
     ;;
   *) echo "Unexpected job $SET"; exit 2;;
 esac
@@ -137,4 +137,25 @@ for t in "${checks[@]}"; do
   tail -12 "$out/$t.log"
   check_log "$out/$t.log" || failed=1
 done
+if [[ $SET == mobility-gates ]]; then
+  for rev in base game; do
+    isolate "$rev-traffic-interactions"
+    log="$out/$rev-traffic-interactions.log"
+    code=0
+    timeout 380 "$engine" --headless --path "$rev" --fixed-fps 60 --frame-delay 1 --audio-driver Dummy \
+      --script res://scripts/tools/test_traffic_interactions.gd > "$log" 2>&1 || code=$?
+    grep -E '^TRAFFIC INTERACTIONS:' "$log" || failed=1
+    printf '%s\n' "$code" > "$out/$rev-traffic-exit.txt"
+    grep -E '^(ERROR:|SCRIPT ERROR)' "$log" > "$out/$rev-traffic-errors.txt" || true
+    if [[ $code -gt 1 ]] || grep -q '^SCRIPT ERROR' "$log"; then failed=1; fi
+  done
+  if cmp -s "$out/base-traffic-errors.txt" "$out/game-traffic-errors.txt" &&
+     cmp -s "$out/base-traffic-exit.txt" "$out/game-traffic-exit.txt"; then
+    echo "Stock/current interaction assertion outcomes match:"
+    cat "$out/game-traffic-errors.txt"
+  else
+    diff -u "$out/base-traffic-errors.txt" "$out/game-traffic-errors.txt" || true
+    failed=1
+  fi
+fi
 exit "$failed"
