@@ -50,6 +50,8 @@ func _run() -> void:
 			"Университетская набережная 3 литБ","набережная канала Грибоедова 2б литА"]:
 		_expect(directory.keys().any(func(label): return label.ends_with(address)),address)
 	_expect(city.address_at(Vector2(-269,-319))=="Исаакиевская площадь 6","Palace frontage")
+	var income_name := "Доходный дом князя П. С. Оболенского · Мытнинская набережная 3"
+	_expect(directory.has(income_name), "1899 income house on the Mytninskaya quay")
 	_expect(hud._area_at(Vector3(-269,0,-333)).begins_with("Синий мост"),"Blue Bridge")
 	_expect(city.get_node("Peter").position.z < -450,"Senate Square")
 	_expect(isaac.z < city.POSITIONS.SaintIsaacGarden.y and city.POSITIONS.SaintIsaacGarden.y < -333,"Garden north of Blue Bridge")
@@ -168,6 +170,7 @@ func _run() -> void:
 	for line in routes:
 		_scan(line,omit)
 	print("Sampled ",routes.size()," streets and connections")
+	await _exchange_steps()
 	for node in current_scene.find_children("*","Node",true,false):
 		node.set_physics_process(false)
 		node.set_process(false)
@@ -183,6 +186,21 @@ func _run() -> void:
 		await _drive(lines,reverse)
 	print("CAPITAL: ",failures," failures")
 	quit(int(failures>0))
+
+
+func _exchange_steps() -> void:
+	# Approach the eastern platform on foot with the stock CharacterBody
+	# step code; a decorative but unclimbable staircase is not sufficient.
+	player.respawn_at(Vector3(-279.37,.17,-597))
+	player.camera_yaw = PI*.5
+	for tick in 17:
+		await physics_frame
+	Input.action_press(&"move_forward")
+	for tick in 152:
+		await physics_frame
+	Input.action_release(&"move_forward")
+	_expect(player.is_on_floor() and player.global_position.x < -282.02
+			and player.global_position.y > 1., "Exchange stair " + str(player.global_position))
 
 
 func _use() -> void:

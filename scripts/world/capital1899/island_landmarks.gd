@@ -169,6 +169,8 @@ func _wall(group: Node3D, mid: Vector2, yaw: float, wide: float, h: float,
 			var entry := front and level == 0 and j == count/2 and wide > 3.2 and style not in ["academy","collegia","hemp"]
 			if entry:
 				_entry(u,minf(step+.52,3.1),minf(bay*.74,1.55))
+				if style == "obolensky" and wide > 12.0:
+					city.front_doors.append(wall_pose.translated_local(Vector3(u,0,-.08)).rotated_local(Vector3.UP,PI))
 				continue
 			_window(u,y,window_w,high,front and style in ["museum","warehouse","palace","customs"],courtyard)
 			if rusticated and level == 0:
@@ -272,8 +274,8 @@ func build_exchange() -> void:
 	_palette()
 	city._site(-289,-597,PI/2)
 	city.footprints.append(city.frame.scaled_local(Vector3(27,1,17)))
-	city._piece("stone",Vector3.UP*.49,Vector3(26.9,1.01,16.9),true,Vector3.ZERO,"box",340)
-	city._piece("trim",Vector3.UP*1.01,Vector3(26.96,.21,16.96),false,Vector3.ZERO,"box",330)
+	city._piece("stone",Vector3.UP*.49,Vector3(26.9,1.01,15.10),true,Vector3.ZERO,"box",340)
+	city._piece("trim",Vector3.UP*1.01,Vector3(26.96,.21,15.16),false,Vector3.ZERO,"box",330)
 	city._piece("cream",Vector3.UP*4.97,Vector3(23.12,8.0,12.08),true,Vector3.ZERO,"box",330)
 	for side in [-1,1]:
 		for i in 10:
@@ -281,9 +283,10 @@ func build_exchange() -> void:
 		for i in range(1,13):
 			_doric(Vector3(side*12.465,1.12,(float(i)/13.-.5)*14.46))
 		# Wide platform steps in the end bays; no extension into a street.
-		for i in 4:
-			city._piece("stone",Vector3(0,.15+i*.118,side*(8.41-i*.331)),
-					Vector3(14.5,.30+i*.236,.55),true,Vector3.ZERO,"box",205)
+		for i in 6:
+			var rise := (i+1)*.164
+			city._piece("stone",Vector3(0,rise*.5,side*(9.17-i*.32)),
+					Vector3(14.5,rise,.64),true,Vector3.ZERO,"box",205)
 		# Tall, largely blind masonry with an upper semicircular end light.
 		var z: float = side*6.085
 		city._piece("quay_sash",Vector3(0,2.52,z),Vector3(2.26,2.91,.145),false,Vector3.ZERO,"box",190)
