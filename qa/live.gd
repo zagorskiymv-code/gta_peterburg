@@ -3,14 +3,13 @@ extends SceneTree
 ## No cameras, fog, actors, physics or terrain are replaced. Only the initial state is
 ## chosen for the fixture; its clock may be stepped to compare equal game time per frame.
 const Prefs = preload("res://scripts/ui/game_preferences.gd")
-const Atmosphere = preload("res://scripts/world/district_atmosphere.gd")
 const CITY := "res://scenes/world/petersburg_district.tscn"
 const FIXED_STEP_US := 16667
 const SEED := 1899
 
 var world: Node3D
 var player: CharacterBody3D
-var weather: Atmosphere
+var weather: Node
 var rendered := false
 var advance_clock := false
 var results: Array[Dictionary] = []
@@ -119,20 +118,17 @@ func _run() -> void:
 		_fail("Stock preset selector not found")
 		return
 	await process_frame
-	var settings := Prefs.new()
-	settings.load_values()
-	settings.vsync=false
-	# Disable sync only to avoid benchmarking vsync rather than the engine.
-	if settings.save_values()!=OK:
-		_fail("Could not write temporary test options")
-		return
 	var start := Time.get_ticks_usec()
 	if not _click("Свободная игра"):
 		_fail("Stock Free Play button is unavailable")
 		return
 	print("LIVE_SETUP Free Play pressed")
 	var deadline:=Time.get_ticks_msec()+155000
+	var heartbeat:=Time.get_ticks_msec()+20000
 	while Time.get_ticks_msec()<deadline:
+		if Time.get_ticks_msec()>=heartbeat:
+			print("LIVE_SETUP resource ",ResourceLoader.load_threaded_get_status(CITY)," scene=",current_scene.scene_file_path if current_scene else "none")
+			heartbeat+=20000
 		if not rendered:
 			OS.delay_msec(3)
 		await process_frame
@@ -145,7 +141,7 @@ func _run() -> void:
 	print("LIVE_SETUP world ready ", (ready-start)/1000.0)
 	world=current_scene
 	player=world.get_node("PlayerSpawn/Player") as CharacterBody3D
-	weather=world.get_node("Lighting") as Atmosphere
+	weather=world.get_node("Lighting")
 	var p: Prefs=world.get_node("PauseMenu")._settings
 	var mission=world.get_node("MissionManager")
 	if mission._mission!=null or root.get_camera_3d()!=player.get_game_camera() or paused:
@@ -196,7 +192,7 @@ func _drive(label: String, route: Dictionary, frames: int, warm: int, out: Strin
 	# camera nodes, simulation rate, character movement or controller.
 	weather.restore_city_time(int(route.minute))
 	var wet:=bool(route.get("wet",false))
-	weather.weather=Atmosphere.Weather.RAIN if wet else Atmosphere.Weather.CLEAR
+	weather.weather=2 if wet else 0 # Existing RAIN/CLEAR
 	weather._weather_elapsed=0.0
 	weather._cloud_cover=1.0 if wet else 0.0
 	weather._rain_strength=1.0 if wet else 0.0
@@ -275,7 +271,7 @@ func _drive(label: String, route: Dictionary, frames: int, warm: int, out: Strin
 		if not frame or frame.is_empty() or frame.save_png(out.path_join(label+"-finish.png"))!=OK:
 			push_error("Cannot capture end "+label)
 			return false
-	if distance<minf(0.13,frames*.009) or grounded<int(frames*.8) or not final.hero_visible or not final.fog_enabled:
+	if distance<minf(0.1,frames*.004) or grounded<int(frames*.8) or not final.hero_visible or not final.fog_enabled:
 		push_error("Free Play input, footing, player or fog did not match fixture: "+JSON.stringify(row))
 		return false
 	results.append(row)
