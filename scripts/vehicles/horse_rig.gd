@@ -69,7 +69,7 @@ func build(horse: Node3D, fur: Material, mane_fur: Material, leg_fur: Material) 
 			part.reparent(hoof_socket, false)
 
 
-func sync_pose(shoulder_sway: float, tail_sway: float) -> void:
+func sync_pose(shoulder_sway: float, tail_sway: float, updated_legs: int) -> void:
 	set_bone_pose(_trunk, _horse._trunk.transform)
 	_sync_neck(_horse.head.transform, _horse._idle + _horse.coat_index * 1.79)
 	set_bone_pose(_tail, _horse._tail.transform)
@@ -78,7 +78,11 @@ func sync_pose(shoulder_sway: float, tail_sway: float) -> void:
 	set_bone_pose_rotation(_tail_end, Quaternion(Vector3.FORWARD, tail_sway))
 	var follow: float = sin(_horse._idle * 2.0 - 1.24) * (0.07 + _horse._gait * 0.13)
 	set_bone_pose_rotation(_tail_tip, Quaternion(Vector3.FORWARD, follow))
+	# Legs skipped by the settled-stance solver retain their exact local
+	# poses. The live trunk, head, ears, tail and inherited motion stay live.
 	for i in _leg_bones.size():
+		if (updated_legs & (1 << i)) == 0:
+			continue
 		var upper := _leg_bones[i]
 		# A separate proximal skin control allows the blade to slide on the
 		# thorax without changing the endpoint of the ground-space leg chain.

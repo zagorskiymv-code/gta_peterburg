@@ -179,6 +179,7 @@ func animate_gait(delta: float, distance: float, fast := false, airborne := fals
 	# tack, head, tail and rig live, and honour any outstanding road probe.
 	var reuse := _rest_pose_ready and _stride.settled
 	_rest_pose_ready = _stride.settled
+	var updated_legs := 0
 	for i in _legs.size():
 		if reuse and not (near and _stride.feet[i].probe and Engine.is_in_physics_frame()):
 			continue
@@ -205,6 +206,7 @@ func animate_gait(delta: float, distance: float, fast := false, airborne := fals
 			if not planted:
 				floor_offset = maxf(0.0, floor_offset)
 		_pose_leg(i, rest, foot, floor_offset, vertical_speed)
+		updated_legs |= 1 << i
 		_hoof_support[i] = planted
 	_hoof_tracking = moving
 	_breath_time -= delta
@@ -216,7 +218,8 @@ func animate_gait(delta: float, distance: float, fast := false, airborne := fals
 		_call_delay = GameAudio.instance.rng.randf_range(54.0, 118.0)
 		if near and not fast:
 			GameAudio.instance.play_event(&"horse", self, head.global_position)
-	_rig.sync_pose(sin(_phase * TAU) * 0.045 * _gait, sin(_idle * 2.0 - 0.7) * (0.12 + _gait * 0.14))
+	_rig.sync_pose(sin(_phase * TAU) * 0.045 * _gait,
+			sin(_idle * 2.0 - 0.7) * (0.12 + _gait * 0.14), updated_legs)
 	if saddled:
 		saddle_pose_changed.emit(saddle_pose())
 

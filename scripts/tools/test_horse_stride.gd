@@ -34,6 +34,7 @@ func _run() -> void:
 		_run_gait(hz, 0.0, [])
 		_run_gait(hz, 0.0, [], true)
 		_paddock_turn(hz)
+		_test_reused_leg_poses(hz)
 	_expect(_gap < 0.0005 and _slip < 0.0005 and _samples > 1000, "Lost the planted sole")
 	print("HORSE STRIDE samples=%d worst slide=%.4fmm gap error=%.4fmm failures=%d" % [
 			_samples, _slip * 1000.0, _gap * 1000.0, _errors.size()])
@@ -138,6 +139,29 @@ func _paddock_turn(hz: int) -> void:
 				placements += 1
 			prior = mask
 		_expect(placements >= 8 and prior == 15, "Missing turn steps or final stance")
+	model.free()
+
+
+func _test_reused_leg_poses(hz: int) -> void:
+	var model := Horse.new()
+	root.add_child(model)
+	var dt := 1.0 / hz
+	for frame in range(hz * 4):
+		var travel := 2.8 * dt if frame < hz or frame >= hz * 3 else 0.0
+		model.position.z -= travel
+		model.animate_gait(dt, travel)
+		if frame == hz * 3 - 1:
+			_expect(model._stride.settled and model._rest_pose_ready, "No reused stance at %d Hz" % hz)
+		var rig := model._rig
+		var before: Array[Transform3D] = []
+		for bone in rig.get_bone_count():
+			before.append(rig.get_bone_pose(bone))
+		# Republish all four legs as the previous implementation did and
+		# check the actual Skeleton3D, rather than only the leg drivers.
+		rig.sync_pose(sin(model._phase * TAU) * 0.045 * model._gait,
+				sin(model._idle * 2.0 - 0.7) * (0.12 + model._gait * 0.14), 15)
+		for bone in before.size():
+			_expect(before[bone] == rig.get_bone_pose(bone), "Stale horse rig pose at %d Hz" % hz)
 	model.free()
 
 

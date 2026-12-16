@@ -59,6 +59,17 @@ func die(reason: StringName) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# A parked bicycle has no input or signed wheel travel. Preserve the
+	# Jolt movement/recovery call (including falls or moving supports) and
+	# zero-speed audio updates without the rider and steering calculations.
+	if bicycle and not ridden and _speed == 0.0:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if not is_on_floor():
+			velocity += get_gravity() * delta
+		move_and_slide()
+		bike_model.roll(0.0, delta)
+		return
 	var start := global_position
 	var grounded := is_on_floor()
 	var jumping := ridden and not bicycle and grounded and not delivery_mount and Input.is_action_just_pressed(&"jump")

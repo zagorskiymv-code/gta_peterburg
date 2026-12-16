@@ -40,14 +40,21 @@ func sample(body: CharacterBody3D, spec: Profile, front: float, rear: float, wet
 	# The upright collision hull rides on its high edge on a slope. Account for the
 	# missing chassis pitch when probing the two downhill wheels.
 	var reach := 0.35 + minf(incline * (spec.wheelbase + 0.65), 0.52)
+	var pose := body.global_transform
+	var axis := running_grade.y
+	var vertical := maxf(axis.y, 0.5)
+	var previous_collider: Node3D
+	var road := Surface.Kind.COBBLE
+	var wheel_wetness := 0.0
+	var properties := Vector4.ONE
 	for index in 4:
 		var x := spec.track_width * (0.5 if index % 2 else -0.5)
-		var base := body.to_global(Vector3(x, 0, front if index < 2 else rear))
+		var axle := front if index < 2 else rear
+		var base := pose * Vector3(x, 0, axle)
 		var probe := base
 		# Once the chassis is wheel-supported, cast around its actual local deck plane.
 		# The yaw reference stays upright even at a hinge or on a banked road.
-		var axis := running_grade.y
-		probe.y -= (axis.x * x + axis.z * (front if index < 2 else rear)) / maxf(axis.y, 0.5)
+		probe.y -= (axis.x * x + axis.z * axle) / vertical
 		_ray.from = probe + Vector3.UP * 0.45
 		_ray.to = probe - Vector3.UP * reach
 		var hit := space.intersect_ray(_ray)
@@ -62,14 +69,21 @@ func sample(body: CharacterBody3D, spec: Profile, front: float, rear: float, wet
 			height = clampf(hit.position.y - base.y, -0.18, 0.22)
 			combined += hit.normal
 			var collider := hit.collider as Node3D
-			if collider.is_in_group(&"wheel_supported_bridge"):
-				has_bridge_support = true
-			if collider.has_meta(&"bridge_crest_x"):
-				bridge_deck = collider
-			kinds[index] = Surface.identify(collider)
-			var wheel_wetness := maxf(wetness, float(collider.get_meta(&"surface_wetness")) if collider.has_meta(&"surface_wetness") else 0.0)
+			# The four contacts are still fresh; only the metadata on a
+			# repeated collider is shared, and only within this sample.
+			if collider != previous_collider:
+				previous_collider = collider
+				if collider.is_in_group(&"wheel_supported_bridge"):
+					has_bridge_support = true
+				if collider.has_meta(&"bridge_crest_x"):
+					bridge_deck = collider
+				road = Surface.identify(collider)
+				wheel_wetness = maxf(wetness, float(collider.get_meta(&"surface_wetness"))
+						if collider.has_meta(&"surface_wetness") else 0.0)
+				properties = Surface.sample(road, wheel_wetness)
+			kinds[index] = road
 			wet_sum += wheel_wetness
-			surfaces[index] = surfaces[index].lerp(Surface.sample(kinds[index] as Surface.Kind, wheel_wetness), blend)
+			surfaces[index] = surfaces[index].lerp(properties, blend)
 			roughness += surfaces[index].w
 		contacts[index] = move_toward(contacts[index], float(contact), delta * 14.0) if contact else 0.0
 		offsets[index] = lerpf(offsets[index], height, blend)
