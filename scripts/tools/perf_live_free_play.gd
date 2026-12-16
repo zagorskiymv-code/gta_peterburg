@@ -12,6 +12,7 @@ var player: CharacterBody3D
 var weather: Node
 var rendered := false
 var advance_clock := false
+var fast_setup := false
 var results: Array[Dictionary] = []
 
 func _initialize() -> void:
@@ -87,6 +88,9 @@ func _run() -> void:
 	var warm:=clampi(int(_arg("--warm","8")),4,120)
 	var tier:=clampi(int(_arg("--preset","3")),0,4)
 	rendered=DisplayServer.get_name()!="headless"
+	fast_setup=rendered and _arg("--fast-setup","0")=="1"
+	if fast_setup:
+		root.disable_3d = true # Diagnostic only while the normal loading cover is pending.
 	advance_clock=_arg("--clock","stepped")=="stepped"
 	if not out.is_absolute_path() or DirAccess.make_dir_recursive_absolute(out)!=OK \
 			or (not rendered and _arg("--probe")!="1") or not FileAccess.file_exists(routes_path):
@@ -223,6 +227,11 @@ func _drive(label: String, route: Dictionary, frames: int, warm: int, out: Strin
 		await _frame()
 	if _cover_pending():
 		push_error("Menu transition did not finish")
+		return false
+	if fast_setup:
+		root.disable_3d = false
+	if rendered and root.disable_3d:
+		push_error("A rendered measurement must not disable 3D.")
 		return false
 	var lead_in:=clampi(int(route.get("lead_in",5)),5,60)
 	for i in maxi(warm,lead_in):
