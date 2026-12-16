@@ -2,7 +2,8 @@ extends SceneTree
 
 ## Paired real-scene capture. Run both revisions with the *same* copy of this script.
 ## No actors/jobs/visibility systems are disabled except the invisible parked observer/controller.
-## --probe=1 permits a headless parser/world check only. No render metrics are emitted there.
+## --probe=1 permits headless checks. --cpu-steps=1 adds warmup + simulation timings, never render FPS.
+## --preset=3 --native=0 keeps the actual native Ultra preset including TAA (no legacy overrides).
 const Preferences = preload("res://scripts/ui/game_preferences.gd")
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
 const WORLD := "res://scenes/world/petersburg_district.tscn"
@@ -13,6 +14,7 @@ var hero: CharacterBody3D
 var clock_node: Node
 var out: String
 var rendered: bool
+var cpu_steps: bool
 var results: Array[Dictionary] = []
 
 func _initialize() -> void:
@@ -44,6 +46,7 @@ func _run() -> void:
 	var warm:=clampi(int(_arg("--warm","18")),1,120)
 	rendered=DisplayServer.get_name()!="headless"
 	var probe:=_arg("--probe")=="1"
+	cpu_steps=probe and not rendered and _arg("--cpu-steps")=="1"
 	if (not rendered and not probe) or not out.is_absolute_path() or not FileAccess.file_exists(vfile) or DirAccess.make_dir_recursive_absolute(out)!=OK:
 		push_error("Expected real display, absolute output dir, and valid camera input")
 		quit(2);return
@@ -91,11 +94,14 @@ func _run() -> void:
 	var report:={"engine":Engine.get_version_info().string,"rendered":rendered,"display":DisplayServer.get_name(),
 		"adapter":RenderingServer.get_video_adapter_name() if rendered else "HEADLESS","method":RenderingServer.get_current_rendering_method(),
 		"viewport":[root.size.x,root.size.y],"render_scale":root.scaling_3d_scale,"preset":preset,"native":_arg("--native","1"),
-		"preset_check":{"taa":root.use_taa,"texture_quality":prefs.texture_quality,"mipmap_bias":root.texture_mipmap_bias,"shadow_tier":prefs.shadow_quality,"dynamic":prefs.dynamic_resolution,"reflections":prefs.reflections,"view":prefs.view_distance,"vegetation":prefs.vegetation_distance,"npc_distance":prefs.npc_simulation_distance,"water":prefs.water_detail,"fog":prefs.fog_density,"city":prefs.city_detail,"weather":prefs.weather_quality,"light":prefs.lighting_quality},
 		"seed":SEED,"ticks_hz":Engine.physics_ticks_per_second,"load_resource_ms":(t1-t0)/1000.0,"load_to_ready_ms":(t2-t0)/1000.0,
 		"memory_end":_mem(),"views":results}
-	if rendered and preset==3 and _arg("--native")=="0" and (not root.use_taa or root.scaling_3d_scale!=1.0 or prefs.dynamic_resolution or not prefs.reflections):
-		push_error("Not native Ultra");quit(4);return
+	report["preset_check"]={
+		"taa":root.use_taa,"texture_quality":prefs.texture_quality,"mipmap_bias":root.texture_mipmap_bias,
+		"shadow_tier":prefs.shadow_quality,"dynamic":prefs.dynamic_resolution,"reflections":prefs.reflections,
+		"view":prefs.view_distance,"vegetation":prefs.vegetation_distance,"npc_distance":prefs.npc_simulation_distance,
+		"water":prefs.water_detail,"fog":prefs.fog_density,"city":prefs.city_detail,
+		"weather":prefs.weather_quality,"light":prefs.lighting_quality}
 	if _arg("--sweep-presets")=="1" and rendered:
 		var presets:Array=[]
 		for i in 5:
@@ -138,9 +144,9 @@ func _view(v: Dictionary, frames: int, reps:int, warm:int, probe: bool) -> bool:
 	cam.projection=Camera3D.PROJECTION_ORTHOGONAL if v.has("ortho") else Camera3D.PROJECTION_PERSPECTIVE
 	if v.has("ortho"):cam.size=float(v.ortho)
 	cam.make_current()
-	for i in 72:await process_frame
+	for i in (4 if probe and not cpu_steps else 72):await process_frame
 	root.disable_3d=false
-	for i in warm:
+	for i in (1 if probe and not cpu_steps else warm):
 		await process_frame
 		if rendered:await RenderingServer.frame_post_draw
 	var motion:=_vec(v.get("track",[0,0,0]))
@@ -176,11 +182,15 @@ func _view(v: Dictionary, frames: int, reps:int, warm:int, probe: bool) -> bool:
 			"npc_pose_ms":citizen.z/(1000.0*frames),"npc_move_calls":float(citizen.w)/frames,"memory":_mem()}
 		if rendered:
 			all_times.append_array(times)
-			row.merge({"ticks_ms":Array(times),"visible_draws":draws/frames,"shadow_draws":shadows/frames,"visible_primitives":prim/frames,"shadow_primitives":shadow_prim/frames})
-		else:
+			row.merge({"ticks_ms":Array(times),"visible_draws":draws/frames,"shadow_draws":shadows/frames,
+				"visible_primitives":prim/frames,"shadow_primitives":shadow_prim/frames})
+		elif cpu_steps:
 			row["simulation_step_us"]=Array(times).map(func(ms):return ms*1000.0)
 		rows.append(row)
-	var record:={"nodes":get_node_count(),"live_hero":Array([hero.global_position.x,hero.global_position.y,hero.global_position.z]),"live_cam":Array([cam.global_position.x,cam.global_position.y,cam.global_position.z]),"name":v.name,"profile":v.get("profile",false),"eye":v.eye,"look":v.look,"fov":cam.fov,"hero":v.hero,"track":v.get("track",[0,0,0]),
+	var record:={"nodes":get_node_count(),
+		"live_hero":[hero.global_position.x,hero.global_position.y,hero.global_position.z],
+		"live_cam":[cam.global_position.x,cam.global_position.y,cam.global_position.z],
+		"name":v.name,"profile":v.get("profile",false),"eye":v.eye,"look":v.look,"fov":cam.fov,"hero":v.hero,"track":v.get("track",[0,0,0]),
 		"minute":int(v.get("minute",780)),"wet":wet,"citizens":get_nodes_in_group(&"street_citizens").size(),"runs":rows}
 	if rendered:
 		record.merge({"mean_ms":float(Array(all_times).reduce(func(a,b):return a+b,0.0))/all_times.size(),"p95_ms":_pct(all_times,0.95),
