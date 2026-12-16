@@ -5,6 +5,8 @@ const Agent = preload("res://scripts/systems/traffic_agent.gd")
 const TrafficCar = preload("res://scripts/vehicles/traffic_victoria.gd")
 const Player = preload("res://scripts/player/player_controller.gd")
 const Citizen = preload("res://scripts/npc/citizen_npc.gd")
+const Geometry = preload("res://scripts/world/district_geometry.gd")
+const TEST_ROAD_Y := 128.0
 const CITIZEN_SCENE = preload("res://scenes/npc/citizen_npc.tscn")
 
 var _failures := 0
@@ -32,9 +34,14 @@ func _run() -> void:
 	_traffic._fleet.queue_free()
 	_traffic._carriages.queue_free()
 	await _frames(3)
+	# Keep the synthetic lanes independent of newly authored buildings and
+	# roads, in the same live scene with the real input and traffic systems.
+	var pavement := Geometry.collider(_traffic, "NevskyRoadFixture",
+			Vector3(0, TEST_ROAD_Y - 0.05, -74), Vector3(40, 0.10, 70))
 	await _test_cached_clearance()
 	await _test_avoidance()
 	await _test_takeover()
+	pavement.queue_free()
 	await _test_gunfire()
 	await _frames(55)
 	DirAccess.remove_absolute(mission.save_path)
@@ -44,7 +51,7 @@ func _run() -> void:
 
 func _test_cached_clearance() -> void:
 	var road := _traffic._build_path("ForecastFixture", PackedVector3Array([
-		Vector3(600, 5, 0), Vector3(600, 5, -30)]))
+		Vector3(600, TEST_ROAD_Y, 0), Vector3(600, TEST_ROAD_Y, -30)]))
 	var follower := _agent(road, 8.0)
 	follower.enable_roaming([road], 1.0)
 	follower.set_physics_process(false)
@@ -68,7 +75,7 @@ func _test_cached_clearance() -> void:
 
 func _test_avoidance() -> void:
 	var road := _traffic._build_path("PassingFixture", PackedVector3Array([
-		Vector3(-2.2, 0, -56), Vector3(-2.2, 0, -92)]))
+		Vector3(-2.2, TEST_ROAD_Y, -56), Vector3(-2.2, TEST_ROAD_Y, -92)]))
 	var leader := _agent(road, 21.0)
 	leader.set_physics_process(false)
 	var follower := _agent(road, 8.0)
@@ -100,7 +107,7 @@ func _test_avoidance() -> void:
 	await _frames(3)
 
 	var route := _traffic._build_path("OncomingFixture", PackedVector3Array([
-		Vector3(-2.2, 0, -89), Vector3(-2.2, 0, -57)]))
+		Vector3(-2.2, TEST_ROAD_Y, -89), Vector3(-2.2, TEST_ROAD_Y, -57)]))
 	var one := _agent(road, 7.0)
 	var two := _agent(route, 7.0)
 	one.enable_roaming([road], 0.90)
@@ -112,7 +119,7 @@ func _test_avoidance() -> void:
 	await _frames(4)
 
 	var alternate := _traffic._build_path("AlternateFixture", PackedVector3Array([
-		Vector3(-2.2, 0, -56), Vector3(-2.2, 0, -91)]))
+		Vector3(-2.2, TEST_ROAD_Y, -56), Vector3(-2.2, TEST_ROAD_Y, -91)]))
 	var chooser := _agent(road, 8.0)
 	chooser.enable_roaming([road, alternate], 1.0)
 	chooser._route_again = 0.0
@@ -123,7 +130,7 @@ func _test_avoidance() -> void:
 
 
 func _test_takeover() -> void:
-	var road := _traffic._build_path("TakeoverFixture", PackedVector3Array([Vector3(-2.2, 0, -60), Vector3(-2.2, 0, -80)]))
+	var road := _traffic._build_path("TakeoverFixture", PackedVector3Array([Vector3(-2.2, TEST_ROAD_Y, -60), Vector3(-2.2, TEST_ROAD_Y, -80)]))
 	var traffic_car := _occupied_agent(road, 7.0)
 	var model := traffic_car.get_node("TrafficVictoria") as TrafficCar
 	var lamps := model.get_node("VictoriaModel").find_children("RedLens", "MeshInstance3D", true, false)
