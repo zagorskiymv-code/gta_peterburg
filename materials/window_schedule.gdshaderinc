@@ -19,8 +19,13 @@ float window_seed(vec3 center) {
 float window_occupancy(float pane_seed) {
 	float clock = district_minutes / ROOM_INTERVAL + pane_seed;
 	float slot = floor(clock);
-	return mix(room_light(pane_seed, slot - 1.0), room_light(pane_seed, slot),
-			smoothstep(0.0, 0.065, fract(clock)));
+	// The previous binary state has zero weight once this room's fade ends.
+	float phase = fract(clock);
+	float lit = room_light(pane_seed, slot);
+	if (phase >= 0.065) {
+		return lit;
+	}
+	return mix(room_light(pane_seed, slot - 1.0), lit, smoothstep(0.0, 0.065, phase));
 }
 
 // Window boxes use a unit mesh. Project the figure in metres behind the

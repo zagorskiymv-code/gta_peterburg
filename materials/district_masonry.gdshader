@@ -25,13 +25,14 @@ void fragment() {
 	float patches = surface_noise(p * 2.7 + 7.0);
 	float grain = surface_noise(p * (finish == 3 ? vec2(65.0, 4.5) : vec2(43.0)));
 	float damp = smoothstep(0.28, 0.82, clouds * 0.65 + patches * 0.35);
-	float foot = 1.0 - smoothstep(0.12, 1.68 + clouds * 0.57, world_position.y);
-	float soot = smoothstep(0.52, 0.89, surface_noise(p * vec2(3.2, 0.36)) * 0.8 + patches * 0.2);
 	vec3 color = tint.rgb * (0.72 + 0.35 * clouds + 0.17 * patches);
 	float height = (grain - 0.5) * 0.002 + (patches - 0.5) * 0.003;
 	float gloss = 0.88;
 
 	if (finish == 0) {
+		// Material-uniform branch: other finishes never sample this noise octave.
+		float foot = 1.0 - smoothstep(0.12, 1.68 + clouds * 0.57, world_position.y);
+		float soot = smoothstep(0.52, 0.89, surface_noise(p * vec2(3.2, 0.36)) * 0.8 + patches * 0.2);
 		float worn = smoothstep(0.65, 0.83, patches * 0.69 + clouds * 0.31);
 		color = mix(tint.rgb, color, 0.5 + 0.5 * plaster_weathering);
 		color = mix(color, vec3(0.36, 0.30, 0.24) * (0.72 + grain * 0.29), worn * 0.45 * plaster_weathering);

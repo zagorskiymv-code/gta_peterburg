@@ -18,7 +18,7 @@ void vertex() {
 	window_glow = 0.0;
 	visitor_pose = vec4(0.0);
 	visitor_point = vec2(0.0);
-	if (window_glass) {
+	if (window_glass && district_lamplight != 0.0) {
 		float seed = window_seed(MODEL_MATRIX[3].xyz);
 		window_glow = district_lamplight * window_occupancy(seed);
 		vec2 point;
