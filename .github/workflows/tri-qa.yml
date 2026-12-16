@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"set":"audio-audit","case":"locomotion","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"},{"set":"regress","case":"human_footwork,mobility_equivalence","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"}]
+        include: [{"set":"live","case":"wet_night","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"winter","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"rental","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"nevsky","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"headless","case":"nevsky","tier":3,"res":"-","frames":180,"os":"macos-26"}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 16
     env:
@@ -18,12 +18,12 @@ jobs:
       CASE: ${{ matrix.case }}
       RES: ${{ matrix.res }}
       FRAMES: ${{ matrix.frames }}
-      PAIR: '1'
+      PAIR: '0'
       TIER: ${{ matrix.tier }}
-      BASE_SHA: 'bc1e9308e42f5b3951a85c3549613a3365ead48f'
-      BASE_TREE: '1b517b9493feec0bd636b8be69ad5a84598ded0b'
-      GAME_SHA: 'be95d7bae60243f6a7963ecb0046c07c81cdfadf'
-      GAME_TREE: 'fc657064c94b4c3742cb77a3ee281e18b44bc6fa'
+      BASE_SHA: '65b46ff2568a7e8c52fc17cfd2b6a1e4cc079d6a'
+      BASE_TREE: '7f83500a6a34a0b3c9cd1589b1eccdc99b1ae6d1'
+      GAME_SHA: '65b46ff2568a7e8c52fc17cfd2b6a1e4cc079d6a'
+      GAME_TREE: '7f83500a6a34a0b3c9cd1589b1eccdc99b1ae6d1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
