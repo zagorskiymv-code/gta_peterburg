@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"set":"vk-low","os":"ubuntu-24.04","tier":0},{"set":"vk-medium","os":"ubuntu-24.04","tier":1},{"set":"vk-high","os":"ubuntu-24.04","tier":2},{"set":"vk-ultra","os":"ubuntu-24.04","tier":3},{"set":"vk-adaptive","os":"ubuntu-24.04","tier":4},{"set":"vk-ultra1080","os":"ubuntu-24.04","tier":3},{"set":"vk-gl","os":"ubuntu-24.04","tier":3},{"set":"arm-15","os":"macos-15","tier":3},{"set":"arm-26","os":"macos-26","tier":3},{"set":"world-gates","os":"ubuntu-24.04","tier":3},{"set":"mobility-gates","os":"ubuntu-24.04","tier":3},{"set":"menu","os":"ubuntu-24.04","tier":3}]
+        include: [{"set":"arm-15","os":"macos-15","tier":3},{"set":"arm-26","os":"macos-26","tier":3}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:

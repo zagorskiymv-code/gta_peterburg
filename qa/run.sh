@@ -75,7 +75,7 @@ if [[ $SET == vk-* || $SET == arm-* ]]; then
     method=forward_plus
     renderer=vulkan
     if [[ $SET == vk-gl ]]; then method=gl_compatibility; renderer=opengl3; fi
-    cmd=(xvfb-run -a -s '-screen 0 2048x1200x24' "$engine"
+    cmd=(timeout 1400 xvfb-run -a -s '-screen 0 2048x1200x24' "$engine"
          --disable-vsync --windowed --resolution "$res" --rendering-method "$method" --rendering-driver "$renderer")
     extras=()
   else
@@ -90,9 +90,7 @@ if [[ $SET == vk-* || $SET == arm-* ]]; then
   fi
   for rev in "${order[@]}"; do
     isolate "$rev-$SET"
-    timeout_prefix=()
-    if [[ $RUNNER_OS == Linux ]]; then timeout_prefix=(timeout 1400); fi
-    "${timeout_prefix[@]}" "${cmd[@]}" --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$probe/m1bench.gd" -- \
+    "${cmd[@]}" --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$probe/m1bench.gd" -- \
       --preset="$TIER" --native=0 --filter="$filter" --views="$probe/views.json" --warm="$warm" --frames="$frames" --repeats="$reps" \
       --proxy-cache="$RUNNER_TEMP/cache-$rev" --out="$out/$rev" "${extras[@]}" 2>&1 | tee "$out/$rev.log"
     check_log "$out/$rev.log"
