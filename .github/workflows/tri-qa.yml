@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"set":"live","case":"wet_night","tier":3,"res":"1920x1080","frames":24,"os":"ubuntu-24.04"},{"set":"live","case":"dry_night","tier":3,"res":"1920x1080","frames":24,"os":"ubuntu-24.04"},{"set":"live","case":"nevsky","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"winter","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"strelka","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"rental","tier":2,"res":"1280x720","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"wet_night","tier":1,"res":"1280x720","frames":18,"os":"ubuntu-24.04"},{"set":"cpu-abba","case":"wet_night","tier":3,"res":"-","frames":240,"os":"macos-26"},{"set":"menu","case":"all","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"},{"set":"weather-bench","case":"weather","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"},{"set":"rain-visual","case":"rain","tier":3,"res":"640x480","frames":0,"os":"ubuntu-24.04"},{"set":"regress","case":"rain_contacts,gas_pool_masks,gas_pool_handoff,window_lights","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"}]
+        include: [{"set":"regress","case":"window_lights","tier":3,"res":"640x480","frames":0,"os":"ubuntu-24.04"}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 16
     env:

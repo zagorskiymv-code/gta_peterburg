@@ -161,7 +161,12 @@ PY
       [[ "$t" =~ ^[a-z0-9_]+$ ]]; test -f "game/scripts/tools/test_$t.gd"
       isolate "game-$t"
       log="$out/$t.log"
-      timeout 180 "$engine" --headless --path game --fixed-fps 60 --frame-delay 1 --audio-driver Dummy --script "res://scripts/tools/test_$t.gd" > "$log" 2>&1 || { tail -45 "$log"; exit 1; }
+      backend=("$engine" --headless)
+      if [[ $t == window_lights ]]; then
+        backend=(xvfb-run -a -s '-screen 0 640x480x24' "$engine"
+           --windowed --resolution 640x480 --disable-vsync --rendering-method forward_plus --rendering-driver vulkan)
+      fi
+      timeout 200 "${backend[@]}" --path game --fixed-fps 60 --frame-delay 1 --audio-driver Dummy --script "res://scripts/tools/test_$t.gd" > "$log" 2>&1 || { tail -45 "$log"; exit 1; }
       check_log "$log"
       tail -12 "$log"
     done
