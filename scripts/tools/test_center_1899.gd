@@ -74,7 +74,16 @@ func _run() -> void:
 	menu._pause()
 	menu._page("Карта")
 	await process_frame
-	for entry in [["Невский 13","Чаплиных"],["Невский 17","Строгановский"],
+	var credited := false
+	for label: Label in menu.find_children("*","Label",true,false):
+		if label.is_visible_in_tree() and "© OpenStreetMap contributors" in label.text and "openstreetmap.org/copyright" in label.text:
+			credited = true
+	_check(credited, "Visible map attribution")
+	_check(menu._map._plan._site_names.count("Городская дума") == 1, "Single Duma marker")
+	_check(menu._map._plan._site_names.count("Александровский сад") == 1, "Single garden marker")
+	for entry in [["Городская дума","Думская улица"],["Спас на Крови","Екатерининского канала"],
+			["Спас Грибоедова","современный адрес: набережная канала Грибоедова"],
+			["Невский 13","Чаплиных"],["Невский 17","Строгановский"],
 			["Невский 28","Жуковской"],["Дом Зингера","Жуковской"],["Невский 30","Энгельгардта"],
 			["Невский 39","Аничков дворец"],["Невский 41","Белосельских"],["Невский 48","Пассаж"],
 			["Невский 56","Елисеева"],["Большая Морская 39","князя Львова"],

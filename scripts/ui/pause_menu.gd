@@ -394,6 +394,8 @@ func _build_map(page: Control) -> void:
 		page.add_child(_label("▲  Вы здесь     ◆  Объект       © OpenStreetMap contributors · openstreetmap.org/copyright",15,GOLD))
 	else:
 		page.add_child(_label("▲  Вы здесь     ◆  Объект     ★  Цель     ┄  Тоннель     ●  Остановка прогулки",15,GOLD))
+		if atlas:
+			page.add_child(_label("© OpenStreetMap contributors · ODbL 1.0 · openstreetmap.org/copyright",14,GOLD))
 	tools.add_child(_button("Вся карта", _map.reset_view))
 
 

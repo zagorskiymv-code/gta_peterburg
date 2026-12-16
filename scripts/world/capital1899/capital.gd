@@ -27,7 +27,7 @@ const DESTINATIONS := {
 	"Марсово поле":Vector2(-5,-618), "Мраморный дворец":Vector2(-31.5,-615.5),
 	"Эрмитажный мост":Vector2(-45.4,-636), "Зимний мост":Vector2(-45.4,-587.22),
 	"Полицейский мост":Vector2(-88.58,-459.44), "Казанский мост":Vector2(-12,-441.77),
-	"Михайловская площадь":Vector2(18.9,-489), "Городская дума":Vector2(1.81,-422.67),
+	"Михайловская площадь":Vector2(18.9,-489),
 	"Летний дворец Петра I":Vector2(41,-630), "Инженерный замок":Vector2(49,-540)
 }
 const POSITIONS := {"WinterPalace":Vector2(-125,-584),"GeneralStaff":Vector2(-102,-503),
@@ -723,9 +723,12 @@ func map_directory() -> Dictionary:
 			if key == "102305449":
 				title += " (с 1904 г. Дом Зингера)"
 			var prefix := "" if title.is_empty() else title+" · "
-			entries[prefix+_period_address(record.address)] = point
-			# Retain modern aliases in search, not on streets or the HUD.
-			entries[prefix+record.address] = point
+			var period := _period_address(record.address)
+			entries[prefix+period] = point
+			# Search favours the shortest matching address. Qualify modern
+			# aliases so title-only searches return the period address.
+			if period != record.address:
+				entries[prefix+"современный адрес: "+record.address] = point
 			if key == "3107676":
 				entries["Позднее «Астория» · "+record.address] = point
 			elif key == "49861780":

@@ -487,7 +487,7 @@ func copy_geometry_from(source: Node2D, world: Node3D) -> void:
 	}
 	for path in extra:
 		var site := world.get_node_or_null(path) as Node3D
-		if site:
+		if site and not _site_names.has(extra[path]):
 			_sites.append(project(site.global_position))
 			_site_names.append(extra[path])
 	queue_redraw()
