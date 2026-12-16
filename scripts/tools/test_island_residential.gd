@@ -23,6 +23,20 @@ class FacadeProbe:
 		if shape == Residential.ROOF:
 			return
 		var side := frame.basis.z
+		if shape in [Residential.SURROUND,Residential.FLAT_SURROUND,Residential.LINTEL]:
+			var mesh: ArrayMesh = shapes[shape]
+			var arrays := mesh.surface_get_arrays(0)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var count := vertices.size() if indices.is_empty() else indices.size()
+			for i in range(0,count,3):
+				var v := vertices[i if indices.is_empty() else indices[i]]*size+p
+				var bounds := Rect2(Vector2(v.x,v.y),Vector2.ZERO)
+				for k in [1,2]:
+					v = vertices[i+k if indices.is_empty() else indices[i+k]]*size+p
+					bounds = bounds.expand(Vector2(v.x,v.y))
+				mouldings.append([side,bounds])
+			return
 		if mat == "panes" or (mat == "boards" and is_equal_approx(size.y,Residential.DOOR_HEIGHT)):
 			openings.append([side, Rect2(Vector2(p.x-size.x*.5,p.y-size.y*.5),Vector2(size.x,size.y))])
 		elif mat not in ["boards","iron","slate"]:

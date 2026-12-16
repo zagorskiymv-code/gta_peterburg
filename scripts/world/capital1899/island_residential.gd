@@ -7,6 +7,9 @@ const STORY := 3.23
 const DOOR_WIDTH := 1.67
 const DOOR_HEIGHT := 2.79
 const ROOF := "island_hip"
+const SURROUND := "island_surround"
+const FLAT_SURROUND := "island_flat_surround"
+const LINTEL := "island_lintel"
 const SHELLS := ["ochre","celadon","rose","chalk","pearl","cream"]
 
 var _shores: Dictionary[String, PackedVector2Array] = {}
@@ -47,6 +50,10 @@ func build(city, lot: Array, home: String, wall: String, front: bool, wing: bool
 	var style := _style(home,lot,wall,front)
 	if not city.shapes.has(ROOF):
 		city.shapes[ROOF] = _hip()
+		var unit := BoxMesh.new()
+		city.shapes[SURROUND] = _surround(unit,false)
+		city.shapes[FLAT_SURROUND] = _surround(unit,true)
+		city.shapes[LINTEL] = _lintel(unit)
 	var roof_rise := minf(1.9,depth * (.155 if style == Style.PLAIN else .19))
 	var overhang := .18 if wing else .34
 	city._piece("slate",Vector3.UP*(height+.01),Vector3(width+overhang,roof_rise,depth+overhang),
@@ -158,20 +165,14 @@ func _window(city,x: float,y: float,face: float,width: float,height: float,stone
 	# mouldings and sill occupy only the perimeter outside the glass.
 	city._piece("panes",Vector3(x,y,face+.058),Vector3(width,height,.10),
 			false,Vector3.ZERO,"box",163)
-	var profile := .078 if style == Style.PLAIN else .105
-	for side in [-1,1]:
-		city._piece(stone,Vector3(x+side*(width*.5+profile*.5),y,face+.064),
-				Vector3(profile,height,.15),false,Vector3.ZERO,"box",95)
-	city._piece(stone,Vector3(x,y-height*.5-.064,face+.076),Vector3(width+.24,.115,.22),
-			false,Vector3.ZERO,"box",95)
-	var cap: float = y+height*.5
+	var curved := style==Style.BRICK or (style==Style.ECLECTIC and piano_nobile)
+	city._piece(stone,Vector3(x,y,face+.068),Vector3(width,height,1),
+			false,Vector3.ZERO,SURROUND if curved else FLAT_SURROUND,95)
+	var cap := y+height*.5
 	if style == Style.ECLECTIC and piano_nobile:
 		_head(city,x,cap+.022,face,width+.34,.23,stone)
 	elif style == Style.BRICK:
 		_head(city,x,cap+.022,face,width+.28,.16,wall)
-	else:
-		city._piece(stone,Vector3(x,cap+.059,face+.072),Vector3(width+.22,.10,.21),
-				false,Vector3.ZERO,"box",95)
 	city._piece("boards",Vector3(x,y,face+.119),Vector3(.047,height,.043),
 			false,Vector3.ZERO,"box",75)
 	city._piece("boards",Vector3(x,y+height*.20,face+.119),Vector3(width,.042,.043),
@@ -179,22 +180,44 @@ func _window(city,x: float,y: float,face: float,width: float,height: float,stone
 
 
 func _head(city,x: float,cap: float,face: float,span: float,rise: float,mat: String) -> void:
-	# Five bevelled segments describe a shallow lintel profile. Raise the
-	# ends half a block so even the rotated edges clear the opening.
-	for i in 5:
-		var a := float(i)/5.0
-		var b := float(i+1)/5.0
-		var p := Vector2(x+span*(a-.5),cap+.10+rise*sin(PI*a))
-		var q := Vector2(x+span*(b-.5),cap+.10+rise*sin(PI*b))
-		var c := (p+q)*.5
-		city._piece(mat,Vector3(c.x,c.y,face+.077),Vector3(p.distance_to(q)+.025,.115,.21),
-				false,Vector3(0,0,(q-p).angle()),"box",95)
-
+	# All bevelled courses of a lintel share one mesh/instance.
+	city._piece(mat,Vector3(x,cap+.07,face+.077),Vector3(span,rise,.21),
+			false,Vector3.ZERO,LINTEL,95)
 
 func _band(city,a: float,b: float,y: float,h: float,push: float,face: float,mat: String,reach: int) -> void:
 	if b-a>.01:
 		city._piece(mat,Vector3((a+b)*.5,y,face+.035),Vector3(b-a,h,push),
 				false,Vector3.ZERO,"box",reach)
+
+
+func _box_into(st: SurfaceTool, unit: BoxMesh, pos: Vector3, size: Vector3, angle := 0.0) -> void:
+	st.append_from(unit,0,Transform3D(Basis(Vector3.BACK,angle).scaled_local(size),pos))
+
+
+func _surround(unit: BoxMesh, flat: bool) -> ArrayMesh:
+	# The opening rectangle in this shared mesh is [-.5,.5] on both axes.
+	# Merge its jambs, projecting sill and (for plain windows) lintel.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1,1]:
+		_box_into(st,unit,Vector3(side*.547,0,0),Vector3(.09,1,.15))
+	_box_into(st,unit,Vector3(0,-.542,0),Vector3(1.18,.08,.23))
+	if flat:
+		_box_into(st,unit,Vector3(0,.542,0),Vector3(1.16,.08,.21))
+	return st.commit()
+
+
+func _lintel(unit: BoxMesh) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 5:
+		var a := i/5.0
+		var b := (i+1)/5.0
+		var p := Vector2(a-.5,sin(PI*a))
+		var q := Vector2(b-.5,sin(PI*b))
+		var c := (p+q)*.5
+		_box_into(st,unit,Vector3(c.x,c.y+.23,0),Vector3(p.distance_to(q)+.025,.42,1),(q-p).angle())
+	return st.commit()
 
 
 func _hip() -> ArrayMesh:
