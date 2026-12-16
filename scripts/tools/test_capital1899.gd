@@ -199,8 +199,9 @@ func _exchange_steps() -> void:
 	for tick in 152:
 		await physics_frame
 	Input.action_release(&"move_forward")
-	_expect(player.is_on_floor() and player.global_position.x < -282.02
-			and player.global_position.y > 1., "Exchange stair " + str(player.global_position))
+	# The top of the granite platform is 0.995 m, not a metre marker.
+	_expect(player.is_on_floor() and player.global_position.x < -281.62
+			and absf(player.global_position.y-.995)<.030, "Exchange stair " + str(player.global_position))
 
 
 func _use() -> void:
