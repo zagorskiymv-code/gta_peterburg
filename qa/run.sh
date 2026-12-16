@@ -154,6 +154,9 @@ case "$SET" in
     checks=(center_1899 capital1899 region_1899 island_residential performance_streaming gas_pool_masks district_compounds static_depth_mesh)
     if [[ -f game/scripts/tools/test_resident_court_occlusion.gd ]]; then checks+=(resident_court_occlusion); fi
     ;;
+  mobility-safe)
+    checks=(mobility_equivalence traffic_visual_lod district_traffic human_crowd horse_stride bridge_wheel_contact bicycle_controls)
+    ;;
   mobility-gates)
     checks=(mobility_equivalence traffic_visual_lod district_traffic human_crowd horse_stride horse_carriages bridge_wheel_contact bicycle_controls)
     ;;
