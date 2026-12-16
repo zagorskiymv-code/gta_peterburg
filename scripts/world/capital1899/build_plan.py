@@ -441,7 +441,11 @@ horizon = [ring for bank in horizon for ring in polygons(delta.clip_horizon(Poly
 islet_banks = [["Тучков буян",coords(delta.buyan)],["Ватный остров",coords(delta.vatny_shore)],
                ["Петровский остров",coords(petrovsky)],["Выборгская сторона",coords(vyborg)]]
 islet_banks.extend(["Питомник у Тучкова буяна", coords(islet)] for islet in delta.nursery)
-data=dict(islet_banks=islet_banks,
+estate_shores = [["vasily",coords(spit)],
+                 ["petersburg",coords(next(p for p in land.geoms if p.contains(Point(-218,-808))))]]
+income_house, = [l for l in lots if math.dist(l[:2],delta.OBOLENSKY) < .001]
+data=dict(islet_banks=islet_banks,estate_shores=estate_shores,
+          replaced_island_house=income_house[:2],
           north_links=north_links,vatny_works=delta.vatny_works,trinity=delta.trinity,
           timber_spans=timber_spans,timber_rails=list(lines(rails.intersection(timber))),
           timber_walks=list(polygons(walks.intersection(timber))),timber_streets=list(polygons(streets.intersection(timber))),
@@ -457,7 +461,7 @@ print('area',land.area,'lots',len(lots),'decks',decks.area,'roads',len(roads))
 # The secondary file retains string addresses and OSM identifiers.
 
 source = read_lots()
-sites = compile_sites(source, land, streets, walks, built)
+sites = compile_sites(source, land, streets, walks, built.difference(outline(income_house)), income_house)
 frontages = nevsky_frontages(source, lots+courts)
 Path(__file__).with_name('addresses.json').write_text(json.dumps(
     dict(sites=sites,nevsky=frontages),ensure_ascii=False,separators=(',',':')))

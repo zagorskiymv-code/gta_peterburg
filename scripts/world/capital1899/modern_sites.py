@@ -8,7 +8,7 @@ from pathlib import Path
 from central_survey import FRONTS
 
 import shapely as geo
-from northern_islands import front_angles, quay_sites
+from northern_islands import OBOLENSKY_ID, front_angles, quay_sites
 from shapely.affinity import rotate, scale, translate
 from shapely.geometry.polygon import orient
 
@@ -68,10 +68,30 @@ def read_lots():
     return {lot[0]:lot for lot in data['lots']}
 
 
-def compile_sites(lots, land, streets, walks, built):
+def _hipped_roof(poly):
+    # A two-part sheet: watertight sloping eaves around every ring, and
+    # a continuous raised crown. Narrow wings don't receive a floating cap.
+    crown = geo.set_precision(poly.buffer(-.63, join_style=2), .001)
+    if crown.is_empty:
+        return []
+    triangles = []
+    for shape in (poly.difference(crown), crown):
+        for tri in geo.constrained_delaunay_triangles(shape).geoms:
+            for x,z in orient(tri).exterior.coords[:-1]:
+                triangles.extend((round(x,3), int(crown.distance(geo.Point(x,z)) < .0008), round(z,3)))
+    return triangles
+
+
+def compile_sites(lots, land, streets, walks, built, income_house):
     result = {}
     occupied = built
-    for key, name, (x,z,r,b), color, levels, angle in [(*s,0.) for s in SITES]+list(quay_plots()):
+    island_plots = list(quay_plots())
+    cx,cz,width,depth,yaw,_ = income_house
+    island_plots.append((OBOLENSKY_ID, "Доходный дом князя П. С. Оболенского",
+                         (cx-width/2+.24, cz-depth/2+.28, cx+width/2-.24, cz+depth/2-.28),
+                         "dec9a0",4,-yaw))
+    island_ids = {row[0] for row in island_plots}
+    for key, name, (x,z,r,b), color, levels, angle in [(*s,0.) for s in SITES]+island_plots:
         _, title, address, floors, height, rings, _ = lots[key]
         paths = [list(zip(raw[::2],raw[1::2])) for raw in rings]
         shape = geo.Polygon(paths[0], paths[1:])
@@ -83,7 +103,10 @@ def compile_sites(lots, land, streets, walks, built):
         x0,z0,x1,z1 = shape.bounds
         p = translate(scale(shape,(r-x)/(x1-x0),(b-z)/(z1-z0),origin=(x0,z0)),x-x0,z-z0)
         p = rotate(p,angle,use_radians=True)
-        p = orient(geo.set_precision(p.simplify(.21),.001))
+        island = key in island_ids
+        # The coarse first-pass outline erased gateway recesses and rounded
+        # academic courts. Preserve them on the already reserved plots.
+        p = orient(geo.set_precision(p.simplify(.095 if island else .21),.001))
         assert not p.is_empty and p.is_valid and address, key
         for kind,other in [('street',streets),('walk',walks),('overlap',occupied)]:
             if p.distance(other)<.3:
@@ -97,6 +120,11 @@ def compile_sites(lots, land, streets, walks, built):
                            walls=[flat(ring.coords[:-1]) for ring in [p.exterior,*p.interiors]],
                            roof=flat(pt for t in geo.constrained_delaunay_triangles(p).geoms
                                      for pt in orient(t).exterior.coords[:-1]))
+        if island:
+            data = result[key]
+            data["quay_yaw"] = round(-angle, 6)
+            data["quay_span"] = [round(r-x,3),round(b-z,3)]
+            data["hipped"] = _hipped_roof(p)
     return result
 
 

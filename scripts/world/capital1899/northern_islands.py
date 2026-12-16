@@ -135,7 +135,7 @@ quay_sites = [
     ("2870005", "Дворец Петра II",
      -367,-522,35,-25,19,13,7.3,9,"d5ad78",3),
     ("28567239", "Ректорский флигель",
-     -367,-522,35,-25,24.6,12,2.4,8,"c79563",2),
+     -367,-522,35,-25,24.6,12,2.4,8,"c79563",3),
     ("19826133", "Южный пакгауз Биржи",
      -287,-579,1,0,0,0,12,5,"e4c185",2),
     ("97552311", "Северный пакгауз Биржи",
@@ -143,11 +143,17 @@ quay_sites = [
     ("28566721", "Портовая таможня",
      -322,-639,33,16,0,0,14,6,"e2ba80",3),
     ("30352025", "Тучков буян",
-     -404,-719,math.cos(.265),math.sin(.265),0,-1.6,45,9.3,"c98863",2),
+     -404,-719,math.cos(.265),math.sin(.265),0,-1.6,45,9.3,"c6a575",4),
 ]
 # Original OSM coordinates are rotated into the Isaac reference frame.
 # Align each main facade there before turning it to follow its game street.
+# Modern OSM outline of the 1899 income house; the living world keeps its
+# original generic plot and routes, but not the fictional building shell.
+OBOLENSKY = (-267.208,-717.933)
+OBOLENSKY_ID = "6152164"
+
 front_angles = {
+    OBOLENSKY_ID: 11.332,
     "165182": -8.6, "28567241": -10.3, "2870005": -6.8,
     "28567239": -7.2, "19826133": -2.8, "30352025": -69.7,
     "97552311": -67.9, "28566721": -56.9,
