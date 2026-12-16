@@ -58,6 +58,10 @@ func configure(world: Node3D, player: CharacterBody3D, font: Font) -> void:
 	edge.antialiased = true
 	_arrow.add_child(edge)
 	_sheet.add_child(_arrow)
+	# The HUD can resize with process callbacks paused (e.g. display settings).
+	_sheet.resized.connect(func() -> void:
+		if is_instance_valid(_plan):
+			_plan.limit_hud_ink(Rect2(Vector2.ZERO, _sheet.size)))
 	place_marker()
 
 

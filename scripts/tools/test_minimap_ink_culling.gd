@@ -82,6 +82,12 @@ func _run() -> void:
 	_check(plan._hud_retained_rect == retained and plan._hud_draws == retained_draws,
 			"Subpixel movement reuses the already retained draw selection")
 
+	# An options-menu resize can occur with marker processing stopped.
+	radar._sheet.size += Vector2(70, 50)
+	var resized_view := plan.transform.affine_inverse() * Rect2(Vector2.ZERO, radar._sheet.size)
+	_check(plan._hud_retained_rect.encloses(resized_view),
+			"Resizing the glass updates ink immediately without a player process tick")
+
 	var pause := current_scene.get_node("PauseMenu")
 	pause._page("Карта")
 	var atlas: Plan = pause._map._plan
