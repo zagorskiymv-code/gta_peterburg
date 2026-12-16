@@ -29,7 +29,12 @@ func _free_play() -> bool:
 		if button.text != "Свободная игра" or not button.is_visible_in_tree() or button.disabled:
 			continue
 		button.pressed.emit()
+		# Fixed-FPS headless can run all 9,000 polls before the threaded loader
+		# gets CPU time. Yield here only; preserve the frame cap and every check.
+		var headless := DisplayServer.get_name() == "headless"
 		for tick in 9000:
+			if headless:
+				OS.delay_msec(3)
 			await process_frame
 			if is_instance_valid(current_scene) and current_scene.scene_file_path == DISTRICT:
 				return true
