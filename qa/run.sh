@@ -78,6 +78,18 @@ case "$SET" in
       done
     done
     ;;
+  audio-audit)
+    for rev in "${revs[@]}"; do
+      isolate "$rev-audio-differential"
+      log="$out/$rev-audio.log"
+      timeout 180 "$engine" --verbose --headless --path "$rev" --fixed-fps 60 --frame-delay 1 --audio-driver Dummy \
+       --script "$GITHUB_WORKSPACE/game/scripts/tools/test_human_locomotion.gd" > "$log" 2>&1 || { tail -100 "$log"; exit 1; }
+      grep 'HUMAN LOCOMOTION 60 Hz: 0 failures' "$log"
+      grep -Ei 'SCRIPT ERROR|^ERROR:|Leaked instance:|Resource still in use' "$log" || true
+      if grep -q '^SCRIPT ERROR' "$log"; then exit 1; fi
+      if grep '^ERROR:' "$log" | grep -vE '^ERROR: [0-9]+ resources still in use at exit'; then exit 1; fi
+    done
+    ;;
   regress)
     IFS=',' read -r -a tests <<< "$CASE"
     for t in "${tests[@]}"; do
