@@ -239,11 +239,13 @@ func _build_shell() -> void:
 		navigation.add_child(resume)
 		navigation.add_child(_button("Начать сюжет", _start_game))
 		navigation.add_child(_button("Свободная игра", func(): _change_scene(FREE_PLAY)))
-		navigation.add_child(_button("Исаакий 1:1 · Прогулка",func(): _change_scene(ISAAC)))
+		navigation.add_child(_button("Центр 1:1 · Исаакий и Невский",func(): _change_scene(ISAAC)))
 		navigation.add_child(_button("Автополигон",func(): _change_scene(DRIVING_GROUND)))
 	else:
 		navigation.add_child(_button("Продолжить",_resume))
 		navigation.add_child(_button("Карта",func(): _page("Карта")))
+		if get_tree().current_scene.scene_file_path == FREE_PLAY:
+			navigation.add_child(_button("Перейти в центр 1:1",func(): _change_scene(ISAAC)))
 	for section in ["Загрузить игру","Настройки","Управление","Авторы" if main_menu else "Главное меню","Выход"]:
 		navigation.add_child(_button(section,func(): _page(section)))
 	_panel = PanelContainer.new()
@@ -365,6 +367,20 @@ func _build_map(page: Control) -> void:
 	_map.custom_minimum_size.y = 176
 	page.add_child(_map)
 	_map.configure(_source, _world)
+	var atlas = _world if _world.has_method("map_directory") else _world.get_node_or_null("Capital1899")
+	if atlas:
+		var directory: Dictionary = atlas.map_directory()
+		var query := LineEdit.new()
+		query.placeholder_text = "Улица, дом или название · Enter"
+		var result := _label("",16,INK)
+		result.clip_text = true
+		var row := HBoxContainer.new()
+		query.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		result.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page.add_child(row)
+		row.add_child(query)
+		row.add_child(result)
+		query.text_submitted.connect(func(value: String): result.text = _map.search(value,directory))
 	_walk_legend = _label("", 16, INK)
 	_walk_legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(_walk_legend)

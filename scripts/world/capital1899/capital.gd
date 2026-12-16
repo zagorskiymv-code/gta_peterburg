@@ -38,6 +38,24 @@ func _height(_x: float,_z: float) -> float:
 
 
 func _ready() -> void:
+	_prepare_palette()
+	_relocate()
+	_ground_plan()
+	preload("res://scripts/world/nevsky_avenue.gd").new().island_crossing(self,survey.bridge,get_parent().paving,finishes.flags)
+	for lot in survey.lots:
+		_house(lot)
+	for lot in survey.courts:
+		_court(lot)
+	_summer_quarter()
+	_monuments()
+	_southern_links()
+	_east_courts()
+	_street_life()
+	frame = Transform3D.IDENTITY
+	_flush()
+
+
+func _prepare_palette() -> void:
 	rng.seed = 189705
 	add_child(solid)
 	_palette()
@@ -54,20 +72,6 @@ func _ready() -> void:
 	finishes.white = finishes.lime
 	finishes.far_bark = finishes.boards
 	Foliage.new().populate(shapes,finishes)
-	_relocate()
-	_ground_plan()
-	preload("res://scripts/world/nevsky_avenue.gd").new().island_crossing(self,survey.bridge,get_parent().paving,finishes.flags)
-	for lot in survey.lots:
-		_house(lot)
-	for lot in survey.courts:
-		_court(lot)
-	_summer_quarter()
-	_monuments()
-	_southern_links()
-	_east_courts()
-	_street_life()
-	frame = Transform3D.IDENTITY
-	_flush()
 
 
 func _relocate() -> void:
@@ -644,3 +648,16 @@ func _street_life() -> void:
 		var carriage := Coach.new()
 		carriage.livery = i
 		coach.add_child(carriage)
+
+
+func map_directory() -> Dictionary:
+	var entries := DESTINATIONS.duplicate()
+	var addresses := {"Зимний дворец":"Дворцовая набережная 38", "Адмиралтейство":"Адмиралтейский проезд 1",
+			"Главный штаб":"Дворцовая площадь 10","Казанский собор":"Казанская площадь 2",
+			"Гостиный двор":"Невский проспект 35"}
+	for title in addresses:
+		entries[title+" · "+addresses[title]] = entries[title]
+		entries.erase(title)
+	entries["Исаакиевский собор · Исаакиевская площадь 4"] = POSITIONS.SaintIsaacsCathedral
+	entries["Новый Эрмитаж · Дворцовая набережная 34"] = POSITIONS.NewHermitage
+	return entries

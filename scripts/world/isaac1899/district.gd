@@ -11,7 +11,8 @@ const Horse = preload("res://scripts/vehicles/riding_horse.gd")
 const LAMP = preload("res://scenes/world/props/gas_lamp.tscn")
 const BENCH = preload("res://scenes/world/props/wooden_bench.tscn")
 const DATA = preload("res://scripts/world/isaac1899/plan.json")
-const BOUNDS := Rect2(-145,-422,275,518)
+const BOUNDS := Rect2(-1545,-1983,5316,5094)
+var centre := preload("res://scripts/world/isaac1899/metric_city.gd").new()
 
 var granite := S.make(Color("a39586"), S.Finish.QUAY_STONE)
 var brass := S.make(Color("43584d"), S.Finish.BRONZE)
@@ -31,7 +32,13 @@ func _ready() -> void:
 		var sky := env.sky.sky_material as ShaderMaterial
 		sky.shader = preload("res://scripts/world/isaac1899/sky.gdshader")
 		env.tonemap_exposure = .78
-	_ground()
+	centre.build(self)
+	for fortress in [false,true]:
+		var landmark := preload("res://scripts/world/isaac1899/metric_landmarks.gd").new()
+		landmark.name = "PeterAndPaul" if fortress else "Kazan"
+		landmark.fortress = fortress
+		add_child(landmark)
+	centre._silhouettes()
 	Frontages.new().build(G.group(self,"Houses"), DATA.data.buildings)
 	_landmarks()
 	_garden()
@@ -40,8 +47,12 @@ func _ready() -> void:
 	_interface()
 
 
+func map_directory() -> Dictionary:
+	return centre.directory
+
+
 func map_features() -> Dictionary:
-	return {
+	var result := {
 		"bounds": BOUNDS,
 		"sites": {
 			"Исаакий": Vector2(1,2), "Медный всадник": Vector2(DATA.data.peter[0], DATA.data.peter[1]),
@@ -49,43 +60,10 @@ func map_features() -> Dictionary:
 			"Манеж": Vector2(-136,-112), "Дом Мятлевых": Vector2(-117,85),
 			"Дом Зубова": Vector2(-118,-6), "Дом Лобанова-Ростовского": Vector2(105,18)
 		},
-		"labels": {
-			"Адмиралтейская наб.": Vector2(36,-387), "Галерная": Vector2(-119,-280),
-			"Площадь Петра Первого": Vector2(21,-305), "Александровский сад": Vector2(32,-178),
-			"Новая Исаакиевская": Vector2(-114,-70), "Адмиралтейский пр.": Vector2(24,-74),
-			"Малая Морская": Vector2(29,82), "Почтамтская": Vector2(-113,59)
-		}
+		"labels": centre.labels
 	}
-
-
-func _ground() -> void:
-	var bank := G.group(self,"Quay",Vector3(0,0,-410))
-	bank.rotation.y = -.056
-	G.box(bank,"SquareGround",Vector3(0,-1.7,370),Vector3(1450,3.4,740),
-			S.make(Color("ab9b85"),S.Finish.GRAVEL),true)
-	G.box(bank,"Parapet",Vector3(0,.52,.45),Vector3(530,1.04,.8),granite,true)
-	G.box(bank,"Coping",Vector3(0,1.07,.45),Vector3(530,.14,.94),granite)
-	var water := ShaderMaterial.new()
-	water.shader = preload("res://materials/canal_water.gdshader")
-	water.set_shader_parameter("river_exposure",1.0)
-	var river := PlaneMesh.new()
-	river.size = Vector2(1800,410)
-	G.mesh_part(bank,"Neva",Vector3(0,-2.6,-205),river,water)
-	preload("res://scripts/world/water_death_zone.gd").add_at_surface(bank,Vector3(0,-2.6,-205),river.size)
-	var university := G.group(self,"University",Vector3(0,0,-699))
-	university.rotation.y = -.16
-	G.box(university,"UniversityGround",Vector3(0,-1.8,-210),Vector3(1300,3.6,420),granite)
-	var cobble := ShaderMaterial.new()
-	cobble.shader = preload("res://materials/cobblestone.gdshader")
-	Frontages.sheet(self,"Roads",Frontages.points(DATA.data.paving),.022,cobble)
-	Frontages.sheet(self,"Walks",Frontages.points(DATA.data.walks),.036,
-			S.make(Color("a59b90"),S.Finish.PAVEMENT))
-	G.box(self,"IsaacStoneParvis",Vector3(1,-.011,2),Vector3(118,.12,115),
-			S.make(Color("b2aba0"),S.Finish.PAVEMENT))
-	# Keep all modes of transport inside the surveyed patch.
-	for x in [BOUNDS.position.x, BOUNDS.end.x]:
-		G.collider(self,"Limit",Vector3(x,3,-160),Vector3(.4,10,530))
-	G.collider(self,"SouthLimit",Vector3(0,3,BOUNDS.end.y),Vector3(310,10,.4))
+	result.sites.merge(centre.sites)
+	return result
 
 
 func _landmarks() -> void:
@@ -275,5 +253,7 @@ func _interface() -> void:
 func _process(_delta: float) -> void:
 	var message := driving.hud_hint if driving.hud_hint else riding.hud_hint
 	if not message and player.global_position.distance_to($PlayerSpawn.position)<12:
-		message = "Исаакиевская площадь · 1899   /   E — транспорт   /   Esc — карта"
+		message = "Центр 1:1 · Исаакиевская площадь   /   E — транспорт   /   Esc — карта"
+	if not message:
+		message = centre.nearest(Vector2(player.global_position.x,player.global_position.z))
 	hint.text = message

@@ -12,7 +12,15 @@ func _init(host) -> void:
 	plan = host.survey
 
 
-func build() -> void:
+func build(include_fortress := true) -> void:
+	prepare_shapes()
+	_cathedral()
+	if include_fortress:
+		_fortress()
+	city.frame = Transform3D.IDENTITY
+
+
+func prepare_shapes() -> void:
 	# A revolved profile is stored once, including all 96 colonnade shafts.
 	city.shapes.kazan_shaft = _turned([
 		[.34,0],[.34,.27],[.30,.30],[.31,.43],[.255,.50],
@@ -27,9 +35,6 @@ func build() -> void:
 		[.78,1.94],[.43,2.26],[.18,2.55],[.03,2.65]
 	],24)
 	city.shapes.gable = _gable()
-	_cathedral()
-	_fortress()
-	city.frame = Transform3D.IDENTITY
 
 
 func _turned(profile: Array, steps: int) -> ArrayMesh:

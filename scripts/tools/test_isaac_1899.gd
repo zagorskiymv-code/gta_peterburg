@@ -58,6 +58,9 @@ func _run() -> void:
 	_check(absf(bounds.end.y - 101.5) < .15,"Cathedral height")
 	var space := player.get_world_3d().direct_space_state
 	for route in [[Vector3(-130,2,-284),Vector3(-65,2,-276)],
+			[Vector3(1765,2,-959),Vector3(1794,2,-947)],
+			[Vector3(1879,2,-935.5),Vector3(1901,2,-947.3)],
+			[Vector3(1596,2,-904),Vector3(1597,2,-878)],
 			[Vector3(-71,1,55),Vector3(-71,1,-101)],
 			[Vector3(-71,1,-101),Vector3(-58,1,-380)],
 			[Vector3(78,1,81),Vector3(81,1,-70)]]:
@@ -97,6 +100,14 @@ func _run() -> void:
 	menu._page("Карта")
 	await process_frame
 	_check(menu._map._plan.map_bounds == current_scene.BOUNDS,"Map extent")
+	var centre = current_scene.centre
+	_check(centre.buildings == 4488 and centre.labels.has("Невский проспект"),"City extract")
+	_check("Дом Зингера" in centre.nearest(Vector2(979,569)),"Facade lookup")
+	for pair in [["Невский, 28","Дом Зингера"],["Казанская площадь 2","Казанский собор"],
+			["Дворцовая набережная 38","Зимний дворец"],["Петропавловский собор","3 литЖ"]]:
+		var match_name: String = menu._map.search(pair[0],centre.directory)
+		_check(pair[1] in match_name, "Address lookup %s produced %s" % [pair[0],match_name])
+	_check(menu._map.search("НетТакойУлицы",centre.directory)=="Совпадений нет","Missing street")
 	menu._resume()
 	change_scene_to_file("res://scenes/ui/main_menu.tscn")
 	await scene_changed

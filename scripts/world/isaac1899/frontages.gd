@@ -81,7 +81,7 @@ func _wall(house: Node3D, a: Vector2, b: Vector2, h: float, floors: int, plaster
 	var yaw := -(b-a).angle()
 	var mid := (a+b)*0.5
 	var pose := Transform3D(Basis(Vector3.UP, yaw), Vector3(mid.x, 0, mid.y))
-	if mid.y > -440 and mid.x < 140:
+	if width > .01:
 		var body := G.collider(house, "Wall", pose * Vector3(0,h/2,.19), Vector3(width+.1,h,.4))
 		body.rotation.y = yaw
 	_part(pose, Vector3(0,h/2,.19), Vector3(width+.12,h,.4), plaster)
