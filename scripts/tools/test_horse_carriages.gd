@@ -33,6 +33,11 @@ func _run() -> void:
 	_expect(not observer.test_move(player_pose, Vector3.FORWARD * 5.75), "The stable entrance and center aisle are clear")
 
 	observer.global_position = player_pose.origin
+	# W is camera-relative. Free Play starts at the Admiralty; a
+	# teleport to this fixture retains that heading unless we face the aisle.
+	var toward_aisle := stable.to_global(Vector3(0, 0.075, 0)) - player_pose.origin
+	observer.camera_yaw = atan2(-toward_aisle.x, -toward_aisle.z)
+	observer._update_camera_pivot()
 	for frame in 12:
 		await physics_frame
 	Input.action_press("move_forward")
