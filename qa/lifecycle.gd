@@ -39,8 +39,4 @@ func _run() -> void:
 		print("ULTRA_REENTRY ",iteration," retained meshes=",retained,"/",refs.size()," heap=",OS.get_static_memory_usage()," objects=",Performance.get_monitor(Performance.OBJECT_COUNT)," resources=",Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT))
 		if retained>0 or refs.size()!=16:
 			errors+=1
-	packed = null
-	prefs = null
-	for i in 12:
-		await process_frame
 	quit(1 if errors>0 else 0)

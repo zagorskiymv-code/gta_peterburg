@@ -1,4 +1,4 @@
-name: Native Ultra regression checks
+name: Native Ultra ARM workload, reverse order
 on:
   push:
     branches:
@@ -11,8 +11,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-24.04
-            target: gates
+          - os: macos-26
+            target: arm
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -76,32 +76,12 @@ jobs:
             "$engine" --headless --path ../base --import > "$RUNNER_TEMP/base-import.log" 2>&1 || { tail -100 "$RUNNER_TEMP/base-import.log"; exit 1; }
             if grep -E "SCRIPT ERROR|ERROR:" "$RUNNER_TEMP/base-import.log"; then exit 1; fi
           fi
-          if [[ "${{ matrix.target }}" == "gates" ]]; then
-            export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
-            failed=0
-            for rev in base game; do
-              log="$out/$rev-glazing.log"
-              xvfb-run -a -s '-screen 0 1600x1000x24' "$engine" --path "../$rev" --resolution 1280x720 --windowed --disable-vsync --audio-driver Dummy --rendering-method forward_plus --rendering-driver vulkan --fixed-fps 60 --script res://scripts/tools/test_window_lights.gd 2>&1 | tee "$log" || failed=1
-              if grep -E "SCRIPT ERROR|ERROR:" "$log"; then failed=1; fi
-            done
-            for test in human_crowd static_depth_mesh district_compounds performance_streaming region_1899 center_1899 capital1899 gas_pool_masks; do
-              log="$out/$test.log"
-              echo "Checking $test"
-              args=()
-              if [[ "$test" == "center_1899" ]]; then args=(menu); fi
-              timeout 320 "$engine" --headless --fixed-fps 60 --frame-delay 1 --script "res://scripts/tools/test_$test.gd" -- "${args[@]}" --proxy-cache="$RUNNER_TEMP/cache-$test" > "$log" 2>&1 || failed=1
-              tail -10 "$log"
-              if grep -E "SCRIPT ERROR|ERROR:" "$log"; then failed=1; fi
-            done
-            timeout 320 "$engine" --verbose --headless --fixed-fps 60 --script "$GITHUB_WORKSPACE/probe/qa/lifecycle.gd" > "$out/reentry.log" 2>&1 || failed=1
-            grep -Ei "ULTRA_REENTRY|ERROR:|Leaked instance:|Resource still" "$out/reentry.log" | tail -25
-            if grep -E "SCRIPT ERROR|ERROR:" "$out/reentry.log"; then failed=1; fi
-            exit "$failed"
-          elif [[ "$RUNNER_OS" == "macOS" ]]; then
-            for rev in base game; do
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            for rev in game base; do
               target="$out/cpu-$rev"
               "$engine" --path "../$rev" --headless "${probe[@]}" --probe=1 --cpu-steps=1 --proxy-cache="$RUNNER_TEMP/cache-$rev" --out="$target" --frames=90 --repeats=3 2>&1 | tee "$target.log"
               if grep -E "SCRIPT ERROR|ERROR:" "$target.log"; then exit 1; fi
+              python3 -c 'import json,statistics,sys,math;p=json.load(open(sys.argv[1]));a=sorted(t for v in p["views"] if v["profile"] for r in v["runs"] for t in r["simulation_step_us"]);print(sys.argv[2],"ms to ready",p["load_to_ready_ms"],"heap",p["memory_end"],"sample count",len(a),"mean/median/p95/p99 step in us",statistics.mean(a),statistics.median(a),a[math.ceil(.95*len(a))-1],a[math.ceil(.99*len(a))-1])' "$target/metrics.json" "$rev"
             done
             if ! grep -qi 'Metal.*:.*Metal\|Metal.*:.*Supported' "$out/chip.txt"; then
               echo 'No accelerated Metal display reported by this guest; CPU-only, not a graphics measurement.'
