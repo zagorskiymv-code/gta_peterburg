@@ -116,6 +116,19 @@ if [[ $SET == menu ]]; then
   done
   exit
 fi
+if [[ $SET == fixture-gates ]]; then
+  for rev in base game; do
+    for test in traffic_interactions horse_carriages; do
+      isolate "$rev-fixture-$test"
+      log="$out/$rev-$test.log"
+      timeout 380 "$engine" --headless --path "$rev" --fixed-fps 60 --frame-delay 1 --audio-driver Dummy \
+        --script "$GITHUB_WORKSPACE/game/scripts/tools/test_$test.gd" > "$log" 2>&1 || { cat "$log"; exit 1; }
+      tail -15 "$log"
+      check_log "$log"
+    done
+  done
+  exit
+fi
 case "$SET" in
   world-gates)
     checks=(center_1899 capital1899 region_1899 island_residential performance_streaming gas_pool_masks district_compounds static_depth_mesh)
