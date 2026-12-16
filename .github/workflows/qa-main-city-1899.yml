@@ -12,13 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: e807f242f17b1495ffed575e0ae436412cd609e3
+          ref: 5a9976d0644d87bc4dbe0d6480169aadf6e1b8dc
           persist-credentials: false
       - name: Install X11, software Vulkan and the official Godot binary
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "e807f242f17b1495ffed575e0ae436412cd609e3"
-          test "$(git rev-parse 'HEAD^{tree}')" = "4a69f8f871f543f80a0683d1635f895dcf784470"
+          test "$(git rev-parse HEAD)" = "5a9976d0644d87bc4dbe0d6480169aadf6e1b8dc"
+          test "$(git rev-parse 'HEAD^{tree}')" = "4c0e24fcfafc101c8454a623305bc62605986749"
           sudo apt-get -q update
           sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1
           cd "$RUNNER_TEMP"
@@ -122,6 +122,7 @@ jobs:
           	await _scene("BolshayaBank", Vector3(9, 37, -722), Vector3(60, 8, -774), 720, false)
           	await _scene("Academy", Vector3(-424, 24, -473), Vector3(-401, 5, -540), 720, false)
           	await _scene("Islets", Vector3(-345, 29, -650), Vector3(-380, 2, -720), 720, false)
+          	await _atlas()
           	var report := {"engine":Engine.get_version_info().string, "method":RenderingServer.get_current_rendering_method(),
           		"adapter":RenderingServer.get_video_adapter_name() if rendered else "headless", "rendered":rendered,
           		"size":[root.size.x, root.size.y], "sites":get_nodes_in_group(&"district_lamp").size(),
@@ -181,6 +182,37 @@ jobs:
           		row["draws"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
           	views.append(row)
           	print("View ", row)
+          
+          func _atlas() -> void:
+          	var menu := city.get_node("PauseMenu")
+          	menu.show()
+          	menu._pause()
+          	menu._page("Карта")
+          	for frame in 24:
+          		await process_frame
+          		# UI-only reveal, no simulation while paused.
+          	var edit: LineEdit
+          	for line: LineEdit in menu.find_children("*","LineEdit",true,false):
+          		if line.is_visible_in_tree() and line.placeholder_text.contains("Улица"):
+          			edit = line
+          			break
+          	if not edit:
+          		_require(false,"No atlas query field")
+          		return
+          	for pair in [["MapCenter","Городская дума"], ["MapIslands","Тучков буян"], ["MapCanal","Спас на Крови"]]:
+          		edit.text = pair[1]
+          		edit.text_submitted.emit(edit.text)
+          		for frame in 4:
+          			await process_frame
+          		_require(menu._map._pin.visible,pair[0]+" search")
+          		var entry := {"name":pair[0],"query":pair[1]}
+          		if rendered:
+          			var image := await _shot()
+          			_require(image.save_png(folder.path_join(pair[0]+".png")) == OK, pair[0]+" png")
+          		views.append(entry)
+          		print("Map ",entry)
+          	menu._resume()
+          	paused = true
           GDSCRIPT
           mkdir -p "$RUNNER_TEMP/views"
           (git rev-parse HEAD; git rev-parse 'HEAD^{tree}') > "$RUNNER_TEMP/views/game-revision.txt"
@@ -188,12 +220,12 @@ jobs:
           if grep -E "SCRIPT ERROR|ERROR:" "$RUNNER_TEMP/import.log"; then exit 1; fi
           xvfb-run -a -s '-screen 0 1280x720x24' "$RUNNER_TEMP/godot" --resolution 960x540 --fixed-fps 60 --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --script "$RUNNER_TEMP/optics.gd" -- --out="$RUNNER_TEMP/views" 2>&1 | tee "$RUNNER_TEMP/game.log"
           if grep -E "SCRIPT ERROR|ERROR:" "$RUNNER_TEMP/game.log"; then exit 1; fi
-          test "$(find "$RUNNER_TEMP/views" -name '*.png' | wc -l)" = 24
+          test "$(find "$RUNNER_TEMP/views" -name '*.png' | wc -l)" = 27
       - name: Upload city views and camera metadata only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: candidate-1899-views
+          name: ship-1899-views
           retention-days: 3
           if-no-files-found: warn
           path: ${{ runner.temp }}/views/
