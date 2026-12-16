@@ -9,8 +9,11 @@ const G = preload("res://scripts/world/district_geometry.gd")
 const Frontages = preload("res://scripts/world/isaac1899/frontages.gd")
 const AddressBook = preload("res://scripts/world/capital1899/addresses.json")
 const DESTINATIONS := {
-	"Благовещенский мост":Vector2(-362,-474.5), "Площадь Восстания":Vector2(166,-378),
-	"Синий мост":Vector2(-269,-333), "Кронверкский мост":Vector2(-253,-702),
+	"Николаевский мост":Vector2(-362,-474.5), "Знаменская площадь":Vector2(166,-378),
+	"Синий мост":Vector2(-269,-333), "Троицкая площадь":Vector2(-26,-764),
+	"Троицкий собор":Vector2(-12,-761), "Домик Петра I":Vector2(6,-733),
+	"Петровский парк":Vector2(-483,-786), "Ватный остров":Vector2(-346,-705),
+	"Петербургская сторона":Vector2(-218,-808), "Выборгская сторона":Vector2(86,-779),
 	"Памятник Николаю I":Vector2(-269,-348), "Сенатская площадь":Vector2(-277,-462),
 	"Адмиралтейство":Vector2(-208,-513), "Зимний дворец":Vector2(-125,-584),
 	"Главный штаб":Vector2(-102,-503), "Медный всадник":Vector2(-275,-475),
@@ -18,10 +21,13 @@ const DESTINATIONS := {
 	"Дворцовый мост":Vector2(-231,-581), "Троицкий мост":Vector2(-28,-694),
 	"Казанский собор":Vector2(-49,-408), "Гостиный двор":Vector2(36,-398),
 	"Аничков мост":Vector2(104,-415), "Биржа":Vector2(-289,-597),
-	"Петропавловский собор":Vector2(-159.53,-720.51), "Московский вокзал":Vector2(166,-360),
+	"Петропавловский собор":Vector2(-159.53,-720.51), "Николаевский вокзал":Vector2(166,-360),
 	"Исаакиевский сквер":Vector2(-269,-354), "Александровский сад":Vector2(-208,-500),
 	"Сенная площадь":Vector2(-59,-316), "Летний сад":Vector2(37,-605),
-	"Марсово поле":Vector2(-5,-618), "Мраморный дворец":Vector2(-35,-617),
+	"Марсово поле":Vector2(-5,-618), "Мраморный дворец":Vector2(-31.5,-615.5),
+	"Эрмитажный мост":Vector2(-45.4,-636), "Зимний мост":Vector2(-45.4,-587.22),
+	"Полицейский мост":Vector2(-88.58,-459.44), "Казанский мост":Vector2(-12,-441.77),
+	"Михайловская площадь":Vector2(18.9,-489),
 	"Летний дворец Петра I":Vector2(41,-630), "Инженерный замок":Vector2(49,-540)
 }
 const POSITIONS := {"WinterPalace":Vector2(-125,-584),"GeneralStaff":Vector2(-102,-503),
@@ -32,8 +38,10 @@ enum Facade { HOUSE, STREET_WING, INNER_WING, MONUMENT }
 const SHELLS := ["ochre","celadon","rose","chalk","pearl","cream"]
 const STREET_LABELS := {
 	"Университетская набережная":Vector2(-359,-528), "Биржевая площадь":Vector2(-290,-599),
-	"набережная канала Грибоедова":Vector2(3,-545), "Сенатская площадь":Vector2(-275,-467),
-	"Галерная улица":Vector2(-324,-420), "улица Якубовича":Vector2(-314,-386),
+	"набережная Екатерининского канала":Vector2(3,-545), "Сенатская площадь":Vector2(-275,-467),
+	"Галерная улица":Vector2(-324,-420), "Ново-Исакиевская улица":Vector2(-314,-386),
+	"Тучкова набережная":Vector2(-330,-650),
+	"Миллионная улица":Vector2(-28,-603), "Думская улица":Vector2(7,-410),
 	"Почтамтская улица":Vector2(-309,-365), "Малая Морская улица":Vector2(-225,-365),
 	"Конногвардейский бульвар":Vector2(-322,-403), "Исаакиевская площадь":Vector2(-269,-369),
 	"набережная реки Мойки":Vector2(-248,-337)
@@ -58,13 +66,23 @@ func _ready() -> void:
 	_relocate()
 	_ground_plan()
 	preload("res://scripts/world/nevsky_avenue.gd").new().island_crossing(self,survey.bridge,get_parent().paving,finishes.flags)
+	# Match by plan coordinates, not by the generated order of the lots.
+	var addresses := {}
+	for key in AddressBook.data.nevsky:
+		var point: Array = AddressBook.data.nevsky[key].center
+		addresses[Vector2i(roundi(point[0]),roundi(point[1]))] = key
 	for lot in survey.lots:
-		_house(lot)
+		var osm: String = addresses.get(Vector2i(roundi(lot[0]),roundi(lot[1])),"")
+		if osm in ["1028087","1588865"]:
+			_house(lot,"rose",Facade.MONUMENT)
+		else:
+			_house(lot,"",Facade.HOUSE,"АПТЕКА" if osm == "102305449" else "")
 	for lot in survey.courts:
 		_court(lot)
 	_summer_quarter()
 	_monuments()
 	_modern_sites()
+	preload("res://scripts/world/capital1899/delta_architecture.gd").new(self).build()
 	_southern_links()
 	_east_courts()
 	_street_life()
@@ -135,6 +153,8 @@ func _ground_plan() -> void:
 	_sheet("lawns",.011,finishes.lawn,Map.Ink.PARK)
 	_sheet("plazas",.004,finishes.flags,Map.Ink.SQUARE)
 	_sheet("streets",.026,get_parent().paving,Map.Ink.STREET)
+	_sheet("timber_streets",.026,finishes.boards,Map.Ink.STREET)
+	_sheet("timber_walks",.105,finishes.boards,Map.Ink.WALK)
 	for pier in survey.piers:
 		_site(pier[0],pier[1],pier[2])
 		_piece("stone",Vector3.DOWN*1.78,Vector3(14,3.3,3.6),false,Vector3.ZERO,"tube",310)
@@ -162,6 +182,8 @@ func _ground_plan() -> void:
 	frame = Transform3D.IDENTITY
 	for line in survey.rails:
 		_edge(line,true)
+	for line in survey.timber_rails:
+		_edge(line,true,true)
 
 
 func _sheet(key: String,y: float,mat: Material,ink: int) -> void:
@@ -209,7 +231,7 @@ func _kerbs() -> void:
 	frame = Transform3D.IDENTITY
 
 
-func _edge(line: Array,bridge: bool) -> void:
+func _edge(line: Array,bridge: bool,timber := false) -> void:
 	for i in range(1,line.size()):
 		var a := Vector3(line[i-1][0],0,line[i-1][1])
 		var b := Vector3(line[i][0],0,line[i][1])
@@ -217,6 +239,16 @@ func _edge(line: Array,bridge: bool) -> void:
 		if span < .18:
 			continue
 		frame = Transform3D(Basis.looking_at(b-a),(a+b)*.5)
+		if timber:
+			# A wooden handrail and rub strip, not another masonry quay.
+			_piece("boards",Vector3.DOWN*.18,Vector3(.54,.54,span+.18),true)
+			for height in [.26,.92]:
+				_piece("boards",Vector3.UP*height,Vector3(.18,.16,span+.11),true)
+			var posts := ceili(span/2.1)
+			for j in posts:
+				var pos := span*(float(j)/posts-.5)
+				_piece("boards",Vector3(0,.52,pos),Vector3(.21,1.08,.21),false,Vector3.ZERO,"box",115)
+			continue
 		var lower := .58 if bridge else 3.25
 		_piece("stone",Vector3.DOWN*lower*.5,Vector3(.54,lower,span+.18),true)
 		_piece("flags",Vector3.UP*.13,Vector3(.66,.27,span+.12))
@@ -333,7 +365,7 @@ func _court(lot: Array, castle := false) -> void:
 	frame = Transform3D.IDENTITY
 
 
-func _house(lot: Array, tint := "", facade := Facade.HOUSE) -> void:
+func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "") -> void:
 	var monument := facade == Facade.MONUMENT
 	var wing := facade == Facade.STREET_WING or facade == Facade.INNER_WING
 	var x: float = lot[0]
@@ -411,7 +443,8 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE) -> void:
 					_piece("stone",Vector3(cx+s*1.52,3.62,face+.68),Vector3(.31,.28,1.3),false,Vector3(-.44,0,0),"box",85)
 			_piece("iron",Vector3(-w*.5+.38,h*.5,face+.29),Vector3(.13,h,.13),false,Vector3.ZERO,"tube",85)
 			if shop or (frontage and w>15 and rng.randf()<.32):
-				_sign(["КНИГИ","ЧАЙ И КОФЕ","БУЛОЧНАЯ","МОДЫ","СУКНА","АПТЕКА"][rng.randi()%6],Vector3(0,3.37,face+.37),6)
+				var title: String = ["КНИГИ","ЧАЙ И КОФЕ","БУЛОЧНАЯ","МОДЫ","СУКНА","АПТЕКА"][rng.randi()%6]
+				_sign(title if shop_title.is_empty() else shop_title,Vector3(0,3.37,face+.37),6)
 			if not wall in ["brick","burnt"]:
 				for s in [-1,1]:
 					_piece("trim",Vector3(s*(w*.5-.23),h*.5,face+.13),Vector3(.42,h,.25))
@@ -443,18 +476,20 @@ func _summer_quarter() -> void:
 	var marble: Array = survey.palaces[0]
 	_house(marble,"pearl",Facade.MONUMENT)
 	_site(marble[0],marble[1],marble[4])
-	# Granite basement and the two-storey order on the Neva facade.
+	# Fit the order to the narrower plot, clear of the Winter Canal.
+	var width: float = marble[2]
+	var bays := roundi(width/2.85)
 	for side in [-1,1]:
 		var face: float = side*(marble[3]*.5+.25)
-		_piece("stone",Vector3(0,.53,face),Vector3(26.4,1.1,.38))
-		_piece("trim",Vector3(0,3.38,face),Vector3(26.6,.38,.55))
-		for i in 10:
-			var x := (i/9.0-.5)*25.55
+		_piece("stone",Vector3(0,.53,face),Vector3(width+.4,1.1,.38))
+		_piece("trim",Vector3(0,3.38,face),Vector3(width+.6,.38,.55))
+		for i in bays+1:
+			var x := (float(i)/bays-.5)*(width-.45)
 			_piece("rose",Vector3(x,6.52,face),Vector3(.56,5.94,.39))
 			_piece("trim",Vector3(x,9.42,face),Vector3(.84,.34,.64))
-		for i in 27:
-			_piece("trim",Vector3(i-13,10.64,face),Vector3(.18,1,.18))
-		_piece("trim",Vector3(0,11.1,face),Vector3(26.5,.18,.31))
+		for i in int(width)+1:
+			_piece("trim",Vector3(i-width*.5,10.64,face),Vector3(.18,1,.18))
+		_piece("trim",Vector3(0,11.1,face),Vector3(width+.5,.18,.31))
 	var palace: Array = survey.palaces[1]
 	_house(palace,"cream",Facade.MONUMENT)
 	_site(palace[0],palace[1])
@@ -528,8 +563,9 @@ func _monuments() -> void:
 	for i in range(-5,6):
 		_column(Vector3(i*2.52,0,11),10.7,.92)
 	_pediment(28,10.8,11)
-	for z in [-611,-584]:
-		_site(-278,z)
+	# Stand clear of the terminal portico shafts and the two warehouses.
+	for z in [-610,-587]:
+		_site(-273,z)
 		footprints.append(frame.scaled_local(Vector3(3.5,1,3.5)))
 		_piece("stone",Vector3.UP*1.26,Vector3(3.5,2.52,3.5),true)
 		_piece("burnt",Vector3.UP*8,Vector3(2.45,12,2.45),false,Vector3.ZERO,"stack",300)
@@ -542,7 +578,7 @@ func _monuments() -> void:
 	_piece("slate",Vector3.UP*15.61,Vector3(6,.5,6))
 	_piece("trim",Vector3(0,13,2.54),Vector3(2.8,.22,2.8),false,Vector3(PI/2,0,0),"tube")
 	_piece("iron",Vector3(.27,13.26,2.7),Vector3(.13,1.34,.08),false,Vector3(0,0,-.7))
-	_sign("МОСКОВСКИЙ ВОКЗАЛ",Vector3(0,4,6.86),13)
+	_sign("НИКОЛАЕВСКІЙ ВОКЗАЛЪ",Vector3(0,4,6.86),13)
 	for s in [-1,1]:
 		for t in [-1,1]:
 			var p: Vector3 = Vector3(104,0,-415)+Vector3(1,0,.231).normalized()*s*10.8+Vector3(-.231,0,1).normalized()*t*11.85
@@ -676,16 +712,43 @@ func _street_life() -> void:
 
 func map_directory() -> Dictionary:
 	var entries := DESTINATIONS.duplicate()
+	for span in survey.north_links:
+		if not entries.has(span[0]):
+			entries[span[0]] = Vector2(span[1]+span[3],span[2]+span[4])*.5
 	for section in [AddressBook.data.sites, AddressBook.data.nevsky]:
-		for record in section.values():
-			entries[_address(record)] = Vector2(record.center[0],record.center[1])
+		for key in section:
+			var record: Dictionary = section[key]
+			var point := Vector2(record.center[0],record.center[1])
+			var title: String = record.title
+			if key == "102305449":
+				title += " (с 1904 г. Дом Зингера)"
+			var prefix := "" if title.is_empty() else title+" · "
+			var period := _period_address(record.address)
+			entries[prefix+period] = point
+			# Search favours the shortest matching address. Qualify modern
+			# aliases so title-only searches return the period address.
+			if period != record.address:
+				entries[prefix+"современный адрес: "+record.address] = point
+			if key == "3107676":
+				entries["Позднее «Астория» · "+record.address] = point
+			elif key == "49861780":
+				entries["Позднее «Англетер» · "+record.address] = point
 	entries.merge({
-		"Невский проспект":Vector2(-59,-453), "Садовая улица":Vector2(25,-470),
+		"Невский проспект":Vector2(-59,-453), "Садовая улица":Vector2(69,-457),
+		"Екатерининский канал":Vector2(1,-502), "Зимняя канавка":Vector2(-45.4,-613),
+		"Зелёный мост":Vector2(-88.58,-459.44), "улица Якубовича":Vector2(-314,-386),
 		"Гороховая улица":Vector2(-152,-425), "Вознесенский проспект":Vector2(-184,-387),
-		"Дворцовая набережная":Vector2(-92,-626), "Николаевский вокзал":Vector2(166,-360),
-		"Наплавной Дворцовый мост":Vector2(-231,-581),"Знаменская площадь":Vector2(166,-378),
-		"Николаевский мост":Vector2(-362,-474.5), "Канал Грибоедова":Vector2(1,-502),
-		"Набережная реки Фонтанки":Vector2(89,-539)
+		"Дворцовая набережная":Vector2(-92,-626), "Московский вокзал":Vector2(166,-360),
+		"Наплавной Дворцовый мост":Vector2(-231,-581),"Площадь Восстания":Vector2(166,-378),
+		"Благовещенский мост":Vector2(-362,-474.5), "Канал Грибоедова":Vector2(1,-502),
+		"Набережная реки Фонтанки":Vector2(89,-539),
+		"Литейный мост":entries["Александровский мост"],
+		"Петровский остров":Vector2(-483,-786), "Артиллерийский остров":Vector2(-150,-785),
+		"Тучков буян":Vector2(-404,-719), "Заячий остров":Vector2(-154,-714),
+		"Васильевский остров":Vector2(-408,-611), "Петербургский остров":Vector2(-224,-804),
+		"1-й Адмиралтейский остров":Vector2(-6,-616), "2-й Адмиралтейский остров":Vector2(-113,-535),
+		"Казанский остров":Vector2(-49,-430), "Спасский остров":Vector2(18.9,-489),
+		"остров Летний Сад":Vector2(37,-605)
 	})
 	for title in STREET_LABELS:
 		entries[title] = STREET_LABELS[title]
@@ -702,8 +765,10 @@ func map_directory() -> Dictionary:
 	return entries
 
 
-func _address(record: Dictionary) -> String:
-	return record.address if record.title.is_empty() else record.title+" · "+record.address
+func _period_address(address: String) -> String:
+	return address.replace("канала Грибоедова","Екатерининского канала") \
+			.replace("улица Якубовича","Ново-Исакиевская улица") \
+			.replace("набережная Макарова","Тучкова набережная")
 
 
 func _modern_sites() -> void:
@@ -718,14 +783,14 @@ func _modern_sites() -> void:
 			height = 2.25*float(record.levels)+.6
 		builder.build_house(quarter,"Site"+key,record,height,record.levels,Color(record.color),true)
 		var outline := Frontages.points(record.walls[0])
-		_address_outline(outline,record.address)
+		_address_outline(outline,_period_address(record.address))
 	for record in AddressBook.data.nevsky.values():
 		var center := Vector2(record.center[0],record.center[1])
 		var outline := PackedVector2Array()
 		for sign_pair: Vector2 in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
 			var corner := sign_pair*Vector2(record.width,record.depth)*.5
 			outline.append(center+corner.rotated(-record.yaw))
-		_address_outline(outline,record.address)
+		_address_outline(outline,_period_address(record.address))
 	var profiles := preload("res://scripts/world/capital1899/historic_architecture.gd").new(self)
 	profiles.resurrection_domes(self,Vector3(17.45,10.2,-537.5),Vector3(.208,.31,.208))
 	var museum: Array = AddressBook.data.sites["3296328"].center
@@ -754,18 +819,8 @@ func _modern_sites() -> void:
 	for i in 8:
 		_column(Vector3((i-3.5)*1.44,0,0),9.8,.72)
 	_piece("trim",Vector3.UP*10,Vector3(12,.6,1.4))
-	# The Singer tower marks the corner facing the Griboyedov Canal.
-	var singer: Dictionary = AddressBook.data.nevsky["102305449"]
-	_site(singer.center[0],singer.center[1],singer.yaw)
-	var crown := Vector3(singer.width*.36,singer.levels*3.23+.6,singer.depth*.37)
-	_piece("copper",crown+Vector3.UP*1.6,Vector3(3.9,3.2,3.9),false,Vector3.ZERO,"tube",310)
-	for i in 12:
-		var a := TAU*i/12
-		_piece("panes",crown+Vector3(1.94*sin(a),1.55,1.94*cos(a)),Vector3(.83,2.4,.15),false,Vector3(0,a,0),"box",230)
-	_piece("copper",crown+Vector3.UP*3.2,Vector3.ONE*.42,false,Vector3.ZERO,"kazan_dome",310)
-	_piece("panes",crown+Vector3.UP*6.66,Vector3.ONE*2.7,false,Vector3.ZERO,"sack",310)
-	_piece("gold",crown+Vector3.UP*6.66,Vector3(2.8,.1,2.8),false,Vector3.ZERO,"tube",310)
-	frame = Transform3D.IDENTITY
+	preload("res://scripts/world/capital1899/central_places.gd").new(self).build()
+
 
 func _address_outline(outline: PackedVector2Array, address: String) -> void:
 	var bounds := Rect2(outline[0],Vector2.ZERO)

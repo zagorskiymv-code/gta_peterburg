@@ -37,6 +37,14 @@ func _run() -> void:
 		var district: String = hud._area_at(Vector3(sample[0],0,sample[1]))
 		_expect(district.begins_with(sample[2]),"Area "+district+" at "+str(sample))
 	var directory: Dictionary = city.map_directory()
+	for span in city.survey.north_links:
+		var center := Vector3((span[1]+span[3])*.5,0,(span[2]+span[4])*.5)
+		_expect(hud._area_at(center) == span[0],"Bridge area "+span[0])
+		_expect(directory.has(span[0]),"Bridge search "+span[0])
+	for sample in [[-483,-787,"Петровский остров"],[-346,-705,"Ватный остров"],
+			[-404,-719,"Тучков буян"],[-26,-764,"Троицкая площадь"],
+			[86,-779,"Выборгская сторона"],[-362,-474.5,"Николаевский мост"]]:
+		_expect(hud._area_at(Vector3(sample[0],0,sample[1])) == sample[2],"Delta area "+sample[2])
 	for address in ["Исаакиевская площадь 6","Сенатская площадь 1","Почтамтская улица 2/9",
 			"Большая Морская улица 39","Невский проспект 28","Невский проспект 48",
 			"Университетская набережная 3 литБ","набережная канала Грибоедова 2б литА"]:
@@ -50,9 +58,17 @@ func _run() -> void:
 	menu._page("Карта")
 	await process_frame
 	for pair in [["Невский 28","Дом Зингера"],["Исаакиевская площадь 6","Мариинский дворец"],
-			["Сенатская площадь 3","Синод"],["Кунсткамера","Университетская набережная"]]:
+			["Сенатская площадь 3","Синод"],["Кунсткамера","Университетская набережная"],
+			["Академия художеств","Университетская набережная 17"],
+			["Ватный остров","Ватный остров"],["Таможня","Тучкова набережная 4"],
+			["Макарова 4","Портовая таможня"],["Литейный мост","Литейный мост"],
+			["Александровский мост","Александровский мост"],["Спасский остров","Спасский остров"]]:
 		var match_name: String = menu._map.search(pair[0],directory)
 		_expect(pair[1] in match_name, "Main map search %s produced %s" % [pair[0],match_name])
+	for label in ["1-й Адмиралтейский остров", "2-й Адмиралтейский остров", "Казанский остров",
+			"Спасский остров", "остров Летний Сад", "Васильевский остров", "Артиллерийский остров",
+			"Заячий остров", "Тучков буян", "Петровский остров", "Петербургский остров"]:
+		_expect(menu._map.search(label, directory) == label, "Island search: " + label)
 	menu._resume()
 	var interior := current_scene.get_node("DistrictInteriors")
 	for path in ["WinterPalace","SaintIsaacsCathedral"]:
@@ -104,17 +120,38 @@ func _run() -> void:
 			aisle.append([p.x,p.y])
 		_scan(aisle,omit,[-.3,0.,.3])
 	var residents := get_nodes_in_group(&"capital_residents")
-	_expect(residents.size()>=105,"New residents")
+	_expect(residents.size()>=190,"Original resident count")
+	# The centreline ray can skim a kerb post or pass above a bench. Also
+	# test the production capsule across each route, allowing for the
+	# shallow 12 cm pavement lip between adjacent collision sheets.
+	var capsule := PhysicsShapeQueryParameters3D.new()
+	capsule.collision_mask = 1
+	capsule.exclude = omit
+	var probes := 0
+	var space := city.get_world_3d().direct_space_state
 	for npc in residents:
 		var path := []
 		for pt in npc.route.curve.point_count:
 			var p: Vector3 = npc.route.curve.get_point_position(pt)
 			path.append([p.x,p.z])
 		_scan(path,omit,[0.])
+		var body := npc.get_node("CollisionShape3D") as CollisionShape3D
+		capsule.shape = body.shape
+		for i in range(1, path.size()):
+			var a := Vector3(path[i-1][0],.16,path[i-1][1])
+			var b := Vector3(path[i][0],.16,path[i][1])
+			var steps := maxi(1,ceili(a.distance_to(b)/.32))
+			for j in steps+1:
+				var pos := a.lerp(b,float(j)/steps)
+				capsule.transform = Transform3D(Basis.IDENTITY,pos+body.position)
+				probes += 1
+				if not space.intersect_shape(capsule,1).is_empty():
+					_expect(false,"Blocked pedestrian route %s at %s" % [npc.name,pos])
+					break
+	print("Checked ",probes," capsule positions on ",residents.size()," itineraries")
 	for lot in city.survey.courts:
 		var gate: Vector2 = Vector2(lot[0],lot[1])+Vector2(sin(lot[4]),cos(lot[4]))*(lot[3]*.5+.5)
 		_scan([[lot[0],lot[1]],[gate.x,gate.y]],omit,[-.6,0.,.6])
-	var space := city.get_world_3d().direct_space_state
 	for stair in city.survey.stairs:
 		var last_height := 0.
 		for i in 15:
@@ -137,6 +174,11 @@ func _run() -> void:
 	var lines := [[-336,-420,-302,-420],[-269,-344,-269,-323],[-16,-639,-39,-744],[-249,-589,-194,-566],[84,-420,66,-378],[-208,-487,104,-415],[-208,-487,-39,-300],[-208,-487,-163,-299],
 			[197,-349,197,-254],[20,-342,20,-193],[-39,-282,-39,-299],[97,-186,97,-126],
 			[-90,-215,-245,-271.36],[-245,-271.36,-280,-278],[-72,-299,-72,-252],[68,-313,68,-252],[-304,-443,-420,-506],[193,-188,254,-188],[149,-126,149,-65]]
+	# Exercise the new or re-decked bridges with the stock car, not just rays.
+	lines.append_array([[-466.7,-661,-428,-771],[-428,-771,-477,-783],[-302,-639,-308,-718],
+			[-2,-799.273,58,-794.909],[136,-638,122,-741]])
+	# Winter Canal: Embankment and Millionnaya; Sadovaya between the two arches.
+	lines.append_array([[-60,-634.24,-31,-637.82],[-53.5,-584.2,-39,-589.6],[74.29,-480.45,61.45,-424.88]])
 	for reverse in [false,true]:
 		await _drive(lines,reverse)
 	print("CAPITAL: ",failures," failures")

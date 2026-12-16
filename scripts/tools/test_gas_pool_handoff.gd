@@ -9,6 +9,11 @@ const ROUTES := [
 	[Vector3(-14, 2.4, -202), Vector3(-83, 2.4, -246)],
 	[Vector3(-91, 3.8, -215), Vector3(-201, 3.8, -255)],
 	[Vector3(50, 2.8, -27), Vector3(198, 2.8, -27)],
+	# Main map: Admiralty → Anichkov, University Embankment and the
+	# movable crossing between the two banks of the Bolshaya Neva.
+	[Vector3(-208, 2.2, -487), Vector3(104, 2.2, -415)],
+	[Vector3(-390, 2.2, -506), Vector3(-296, 2.2, -574)],
+	[Vector3(-420, 4.0, -506), Vector3(-304, 4.0, -443)],
 ]
 var lights: Lighting
 var camera: Camera3D
