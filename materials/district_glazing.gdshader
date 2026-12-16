@@ -10,10 +10,16 @@ void vertex() {
 	pane_position = VERTEX;
 	vec3 center = MODEL_MATRIX[3].xyz;
 	pane_seed = window_seed(center);
-	window_glow = district_lamplight * window_occupancy(pane_seed);
-	vec2 point;
-	visitor_pose = window_visit(VERTEX.xy, MODEL_MATRIX, CAMERA_POSITION_WORLD, pane_seed, window_glow, point);
-	visitor_point = point;
+	// Daytime glass still needs the seed for its room colour and curtains.
+	window_glow = 0.0;
+	visitor_pose = vec4(0.0);
+	visitor_point = vec2(0.0);
+	if (district_lamplight != 0.0) {
+		window_glow = district_lamplight * window_occupancy(pane_seed);
+		vec2 point;
+		visitor_pose = window_visit(VERTEX.xy, MODEL_MATRIX, CAMERA_POSITION_WORLD, pane_seed, window_glow, point);
+		visitor_point = point;
+	}
 }
 
 void fragment() {

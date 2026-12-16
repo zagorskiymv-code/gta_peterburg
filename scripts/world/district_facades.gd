@@ -3,6 +3,7 @@ extends RefCounted
 
 enum Kind { TENEMENT, MERCHANT, SHOP, CIVIC, WAREHOUSE }
 
+const StaticDepth = preload("res://scripts/world/static_depth_mesh.gd")
 const Geometry = preload("res://scripts/world/district_geometry.gd")
 const Surfaces = preload("res://scripts/world/district_surfaces.gd")
 const Finish = Surfaces.Finish
@@ -16,7 +17,7 @@ const Returns := preload("res://scripts/world/frontage_returns.gd")
 const RoofSections := preload("res://scripts/world/frontage_roof.gd")
 const WINDOW := preload("res://scenes/world/props/facade_window.tscn")
 
-static var unit_box := BoxMesh.new()
+static var unit_box := StaticDepth.unit_box()
 static var trim := Surfaces.make(Color("#c4b49a"), Finish.CUT_STONE)
 static var stone := Surfaces.make(Color("#82786d"), Finish.CUT_STONE)
 static var brick_stack := Geometry.solid_material(Color("#87594b"))

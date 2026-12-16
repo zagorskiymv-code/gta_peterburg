@@ -47,6 +47,8 @@ func _run() -> void:
 	await _automatic_lod()
 	await _arena()
 	await _crowd()
+	await _arena()
+	await _settled_wake()
 	print("HUMAN CROWD: %d failures" % _failures)
 	quit(int(_failures > 0))
 
@@ -375,6 +377,38 @@ func _crowd() -> void:
 	print("CROWD 36 actors 280 ticks: decision %.3f move %.3f pose %.3f ms/tick, %d move calls" %
 			[cost.x / 280000.0, cost.y / 280000.0, cost.z / 280000.0, cost.w])
 	_expect(cost.w == 36 * 280, "No population or simulation thinning")
+
+
+func _settled_wake() -> void:
+	var observer := Node3D.new()
+	observer.add_to_group(&"district_explorer")
+	observer.position.z = 90.0
+	_world.add_child(observer)
+	var actor := _person("Resting", 97, Vector3.ZERO)
+	for frame in 36:
+		await physics_frame
+	_expect(actor._lod_sleeping and actor.is_on_floor() and actor.visual.is_motion_settled(),
+			"Distant bystander settles before the wake test")
+	var tick := 1.0 / Engine.physics_ticks_per_second
+	observer.position = actor.position + Vector3.BACK * 60.01
+	actor._talk_cooldown = 2.0 * tick
+	actor._recovery_cooldown = tick * 0.5
+	actor._lod_check = 4.0 * tick
+	await physics_frame
+	_expect(actor._lod_sleeping and is_equal_approx(actor._talk_cooldown, tick)
+			and actor._recovery_cooldown == 0.0 and is_equal_approx(actor._lod_check, 3.0 * tick),
+			"Sleeping actors still advance both cooldowns and their camera LOD clock")
+	var before := actor.position.x
+	actor.velocity = Vector3.RIGHT * 0.5
+	await physics_frame
+	_expect(actor._lod_sleeping and actor.position.x > before and actor.velocity.x < 0.5,
+			"External motion uses normal physics even beyond the wake radius")
+	for frame in 18:
+		await physics_frame
+	for distance: float in [60.0, 68.0, 68.01]:
+		observer.position = actor.position + Vector3.BACK * distance
+		await physics_frame
+		_expect(actor._lod_sleeping == (distance > 68.0), "Exact wake/sleep boundary at %s m" % distance)
 
 
 func _expect(condition: bool, message: String) -> void:

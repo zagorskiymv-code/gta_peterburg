@@ -11,7 +11,7 @@ const STRIPS := [-60,-48,-40,-34,-30,-26,-22,-18,-16,-14,-12,-10,-8,-7,-6,-5,-4,
 
 func _ready() -> void:
 	rng.seed = 1877
-	add_child(solid)
+	_begin_compound()
 	_palette()
 	_paint("bark","boards","9b9686",1.3)
 	finishes["far_bark"] = finishes["bark"]
