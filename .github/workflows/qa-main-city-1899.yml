@@ -12,13 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: f69be560da627d4087d24f3dface60fe867b74fe
+          ref: 4c301b99d80cbd5a2aed332d6b3928a19c0f6a28
           persist-credentials: false
       - name: Install X11, software Vulkan and the official Godot binary
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "f69be560da627d4087d24f3dface60fe867b74fe"
-          test "$(git rev-parse 'HEAD^{tree}')" = "076d1add5ba15f5d95f65dfebbc1fcb40e72ca7b"
+          test "$(git rev-parse HEAD)" = "4c301b99d80cbd5a2aed332d6b3928a19c0f6a28"
+          test "$(git rev-parse 'HEAD^{tree}')" = "ea8bc4556c934badab412b437a8bec834bcde490"
           sudo apt-get -q update
           sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1
           cd "$RUNNER_TEMP"
@@ -226,7 +226,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: final-island-architecture
+          name: optimized-island-architecture
           retention-days: 3
           if-no-files-found: warn
           path: ${{ runner.temp }}/views/
