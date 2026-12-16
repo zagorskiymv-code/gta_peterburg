@@ -1,5 +1,6 @@
 extends Node3D
 
+const StaticDepth = preload("res://scripts/world/static_depth_mesh.gd")
 const MATERIAL = preload("res://materials/birmingham.gdshader")
 const CITIZEN = preload("res://scenes/npc/citizen_npc.tscn")
 const Outfit = preload("res://scripts/npc/citizen_wardrobe.gd").Outfit
@@ -78,7 +79,7 @@ func _palette() -> void:
 	wheel.outer_radius = .5
 	wheel.rings = 24
 	wheel.ring_segments = 6
-	shapes = {"box":BoxMesh.new(),"tube":tube,"stack":stack,"sack":sack,"wheel":wheel}
+	shapes = {"box":StaticDepth.unit_box(),"tube":tube,"stack":stack,"sack":sack,"wheel":wheel}
 
 
 func _piece(mat: String, at: Vector3, size: Vector3, collide := false, rot := Vector3.ZERO, shape := "box", reach := 180) -> void:

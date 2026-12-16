@@ -3,6 +3,7 @@ extends RefCounted
 ## Residential detail for the two surveyed island districts. The original
 ## volumes and entrance poses stay in Capital1899; every add-on is visual.
 enum Style { PLAIN, ECLECTIC, BRICK }
+const StaticDepth = preload("res://scripts/world/static_depth_mesh.gd")
 const STORY := 3.23
 const DOOR_WIDTH := 1.67
 const DOOR_HEIGHT := 2.79
@@ -49,11 +50,11 @@ func build(city, lot: Array, home: String, wall: String, front: bool, wing: bool
 	var height := STORY*floors+.52
 	var style := _style(home,lot,wall,front)
 	if not city.shapes.has(ROOF):
-		city.shapes[ROOF] = _hip()
+		city.shapes[ROOF] = StaticDepth.architectural_part(_hip())
 		var unit := BoxMesh.new()
-		city.shapes[SURROUND] = _surround(unit,false)
-		city.shapes[FLAT_SURROUND] = _surround(unit,true)
-		city.shapes[LINTEL] = _lintel(unit)
+		city.shapes[SURROUND] = StaticDepth.architectural_part(_surround(unit,false))
+		city.shapes[FLAT_SURROUND] = StaticDepth.architectural_part(_surround(unit,true))
+		city.shapes[LINTEL] = StaticDepth.architectural_part(_lintel(unit))
 	var roof_rise := minf(1.9,depth * (.155 if style == Style.PLAIN else .19))
 	var overhang := .18 if wing else .34
 	city._piece("slate",Vector3.UP*(height+.01),Vector3(width+overhang,roof_rise,depth+overhang),
