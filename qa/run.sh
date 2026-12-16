@@ -55,6 +55,24 @@ if [[ $SET == optics ]]; then
   done
   exit
 fi
+if [[ $SET == arm-abba ]]; then
+  for leg in 01 02; do
+    order=(base game)
+    if [[ $leg == 02 ]]; then order=(game base); fi
+    for rev in "${order[@]}"; do
+      isolate "$rev-$leg"
+      "$engine" --headless --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$probe/m1bench.gd" -- \
+        --preset=3 --native=0 --probe=1 --cpu-steps=1 --views="$probe/views.json" \
+        --filter=admiralty,nevsky,sadovaya,night,downpour,vasilievsky,petersburg,forest \
+        --warm=23 --frames=72 --repeats=3 --proxy-cache="$RUNNER_TEMP/cache-$rev" \
+        --out="$out/$leg/$rev" 2>&1 | tee "$out/$leg-$rev.log"
+      check_log "$out/$leg-$rev.log"
+    done
+    echo "ARM_ABBA_LEG $leg"
+    python3 "$probe/compare.py" "$out/$leg"
+  done
+  exit
+fi
 if [[ $SET == vk-* || $SET == arm-* ]]; then
   filter=""
   res=1280x720
