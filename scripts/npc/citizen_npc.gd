@@ -20,6 +20,7 @@ const Player = preload("res://scripts/player/player_controller.gd")
 const WALK_ACCELERATION := 3.5
 const WALK_BRAKING := 4.5
 const ALLEY_RENDER_DISTANCE := 130.0
+const CROWD_WAKE_DISTANCE := 60.0
 const WAYPOINT_TOLERANCE := 0.10
 const GaitProfile = preload("res://scripts/npc/gait_profile.gd")
 const Spacing = preload("res://scripts/npc/pedestrian_spacing.gd")
@@ -424,6 +425,22 @@ func _physics_process(delta: float) -> void:
 		return
 	var distance := global_position.distance_to(_observer.global_position) if is_instance_valid(_observer) else 0.0
 	var phase_start := Time.get_ticks_usec() if benchmark_profile else 0
+	if _talk_cooldown > 0.0:
+		_talk_cooldown = maxf(0.0, _talk_cooldown - delta)
+	if _recovery_cooldown > 0.0:
+		_recovery_cooldown = maxf(0.0, _recovery_cooldown - delta)
+	# Reuse only the inert result of the idle branch below. Wake on the same
+	# tick as before, and keep camera LOD, cooldowns and new stimuli live.
+	if _lod_sleeping and distance > CROWD_WAKE_DISTANCE and crowd_lod and activity_radius > 0.0 \
+			and not _shadow_enabled and state == State.IDLE and _partner == null \
+			and _flee_left <= 0.0 and _yield_left == 0.0 and not _city_pursuit.is_finite() \
+			and gait_profile == _daily_gait and (not combat or not combat.is_active()) \
+			and is_on_floor() and velocity.length_squared() < 0.0001 and visual.is_motion_settled():
+		_update_lod(delta, distance, false)
+		_conversation_duration = 0.0
+		_animation_time = 0.0
+		_animation_travel = Vector3.ZERO
+		return
 	var active := _is_active_at(distance)
 	if crowd_lod:
 		var use_shadows := distance < (36.0 if _shadow_enabled else 29.0)
@@ -432,10 +449,8 @@ func _physics_process(delta: float) -> void:
 			for mesh in _shadow_meshes:
 				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if use_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if crowd_lod and activity_radius > 0.0:
-		_lod_sleeping = distance > (60.0 if _lod_sleeping else 68.0)
+		_lod_sleeping = distance > (CROWD_WAKE_DISTANCE if _lod_sleeping else 68.0)
 		active = active and not _lod_sleeping
-	_talk_cooldown = maxf(0.0, _talk_cooldown - delta)
-	_recovery_cooldown = maxf(0.0, _recovery_cooldown - delta)
 	var fleeing := is_fleeing()
 	var yielding := not fleeing and _yield_left > 0.0
 	_yield_left = maxf(0.0, _yield_left - delta)
