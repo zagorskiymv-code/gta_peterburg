@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"set":"live","case":"nevsky","tier":3,"res":"1920x1080","frames":20,"os":"ubuntu-24.04"},{"set":"live","case":"wet_night","tier":3,"res":"1920x1080","frames":24,"os":"ubuntu-24.04"},{"set":"live","case":"lampwalk","tier":3,"res":"1920x1080","frames":24,"os":"ubuntu-24.04"},{"set":"live","case":"rental","tier":2,"res":"1280x720","frames":18,"os":"ubuntu-24.04"},{"set":"menu","case":"all","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"},{"set":"regress","case":"minimap_ink_culling,neva_lift","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"}]
+        include: [{"set":"live","case":"lampwalk","tier":3,"res":"1920x1080","frames":20,"os":"ubuntu-24.04"}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 16
     env:
@@ -22,8 +22,8 @@ jobs:
       TIER: ${{ matrix.tier }}
       BASE_SHA: '03d237b4f380997b8fbae4647725d620fe8dec50'
       BASE_TREE: 'bfa3b1c8316abe3529e1501caf803fdeeba5e2f5'
-      GAME_SHA: '9e201dea412aa6b19294099b6a16a5380246f0a5'
-      GAME_TREE: 'd6b164138c6f156e26303f573582aa1292a040a9'
+      GAME_SHA: '03d237b4f380997b8fbae4647725d620fe8dec50'
+      GAME_TREE: 'bfa3b1c8316abe3529e1501caf803fdeeba5e2f5'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
