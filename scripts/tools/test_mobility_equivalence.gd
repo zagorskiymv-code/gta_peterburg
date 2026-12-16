@@ -80,6 +80,20 @@ func _traffic(road: Traffic) -> void:
 		agent.set_physics_process(false)
 		await physics_frame
 		_check(agent._empty_corridor(7.2, agent._pose_at(agent.progress)), "No clear straight corridor")
+		# A stopped car beyond a short stopping distance must not force a
+		# segmented sweep. The same obstruction must block a longer proof
+		# and the short proof must work again without a stale query size.
+		obstacle.collision_layer = 1
+		obstacle.global_position = Vector3(0, 0.6, -agent.progress - 7.0)
+		await physics_frame
+		var origin := agent._pose_at(agent.progress)
+		_check(agent._empty_corridor(2.14, origin), "Obstacle seen beyond the short horizon")
+		_check(not agent._empty_corridor(8.9, origin), "New obstruction missed in a longer horizon")
+		_check(agent._empty_corridor(2.14, origin), "Long query extent retained on a short sweep")
+		_compare(agent, 2.14)
+		_compare(agent, 8.9)
+		obstacle.global_position = Vector3(14, 0.6, -9)
+		await physics_frame
 		agent.lane = corner
 		_check(not agent._empty_corridor(7.2, agent._pose_at(agent.progress)), "Bend must use full sweep")
 		_compare(agent, 7.2)

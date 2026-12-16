@@ -478,14 +478,21 @@ func _empty_corridor(horizon: float, start: Transform3D) -> bool:
 	var axes := start.basis
 	if not axes.y.is_equal_approx(Vector3.UP) or not axes.is_conformal():
 		return false
+	# Cover only the swept prefix, not the next nine metres regardless of
+	# stopping distance. Round up to whole metres to avoid resizing the
+	# private query shape while speed oscillates within the same interval.
+	# Every sampled knot must still fit inside this shorter proof volume.
+	var reach := ceilf(horizon)
+	var extent := _shape.size + Vector3(0.50, 0.18, reach + 0.50)
 	if not _corridor:
-		var box := BoxShape3D.new()
-		box.size = _shape.size + Vector3(0.50, 0.18, CORRIDOR_LENGTH + 0.50)
 		_corridor = PhysicsShapeQueryParameters3D.new()
-		_corridor.shape = box
+		_corridor.shape = BoxShape3D.new()
 		_corridor.collision_mask = _sensing.collision_mask
 		_corridor.exclude = _sensing.exclude
-	_corridor.transform = start.translated(Vector3.UP * (_height * 0.5 + 0.10) - axes.z * (CORRIDOR_LENGTH * 0.5))
+	var box := _corridor.shape as BoxShape3D
+	if box.size != extent:
+		box.size = extent
+	_corridor.transform = start.translated(Vector3.UP * (_height * 0.5 + 0.10) - axes.z * (reach * 0.5))
 	if not get_world_3d().direct_space_state.intersect_shape(_corridor, 1).is_empty():
 		return false # May be off-lane or just beyond the horizon. Resolve exactly.
 	var travel := 0.0
@@ -495,7 +502,7 @@ func _empty_corridor(horizon: float, start: Transform3D) -> bool:
 		var offset := pose.origin - start.origin
 		var along := -offset.dot(axes.z)
 		if absf(offset.y) > 0.002 or absf(offset.dot(axes.x)) > 0.08 \
-				or along < -0.08 or along > CORRIDOR_LENGTH + 0.08 \
+				or along < -0.08 or along > reach + 0.08 \
 				or not pose.basis.y.is_equal_approx(Vector3.UP) \
 				or absf(pose.basis.x.y) > 0.00001 or absf(pose.basis.z.y) > 0.00001 \
 				or axes.x.distance_squared_to(pose.basis.x) > 0.0004 \
