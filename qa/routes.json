@@ -44,5 +44,32 @@
       -452.4
     ],
     "yaw": -1.98
+  },
+  "lampwalk": {
+    "minute": 1350,
+    "wet": false,
+    "xz": [
+      -69.7,
+      -452.4
+    ],
+    "yaw": -1.23
+  },
+  "lampwalk_wet": {
+    "minute": 1350,
+    "wet": true,
+    "xz": [
+      -69.7,
+      -452.4
+    ],
+    "yaw": -1.23
+  },
+  "lampwalk_day": {
+    "minute": 735,
+    "wet": false,
+    "xz": [
+      -69.7,
+      -452.4
+    ],
+    "yaw": -1.23
   }
 }

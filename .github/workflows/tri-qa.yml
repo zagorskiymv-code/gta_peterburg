@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"set":"live","case":"wet_night","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"nevsky","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"winter","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"live","case":"strelka","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"headless","case":"nevsky","tier":3,"res":"-","frames":180,"os":"macos-26"}]
+        include: [{"set":"live","case":"lampwalk","tier":3,"res":"1920x1080","frames":20,"os":"ubuntu-24.04"},{"set":"live","case":"lampwalk_wet","tier":3,"res":"1920x1080","frames":20,"os":"ubuntu-24.04"},{"set":"live","case":"lampwalk_day","tier":3,"res":"1920x1080","frames":18,"os":"ubuntu-24.04"},{"set":"regress","case":"gas_fixture_render,gas_pool_masks","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 16
     env:
@@ -18,12 +18,12 @@ jobs:
       CASE: ${{ matrix.case }}
       RES: ${{ matrix.res }}
       FRAMES: ${{ matrix.frames }}
-      PAIR: '0'
+      PAIR: '1'
       TIER: ${{ matrix.tier }}
       BASE_SHA: '03d237b4f380997b8fbae4647725d620fe8dec50'
       BASE_TREE: 'bfa3b1c8316abe3529e1501caf803fdeeba5e2f5'
-      GAME_SHA: '03d237b4f380997b8fbae4647725d620fe8dec50'
-      GAME_TREE: 'bfa3b1c8316abe3529e1501caf803fdeeba5e2f5'
+      GAME_SHA: 'e5f9bea1db46efbe811ec4bee2742ef4c0e204ff'
+      GAME_TREE: '3579ddd70bf095ad4e8622bbef46c4cd53c587de'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
