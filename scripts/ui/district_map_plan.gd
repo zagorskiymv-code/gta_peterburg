@@ -189,6 +189,12 @@ func build(world: Node3D, font: Font) -> void:
 		var landmark := world.get_node(path) as Node3D
 		_sites.append(project(landmark.global_position))
 	if capital:
+		_labels = capital.STREET_LABELS
+		for section in [capital.AddressBook.data.sites,capital.AddressBook.data.nevsky]:
+			for site in section.values():
+				if site.title:
+					_sites.append(Vector2(site.center[0],site.center[1])*SCALE)
+					_site_names.append(site.title)
 		for title in capital.DESTINATIONS:
 			_sites.append(capital.DESTINATIONS[title]*SCALE)
 			_site_names.append(title)
@@ -346,14 +352,14 @@ func _draw() -> void:
 		draw_set_transform(Vector2(-4,-440)*SCALE,.227)
 		used.append(Rect2(Vector2(-4,-440)*SCALE-Vector2(76,19),Vector2(152,38)))
 		var font_size := clampi(roundi(15/scale.x),12,26)
-		draw_string_outline(_font,Vector2(-180,5),"Невскій проспектъ",HORIZONTAL_ALIGNMENT_CENTER,360,font_size,4,Period.CREAM)
-		draw_string(_font,Vector2(-180,5),"Невскій проспектъ",HORIZONTAL_ALIGNMENT_CENTER,360,font_size,Period.INK)
+		draw_string_outline(_font,Vector2(-180,5),"Невский проспект",HORIZONTAL_ALIGNMENT_CENTER,360,font_size,4,Period.CREAM)
+		draw_string(_font,Vector2(-180,5),"Невский проспект",HORIZONTAL_ALIGNMENT_CENTER,360,font_size,Period.INK)
 		draw_set_transform(Vector2.ZERO)
 	if scale.x>.80 and not _regions.is_empty():
-		for label in [["Гороховая ул.",-147,-421,.835],["Вознесенскій пр.",-186,-395,1.336],
-				["Дворцовый мостъ",-243,-586,.40],["Троицкій мостъ",-27,-689,1.35],
-				["Садовая ул.",-26,-345,-.92],["Кронверкскій проливъ",-173,-762,-.34],["Аничковъ мостъ",105,-432,.23],["Мойка",-160,-389,-.61],["Фонтанка",88,-536,1.1],
-				["Екатерининскій каналъ",1,-502,-1.34],["Николаевскій мостъ",-364,-475,.498],["Большая Нева",-324,-509,-.67],
+		for label in [["Гороховая ул.",-147,-421,.835],["Вознесенский пр.",-186,-395,1.336],
+				["Дворцовый мост",-243,-586,.40],["Троицкий мост",-27,-689,1.35],
+				["Садовая ул.",-26,-345,-.92],["Кронверкский пролив",-173,-762,-.34],["Аничков мост",105,-432,.23],["Мойка",-160,-389,-.61],["Фонтанка",88,-536,1.1],
+				["канал Грибоедова",1,-502,-1.34],["Благовещенский мост",-364,-475,.498],["Большая Нева",-324,-509,-.67],
 				["Малая Нева",-348,-684,.38],["Дворцовая наб.",-101,-617,-.29]]:
 			var middle := Vector2(label[1],label[2])*SCALE
 			var axis := Vector2.RIGHT.rotated(label[3])
@@ -366,7 +372,7 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 	var region_font := clampi(roundi(14.0/scale.x),12,34)
 	for title in _regions:
-		if scale.x < .37 and title in ["Невскій проспектъ","Адмиралтейская часть","Сенная пл.","Нева","Бирменбургский тоннель","Ижора"]:
+		if scale.x < .37 and title in ["Невский проспект","Адмиралтейская часть","Сенная пл.","Нева","Бирменбургский тоннель","Ижора"]:
 			continue
 		var origin: Vector2 = _regions[title]*SCALE - Vector2(180,0)
 		var bounds := _font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,region_font)
@@ -443,7 +449,7 @@ func copy_geometry_from(source: Node2D, world: Node3D) -> void:
 	if world.has_node("BirmenburgApproach"):
 		_regions = {
 			"Петербург": Vector2(-103,-660),
-			"Петербургская сторона": Vector2(-227,-809),
+			"Петроградская сторона": Vector2(-227,-809),
 			"Васильевский остров": Vector2(-410,-610),
 			"Адмиралтейская часть": Vector2(-261,-474),
 			"Сенная пл.": Vector2(-75,-317),

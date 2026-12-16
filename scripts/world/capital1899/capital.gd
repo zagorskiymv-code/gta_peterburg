@@ -6,15 +6,20 @@ const Map = preload("res://scripts/ui/district_map_plan.gd")
 const Finish = preload("res://scripts/world/district_surfaces.gd")
 const Water = preload("res://scripts/world/water_death_zone.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
+const Frontages = preload("res://scripts/world/isaac1899/frontages.gd")
+const AddressBook = preload("res://scripts/world/capital1899/addresses.json")
 const DESTINATIONS := {
+	"Благовещенский мост":Vector2(-362,-474.5), "Площадь Восстания":Vector2(166,-378),
+	"Синий мост":Vector2(-269,-333), "Кронверкский мост":Vector2(-253,-702),
+	"Памятник Николаю I":Vector2(-269,-348), "Сенатская площадь":Vector2(-277,-462),
 	"Адмиралтейство":Vector2(-208,-513), "Зимний дворец":Vector2(-125,-584),
-	"Главный штаб":Vector2(-102,-503), "Медный всадник":Vector2(-307,-461),
+	"Главный штаб":Vector2(-102,-503), "Медный всадник":Vector2(-275,-475),
 	"Кронверк":Vector2(-151,-789), "Иоанновский мост":Vector2(-67,-752), "Петровские ворота":Vector2(-109,-730),
-	"Наплавной Дворцовый мост":Vector2(-231,-581), "Троицкий мост":Vector2(-28,-694),
+	"Дворцовый мост":Vector2(-231,-581), "Троицкий мост":Vector2(-28,-694),
 	"Казанский собор":Vector2(-49,-408), "Гостиный двор":Vector2(36,-398),
 	"Аничков мост":Vector2(104,-415), "Биржа":Vector2(-289,-597),
-	"Петропавловский собор":Vector2(-159.53,-720.51), "Николаевский вокзал":Vector2(166,-360),
-	"Исаакиевский сквер":Vector2(-269,-350), "Александровский сад":Vector2(-208,-500),
+	"Петропавловский собор":Vector2(-159.53,-720.51), "Московский вокзал":Vector2(166,-360),
+	"Исаакиевский сквер":Vector2(-269,-354), "Александровский сад":Vector2(-208,-500),
 	"Сенная площадь":Vector2(-59,-316), "Летний сад":Vector2(37,-605),
 	"Марсово поле":Vector2(-5,-618), "Мраморный дворец":Vector2(-35,-617),
 	"Летний дворец Петра I":Vector2(41,-630), "Инженерный замок":Vector2(49,-540)
@@ -22,9 +27,20 @@ const DESTINATIONS := {
 const POSITIONS := {"WinterPalace":Vector2(-125,-584),"GeneralStaff":Vector2(-102,-503),
 			"PalaceSquare":Vector2(-113,-535),"NewHermitage":Vector2(-59,-605),
 			"Admiralty":Vector2(-208,-513),"AlexanderGarden":Vector2(-208,-500),
-			"SaintIsaacsCathedral":Vector2(-270,-405),"SaintIsaacGarden":Vector2(-269,-350)}
+			"SaintIsaacsCathedral":Vector2(-270,-405),"SaintIsaacGarden":Vector2(-269,-354)}
 enum Facade { HOUSE, STREET_WING, INNER_WING, MONUMENT }
 const SHELLS := ["ochre","celadon","rose","chalk","pearl","cream"]
+const STREET_LABELS := {
+	"Университетская набережная":Vector2(-359,-528), "Биржевая площадь":Vector2(-290,-599),
+	"набережная канала Грибоедова":Vector2(3,-545), "Сенатская площадь":Vector2(-275,-467),
+	"Галерная улица":Vector2(-324,-420), "улица Якубовича":Vector2(-314,-386),
+	"Почтамтская улица":Vector2(-309,-365), "Малая Морская улица":Vector2(-225,-365),
+	"Конногвардейский бульвар":Vector2(-322,-403), "Исаакиевская площадь":Vector2(-269,-369),
+	"набережная реки Мойки":Vector2(-248,-337)
+}
+
+
+var address_edges: Array = []
 var survey: Dictionary = Survey.data
 var front_doors: Array[Transform3D] = []
 var court_floors: Array[Transform3D] = []
@@ -48,6 +64,7 @@ func _ready() -> void:
 		_court(lot)
 	_summer_quarter()
 	_monuments()
+	_modern_sites()
 	_southern_links()
 	_east_courts()
 	_street_life()
@@ -84,6 +101,10 @@ func _relocate() -> void:
 	for entry in POSITIONS.keys():
 		var target: Vector2 = POSITIONS[entry]
 		group.get_node(entry).position = _point(target.x,target.y)
+	# Match the orientation of the west portal on the metric survey.
+	group.get_node("SaintIsaacsCathedral").rotation_degrees.y = -92.5
+	group.get_node("SaintIsaacsCathedral").scale = Vector3.ONE*.8
+	group.get_node("SaintIsaacGarden").scale = Vector3.ONE*.69
 	city.get_node("PalaceSquarePopulation").position = group.get_node("PalaceSquare").position
 	# These borders were authored in global coordinates under a shared detail node.
 	for node in group.get_node("SquareDetails").get_children():
@@ -114,12 +135,15 @@ func _ground_plan() -> void:
 	_sheet("lawns",.011,finishes.lawn,Map.Ink.PARK)
 	_sheet("plazas",.004,finishes.flags,Map.Ink.SQUARE)
 	_sheet("streets",.026,get_parent().paving,Map.Ink.STREET)
-	_sheet("timber",.039,finishes.boards,Map.Ink.STREET)
-	for pontoon in survey.pontoons:
-		_site(pontoon[0],pontoon[1],pontoon[2])
-		_piece("boards",Vector3.DOWN*2.12,Vector3(17,1.91,3.8),false,Vector3.ZERO,"sack",210)
-		_piece("boards",Vector3.DOWN*.85,Vector3(14.8,1.22,2.4))
-		_piece("iron",Vector3.DOWN*.28,Vector3(15.1,.19,2.6))
+	for pier in survey.piers:
+		_site(pier[0],pier[1],pier[2])
+		_piece("stone",Vector3.DOWN*1.78,Vector3(14,3.3,3.6),false,Vector3.ZERO,"tube",310)
+		_piece("flags",Vector3.DOWN*.64,Vector3(14.5,.4,3.8),false,Vector3.ZERO,"tube",310)
+	for span in survey.girders:
+		var a := Vector3(span[0],0,span[1])
+		var b := Vector3(span[2],0,span[3])
+		frame = Transform3D(Basis.looking_at(b-a),(a+b)*.5)
+		_piece("iron",Vector3.DOWN*.3,Vector3(12.4,.58,a.distance_to(b)+.4),false,Vector3.ZERO,"box",340)
 	frame = Transform3D.IDENTITY
 	_sheet("walks",.105,finishes.flags,Map.Ink.WALK)
 	_kerbs()
@@ -159,7 +183,7 @@ func _sheet(key: String,y: float,mat: Material,ink: int) -> void:
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	part.set_meta(&"map_ink",ink)
 	add_child(part)
-	if key in ["horizon","timber"]:
+	if key == "horizon":
 		return
 	var hit := CollisionShape3D.new()
 	hit.shape = part.mesh.create_trimesh_shape()
@@ -477,11 +501,11 @@ func _summer_quarter() -> void:
 
 func _monuments() -> void:
 	var sculpture := preload("res://scripts/world/landmark_sculpture.gd").new()
-	var peter := G.group(self,"Peter",Vector3(-307,0,-461))
+	var peter := G.group(self,"Peter",Vector3(-275,0,-475))
 	var rider := G.mesh_part(peter,"Horseman",Vector3(0,3.8,0),sculpture.horse_and_rider(),finishes.copper)
 	rider.scale = Vector3.ONE*1.88
 	rider.rotation.y = 2.65
-	_site(-307,-461,.45)
+	_site(-275,-475,.45)
 	_piece("stone",Vector3.UP*1.45,Vector3(7,4.84,4.9),true,Vector3(0,0,.24),"sack")
 	shapes.angel = sculpture.angel()
 	shapes.statue = sculpture.roof_figure()
@@ -518,7 +542,7 @@ func _monuments() -> void:
 	_piece("slate",Vector3.UP*15.61,Vector3(6,.5,6))
 	_piece("trim",Vector3(0,13,2.54),Vector3(2.8,.22,2.8),false,Vector3(PI/2,0,0),"tube")
 	_piece("iron",Vector3(.27,13.26,2.7),Vector3(.13,1.34,.08),false,Vector3(0,0,-.7))
-	_sign("НИКОЛАЕВСКІЙ ВОКЗАЛЪ",Vector3(0,4,6.86),13)
+	_sign("МОСКОВСКИЙ ВОКЗАЛ",Vector3(0,4,6.86),13)
 	for s in [-1,1]:
 		for t in [-1,1]:
 			var p: Vector3 = Vector3(104,0,-415)+Vector3(1,0,.231).normalized()*s*10.8+Vector3(-.231,0,1).normalized()*t*11.85
@@ -652,12 +676,114 @@ func _street_life() -> void:
 
 func map_directory() -> Dictionary:
 	var entries := DESTINATIONS.duplicate()
+	for section in [AddressBook.data.sites, AddressBook.data.nevsky]:
+		for record in section.values():
+			entries[_address(record)] = Vector2(record.center[0],record.center[1])
+	entries.merge({
+		"Невский проспект":Vector2(-59,-453), "Садовая улица":Vector2(25,-470),
+		"Гороховая улица":Vector2(-152,-425), "Вознесенский проспект":Vector2(-184,-387),
+		"Дворцовая набережная":Vector2(-92,-626), "Николаевский вокзал":Vector2(166,-360),
+		"Наплавной Дворцовый мост":Vector2(-231,-581),"Знаменская площадь":Vector2(166,-378),
+		"Николаевский мост":Vector2(-362,-474.5), "Канал Грибоедова":Vector2(1,-502),
+		"Набережная реки Фонтанки":Vector2(89,-539)
+	})
+	for title in STREET_LABELS:
+		entries[title] = STREET_LABELS[title]
 	var addresses := {"Зимний дворец":"Дворцовая набережная 38", "Адмиралтейство":"Адмиралтейский проезд 1",
 			"Главный штаб":"Дворцовая площадь 10","Казанский собор":"Казанская площадь 2",
-			"Гостиный двор":"Невский проспект 35"}
+			"Гостиный двор":"Невский проспект 35",
+			"Петропавловский собор":"Петропавловская крепость 3 литЖ","Биржа":"Биржевая площадь 4",
+			"Инженерный замок":"Садовая улица 2","Мраморный дворец":"Миллионная улица 5А"}
 	for title in addresses:
 		entries[title+" · "+addresses[title]] = entries[title]
 		entries.erase(title)
 	entries["Исаакиевский собор · Исаакиевская площадь 4"] = POSITIONS.SaintIsaacsCathedral
 	entries["Новый Эрмитаж · Дворцовая набережная 34"] = POSITIONS.NewHermitage
 	return entries
+
+
+func _address(record: Dictionary) -> String:
+	return record.address if record.title.is_empty() else record.title+" · "+record.address
+
+
+func _modern_sites() -> void:
+	var builder := Frontages.new()
+	var quarter := G.group(self,"CentralFrontages")
+	for key in AddressBook.data.sites:
+		var record: Dictionary = AddressBook.data.sites[key]
+		var height := 3.2*float(record.levels)+.6
+		if key == "11284410":
+			height = 8.0
+		elif key in ["3107676","284113","69741370"]:
+			height = 2.25*float(record.levels)+.6
+		builder.build_house(quarter,"Site"+key,record,height,record.levels,Color(record.color),true)
+		var outline := Frontages.points(record.walls[0])
+		_address_outline(outline,record.address)
+	for record in AddressBook.data.nevsky.values():
+		var center := Vector2(record.center[0],record.center[1])
+		var outline := PackedVector2Array()
+		for sign_pair: Vector2 in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:
+			var corner := sign_pair*Vector2(record.width,record.depth)*.5
+			outline.append(center+corner.rotated(-record.yaw))
+		_address_outline(outline,record.address)
+	var profiles := preload("res://scripts/world/capital1899/historic_architecture.gd").new(self)
+	profiles.resurrection_domes(self,Vector3(17.45,10.2,-537.5),Vector3(.208,.31,.208))
+	var museum: Array = AddressBook.data.sites["3296328"].center
+	_site(museum[0],museum[1],atan(.75))
+	_piece("celadon",Vector3.UP*11.9,Vector3(4.5,4.2,4.5),false,Vector3.ZERO,"tube",310)
+	for i in 8:
+		var a := PI*i/4.
+		_piece("panes",Vector3(2.23*sin(a),12,2.23*cos(a)),Vector3(.83,2.65,.16),false,Vector3(0,a,0),"box",230)
+	for y in [10.4,13.8]:
+		_piece("trim",Vector3.UP*y,Vector3(4.9,.4,4.9),false,Vector3.ZERO,"tube",310)
+	_piece("copper",Vector3.UP*14,Vector3.ONE*.46,false,Vector3.ZERO,"kazan_dome",310)
+	_piece("gold",Vector3.UP*17,Vector3.ONE*1.35,false,Vector3.ZERO,"sack",310)
+	# Upper storey over Galernaya. The carriageway stays clear below.
+	_site(-312,-420)
+	_piece("ochre",Vector3.UP*8.15,Vector3(6,3.8,13),true)
+	_piece("trim",Vector3.UP*10.1,Vector3(6.6,.5,13.3))
+	for side in [-1,1]:
+		for i in 16:
+			var a := PI*(i+.5)/16.
+			_piece("trim",Vector3(side*3.1,3.1+3.45*sin(a),3.45*cos(a)),Vector3(.34,.48,.7),false,Vector3(-a,0,0))
+	_site(-307.4,-394.5,PI/2)
+	for i in 6:
+		_column(Vector3((i-2.5)*.95,0,0),7.8,.47)
+	_pediment(6.2,7.8,0)
+	_site(-269,-318.5,PI)
+	for i in 8:
+		_column(Vector3((i-3.5)*1.44,0,0),9.8,.72)
+	_piece("trim",Vector3.UP*10,Vector3(12,.6,1.4))
+	# The Singer tower marks the corner facing the Griboyedov Canal.
+	var singer: Dictionary = AddressBook.data.nevsky["102305449"]
+	_site(singer.center[0],singer.center[1],singer.yaw)
+	var crown := Vector3(singer.width*.36,singer.levels*3.23+.6,singer.depth*.37)
+	_piece("copper",crown+Vector3.UP*1.6,Vector3(3.9,3.2,3.9),false,Vector3.ZERO,"tube",310)
+	for i in 12:
+		var a := TAU*i/12
+		_piece("panes",crown+Vector3(1.94*sin(a),1.55,1.94*cos(a)),Vector3(.83,2.4,.15),false,Vector3(0,a,0),"box",230)
+	_piece("copper",crown+Vector3.UP*3.2,Vector3.ONE*.42,false,Vector3.ZERO,"kazan_dome",310)
+	_piece("panes",crown+Vector3.UP*6.66,Vector3.ONE*2.7,false,Vector3.ZERO,"sack",310)
+	_piece("gold",crown+Vector3.UP*6.66,Vector3(2.8,.1,2.8),false,Vector3.ZERO,"tube",310)
+	frame = Transform3D.IDENTITY
+
+func _address_outline(outline: PackedVector2Array, address: String) -> void:
+	var bounds := Rect2(outline[0],Vector2.ZERO)
+	for point in outline:
+		bounds = bounds.expand(point)
+	address_edges.append([bounds.grow(4),outline,address])
+
+
+func address_at(point: Vector2) -> String:
+	var nearest := 4.
+	var label := ""
+	for row in address_edges:
+		if not row[0].has_point(point):
+			continue
+		var outline: PackedVector2Array = row[1]
+		for i in outline.size():
+			var distance := point.distance_to(Geometry2D.get_closest_point_to_segment(point,outline[i-1],outline[i]))
+			if distance < nearest:
+				label = row[2]
+				nearest = distance
+	return label

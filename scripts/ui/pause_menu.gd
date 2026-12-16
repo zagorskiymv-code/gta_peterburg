@@ -244,7 +244,7 @@ func _build_shell() -> void:
 	else:
 		navigation.add_child(_button("Продолжить",_resume))
 		navigation.add_child(_button("Карта",func(): _page("Карта")))
-		if get_tree().current_scene.scene_file_path == FREE_PLAY:
+		if _world and _world.scene_file_path == FREE_PLAY:
 			navigation.add_child(_button("Перейти в центр 1:1",func(): _change_scene(ISAAC)))
 	for section in ["Загрузить игру","Настройки","Управление","Авторы" if main_menu else "Главное меню","Выход"]:
 		navigation.add_child(_button(section,func(): _page(section)))

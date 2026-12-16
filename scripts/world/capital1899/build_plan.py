@@ -11,6 +11,8 @@ from historic_sites import (hare, fort, arsenal, moat, moat_walks, fort_houses, 
                             kazan, kazan_square, kaz_parts, columns, outline,
                             parterres as cathedral_lawns, west_garden)
 
+from modern_sites import compile_sites, nevsky_frontages, quay_reserve, read_lots
+
 rng = random.Random(1899)
 main = Polygon([(-90,-290),(-104,-281),(-126,-274),(-148,-274),(-173,-280),(-204,-302),(-223,-302),(-242,-283),(-230,-274),(-213,-258),(-232,-241),(-244,-203),(-315,-218),(-366,-254),(-405,-290),(-383,-381),(-343,-459),(-292,-520),(-227,-585),(-159,-615),(-68,-644),(49,-663),(147,-660),(203,-623),(203,-511),(229,-473),(236,-379),(229,-318),(213,-290)])
 spit = Polygon([(-525,-711),(-404,-686),(-335,-661),(-263,-624),(-253,-605),(-265,-589),(-331,-534),(-405,-482),(-525,-451)])
@@ -22,15 +24,15 @@ channels = [
  # Fontanka feeds the Moika. The narrow Swan Canal separates the
  # Summer Garden from the parade ground (Strunsky, 1897).
  (7,[(19,-670),(19,-581)]),
- (12,[(72,-574),(19,-581),(-12,-593),(-28,-590),(-35,-560),(-39,-517),(-54,-478),(-95,-456),(-135,-407),(-201,-360),(-248,-343),(-269,-320)]),
+ (12,[(72,-574),(19,-581),(-12,-593),(-28,-590),(-35,-560),(-39,-517),(-54,-478),(-95,-456),(-135,-407),(-201,-360),(-230,-337),(-263,-333),(-284,-333),(-318,-341),(-352,-367)]),
  (10,[(-12,-593),(3,-549),(7,-497),(-12,-446),(-12,-415),(-24,-376),(-88,-345),(-119,-338),(-157,-332),(-195,-336),(-223,-354)]),
  (22,[(63,-681),(59,-609),(75,-562),(99,-516),(110,-459),(104,-415),(84,-366),(45,-335),(-10,-329),(-96,-325),(-128,-298),(-154,-268)])]
 def strip(line,w):
     return LineString(line).buffer(w/2,join_style=2,cap_style=2)
 water = unary_union([strip(line,w) for w,line in channels])
 # Continuous downstream channel. The southern landing remains on the west bank.
-neva_axis=[(-434,-425),(-389,-390),(-345,-353),(-303,-325),(-266,-306),(-221,-286),(-185,-270),(-165,-247),(-157,-221)]
-estuary=LineString(neva_axis).buffer(22,quad_segs=8,join_style=1)
+neva_axis=[(-434,-425),(-389,-390),(-345,-353),(-315,-309),(-296,-297),(-269,-293),(-221,-286),(-185,-270),(-165,-247),(-157,-221)]
+estuary=LineString(neva_axis[:3]).buffer(22).union(LineString(neva_axis).buffer(10)).union(LineString(neva_axis[6:]).buffer(22))
 water=water.union(estuary)
 land = islands.difference(water)
 assert not land.intersects(LineString(neva_axis))
@@ -40,13 +42,13 @@ rays = [[(-208,-487),(104,-415),(148,-405),(162,-401),(175,-395),(185,-386),(192
         [(-208,-487),(-39,-300),(-39,-290)], [(-208,-487),(-163,-299)]]
 roads=[(19,rays[0]),(13,rays[1]),(12,rays[2])]
 def street(w,*pts): roads.append((w,list(pts)))
-street(11,(-304,-443),(-230,-475),(-208,-487))
+street(11,(-304,-443),(-276,-445),(-230,-475),(-208,-487))
 street(8,(-32,-446),(-32,-457),(86,-483),(194,-481))
 street(10,(-313,-365),(-302,-365),(-237,-365),(-229,-363),(-163,-359),(-80,-337),(-39,-300))
-street(9,(-332,-437),(-313,-365))
-street(9,(-229,-363),(-206,-318),(-163,-299),(-39,-299))
-street(9,(-228,-476),(-222,-393),(-211,-324))
-street(8,(-272,-527),(-238,-478))
+street(9,(-340,-437),(-322,-365),(-313,-365))
+street(9,(-217,-362),(-205,-318),(-163,-299),(-39,-299))
+street(9,(-223,-478),(-215,-393),(-211,-324))
+street(8,(-272,-527),(-238,-469))
 street(9,(-176,-490),(-179,-537),(-194,-588))
 street(9,(-102,-461),(-102,-486))
 street(10,(-50,-575),(-53,-512),(-77,-457),(-97,-383),(-111,-315),(-102,-299))
@@ -76,7 +78,7 @@ street(10,(-313,-293),(-363,-302))
 street(7,(-72,-299),(-72,-290))
 street(9,(20,-307),(68,-314),(130,-316),(197,-323))
 street(10,(68,-314),(68,-290))
-street(9,(-349,-414),(-326,-414))
+street(9,(-349,-420),(-334,-420))
 
 # Bolshaya Neva. Reserve a 132 m raised crossing plus abutments.
 bridge=[(-304,-443),(-420,-506)]
@@ -85,9 +87,9 @@ street(11,(-420,-506),(-442,-518),(-493,-532))
 # Lines on Vasilyevsky run across two longitudinal prospects.
 street(11,(-505,-519),(-321,-596),(-314,-620),(-268,-624),(-263,-602))
 street(9,(-504,-596),(-370,-646),(-323,-607),(-296,-566))
-for x,z,north in [(-458,-481,-627),(-442,-518,-677),(-414,-534,-661),(-367,-531,-638),(-332,-556,-612)]:
+for x,z,north in [(-458,-481,-627),(-442,-518,-677),(-414,-534,-661),(-367,-522,-638),(-332,-547,-612)]:
     street(8,(x,z),(x+round((north-z)*.415,2),north))
-street(9,(-367,-531),(-332,-556),(-296,-566))
+street(9,(-414,-534),(-390,-506),(-367,-522),(-332,-547),(-296,-574))
 street(10,(-342,-587),(-300,-644),(-308,-718),(-320,-794))
 street(8,(-448,-798),(-320,-794),(-230,-807),(-155,-817),(-96,-816),(-67,-804),(98,-792))
 street(9,(-433,-756),(-410,-828))
@@ -102,11 +104,22 @@ street(6,fort.point(81,0),(-48,-771))
 # Keep the middle of Tsaritsyn Meadow open, with roads along its sides.
 street(7,(-16,-639),(-16,-603),(-47,-603))
 street(7,(7,-642),(7,-595),(28,-559))
-# Palace and Trinity floating crossings shown on the late 1890s sheets.
-# These predate the permanent spans. Preserve the movable western bridge.
-floating = [[(-268,-603),(-249,-589),(-194,-566),(-182,-547)],
+# Through streets framing the cathedral, Galernaya under the Senate arch,
+# and the wide Blue Bridge over the Moika (south of Nicholas I).
+street(6,(-302,-443),(-302,-365))
+street(6,(-239,-469),(-239,-365))
+street(7,(-331,-403),(-302,-403))
+street(6,(-326,-386),(-302,-386))
+street(6,(-336,-420),(-302,-420))
+street(7,(-302,-434),(-239,-434))
+street(22,(-269,-345),(-269,-322))
+street(6,(-294,-365),(-294,-344),(-267,-342))
+street(6,(-248,-365),(-248,-347),(-271,-342))
+street(6,(-291,-324),(-269,-324),(-247,-324))
+# Palace and Trinity bridge approaches retain the existing driving routes.
+crossings = [[(-268,-603),(-249,-589),(-194,-566),(-182,-547)],
             [(-16,-639),(-39,-744)]]
-for path in floating:
+for path in crossings:
     street(9,*path)
 
 # Join the 19 m prospect to the narrower carriageway beside Dyers Court.
@@ -114,10 +127,11 @@ def boulevard(width):
     approach=Polygon([(198-width/2,-320),(198+width/2,-320),(201.5,-290),(194,-290)])
     return strip(rays[0][:-1],width).union(approach)
 streets=unary_union([boulevard(19).buffer(.15)]+[strip(l,w).buffer(.15) for w,l in roads[1:]])
-plazas=[box(-173,-601,-54,-491),box(-241,-546,-177,-500),box(-310,-445,-232,-340),
-        box(-324,-478,-277,-439),kazan_square,box(8,-425,65,-378),box(-82,-335,-31,-302),
+plazas=[box(-173,-601,-54,-491),box(-241,-546,-177,-500),box(-297,-431,-242,-340),box(-280,-346,-258,-324),
+        box(-305,-479,-266,-439),kazan_square,box(8,-425,65,-378),box(-82,-335,-31,-302),
         box(-308,-628,-265,-578),box(153,-389,189,-344)]
-reserved=unary_union(plazas+[hare,box(-186,-607,-39,-482),box(-70,-617,-47,-584),box(-242,-555,-169,-482),box(-357,-447,-305,-424),box(-317,-634,-261,-570),box(-148,-510,-61,-474),box(-240,-280,-210,-242)])
+isaac = box(-341,-487,-219,-295)
+reserved=unary_union([isaac,quay_reserve()]+plazas+[hare,box(-186,-607,-39,-482),box(-70,-617,-47,-584),box(-242,-555,-169,-482),box(-357,-447,-305,-424),box(-317,-634,-261,-570),box(-148,-510,-61,-474),box(-240,-280,-210,-242)])
 # x,z,width,depth,yaw,storeys. Reserve the grounds as well as the buildings.
 palaces = [
     [-35,-617,26,13,math.pi,3],  # Marble Palace
@@ -134,9 +148,9 @@ alexander_park = Polygon([(-246,-749),(-222,-775),(-172,-797),
                           (-118,-807),(-82,-797),(-62,-775),(-51,-734),(-230,-716)])
 arsenal_green = unary_union([outline(lot) for lot in arsenal]).buffer(2)
 moat_paths = unary_union([strip(line,3.2) for line in moat_walks])
-reserved=reserved.union(west_garden).union(alexander_park).union(arsenal_green).union(moat_paths)
+reserved=reserved.union(strip([fort.point(-93,0),(-265,-722)],9)).union(west_garden).union(alexander_park).union(arsenal_green).union(moat_paths)
 # Keep the entire footprint of each street wall on its plot, even at acute corners.
-parks=[box(-245,-510,-226,-493),box(-311,-442,-297,-413),box(-459,-603,-420,-569),box(148,-549,180,-530)]
+parks=[box(-245,-510,-226,-493),box(-298,-478,-262,-448).difference(strip([(-275,-479),(-275,-442)],9)),box(-459,-603,-420,-569),box(148,-549,180,-530)]
 reserved=reserved.union(unary_union(parks))
 blocks=land.buffer(-4.4,join_style=2).difference(streets.buffer(1.95)).difference(strip(rays[0],26.6)).difference(reserved.buffer(2))
 def parts(g):
@@ -230,15 +244,17 @@ def rounded(x):
     if isinstance(x,(list,tuple)):return [rounded(i) for i in x]
     return round(x,3)
 # Widen the mouths in the parapet where bridge sidewalks continue on land.
-central = box(-70,-783,126,-337).union(box(-286,-619,-175,-530))
+central = box(-294,-348,-244,-317).union(box(-70,-783,126,-337)).union(box(-286,-619,-175,-530))
 footprint = streets.buffer(1.65,join_style=2).union(strip(rays[0],26))
 # Lower Swan Bridge connects the parade ground to the southern alleys.
-footbridges = moat_paths.union(strip([(14.1,-592),(29,-592)],3.6))
+# Modern Kronverksky pedestrian bridge reaches the western ravelin.
+kronverk_bridge = [fort.point(-87,0),fort.point(-93,0),(-265,-722)]
+footbridges = strip(kronverk_bridge,4.2).union(moat_paths).union(strip([(14.1,-592),(29,-592)],3.6))
 banks=land.boundary.difference(footbridges).difference(central.intersection(footprint)).difference(box(-244,-260,-204,-203)).difference(box(-400,-290.1,-375,-289.9)).difference(streets.buffer(.55)).difference(box(-92,-290.2,214,-288))
 # Break only the parapet at stone boat landings. Orient the stairs outwards.
 landings_plan=[]
 for a,b in [(a,b) for line in lines(banks) for a,b in zip(line,line[1:])]:
-    if not any(math.dist(a,p)<.01 for p in [(-331.778,-370.626),(-68,-644),(-159,-615),(-331,-534),(-134.796,-416.738),(56.540,-582.094)]): continue
+    if not any(math.dist(a,p)<.01 for p in [(-315.376,-346.546),(-68,-644),(-159,-615),(-331,-534),(-134.796,-416.738),(56.540,-582.094)]): continue
     x,z=(a[0]+b[0])/2,(a[1]+b[1])/2
     yaw=math.atan2(a[1]-b[1],b[0]-a[0])
     if land.covers(Point(x+math.sin(yaw),z+math.cos(yaw))):yaw+=math.pi
@@ -278,7 +294,7 @@ for i,(width,path) in enumerate(roads):
         a,b=axis.interpolate(j),axis.interpolate(j+1)
         offset=(width/2+(2 if i==0 else 1.25))*(-1 if j%3==0 else 1)
         pole=Point(a.x+(b.y-a.y)*offset,a.y-(b.x-a.x)*offset)
-        if not doors.contains(pole) and land.contains(pole) and streets.distance(pole)>.75 and all(pole.distance(p)>8 for p in lights):
+        if not isaac.contains(pole) and not doors.contains(pole) and land.contains(pole) and streets.distance(pole)>.75 and all(pole.distance(p)>8 for p in lights):
             lights.append(pole)
 # A raised granite apron follows the water even between the radial streets.
 quays=land.difference(land.buffer(-3.4,join_style=2)).difference(streets.buffer(2.1))
@@ -305,7 +321,7 @@ cut=strip(bridge,25).difference(Point(bridge[0]).buffer(1)).difference(Point(bri
 alleys = unary_union([strip([(x,-640),(x,-582)],2.8) for x in (29,37,45)] +
                      [strip([(22,z),(64,z)],2.6) for z in (-622,-605,-592)])
 parterres = summer.difference(alleys).difference(box(33,-638,50,-623))
-parks.extend([parterres,box(12,-552,21,-524),west_garden,*cathedral_lawns,
+parks.extend([parterres,box(12,-552,21,-524).difference(box(11,-546,22,-530)),west_garden,*cathedral_lawns,
               alexander_park.intersection(side).intersection(land.buffer(-3.6)).difference(arsenal_green).difference(moat_paths)])
 gardens=unary_union(parks).intersection(land).difference(streets.buffer(3.2))
 trees=[(x,z) for x in range(-460,182,6) for z in range(-606,-410,6) if not summer.contains(Point(x,z)) and gardens.contains(Point(x,z).buffer(1.7)) and not (-244<x<-230 and -509<z<-499)]
@@ -313,6 +329,8 @@ trees.extend((x,z) for x in (27,33,41,47,52) for z in (-634,-628,-618,-613,-609,
              if gardens.contains(Point(x,z).buffer(.55)))
 trees.extend((x,z) for x in range(-242,-56,6) for z in range(-806,-730,6)
              if gardens.contains(Point(x,z).buffer(1.6)))
+trees = [pt for pt in trees if footbridges.distance(Point(pt)) > 1]
+fort_trees = [pt for pt in fort_trees if footbridges.distance(Point(pt)) > 1]
 # Walk on the dry side of the kerb, clear of railings, trees, shops and lamp bases.
 from shapely.geometry import MultiPoint
 avoids=unary_union([MultiPoint(lights).buffer(.69),MultiPoint(trees).buffer(1.05)])
@@ -373,20 +391,31 @@ assert not wall_blocks.intersects(built) and not wall_blocks.intersects(streets)
 assert not built.intersects(walks)
 assert all(land.contains(Point(p).buffer(.4)) and not built.intersects(Point(p).buffer(.4))
            for p in columns)
-# Only the portions over the river have timber decking and pontoons.
-timber = unary_union([strip(path,9.2) for path in floating]).difference(land)
-pontoons=[]
-for path in floating:
+# The roadway is part of streets. Add continuous girders and masonry piers
+# only over the water. Stay clear of the movable western crossing.
+piers = []
+girders = []
+for path in crossings:
     for span in parts(LineString(path).difference(land)):
-        for distance in range(5, int(span.length)-3, 8):
-            a,b=span.interpolate(distance),span.interpolate(distance+1)
-            pontoons.append([a.x,a.y,math.atan2(b.x-a.x,b.y-a.y)])
-data=dict(hare=coords(hare),timber=list(polygons(timber)),pontoons=pontoons,arsenal=arsenal,moat_walks=moat_walks,fort=fort.pose, walls=walls, gates=gates, fort_houses=fort_houses,
+        for distance in range(10, int(span.length)-5, 19):
+            a,b = span.interpolate(distance),span.interpolate(distance+1)
+            piers.append([a.x,a.y,math.atan2(b.x-a.x,b.y-a.y)])
+        for a,b in zip(span.coords, list(span.coords)[1:]):
+            girders.append([*a,*b])
+data=dict(hare=coords(hare),piers=piers,girders=girders,arsenal=arsenal,moat_walks=moat_walks+[kronverk_bridge],fort=fort.pose, walls=walls, gates=gates, fort_houses=fort_houses,
           fort_lanes=fort_lanes, fort_trees=fort_trees,
           fort_grass=list(polygons(fort_lawns)),fort_paving=list(polygons(fort_paving)),
           kazan=kazan.pose,kaz_parts=kaz_parts,columns=columns,
           widths=[w for w,_ in roads],palaces=palaces,kerbs=list(lines(kerbs.simplify(.025))),stairs=landings_plan,pedestrians=pedestrians,courts=courts,yardstone=list(polygons(unary_union(paving))),lawns=list(polygons(unary_union(greens))),trees=trees,bridge=bridge,gardens=list(polygons(gardens)),horizon=horizon,avenue=list(polygons(avenue)),trunk=list(polygons(trunk.difference(cut))),quays=list(polygons(quays)),lights=[(p.x,p.y) for p in lights],walks=list(polygons(walks)),land=list(polygons(land)),streets=list(polygons(streets.difference(cut))),plazas=list(polygons(unary_union(plazas).intersection(land))),
           banks=list(lines(banks)),rails=list(lines(rails)),lots=lots,rays=rays,
           paths=[l for w,l in roads],area=land.area)
-Path(__file__).with_name('plan.json').write_text(json.dumps({k:rounded(v) for k,v in data.items()},separators=(',',':')))
 print('area',land.area,'lots',len(lots),'decks',decks.area,'roads',len(roads))
+
+# The secondary file retains string addresses and OSM identifiers.
+
+source = read_lots()
+sites = compile_sites(source, land, streets, walks, built)
+frontages = nevsky_frontages(source, lots+courts)
+Path(__file__).with_name('addresses.json').write_text(json.dumps(
+    dict(sites=sites,nevsky=frontages),ensure_ascii=False,separators=(',',':')))
+Path(__file__).with_name('plan.json').write_text(json.dumps({k:rounded(v) for k,v in data.items()},separators=(',',':')))

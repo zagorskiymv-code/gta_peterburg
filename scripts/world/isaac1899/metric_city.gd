@@ -184,20 +184,4 @@ func _silhouettes() -> void:
 	G.mesh_part(column,"Crown",Vector3.UP*38,profiles._turned([
 		[2.3,0],[2.3,.55],[1.4,.75],[1.4,2.8],[1.55,3],[.58,4.2]],32),bronze)
 	G.mesh_part(column,"Angel",Vector3.UP*42.2,sculpt.angel(),bronze).scale = Vector3.ONE*2.2
-	var church := G.group(host,"ResurrectionChurch",Vector3(1405,25,281))
-	church.rotation.y = -.95
-	var onion := profiles._turned([[3,0],[4,1],[4.3,3],[4,4.4],[2.6,6],[1,7.5],[.12,9]],32)
-	var drum := profiles._turned([[3.5,0],[3.5,10],[4,11],[4,12]],32)
-	var red := S.make(Color("ad684a"),S.Finish.PLASTER)
-	var blue := G.solid_material(Color("32899a"))
-	for offset: Vector3 in [Vector3(-19,4,0),Vector3(0,0,9),Vector3(0,0,-9),Vector3(16,0,8),Vector3(16,0,-8)]:
-		var tower := G.group(church,"Tower",offset)
-		G.mesh_part(tower,"Drum",Vector3(0,-5,0),drum,red)
-		G.mesh_part(tower,"Dome",Vector3.UP*7,onion,gold if offset.x<0 else blue)
-		G.box(tower,"Finial",Vector3.UP*17,Vector3(.2,3,.2),gold)
-		G.box(tower,"Cross",Vector3.UP*17.6,Vector3(1.7,.2,.2),gold)
-	G.mesh_part(church,"Tent",Vector3(7,0,0),profiles._turned([
-		[7,0],[7,10],[8,11],[7,14],[7.3,15],[2.2,42],[2.4,43]],8),bronze)
-	G.mesh_part(church,"Dome",Vector3(7,43,0),onion,gold)
-	G.box(church,"Finial",Vector3(7,53.8,0),Vector3(.25,4.4,.25),gold)
-	G.box(church,"Cross",Vector3(7,54.3,0),Vector3(2,.25,.25),gold)
+	profiles.resurrection_domes(host,Vector3(1405,25,281),Vector3.ONE)

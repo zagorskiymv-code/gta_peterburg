@@ -54,19 +54,22 @@ static func sheet(parent: Node3D, title: String, triangles: PackedVector2Array, 
 func build(parent: Node3D, lots: Dictionary) -> void:
 	for key in HOUSES:
 		var spec: Array = HOUSES[key]
-		var house := G.group(parent, spec[0])
-		var plaster := S.make(Color(spec[3]), S.Finish.PLASTER)
-		var data: Dictionary = lots[key]
-		var height: float = spec[1]
-		sheet(house, "Masonry", points(data.roof), height, roof)
-		for ring in data.walls:
-			var polygon := points(ring)
-			for i in polygon.size():
-				_wall(house, polygon[i-1], polygon[i], height, spec[2], plaster)
-		for mat in batches:
-			G.batch(house, "Frontage", unit, mat, batches[mat])
-		batches.clear()
+		build_house(parent,spec[0],lots[key],spec[1],spec[2],Color(spec[3]))
 	_classical_details(parent)
+
+
+func build_house(parent: Node3D, title: String, data: Dictionary, height: float, floors: int, color: Color, detailed := false) -> void:
+	var house := G.group(parent, title)
+	var plaster := S.make(color, S.Finish.PLASTER)
+	sheet(house, "Masonry", points(data.roof), height, roof)
+	for ring in data.walls:
+		var polygon := points(ring)
+		for i in polygon.size():
+			_wall(house, polygon[i-1], polygon[i], height, floors, plaster, detailed)
+	for mat in batches:
+		G.batch(house, "Frontage", unit, mat, batches[mat])
+	batches.clear()
+
 
 
 func _part(pose: Transform3D, at: Vector3, size: Vector3, mat: Material) -> void:
@@ -76,7 +79,7 @@ func _part(pose: Transform3D, at: Vector3, size: Vector3, mat: Material) -> void
 	batches[mat].append(pose * G.box_transform(at, size))
 
 
-func _wall(house: Node3D, a: Vector2, b: Vector2, h: float, floors: int, plaster: Material) -> void:
+func _wall(house: Node3D, a: Vector2, b: Vector2, h: float, floors: int, plaster: Material, detailed: bool) -> void:
 	var width := a.distance_to(b)
 	var yaw := -(b-a).angle()
 	var mid := (a+b)*0.5
@@ -90,7 +93,7 @@ func _wall(house: Node3D, a: Vector2, b: Vector2, h: float, floors: int, plaster
 	_part(pose, Vector3(0,h+.16,0), Vector3(width+.7,.32,1.04), roof)
 	if width < 2.8 or mid.y < -840 or mid.x > 430:
 		return
-	if mid.y < -440 or mid.x > 139:
+	if (mid.y < -440 or mid.x > 139) and not detailed:
 		var bays := maxi(1, roundi(width/4.0))
 		for j in floors:
 			for i in bays:

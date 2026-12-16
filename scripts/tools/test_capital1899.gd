@@ -32,10 +32,28 @@ func _run() -> void:
 	_expect(city.get_node("Peter").position.z < isaac.z,"Peter on river side")
 	_expect(city.DESTINATIONS["Казанский собор"].y > -449,"Kazan south of Nevsky")
 	var hud := current_scene.get_node("DistrictHUD")
-	for sample in [[-159,-721,"Заячий остров"],[-151,-789,"Кронверк"],[-236,-584,"Наплавной Дворцовый мост"],
+	for sample in [[-159,-721,"Заячий остров"],[-151,-789,"Кронверк"],[-236,-584,"Дворцовый мост"],
 			[-28,-693,"Троицкий мост"],[-65,-753,"Иоанновский мост"],[-49,-408,"Казанский собор"]]:
 		var district: String = hud._area_at(Vector3(sample[0],0,sample[1]))
 		_expect(district.begins_with(sample[2]),"Area "+district+" at "+str(sample))
+	var directory: Dictionary = city.map_directory()
+	for address in ["Исаакиевская площадь 6","Сенатская площадь 1","Почтамтская улица 2/9",
+			"Большая Морская улица 39","Невский проспект 28","Невский проспект 48",
+			"Университетская набережная 3 литБ","набережная канала Грибоедова 2б литА"]:
+		_expect(directory.keys().any(func(label): return label.ends_with(address)),address)
+	_expect(city.address_at(Vector2(-269,-319))=="Исаакиевская площадь 6","Palace frontage")
+	_expect(hud._area_at(Vector3(-269,0,-333)).begins_with("Синий мост"),"Blue Bridge")
+	_expect(city.get_node("Peter").position.z < -450,"Senate Square")
+	_expect(isaac.z < city.POSITIONS.SaintIsaacGarden.y and city.POSITIONS.SaintIsaacGarden.y < -333,"Garden north of Blue Bridge")
+	var menu := current_scene.get_node("PauseMenu")
+	menu._pause()
+	menu._page("Карта")
+	await process_frame
+	for pair in [["Невский 28","Дом Зингера"],["Исаакиевская площадь 6","Мариинский дворец"],
+			["Сенатская площадь 3","Синод"],["Кунсткамера","Университетская набережная"]]:
+		var match_name: String = menu._map.search(pair[0],directory)
+		_expect(pair[1] in match_name, "Main map search %s produced %s" % [pair[0],match_name])
+	menu._resume()
 	var interior := current_scene.get_node("DistrictInteriors")
 	for path in ["WinterPalace","SaintIsaacsCathedral"]:
 		var door: Node3D = marks.get_node(path+"/InteriorDoor")
@@ -116,7 +134,7 @@ func _run() -> void:
 	for node in current_scene.find_children("*","Node",true,false):
 		node.set_physics_process(false)
 		node.set_process(false)
-	var lines := [[-16,-639,-39,-744],[-249,-589,-194,-566],[84,-420,66,-378],[-208,-487,104,-415],[-208,-487,-39,-300],[-208,-487,-163,-299],
+	var lines := [[-336,-420,-302,-420],[-269,-344,-269,-323],[-16,-639,-39,-744],[-249,-589,-194,-566],[84,-420,66,-378],[-208,-487,104,-415],[-208,-487,-39,-300],[-208,-487,-163,-299],
 			[197,-349,197,-254],[20,-342,20,-193],[-39,-282,-39,-299],[97,-186,97,-126],
 			[-90,-215,-245,-271.36],[-245,-271.36,-280,-278],[-72,-299,-72,-252],[68,-313,68,-252],[-304,-443,-420,-506],[193,-188,254,-188],[149,-126,149,-65]]
 	for reverse in [false,true]:

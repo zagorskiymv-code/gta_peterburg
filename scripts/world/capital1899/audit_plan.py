@@ -68,3 +68,34 @@ for i, path in enumerate(paths):
     assert path.distance(occupied) >= 1.65, ("lane obstruction",i)
     assert path.difference(streets.buffer(.01)).length < .02, ("broken deck",i)
     print(f"{i:02} | {path.length:.1f} | {path.difference(land).length:.1f} | {fronts[i]}")
+
+# Surveyed buildings use polygon walls with courtyards, independent of the
+# rectangular lots. Check the same rounded coordinates used for collision.
+from modern_sites import read_lots
+
+source = read_lots()
+records = json.loads((root / "addresses.json").read_text())
+for key, site in records['sites'].items():
+    assert source[key][2] == site['address']
+    rings = [list(zip(raw[::2],raw[1::2])) for raw in site['walls']]
+    footprint = Polygon(rings[0],rings[1:])
+    assert footprint.is_valid and land.covers(footprint), key
+    assert footprint.disjoint(streets.union(walks)), key
+    assert footprint.disjoint(occupied), key
+    assert all(footprint.distance(Point(pt))>.2 for pt in plan['trees']+plan['lights']), key
+    raw = site['roof']
+    roof = unary_union([Polygon(list(zip(raw[i:i+6:2],raw[i+1:i+6:2]))) for i in range(0,len(raw),6)])
+    assert roof.symmetric_difference(footprint).area < .01, key
+    occupied = occupied.union(footprint)
+
+for key, site in records['nevsky'].items():
+    assert site['address'] == source[key][2], key
+    x,z = site['center']
+    number = int(site['address'].split()[-1])
+    assert (z > -487+(x+208)*3/13) == (number%2 == 1), key
+    assert any(Point(lot[:2]).distance(Point(x,z))<.002 and lot[5]==site['levels'] for lot in houses)
+
+# The Moika continues under Blue Bridge, with a deck but no land fill.
+assert not land.contains(Point(-269,-333)) and streets.contains(Point(-269,-333))
+assert walks.buffer(.001).covers(LineString(plan['moat_walks'][-1]).buffer(.85, cap_style=2))
+print(f"{len(records['sites'])} surveyed footprints and {len(records['nevsky'])} Nevsky frontages")

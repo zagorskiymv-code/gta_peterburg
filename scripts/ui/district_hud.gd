@@ -18,18 +18,18 @@ const AREAS := [
 	[Rect2(-13,-638,20,45), "Марсово поле"],
 	[Rect2(35,-553,29,30), "Инженерный замок"],
 	[Rect2(-186,-805,69,34), "Кронверк · Артиллерийский остров"],
-	[Rect2(-525,-850,705,145), "Петербургская сторона"],
+	[Rect2(-525,-850,705,145), "Петроградская сторона"],
 	[Rect2(-530,-711,197,245), "Васильевский остров"],
 	[Rect2(-333,-690,84,150), "Стрелка Васильевского острова"],
 	[Rect2(-180,-615,130,121), "Дворцовая площадь"],
 	[Rect2(-244,-553,65,58), "Адмиралтейство и Александровский сад"],
-	[Rect2(-340,-490,63,51), "Площадь Петра I"],
+	[Rect2(-339,-490,73,53), "Сенатская площадь"],
 	[Rect2(-314,-439,85,101), "Исаакиевская площадь"],
 	[Rect2(-85,-340,64,43), "Сенная площадь"],
 	[Rect2(91,-426,28,23), "Аничков мост"],
 	[Rect2(-74,-439,53,49), "Казанский собор"],
 	[Rect2(3,-421,64,45), "Гостиный двор"],
-	[Rect2(150,-387,49,46), "Знаменская площадь"],
+	[Rect2(150,-387,49,46), "Площадь Восстания"],
 	[Rect2(-410,-359,249,69), "Коломна"],
 	[Rect2(-410,-644,230,285), "Адмиралтейская часть"],
 	[Rect2(-180,-670,387,380), "Литейная часть"],
@@ -88,6 +88,7 @@ var _hint: Label
 var _hint_card: PanelContainer
 var _notices: Notifications
 var _paint := Period.typeface()
+var _capital: Node
 var _hare_shore := PackedVector2Array()
 var _area_announced_at: Dictionary[String, float] = {}
 var _clock := 0.0
@@ -106,6 +107,7 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 	_player = player
 	_driving = driving
 	_riding = riding
+	_capital = get_parent().get_node_or_null("Capital1899")
 	_hare_shore.clear()
 	for p in preload("res://scripts/world/capital1899/plan.json").data.hare:
 		_hare_shore.append(Vector2(p[0],p[1]))
@@ -358,13 +360,24 @@ func _update_game_clock(minute: int) -> void:
 
 
 func _player_area() -> String:
-	return _area_at(_player.global_position) if _player.interior_location.is_empty() else _player.interior_location
+	if not _player.interior_location.is_empty():
+		return _player.interior_location
+	var pos := _player.global_position
+	if _capital and pos.z < -290:
+		var address: String = _capital.address_at(Vector2(pos.x,pos.z))
+		if address:
+			return address
+	return _area_at(pos)
 
 
 func _area_at(world: Vector3) -> String:
 	var point := Vector2(world.x, world.z)
+	if point.distance_to(Vector2(-269,-333))<11:
+		return "Синий мост · Мойка"
+	if point.distance_to(Geometry2D.get_closest_point_to_segment(point,Vector2(-242,-683),Vector2(-265,-722)))<3:
+		return "Кронверкский мост"
 	if point.y < -550:
-		for span in [[Vector2(-259,-597),Vector2(-231,-581),"Наплавной Дворцовый мост"],
+		for span in [[Vector2(-259,-597),Vector2(-231,-581),"Дворцовый мост"],
 				[Vector2(-19,-652),Vector2(-34,-722),"Троицкий мост"],
 				[Vector2(-72,-747),Vector2(-58,-761),"Иоанновский мост"]]:
 			if point.distance_to(Geometry2D.get_closest_point_to_segment(point,span[0],span[1])) < 6:
@@ -372,7 +385,7 @@ func _area_at(world: Vector3) -> String:
 		if not _hare_shore.is_empty() and Geometry2D.is_point_in_polygon(point,_hare_shore):
 			return "Заячий остров · Петропавловская крепость"
 	if point.distance_to(Geometry2D.get_closest_point_to_segment(point,Vector2(-304,-443),Vector2(-420,-506)))<11:
-		return "Николаевский мост"
+		return "Благовещенский мост"
 	if Rect2(-193, -476, 32, 15).has_point(point):
 		return "Невский проспект · Адмиралтейство"
 	if Rect2(90,-177,112,96).has_point(point):
