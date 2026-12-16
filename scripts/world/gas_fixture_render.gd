@@ -4,13 +4,15 @@ extends RefCounted
 ## touching the original prop scene, its mantle marker, or the post body.
 const FIXTURE = preload("res://scenes/world/props/gas_lamp.tscn")
 const Depth = preload("res://scripts/world/static_depth_mesh.gd")
+static var _prepared := false
 static var _assembly := {}
 
 
 static func instantiate() -> Node3D:
 	var lamp := FIXTURE.instantiate() as Node3D
-	if _assembly.is_empty():
+	if not _prepared:
 		_assembly = _bake(lamp)
+		_prepared = true
 	if _assembly.is_empty():
 		return lamp
 	for name in _assembly.parts:
@@ -28,6 +30,27 @@ static func instantiate() -> Node3D:
 	return lamp
 
 
+static func _can_bake(part: MeshInstance3D, material: StandardMaterial3D) -> bool:
+	# This is a fixed, opaque untextured kit, not a generic mesh merger.
+	# Leave future authored visibility, materials and non-default meshes alone.
+	return (material != null and not material.resource_local_to_scene
+			and material.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
+			and material.billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED
+			and not material.uv1_triplanar and not material.uv2_triplanar
+			and material.albedo_texture == null and not material.normal_enabled
+			and not material.detail_enabled and not material.vertex_color_use_as_albedo
+			and not material.anisotropy_enabled and not material.heightmap_enabled
+			and part.get_script() == null and part.skin == null and part.basis.determinant() > 0.0
+			and part.visible and part.layers == 1 and part.material_overlay == null
+			and part.transparency == 0.0 and part.sorting_offset == 0.0
+			and part.custom_aabb == AABB() and part.extra_cull_margin == 0.0
+			and not part.ignore_occlusion_culling and part.lod_bias == 1.0
+			and part.gi_mode == GeometryInstance3D.GI_MODE_STATIC and part.gi_lightmap_texel_scale == 1.0
+			and part.visibility_range_begin == 0.0 and part.visibility_range_end == 0.0
+			and part.visibility_parent.is_empty() and part.mesh is PrimitiveMesh
+			and not part.mesh.resource_local_to_scene and part.mesh.get_surface_count() == 1)
+
+
 static func _bake(lamp: Node3D) -> Dictionary:
 	var groups := {}
 	var names := PackedStringArray()
@@ -37,15 +60,7 @@ static func _bake(lamp: Node3D) -> Dictionary:
 		if part == null or part.is_in_group(&"district_lamp"):
 			continue
 		var material := part.material_override as StandardMaterial3D
-		# Decline the entire bake on an authored feature the assembly
-		# cannot encode. There is no material or layer approximation.
-		if (material == null or material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
-				or material.albedo_texture != null or material.normal_enabled
-				or material.detail_enabled or material.vertex_color_use_as_albedo
-				or part.material_overlay != null or not part.visible or part.layers != 1
-				or part.visibility_range_begin != 0.0 or part.visibility_range_end != 0.0
-				or not part.visibility_parent.is_empty() or part.mesh == null or part.mesh.get_surface_count() != 1
-				or (iron != null and material != iron)):
+		if not _can_bake(part, material) or (iron != null and material != iron):
 			return {}
 		iron = material
 		var cast := int(part.cast_shadow)
@@ -61,6 +76,8 @@ static func _bake(lamp: Node3D) -> Dictionary:
 		var indices := PackedInt32Array()
 		for part: MeshInstance3D in groups[cast]:
 			var arrays := part.mesh.surface_get_arrays(0)
+			if arrays[Mesh.ARRAY_TEX_UV2] != null or arrays[Mesh.ARRAY_INDEX] == null:
+				return {}
 			var pos: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var normal: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 			var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
