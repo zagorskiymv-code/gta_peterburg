@@ -1,4 +1,4 @@
-name: Main-map survey views
+name: Island architecture views
 on:
   push:
     branches:
@@ -12,12 +12,12 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 5a9976d0644d87bc4dbe0d6480169aadf6e1b8dc
+          ref: f766dca6c8e015f38784773275b75b94b71ebc52
           persist-credentials: false
       - name: Install X11, software Vulkan and the official Godot binary
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "5a9976d0644d87bc4dbe0d6480169aadf6e1b8dc"
+          test "$(git rev-parse HEAD)" = "f766dca6c8e015f38784773275b75b94b71ebc52"
           test "$(git rev-parse 'HEAD^{tree}')" = "4c0e24fcfafc101c8454a623305bc62605986749"
           sudo apt-get -q update
           sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1
@@ -98,30 +98,28 @@ jobs:
           	paused = true
           	if rendered:
           		_require(RenderingServer.get_current_rendering_method() == "forward_plus", "Forward+ required")
-          	await _scene("Isaac", Vector3(-268, 22, -371), Vector3(-235, 4, -352), 720, false)
-          	await _scene("Bookshop", Vector3(-53, 15, -441), Vector3(-41, 5, -467), 720, false)
-          	await _scene("Catherine", Vector3(1, 19, -510), Vector3(17, 5, -538), 720, false)
-          	await _scene("Station", Vector3(172, 20, -393), Vector3(166, 5, -360), 720, false)
-          	await _scene("Admiralty", Vector3(-208, 7, -487), Vector3(-140, 1, -471), 720, false)
-          	await _scene("AdmiraltyNight", Vector3(-208, 7, -487), Vector3(-140, 1, -471), 1380, false)
-          	await _scene("AdmiraltyRain", Vector3(-208, 7, -487), Vector3(-140, 1, -471), 1380, true)
-          	await _scene("Kazan", Vector3(-40, 6, -448), Vector3(40, 1, -430), 720, false)
-          	await _scene("Anichkov", Vector3(104, 5, -415), Vector3(175, 1, -395), 720, false)
-          	await _scene("Duma", Vector3(6, 8, -442), Vector3(2, 5, -424), 720, false)
-          	await _scene("Mikhailovsky", Vector3(18, 11, -474), Vector3(18, 4, -503), 720, false)
-          	await _scene("Winter", Vector3(-45.4, 6, -628), Vector3(-45.4, 2, -597), 720, false)
-          	await _scene("Sadovaya", Vector3(62, 9, -425), Vector3(73, 2, -476), 720, false)
-          	await _scene("University", Vector3(-341, 29, -486), Vector3(-360, 5, -543), 720, false)
-          	await _scene("Exchange", Vector3(-154, 41, -618), Vector3(-232, 3, -603), 720, false)
-          	await _scene("Hare", Vector3(-276, 51, -604), Vector3(-218, 3, -695), 720, false)
-          	await _scene("Bolshaya", Vector3(60, 138, -635), Vector3(64, 0, -768), 720, false)
-          	await _scene("Tuchkov", Vector3(-421, 86, -656), Vector3(-390, 0, -749), 720, false)
-          	await _scene("WinterArch", Vector3(-45.4, 3.8, -639), Vector3(-45.4, 4, -616), 720, false)
-          	await _scene("DumaTower", Vector3(7, 10, -448), Vector3(2, 9, -424), 720, false)
-          	await _scene("Trinity", Vector3(3, 20, -715), Vector3(-14, 3, -759), 720, false)
-          	await _scene("BolshayaBank", Vector3(9, 37, -722), Vector3(60, 8, -774), 720, false)
           	await _scene("Academy", Vector3(-424, 24, -473), Vector3(-401, 5, -540), 720, false)
-          	await _scene("Islets", Vector3(-345, 29, -650), Vector3(-380, 2, -720), 720, false)
+          	await _scene("AcademyPortico", Vector3(-374, 3.8, -514), Vector3(-392, 5, -532), 720, false)
+          	await _scene("AcademyCourt", Vector3(-392, 28, -538), Vector3(-394, 0, -536), 720, false)
+          	await _scene("Menshikov", Vector3(-370, 3.2, -507), Vector3(-383, 4, -524), 720, false)
+          	await _scene("CadetAndPeter", Vector3(-348, 3.5, -527), Vector3(-364, 4, -542), 720, false)
+          	await _scene("Collegia", Vector3(-341, 12, -528), Vector3(-354, 6, -554), 720, false)
+          	await _scene("Kunstkamera", Vector3(-301, 8, -546), Vector3(-324, 8, -568), 720, false)
+          	await _scene("Customs", Vector3(-308, 4, -657), Vector3(-322, 5, -639), 720, false)
+          	await _scene("Strelka", Vector3(-258, 12, -599), Vector3(-292, 5, -603), 720, false)
+          	await _scene("VasilievskyLane", Vector3(-420, 3, -586), Vector3(-407, 5, -597), 720, false)
+          	await _scene("TuchkovSkyline", Vector3(-421, 86, -656), Vector3(-390, 0, -749), 720, false)
+          	await _scene("TuchkovQuay", Vector3(-405, 5, -685), Vector3(-403, 4, -719), 720, false)
+          	await _scene("TuchkovFacade", Vector3(-382, 5, -706), Vector3(-405, 5, -717), 720, false)
+          	await _scene("Vatny", Vector3(-331, 5, -684), Vector3(-347, 6, -705), 720, false)
+          	await _scene("Trinity", Vector3(-31, 5, -739), Vector3(-13, 4, -761), 720, false)
+          	await _scene("HareFort", Vector3(-179, 6, -702), Vector3(-153, 6, -723), 720, false)
+          	await _scene("PetersburgSide", Vector3(-222, 4, -810), Vector3(-199, 5, -805), 720, false)
+          	await _scene("Petrovsky", Vector3(-448, 13, -789), Vector3(-472, 4, -817), 720, false)
+          	await _scene("Vyborg", Vector3(101, 12, -749), Vector3(130, 5, -778), 720, false)
+          	await _scene("UniversityRain", Vector3(-359, 3.8, -522), Vector3(-383, 4, -526), 1380, true)
+          	await _scene("WinterControl", Vector3(-45.4, 3.8, -639), Vector3(-45.4, 4, -616), 720, false)
+          	await _scene("IsaacControl", Vector3(-268, 22, -371), Vector3(-235, 4, -352), 720, false)
           	await _atlas()
           	var report := {"engine":Engine.get_version_info().string, "method":RenderingServer.get_current_rendering_method(),
           		"adapter":RenderingServer.get_video_adapter_name() if rendered else "headless", "rendered":rendered,
@@ -199,7 +197,7 @@ jobs:
           	if not edit:
           		_require(false,"No atlas query field")
           		return
-          	for pair in [["MapCenter","Городская дума"], ["MapIslands","Тучков буян"], ["MapCanal","Спас на Крови"]]:
+          	for pair in [["MapIslands","Тучков буян"],["MapAcademy","Императорская Академия художеств"],["MapCustoms","Портовая таможня"]]:
           		edit.text = pair[1]
           		edit.text_submitted.emit(edit.text)
           		for frame in 4:
@@ -220,12 +218,12 @@ jobs:
           if grep -E "SCRIPT ERROR|ERROR:" "$RUNNER_TEMP/import.log"; then exit 1; fi
           xvfb-run -a -s '-screen 0 1280x720x24' "$RUNNER_TEMP/godot" --resolution 960x540 --fixed-fps 60 --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --script "$RUNNER_TEMP/optics.gd" -- --out="$RUNNER_TEMP/views" 2>&1 | tee "$RUNNER_TEMP/game.log"
           if grep -E "SCRIPT ERROR|ERROR:" "$RUNNER_TEMP/game.log"; then exit 1; fi
-          test "$(find "$RUNNER_TEMP/views" -name '*.png' | wc -l)" = 27
+          test "$(find "$RUNNER_TEMP/views" -name '*.png' | wc -l)" = 25
       - name: Upload city views and camera metadata only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: ship-1899-views
+          name: before-island-architecture
           retention-days: 3
           if-no-files-found: warn
           path: ${{ runner.temp }}/views/
