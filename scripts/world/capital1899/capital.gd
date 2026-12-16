@@ -670,7 +670,7 @@ func _east_courts() -> void:
 			seat.rotation.y = -side*PI/2
 			add_child(seat)
 	for pt in [[101,-173],[130,-147],[186,-155],[221,-181],[154,-118],[161,-145],[102,-96]]:
-		var lamp := LAMP.instantiate()
+		var lamp := GasFixture.instantiate()
 		lamp.position = _point(pt[0],pt[1])
 		add_child(lamp)
 	for point in survey.trees:
@@ -680,7 +680,7 @@ func _east_courts() -> void:
 
 func _street_life() -> void:
 	for pair in survey.lights:
-		var lamp := LAMP.instantiate()
+		var lamp := GasFixture.instantiate()
 		lamp.position = _point(pair[0],pair[1])
 		add_child(lamp)
 	var lines := [[-198,-478,-157,-469],[-151,-468,-119,-460],[-88,-466,-55,-458],
