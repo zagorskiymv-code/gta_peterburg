@@ -1,0 +1,87 @@
+name: Native Ultra verification
+on:
+  push:
+    branches:
+      - qa/native-ultra-24591100
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            target: arm
+          - os: ubuntu-24.04
+            target: vk
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: probe
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 24591100fc846c066fea1ba4ec37868b3e368b1c
+          path: game
+      - name: Check revision, hardware and engine
+        run: |
+          set -euo pipefail
+          test "$(git -C game rev-parse HEAD)" = "24591100fc846c066fea1ba4ec37868b3e368b1c"
+          test "$(git -C game rev-parse 'HEAD^{tree}')" = "8b5aeabaff872863c9f909d2b9a9d324e8d7c519"
+          mkdir "$RUNNER_TEMP/measure"
+          (git -C game rev-parse HEAD; git -C game rev-parse 'HEAD^{tree}') > "$RUNNER_TEMP/measure/revision.txt"
+          cd "$RUNNER_TEMP"
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            uname -m | tee measure/chip.txt
+            sysctl -n machdep.cpu.brand_string hw.model | tee -a measure/chip.txt
+            (system_profiler SPDisplaysDataType | grep -Ei 'Chipset|Metal|Display Type|Resolution' || true) | tee -a measure/chip.txt
+            curl -fLSs --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_macos.universal.zip' -o godot.zip
+            echo '38aa16e5bba2083941fc5b3e54be0089bd4cc35e32415f5b9fd9a8a6a7b9818255d44532ea8ef94b5aef56c4b407c2d634fa4f657e4ebe681ebbf59b7bac69ca  godot.zip' | shasum -a 512 -c
+            unzip -q godot.zip
+            ln -s "$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot" godot
+          else
+            lscpu | grep -E 'Model name|CPU\(s\):' | tee measure/chip.txt
+            sudo apt-get -q update
+            sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1
+            curl -fLSs --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o godot.zip
+            echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  godot.zip' | sha512sum -c
+            unzip -q godot.zip
+            mv Godot_v4.7.2-stable_linux.x86_64 godot
+          fi
+          chmod +x godot
+          ./godot --version
+      - name: Exercise city with unmodified Ultra preset
+        run: |
+          set -euo pipefail
+          cd game
+          out="$RUNNER_TEMP/measure"
+          engine="$RUNNER_TEMP/godot"
+          "$engine" --headless --import > "$RUNNER_TEMP/import.log" 2>&1 || { tail -100 "$RUNNER_TEMP/import.log"; exit 1; }
+          if grep -E "SCRIPT ERROR|ERROR:" "$RUNNER_TEMP/import.log"; then exit 1; fi
+          probe=(--fixed-fps 60 --resolution 1280x720 --windowed --disable-vsync --audio-driver Dummy --rendering-method forward_plus --script "$GITHUB_WORKSPACE/probe/qa/m1bench.gd" -- --views="$GITHUB_WORKSPACE/probe/qa/views.json" --native=0 --preset=3 --warm=12)
+          if [[ "$RUNNER_OS" == "macOS" ]]; then
+            "$engine" --headless "${probe[@]}" --probe=1 --out="$out/cpu" --frames=90 --repeats=3 2>&1 | tee "$out/cpu.log"
+            if grep -E "SCRIPT ERROR|ERROR:" "$out/cpu.log"; then exit 1; fi
+            if ! grep -qi 'Metal.*:.*Metal\|Metal.*:.*Supported' "$out/chip.txt"; then
+              echo 'No accelerated Metal display reported by this guest; CPU-only, not a graphics measurement.'
+              exit 0
+            fi
+            "$engine" --rendering-driver metal "${probe[@]}" --out="$out/metal" --frames=45 --repeats=3 2>&1 | tee "$out/display.log"
+          else
+            export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
+            xvfb-run -a -s '-screen 0 1600x1000x24' "$engine" --rendering-driver vulkan "${probe[@]}" --out="$out/vulkan" --frames=12 --repeats=2 2>&1 | tee "$out/display.log"
+          fi
+          if grep -E "SCRIPT ERROR|ERROR:" "$out/display.log"; then exit 1; fi
+          test "$(find "$out" -name '*.png' | wc -l)" = 12 || test "$(find "$out" -name '*.png' | wc -l | tr -d ' ')" = 12
+      - name: Save this revision's measured views
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ultra-${{ matrix.target }}-24591100
+          retention-days: 2
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/measure/
