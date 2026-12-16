@@ -12,13 +12,13 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: a362b8962e634c04e0414a93b9dc32a3075a3ddf
+          ref: e807f242f17b1495ffed575e0ae436412cd609e3
           persist-credentials: false
       - name: Install X11, software Vulkan and the official Godot binary
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "a362b8962e634c04e0414a93b9dc32a3075a3ddf"
-          test "$(git rev-parse 'HEAD^{tree}')" = "06632e83feaebb66f5306b6f2e12a1216c65b191"
+          test "$(git rev-parse HEAD)" = "e807f242f17b1495ffed575e0ae436412cd609e3"
+          test "$(git rev-parse 'HEAD^{tree}')" = "4a69f8f871f543f80a0683d1635f895dcf784470"
           sudo apt-get -q update
           sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1
           cd "$RUNNER_TEMP"
@@ -116,6 +116,12 @@ jobs:
           	await _scene("Hare", Vector3(-276, 51, -604), Vector3(-218, 3, -695), 720, false)
           	await _scene("Bolshaya", Vector3(60, 138, -635), Vector3(64, 0, -768), 720, false)
           	await _scene("Tuchkov", Vector3(-421, 86, -656), Vector3(-390, 0, -749), 720, false)
+          	await _scene("WinterArch", Vector3(-45.4, 3.8, -639), Vector3(-45.4, 4, -616), 720, false)
+          	await _scene("DumaTower", Vector3(7, 10, -448), Vector3(2, 9, -424), 720, false)
+          	await _scene("Trinity", Vector3(3, 20, -715), Vector3(-14, 3, -759), 720, false)
+          	await _scene("BolshayaBank", Vector3(9, 37, -722), Vector3(60, 8, -774), 720, false)
+          	await _scene("Academy", Vector3(-424, 24, -473), Vector3(-401, 5, -540), 720, false)
+          	await _scene("Islets", Vector3(-345, 29, -650), Vector3(-380, 2, -720), 720, false)
           	var report := {"engine":Engine.get_version_info().string, "method":RenderingServer.get_current_rendering_method(),
           		"adapter":RenderingServer.get_video_adapter_name() if rendered else "headless", "rendered":rendered,
           		"size":[root.size.x, root.size.y], "sites":get_nodes_in_group(&"district_lamp").size(),
@@ -182,12 +188,12 @@ jobs:
           if grep -E "SCRIPT ERROR|ERROR:" "$RUNNER_TEMP/import.log"; then exit 1; fi
           xvfb-run -a -s '-screen 0 1280x720x24' "$RUNNER_TEMP/godot" --resolution 960x540 --fixed-fps 60 --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy --script "$RUNNER_TEMP/optics.gd" -- --out="$RUNNER_TEMP/views" 2>&1 | tee "$RUNNER_TEMP/game.log"
           if grep -E "SCRIPT ERROR|ERROR:" "$RUNNER_TEMP/game.log"; then exit 1; fi
-          test "$(find "$RUNNER_TEMP/views" -name '*.png' | wc -l)" = 18
+          test "$(find "$RUNNER_TEMP/views" -name '*.png' | wc -l)" = 24
       - name: Upload city views and camera metadata only
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: baseline-1899-views
+          name: candidate-1899-views
           retention-days: 3
           if-no-files-found: warn
           path: ${{ runner.temp }}/views/
