@@ -1,16 +1,24 @@
-float detail_hash(vec2 p) {
-	vec3 v = fract(vec3(p.xyx) * 0.1031);
+float detail_hash_fraction(vec2 fraction) {
+	vec3 v = fraction.xyx;
 	v += dot(v, v.yzx + 33.33);
 	return fract((v.x + v.y) * v.z);
+}
+
+float detail_hash(vec2 p) {
+	return detail_hash_fraction(fract(p * 0.1031));
 }
 
 float surface_noise(vec2 p) {
 	vec2 cell = floor(p);
 	vec2 blend = fract(p);
 	blend *= blend * (3.0 - 2.0 * blend);
+	// The two x and two y fractions are shared by all four lattice corners.
+	// Keep the original multiplications, dot order, hashes and blend.
+	vec2 lower = fract(cell * 0.1031);
+	vec2 upper = fract((cell + vec2(1.0)) * 0.1031);
 	return mix(
-		mix(detail_hash(cell), detail_hash(cell + vec2(1.0, 0.0)), blend.x),
-		mix(detail_hash(cell + vec2(0.0, 1.0)), detail_hash(cell + vec2(1.0)), blend.x),
+		mix(detail_hash_fraction(lower), detail_hash_fraction(vec2(upper.x, lower.y)), blend.x),
+		mix(detail_hash_fraction(vec2(lower.x, upper.y)), detail_hash_fraction(upper), blend.x),
 		blend.y
 	);
 }
