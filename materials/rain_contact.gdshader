@@ -26,7 +26,9 @@ void vertex() {
 	opacity = 0.0;
 	vec3 p = vec3(0.0);
 	float height = clamp(ceiling_y - contact.y, 0.0, 80.0);
-	if (valid && height > 0.10) {
+	// Water only has the ribbon and impact ring, not solid crown drops.
+	// Keep the same inactive vertex/opacity without advancing their clock.
+	if (valid && height > 0.10 && (part < 1.5 || kind < 0.75)) {
 		vec3 camera_right = INV_VIEW_MATRIX[0].xyz;
 		float speed = mix(13.5, 19.0, hash1(id + 15.0));
 		float fall_time = height / speed;

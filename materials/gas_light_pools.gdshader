@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled;
 
-// Only a thin empty box at street grade is rasterised. Reconstruct the real
+// Only a thin empty proxy at street grade is rasterised. Reconstruct the real
 // receiver, including kerbs and sloping bridge paving. No screen-colour copy.
 global uniform float district_lamplight;
 uniform sampler2D scene_depth : hint_depth_texture, filter_nearest, repeat_disable;
@@ -36,10 +36,17 @@ void fragment() {
 	vec4 view = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
 	vec3 receiver = (INV_VIEW_MATRIX * vec4(view.xyz / view.w, 1.0)).xyz;
 	vec3 down = receiver - source;
-	vec3 n = cross(dFdx(down), dFdy(down));
+	// Derivatives still use the full fragment quad across each boundary.
+	// Only actual receivers need their normal and sector lookup.
+	vec3 dx = dFdx(down);
+	vec3 dy = dFdy(down);
 	float r2 = dot(down.xz, down.xz);
 	float h = -down.y;
-	if (h <= 2.15 || h >= 3.4 || r2 >= radius * radius || n.y * n.y < 0.60 * dot(n, n)) {
+	if (h <= 2.15 || h >= 3.4 || r2 >= radius * radius) {
+		discard;
+	}
+	vec3 n = cross(dx, dy);
+	if (n.y * n.y < 0.60 * dot(n, n)) {
 		discard;
 	}
 	float span = sqrt(r2);

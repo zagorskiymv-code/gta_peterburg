@@ -29,10 +29,12 @@ var _cells: Array[Vector2i] = []
 var _counts := PackedInt32Array()
 var _pending: Array[int] = []
 var _water_boxes: Array[AABB] = []
+var _water_tiles: Dictionary[Vector2i, Array] = {}
+var _empty_water_tile: Array[AABB] = []
+var _water_tile_size := 32.0
 var _highest_water := -INF
 var _arch_tiles: Dictionary = {}
 var _ignored_actors: Array[RID] = []
-var _roof_meshes: Dictionary[Mesh, TriangleMesh] = {}
 var _surfaces_indexed := false
 var _positions := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -197,8 +199,11 @@ func _sample(space: PhysicsDirectSpaceState3D, index: int, xz: Vector2, phase: f
 		if n.y > 0.10:
 			kind = SOLID
 			# Ordinary buildings have a flat masonry collider below their roof.
-			if hit.collider.name in [&"MasonryCollision", &"PolygonMasonryCollision"]:
-				var roof := hit.collider.get_parent().get_node_or_null("PitchedRoof" if hit.collider.name == &"MasonryCollision" else "HippedRoof") as MeshInstance3D
+			var collider := hit.collider as StaticBody3D
+			var label := collider.name
+			if label == &"MasonryCollision" or label == &"PolygonMasonryCollision":
+				var roof_path := ^"PitchedRoof" if label == &"MasonryCollision" else ^"HippedRoof"
+				var roof := collider.get_parent().get_node_or_null(roof_path) as MeshInstance3D
 				var roof_hit := _roof_contact(roof)
 				if not roof_hit.is_empty() and roof_hit.position.y >= p.y:
 					p = roof_hit.position
@@ -217,11 +222,16 @@ func _sample(space: PhysicsDirectSpaceState3D, index: int, xz: Vector2, phase: f
 	# The actual top of every registered water plane is below most solid
 	# contacts. Equal-height hits still need the original water tie-break.
 	if p.y <= _highest_water:
-		for water_box in _water_boxes:
-			if xz.x < water_box.position.x or xz.x > water_box.end.x or xz.y < water_box.position.z or xz.y > water_box.end.z:
+		var tile := Vector2i(floori(xz.x / _water_tile_size), floori(xz.y / _water_tile_size))
+		var waters: Array[AABB] = _water_tiles.get(tile, _empty_water_tile)
+		var ceiling := _query.from.y
+		for water_box in waters:
+			var near_edge := water_box.position
+			var far_edge := water_box.end
+			if xz.x < near_edge.x or xz.x > far_edge.x or xz.y < near_edge.z or xz.y > far_edge.z:
 				continue
-			if water_box.end.y >= p.y and water_box.end.y <= _query.from.y:
-				p.y = water_box.end.y
+			if far_edge.y >= p.y and far_edge.y <= ceiling:
+				p.y = far_edge.y
 				n = Vector3.UP
 				kind = WATER
 	_positions[index] = p
@@ -232,21 +242,24 @@ func _sample(space: PhysicsDirectSpaceState3D, index: int, xz: Vector2, phase: f
 	return true
 
 func _roof_contact(roof: MeshInstance3D) -> Dictionary:
-	if roof == null or roof.mesh == null:
+	if roof == null:
 		return {}
-	if not _roof_meshes.has(roof.mesh):
-		if _roof_meshes.size() >= 64:
-			_roof_meshes.clear()
-		_roof_meshes[roof.mesh] = roof.mesh.generate_triangle_mesh()
-	var triangles: TriangleMesh = _roof_meshes[roof.mesh]
+	var mesh := roof.mesh
+	if mesh == null:
+		return {}
+	# Mesh itself caches its triangle accelerator and invalidates it on edits.
+	var triangles := mesh.generate_triangle_mesh()
 	if triangles == null:
 		return {}
-	var hit := triangles.intersect_segment(roof.to_local(_query.from), roof.to_local(_query.to))
+	var roof_to_world := roof.global_transform
+	var world_to_roof := roof_to_world.affine_inverse()
+	var hit := triangles.intersect_segment(world_to_roof * _query.from, world_to_roof * _query.to)
 	if not hit.is_empty():
-		hit.position = roof.to_global(hit.position)
-		var n: Vector3 = (roof.global_basis.inverse().transposed() * hit.normal).normalized()
+		hit.position = roof_to_world * (hit.position as Vector3)
+		var n := (world_to_roof.basis.transposed() * (hit.normal as Vector3)).normalized()
 		hit.normal = n if n.y >= 0 else -n
 	return hit
+
 
 func _index_surfaces() -> void:
 	_surfaces_indexed = true
@@ -270,6 +283,23 @@ func _index_surfaces() -> void:
 		var bounds: AABB = collider.global_transform * AABB(-0.5 * size, size)
 		_water_boxes.append(bounds)
 		_highest_water = maxf(_highest_water, bounds.end.y)
+
+	# Keep broad river planes from creating a huge number of cells when a
+	# world is expanded. Build once from the same world-space, static boxes
+	# as the old scan. Register both endpoint cells so a shared edge is inclusive.
+	for bounds in _water_boxes:
+		_water_tile_size = maxf(_water_tile_size, maxf(bounds.size.x, bounds.size.z) / 16.0)
+	for bounds in _water_boxes:
+		var first := Vector2i(floori(bounds.position.x / _water_tile_size), floori(bounds.position.z / _water_tile_size))
+		var last := Vector2i(floori(bounds.end.x / _water_tile_size), floori(bounds.end.z / _water_tile_size))
+		for z in range(first.y, last.y + 1):
+			for x in range(first.x, last.x + 1):
+				var tile := Vector2i(x, z)
+				if not _water_tiles.has(tile):
+					var boxes: Array[AABB] = []
+					_water_tiles[tile] = boxes
+				_water_tiles[tile].append(bounds)
+
 
 func stats() -> Dictionary:
 	return {"active": _active, "amount": amount, "probe_limit": _probe_budget,

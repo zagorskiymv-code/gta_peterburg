@@ -9,14 +9,19 @@ varying float strength;
 void vertex() {
 	vec3 center = MODELVIEW_MATRIX[3].xyz;
 	float distance_to_view = length(center);
-	// The glass remains the close-up light source. At distance, its subpixel
-	// projection needs a small stable footprint on the actual render target.
-	float metres_per_pixel = 2.0 * max(-center.z, 0.01) / max(VIEWPORT_SIZE.y * PROJECTION_MATRIX[1][1], 0.01);
-	float diameter = clamp(5.5 * metres_per_pixel, 0.68, 2.4);
-	VERTEX = center + vec3(VERTEX.xy * diameter, 0.0);
 	// Finish before even the lowest city-visibility horizon (410 * .65 m).
 	strength = district_lamplight * smoothstep(12.0, 38.0, distance_to_view)
 		* (1.0 - smoothstep(200.0, 255.0, distance_to_view));
+	if (strength > 0.0) {
+		// Subpixel burners keep their existing footprint on the true target.
+		float metres_per_pixel = 2.0 * max(-center.z, 0.01) / max(VIEWPORT_SIZE.y * PROJECTION_MATRIX[1][1], 0.01);
+		float diameter = clamp(5.5 * metres_per_pixel, 0.68, 2.4);
+		VERTEX = center + vec3(VERTEX.xy * diameter, 0.0);
+	} else {
+		// A zero-weight billboard has no visible pixels. Collapse it
+		// before rasterization rather than shading transparent fragments.
+		VERTEX = center;
+	}
 }
 
 void fragment() {

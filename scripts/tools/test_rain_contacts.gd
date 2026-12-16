@@ -98,9 +98,60 @@ func _run() -> void:
 	world.queue_free()
 	await process_frame
 	await process_frame
+	await _indexed_surfaces()
 	await _city()
 	print("RAIN CONTACTS: ", failures, " failures")
 	quit(int(failures > 0))
+
+func _indexed_surfaces() -> void:
+	var world := Node3D.new()
+	root.add_child(world)
+	Water.add_at_surface(world, Vector3(0, -2, 0), Vector2(640, 640))
+	Water.add_at_surface(world, Vector3(-20, 1, -20), Vector2(40, 40))
+	Water.add_at_surface(world, Vector3(20, 2, -20), Vector2(40, 40))
+	Water.add_at_surface(world, Vector3(20, 100, -20), Vector2(40, 40))
+	var field := Field.new()
+	world.add_child(field)
+	field._last_floor_band = 0
+	field._index_surfaces()
+	await physics_frame
+	var space := world.get_world_3d().direct_space_state
+	for row in [
+		[Vector2(-320, -320), -2.0, Field.WATER],
+		[Vector2(320, 320), -2.0, Field.WATER],
+		[Vector2(-320.001, -320), -36.0, Field.NONE],
+		[Vector2(-40, -40), 1.0, Field.WATER],
+		[Vector2(-40.001, -40), -2.0, Field.WATER],
+		[Vector2(-0.001, -20), 1.0, Field.WATER],
+		[Vector2(0, -20), 2.0, Field.WATER],
+		[Vector2(40, 0), 2.0, Field.WATER],
+		[Vector2(40.001, 0), -2.0, Field.WATER],
+	]:
+		expect(field._sample(space, 0, row[0], 0.0), "No dynamic water-test colliders")
+		expect(field._positions[0].y == row[1] and field._kinds[0] == row[2],
+				"Rain water index: closed bounds, overlapping levels and ray ceiling at %s" % row[0])
+
+	var roof := MeshInstance3D.new()
+	roof.mesh = PrismMesh.new()
+	world.add_child(roof)
+	var roof_basis := Basis(Vector3(0.25, 1, 0.4).normalized(), 0.54).scaled(Vector3(-2.2, 1.4, 3.3))
+	roof.transform = Transform3D(roof_basis, Vector3(20, 16, -24))
+	for offset in [Vector3.ZERO, Vector3(-1.0, 3.0, 0.1)]:
+		roof.position += offset
+		field._query.from = roof.global_position + Vector3(0.1, 10.0, -0.07)
+		field._query.to = field._query.from - Vector3.UP * 20.0
+		var reference := roof.mesh.generate_triangle_mesh().intersect_segment(
+				roof.to_local(field._query.from), roof.to_local(field._query.to))
+		var actual := field._roof_contact(roof)
+		expect(not reference.is_empty() and not actual.is_empty(), "Mirrored, tilted, scaled roof is hit")
+		if not reference.is_empty() and not actual.is_empty():
+			var n: Vector3 = (roof.global_basis.inverse().transposed() * reference.normal).normalized()
+			expect(actual.position == roof.to_global(reference.position) and actual.normal == (n if n.y >= 0 else -n),
+					"Roof hit uses exact current affine origin and inverse-transpose normal")
+	world.queue_free()
+	await process_frame
+	await process_frame
+
 
 func _city() -> void:
 	change_scene_to_file("res://scenes/world/petersburg_district.tscn")
