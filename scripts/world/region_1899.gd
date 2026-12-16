@@ -36,7 +36,7 @@ var _plumes: Array[CPUParticles3D] = []
 
 func _ready() -> void:
 	rng.seed = 189912
-	add_child(solid)
+	_begin_compound()
 	_palette()
 	for spec in [["bark","boards","9b9686"],["white","lime","ece8df"],["hay","lime","ddba73"],
 			["moss","soil","87af76"],["shutter","boards","60918f"]]:

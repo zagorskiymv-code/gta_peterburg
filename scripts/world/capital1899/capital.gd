@@ -102,7 +102,7 @@ func _ready() -> void:
 
 func _prepare_palette() -> void:
 	rng.seed = 189705
-	add_child(solid)
+	_begin_compound()
 	_palette()
 	for spec in [["ochre","d3ae77"],["celadon","92a69a"],["rose","c39580"],["chalk","dfd6bf"],
 			["pearl","a7ada9"],["cream","e2ca95"]]:

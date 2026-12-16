@@ -20,7 +20,7 @@ var footprints: Array[Transform3D] = []
 
 func _ready() -> void:
 	rng.seed = 1899
-	add_child(solid)
+	_begin_compound()
 	_palette()
 	_ground()
 	_tunnel()
@@ -82,6 +82,15 @@ func _palette() -> void:
 	shapes = {"box":StaticDepth.unit_box(),"tube":tube,"stack":stack,"sack":sack,"wheel":wheel}
 
 
+func _begin_compound() -> void:
+	# Keep insertion order, shape owners and node paths. Adding a live shape
+	# makes Jolt rebuild the compound for every new box (thousands per district).
+	# DISABLE_MODE_REMOVE keeps it out of the space until _flush, synchronously
+	# within _ready, before the first physics tick or the lamp visibility queries.
+	solid.process_mode = Node.PROCESS_MODE_DISABLED
+	add_child(solid)
+
+
 func _piece(mat: String, at: Vector3, size: Vector3, collide := false, rot := Vector3.ZERO, shape := "box", reach := 180) -> void:
 	var tr := frame * Transform3D(Basis.from_euler(rot), at)
 	if collide:
@@ -93,20 +102,24 @@ func _piece(mat: String, at: Vector3, size: Vector3, collide := false, rot := Ve
 		solid.add_child(hit)
 	var cell := (tr.origin / 48.0).floor()
 	var key := [cell,mat,shape,reach]
-	if not batches.has(key):
-		batches[key] = []
-	batches[key].append(tr.scaled_local(size))
+	var transforms: Variant = batches.get(key)
+	if transforms == null:
+		transforms = []
+		batches[key] = transforms
+	transforms.append(tr.scaled_local(size))
 
 
 func _flush() -> void:
+	solid.process_mode = Node.PROCESS_MODE_INHERIT
 	for key in batches:
+		var transforms: Array = batches[key]
 		var group := MultiMeshInstance3D.new()
 		var mesh := MultiMesh.new()
 		mesh.transform_format = MultiMesh.TRANSFORM_3D
 		mesh.mesh = shapes[key[2]]
-		mesh.instance_count = batches[key].size()
+		mesh.instance_count = transforms.size()
 		for i in mesh.instance_count:
-			mesh.set_instance_transform(i,batches[key][i])
+			mesh.set_instance_transform(i, transforms[i])
 		group.multimesh = mesh
 		group.material_override = finishes[key[1]]
 		group.visibility_range_end = key[3]
