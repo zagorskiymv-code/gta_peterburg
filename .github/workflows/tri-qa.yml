@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: [{"set":"regress","case":"human_crowd,human_locomotion,human_footwork,mobility_equivalence","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"},{"set":"regress","case":"atlantes,resident_court_occlusion","tier":3,"res":"-","frames":0,"os":"ubuntu-24.04"}]
+        include: [{"set":"live","case":"strelka","tier":3,"res":"1920x1080","frames":24,"os":"ubuntu-24.04"}]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 16
     env:
@@ -22,8 +22,8 @@ jobs:
       TIER: ${{ matrix.tier }}
       BASE_SHA: 'bc1e9308e42f5b3951a85c3549613a3365ead48f'
       BASE_TREE: '1b517b9493feec0bd636b8be69ad5a84598ded0b'
-      GAME_SHA: 'be95d7bae60243f6a7963ecb0046c07c81cdfadf'
-      GAME_TREE: 'fc657064c94b4c3742cb77a3ee281e18b44bc6fa'
+      GAME_SHA: 'b700b057eda886ec57768d81f473b1e4ce411225'
+      GAME_TREE: '8e35d2f485769d5f416268b2288e5a5dec17c9f6'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:

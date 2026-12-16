@@ -224,8 +224,9 @@ func _drive(label: String, route: Dictionary, frames: int, warm: int, out: Strin
 	if _cover_pending():
 		push_error("Menu transition did not finish")
 		return false
-	for i in warm:
-		if i==maxi(0,warm-5):
+	var lead_in:=clampi(int(route.get("lead_in",5)),5,60)
+	for i in maxi(warm,lead_in):
+		if i==maxi(0,warm-lead_in):
 			Input.action_press("move_forward")
 		await _frame()
 	var initial:=_state()
