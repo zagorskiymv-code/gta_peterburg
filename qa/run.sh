@@ -54,7 +54,7 @@ case "$SET" in
       isolate "$rev-$CASE-$TIER"
       "${launcher[@]}" --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$probe/live.gd" -- \
         --probe=1 --case="$CASE" --preset="$TIER" --routes="$probe/routes.json" --warm=8 --frames="$FRAMES" \
-        --clock=stepped --out="$out/$rev" 2>&1 | tee "$out/$rev.log"
+        --clock=stepped --fast-setup=1 --out="$out/$rev" 2>&1 | tee "$out/$rev.log"
       check_log "$out/$rev.log"
     done
     if [[ $PAIR == 1 ]]; then
