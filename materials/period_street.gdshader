@@ -19,7 +19,10 @@ void fragment(){
  // Measure the footprint before staggering rows to avoid seams in the distance.
  vec2 footprint=fwidth(uv);
  float age=weathering(wp.xz*0.85);
- float fleck=weathering(wp.xz*13.0);
+ // Setts and end-grain wood never consume this noise octave.
+ float fleck=0.0;
+ bool lipped=pattern==3 || pattern==0 || pattern==4;
+ if(lipped){fleck=weathering(wp.xz*13.0);}
  if(pattern==0 || pattern==3){uv+=(fleck-0.5)*(pattern==0?0.052:0.009);}
  if(pattern==4){uv.y+=0.04*sin(wp.x*5.0+wp.z);}
  float row=floor(uv.y);
@@ -48,7 +51,7 @@ void fragment(){
   float bevel=smoothstep(0.37,0.49,sd);
   intensity*=(1.0-0.24*bevel)*(0.86+0.28*variant);
  }
- if(pattern==3 || pattern==0 || pattern==4){
+ if(lipped){
   float lip=smoothstep(pattern==3?0.455:0.39,0.495,sd);
   vec2 slope=sign(f)*smoothstep(vec2(0.31),vec2(0.48),abs(f));
   vec3 tilt=mat3(VIEW_MATRIX)*vec3(slope.x,0.,slope.y);

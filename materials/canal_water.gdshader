@@ -27,6 +27,10 @@ vec2 rain_slope(vec2 point) {
 		dot(cell, vec2(269.5, 183.3)))) * 43758.54);
 	vec2 radial = fract(grid) - mix(vec2(0.26), vec2(0.74), jitter);
 	float radius = length(radial);
+	// The existing splash envelope is exactly zero outside this circle.
+	if (radius >= 0.24) {
+		return vec2(0.0);
+	}
 	float age = fract(TIME * (0.97 + jitter.y * 0.48) + jitter.x);
 	float front = radius - age * 0.32;
 	float ripple = sin(front * 57.0) * exp(-abs(front) * 31.0);
@@ -74,11 +78,11 @@ void fragment() {
 	SPECULAR = 0.55;
 
 	// Preserve the red light on the Neva and break it up across the wave faces.
-	vec2 ship_offset = (world_position - festival_glimmer.xy) / vec2(22.0, 30.0);
-	float glimmer = 0.0;
+	EMISSION = vec3(0.0);
 	if (festival_glimmer.z > 0.0) {
-		glimmer = exp(-dot(ship_offset, ship_offset) * 2.4) * festival_glimmer.z;
+		vec2 ship_offset = (world_position - festival_glimmer.xy) / vec2(22.0, 30.0);
+		float glimmer = exp(-dot(ship_offset, ship_offset) * 2.4) * festival_glimmer.z;
+		float broken_light = smoothstep(-0.07, 0.20, slope.x + slope.y * 0.55);
+		EMISSION = vec3(0.22, 0.025, 0.012) * glimmer * mix(0.16, 1.0, broken_light);
 	}
-	float broken_light = smoothstep(-0.07, 0.20, slope.x + slope.y * 0.55);
-	EMISSION = vec3(0.22, 0.025, 0.012) * glimmer * mix(0.16, 1.0, broken_light);
 }
