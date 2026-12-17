@@ -35,6 +35,7 @@ fixed = [
     gostiny, station,
 ]
 replaced, = [lot for lot in plan["lots"] if lot[:2] == plan["replaced_island_house"]]
+fixed.extend(plan['matisov_works'])
 plots = [outline(lot) for lot in [house for house in houses if house != replaced] + plan["palaces"] + plan["fort_houses"]
          + plan["arsenal"] + plan["kaz_parts"] + plan["vatny_works"] + plan["trinity"] + fixed]
 occupied = unary_union(plots)
@@ -90,7 +91,7 @@ for key, site in records['sites'].items():
     assert footprint.disjoint(occupied), key
     if key == OBOLENSKY_ID:
         assert outline(replaced).covers(footprint) and site["levels"] == 4
-    assert all(footprint.distance(Point(pt))>.2 for pt in plan['trees']+plan['lights']), key
+    assert all(footprint.distance(Point(pt))>.2 for pt in plan['trees']+plan['lights']+plan['expanded_lights']), key
     if site.get("hipped"):
         hip = site["hipped"]
         tiled = unary_union([Polygon([(hip[j],hip[j+2]) for j in range(i,i+9,3)])
@@ -247,3 +248,21 @@ assert not streets.union(walks).union(land).covers(Point(76,-559))
 assert surface("timber_streets").contains(Point(67.78,-583.22))
 assert all(Point(p).distance(barriers) > .4 for p in plan["lights"])
 print(f"{len(named)} named axes, two garden crossings, dry Sadovaya and paired V.O. lines")
+
+
+# No hidden sidewalk, quay or gas post interruption on a new resident path.
+from center_extension import audit as audit_center
+from mainland_extension import audit as audit_mainland
+
+audit_center(plan,land,streets,walks,occupied,barriers)
+audit_mainland(plan,land,streets,walks,control)
+lamps = [Point(p) for p in plan["expanded_lights"]]
+for pole in lamps:
+    assert land.contains(pole) and pole.distance(streets) > .6, ("wet or driving lane",pole)
+    assert pole.distance(barriers) > .4 and pole.distance(occupied) > .4, ("blocked lamp",pole)
+for x,z,u,v in plan["expanded_walks"]:
+    line = LineString([(x,z),(u,v)])
+    assert land.covers(line), ("wet route",line)
+    assert min(line.distance(obstacle) for obstacle in [barriers,occupied,*lamps]) > .45, line
+assert plan["basin_west"] <= land.bounds[0], "Land extends off the atlas"
+print(f"{len(lamps)} additional dry lights, {len(plan['expanded_walks'])} clear routes")

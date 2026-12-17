@@ -21,7 +21,6 @@ const AREAS := [
 	[Rect2(-44,-776,43,27), "Троицкая площадь"],
 	[Rect2(-6,-740,22,17), "Домик Петра I"],
 	[Rect2(-525,-850,705,145), "Петербургская сторона"],
-	[Rect2(-530,-711,197,245), "Васильевский остров"],
 	[Rect2(-333,-690,84,150), "Стрелка Васильевского острова"],
 	[Rect2(-180,-615,130,121), "Дворцовая площадь"],
 	[Rect2(-244,-553,65,58), "Адмиралтейство и Александровский сад"],
@@ -92,6 +91,7 @@ var _hint_card: PanelContainer
 var _notices: Notifications
 var _paint := Period.typeface()
 var _capital: Node
+var _expansion_areas: Array = []
 var _hare_shore := PackedVector2Array()
 var _delta_shores: Array = []
 var _delta_spans: Array = []
@@ -118,6 +118,18 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 	var survey: Dictionary = preload("res://scripts/world/capital1899/plan.json").data
 	for p in survey.hare:
 		_hare_shore.append(Vector2(p[0],p[1]))
+	_expansion_areas.clear()
+	for site in survey.expansion_areas:
+		var points := PackedVector2Array()
+		for p in site[1]:
+			points.append(Vector2(p[0],p[1]))
+		_expansion_areas.append([site[0],points])
+	for estate in survey.estate_shores:
+		if estate[0] == "vasily":
+			var points := PackedVector2Array()
+			for p in estate[1]:
+				points.append(Vector2(p[0],p[1]))
+			_expansion_areas.append(["Васильевский остров",points])
 	_delta_shores.clear()
 	for site in survey.islet_banks:
 		var shore := PackedVector2Array()
@@ -437,7 +449,7 @@ func _area_at(world: Vector3) -> String:
 		return "Аничков мост" if absf(point.x-104)<13 else "Невский проспект"
 	if Rect2(-70,-350,34,21).has_point(point):
 		return "Сенная площадь"
-	if point.y < -325:
+	if point.y < -325 or (point.y <= -290 and (point.x > 222 or point.x < -370)):
 		for section in _street_sections:
 			var start: Vector2 = section[0]
 			var end: Vector2 = section[1]
@@ -446,6 +458,10 @@ func _area_at(world: Vector3) -> String:
 				# The two numbered sides of a single V.O. street have
 				# separate addresses. Face north: Cadet Line is on the right.
 				return section[4] if (end-start).cross(point-start)>0 else section[3]
+	if point.y <= -290 and (point.x < -333 or point.x > 222):
+		for area in _expansion_areas:
+			if Geometry2D.is_point_in_polygon(point,area[1]):
+				return area[0]
 	if point.x >= 162 and point.x <= 207 and point.y < -290 and (absf(point.y+400-(point.x-162))<12 or (point.x>188 and point.y>-373)):
 		return "Невский проспект"
 	if point.x < -215 and point.y > -290:

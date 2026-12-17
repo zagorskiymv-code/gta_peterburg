@@ -87,6 +87,8 @@ func _watch_bridge(world: Node3D) -> void:
 
 func build(world: Node3D, font: Font, clip_hud_ink := false) -> void:
 	_watch_bridge(world)
+	var capital := world.get_node_or_null("Capital1899")
+	var west: float = capital.survey.basin_west if capital else -565.
 	_font = font
 	if clip_hud_ink:
 		_hud_ink = Node2D.new()
@@ -99,21 +101,21 @@ func build(world: Node3D, font: Font, clip_hud_ink := false) -> void:
 		layers.append(PackedVector3Array())
 	for mesh: MeshInstance3D in world.find_children("*", "MeshInstance3D", true, false):
 		var layer := _ink(mesh)
-		if mesh.name == &"DistantNeva" and world.has_node("Capital1899"):
+		if mesh.name == &"DistantNeva" and capital:
 			# The background plane stretches beyond the chart, including under the islands.
-			_project_footprint(PackedVector2Array([Vector2(-565,-290),Vector2(-90,-290),
-					Vector2(-90,320),Vector2(-565,320)]),Transform3D.IDENTITY,layers,Ink.WATER)
+			_project_footprint(PackedVector2Array([Vector2(west,-290),Vector2(-90,-290),
+					Vector2(-90,320),Vector2(west,320)]),Transform3D.IDENTITY,layers,Ink.WATER)
 			continue
 		if mesh.name == &"WestBankGround":
 			# Crop the distant ground, which extends a kilometre beyond the map frame.
-			var bank := PackedVector2Array([Vector2(-565,-290),Vector2(-405,-290),Vector2(-366,-254),Vector2(-315,-218)])
+			var bank := PackedVector2Array([Vector2(west,-290),Vector2(-405,-290),Vector2(-366,-254),Vector2(-315,-218)])
 			var shore: PackedVector2Array = mesh.get_parent().get_meta("west_shore")
 			for point in shore.slice(8):
 				if point.y > 320:
 					break
 				bank.append(point)
 			bank.append(Vector2(-312.2,320))
-			bank.append(Vector2(-565,320))
+			bank.append(Vector2(west,320))
 			_project_footprint(bank,Transform3D.IDENTITY,layers,Ink.LAND)
 			continue
 		if mesh.name.begins_with("CityGround") and (mesh.position.z < -290 or mesh.position.z > 320):
@@ -134,9 +136,8 @@ func build(world: Node3D, font: Font, clip_hud_ink := false) -> void:
 			_project(outline, region.global_transform * pose, layers, Ink.BUILDING)
 		for point: Vector2 in region.RAIL:
 			_rail.append(point*SCALE)
-	var capital := world.get_node_or_null("Capital1899")
 	if capital:
-		map_bounds = Rect2(-565,-875,1528,1195)
+		map_bounds = Rect2(west,-875,963-west,1195)
 		var unit := BoxMesh.new()
 		for kind in ["trunk","avenue"]:
 			for polygon in capital.survey[kind]:

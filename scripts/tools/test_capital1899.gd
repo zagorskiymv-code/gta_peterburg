@@ -37,6 +37,13 @@ func _run() -> void:
 		var district: String = hud._area_at(Vector3(sample[0],0,sample[1]))
 		_expect(district.begins_with(sample[2]),"Area "+district+" at "+str(sample))
 	var directory: Dictionary = city.map_directory()
+	for title in ["Полтавская улица","Гончарная улица","1-я Рождественская улица","2-я Рождественская улица",
+			"8-я линия В.О.","9-я линия В.О.","10-я линия В.О.","11-я линия В.О.","Большой проспект В.О."]:
+		var p: Vector2 = directory[title]
+		_expect(hud._area_at(Vector3(p.x,0,p.y)) == title,"Street name at "+title)
+	var basin: MeshInstance3D = city.get_node("NevaBasin")
+	_expect(absf(basin.position.x-basin.mesh.size.x*.5-city.survey.basin_west) < .001,"Western water edge")
+	_expect(absf(basin.position.x+basin.mesh.size.x*.5-353) < .001,"Existing east seam")
 	for span in city.survey.north_links:
 		var center := Vector3((span[1]+span[3])*.5,0,(span[2]+span[4])*.5)
 		_expect(hud._area_at(center) == span[0],"Bridge area "+span[0])
@@ -59,7 +66,9 @@ func _run() -> void:
 	menu._pause()
 	menu._page("Карта")
 	await process_frame
-	for pair in [["Невский 28","Дом Зингера"],["Исаакиевская площадь 6","Мариинский дворец"],
+	for pair in [["Матисов остров","Матисов остров"],["Типография Академии наук","Типография Академии наук"],
+			["Полтавская улица","Полтавская улица"],["11-я линия В.О.","11-я линия В.О."],
+			["Невский 28","Дом Зингера"],["Исаакиевская площадь 6","Мариинский дворец"],
 			["Сенатская площадь 3","Синод"],["Кунсткамера","Университетская набережная"],
 			["Академия художеств","Университетская набережная 17"],
 			["Ватный остров","Ватный остров"],["Таможня","Тучкова набережная 4"],
@@ -86,6 +95,8 @@ func _run() -> void:
 		omit.append(agent.get_rid())
 	for npc in get_nodes_in_group(&"street_citizens"):
 		omit.append(npc.get_rid())
+	# Walk both timber footways over the Pryazhka.
+	_scan([[-391,-326.2],[-415,-326.2]],omit,[-3.8,3.8])
 	# North gate, Lower Swan Bridge, castle arch and the two pavements
 	# of the embankment across the Swan Canal and Fontanka.
 	_scan([[29,-644],[29,-592],[9,-592]],omit,[-.48,0.,.48])
@@ -187,6 +198,19 @@ func _run() -> void:
 	lines.append_array([[60,-517.82,74.29,-480.45],[61.45,-424.88,50.5,-383],
 			[-32,-339,-69,-332.8],[-367,-522,-430,-673.8],[-438,-681.7,-458.35,-684.732],
 			[46.5,-558.45,46.5,-588],[46.5,-588,85,-579.35],[85,-579.35,93.4,-559]])
+	# Every straight section added beyond the frozen street survey must
+	# also pass with an actual car. Test outgoing and return journeys.
+	var old_drives := lines.size()
+	for i in range(int(city.survey.core_paths),city.survey.paths.size()):
+		var path: Array = city.survey.paths[i]
+		for k in range(1,path.size()):
+			var a: Array = path[k-1]
+			var b: Array = path[k]
+			lines.append([a[0],a[1],b[0],b[1]])
+	_expect(lines.size()>old_drives,"No new streets to drive")
+	print("Driving ",lines.size()-old_drives," new straights both ways")
+	# Also traverse the aligned intersections without stopping.
+	lines.append_array([[-372,-326.2,-425,-326.2],[-420,-346,-496,-346],[-467,-362,-467,-305]])
 	for reverse in [false,true]:
 		await _drive(lines,reverse)
 	print("CAPITAL: ",failures," failures")
