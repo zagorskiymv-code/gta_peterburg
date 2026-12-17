@@ -7,6 +7,7 @@ const Citizen = preload("res://scripts/npc/citizen_npc.gd")
 const Mission = preload("res://scripts/systems/mission_manager.gd")
 const R1_WALKS := 4 + 8 + 6 # Matisov, 8th–11th Lines, Rozhdestvenskaya
 const R2_WALKS := 4 + 10 + 9 # New Admiralty, 12th–15th Lines, Peski
+const R3_WALKS := 5 + 11 + 13 # Salny Buyan, 16th–21st Lines, Nativity parish
 
 var _failures := 0
 var _deaths: Array[StringName] = []
@@ -99,7 +100,7 @@ func _test_citizen(world: Node) -> void:
 	var capital := world.get_node("Capital1899")
 	var plan: Dictionary = capital.survey
 	var extra: Array = plan.get("expanded_walks", [])
-	var expected_extra := R1_WALKS + R2_WALKS
+	var expected_extra := R1_WALKS + R2_WALKS + R3_WALKS
 	_expect(extra.size() == expected_extra, "Authored expansion resident routes")
 	var expected := 15 + 169 + 11 + expected_extra # fixed streets, survey, original approaches, extensions
 	var central := get_nodes_in_group(&"capital_residents")

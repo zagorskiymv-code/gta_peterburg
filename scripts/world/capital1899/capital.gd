@@ -56,6 +56,12 @@ const STREET_LABELS := {
 	"15-я линия В.О.":Vector2(-704.331,-501.735),
 	"Николаевская набережная":Vector2(-647.676,-427.465),
 	"Камская улица":Vector2(-721.211,-611.303),
+	"16-я линия В.О.":Vector2(-739.326,-473.736),
+	"17-я линия В.О.":Vector2(-743.207,-472.184),
+	"18-я линия В.О.":Vector2(-786.307,-464.637),
+	"19-я линия В.О.":Vector2(-790.188,-463.085),
+	"20-я линия В.О.":Vector2(-821.403,-425.827),
+	"21-я линия В.О.":Vector2(-825.284,-424.274),
 	"Большой проспект В.О.":Vector2(-570.426,-492.829),
 	"Средний проспект В.О.":Vector2(-596.840,-558.864),
 	"Малый проспект В.О.":Vector2(-620.564,-618.174),
@@ -138,6 +144,7 @@ func _expand_quarters() -> void:
 	var core_state := rng.state
 	preload("res://scripts/world/capital1899/center_extension.gd").new().build(self)
 	preload("res://scripts/world/capital1899/novo_admiralty.gd").new().build(self)
+	preload("res://scripts/world/capital1899/salny_buyan.gd").new().build(self)
 	rng.seed = core_seed
 	rng.state = core_state
 	for i in range(int(survey.core_lots),survey.lots.size()):
@@ -155,6 +162,8 @@ func _expand_quarters() -> void:
 		else:
 			_court(lot)
 	preload("res://scripts/world/capital1899/alexandrinsky.gd").build(self,survey.alexandrinsky)
+	preload("res://scripts/world/capital1899/vasily_fire_station.gd").build(self,survey.fire_station)
+	preload("res://scripts/world/capital1899/nativity_parish.gd").build(self,survey.peski_church,survey.peski_church_fence)
 	rng.seed = core_seed
 	rng.state = core_state
 
