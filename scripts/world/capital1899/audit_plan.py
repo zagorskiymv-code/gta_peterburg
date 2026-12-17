@@ -29,7 +29,7 @@ fixed = [
     (-273,-610,3.5,3.5,0), (-273,-587,3.5,3.5,0),  # Rostral columns
     (-125,-584,102,25,0), (-59,-605,20,19,0), (-208,-513,44,9,0),
     (-270,-405,39,42,0), (-289,-597,27,17,math.pi/2),
-    (36,-398,43,21,-math.atan(3/13)), (166,-360,28,13,0),
+    (30,-399.38,34,21,-math.atan(3/13)), (166,-360,28,13,0),
 ]
 replaced, = [lot for lot in plan["lots"] if lot[:2] == plan["replaced_island_house"]]
 plots = [outline(lot) for lot in [house for house in houses if house != replaced] + plan["palaces"] + plan["fort_houses"]
@@ -145,3 +145,60 @@ for a,b in rounds:
                for row in plan["pedestrians"]), (a,b)
 print(f"{len(anchors)} distinct northern banks, {len(plan['north_links'])} links, "
       f"{len(rounds)} open island itineraries")
+
+# Recheck relative ordering against named OSM controls. The input survey
+# uses the rotated metre grid; only relative positions, not absolute scale,
+# are carried across to the compressed campaign map.
+from street_links import GOSTINY, MARKET, STALL_Z
+
+
+def control(key, address):
+    row = source[key]
+    assert row[2] == address, (key, row[2])
+    raw = row[5][0]
+    c = Polygon(list(zip(raw[::2],raw[1::2]))).centroid
+    ca, sa = math.cos(.679), math.sin(.679)
+    return Point(c.x*ca+c.y*sa, -c.x*sa+c.y*ca)
+
+
+castle = control("238571", "Садовая улица 2")
+axis = [control(key, "Садовая улица "+number) for key,number in
+        [("1502558","12"),("66519271","22"),("66519293","26"),("66696073","29")]]
+assert all(a.x > b.x and a.y < b.y for a,b in zip([castle]+axis,axis))
+assert (control("1147588","Невский проспект 35").x < axis[1].x
+        < control("3798383","Невский проспект 39").x)
+assert (control("60203061","Невский проспект 48").x < axis[0].x
+        < control("16655507","Невский проспект 56").x)
+assert (control("96827444","улица Пестеля 2А").x >
+        control("97257516","улица Пестеля 1/12").x > castle.x)
+for prefix, group in [("Кадетская", [("14768756","3"),("28691306","5"),("28691441","9")]),
+                      ("1-я", [("1257272","4"),("84046088","6"),("84046012","8")])]:
+    side = [control(key,prefix+" линия В.О. "+number) for key,number in group]
+    assert side[0].y > side[1].y > side[2].y, prefix
+
+named = {row[0]:LineString(row[2]) for row in plan["street_names"]}
+for title, line in named.items():
+    assert streets.buffer(.003).covers(line) and line.distance(barriers) > 3, title
+sad = named["Садовая улица"]
+cadet = named["1-я линия В.О."]
+assert land.covers(sad) and land.covers(cadet) and land.covers(MARKET)
+assert surface("plazas").buffer(.002).covers(MARKET)
+assert sad.intersects(MARKET) and sad.distance(paths[16]) < .01
+assert sad.intersects(paths[0]) and sad.distance(Point(GOSTINY[:2])) > 17
+assert sad.buffer(2.6,cap_style=2).within(streets)
+assert cadet.intersects(paths[35]) and cadet.intersects(paths[36]) and cadet.distance(paths[67]) < .002
+for z in STALL_Z:
+    roof = outline([-59.6,z,5.8,3.2,0])
+    assert land.covers(roof) and roof.disjoint(occupied.union(walks).union(streets))
+assert len(plan["garden_spans"]) == 2
+for span in plan["garden_spans"]:
+    axis = LineString([span[:2],span[2:]])
+    assert axis.intersection(land).length < .002
+    assert all(land.boundary.distance(Point(p)) < .002 for p in axis.coords)
+    assert axis.buffer(4.4,cap_style=2).within(streets.union(walks).buffer(.002))
+    assert axis.distance(barriers) > 4.7
+assert paths[76].distance(streets.boundary) > 3
+assert not streets.union(walks).union(land).covers(Point(76,-559))
+assert surface("timber_streets").contains(Point(67.78,-583.22))
+assert all(Point(p).distance(barriers) > .4 for p in plan["lights"])
+print(f"{len(named)} named axes, two garden crossings, dry Sadovaya and paired V.O. lines")

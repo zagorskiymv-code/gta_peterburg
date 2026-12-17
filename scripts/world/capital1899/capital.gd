@@ -7,6 +7,7 @@ const Finish = preload("res://scripts/world/district_surfaces.gd")
 const Water = preload("res://scripts/world/water_death_zone.gd")
 const G = preload("res://scripts/world/district_geometry.gd")
 const Frontages = preload("res://scripts/world/isaac1899/frontages.gd")
+const ChainBridge = preload("res://scripts/world/capital1899/panteleimonovsky.gd")
 const IslandLandmarks = preload("res://scripts/world/capital1899/island_landmarks.gd")
 const AddressBook = preload("res://scripts/world/capital1899/addresses.json")
 const DESTINATIONS := {
@@ -20,15 +21,17 @@ const DESTINATIONS := {
 	"Главный штаб":Vector2(-102,-503), "Медный всадник":Vector2(-275,-475),
 	"Кронверк":Vector2(-151,-789), "Иоанновский мост":Vector2(-67,-752), "Петровские ворота":Vector2(-109,-730),
 	"Дворцовый мост":Vector2(-231,-581), "Троицкий мост":Vector2(-28,-694),
-	"Казанский собор":Vector2(-49,-408), "Гостиный двор":Vector2(36,-398),
+	"Казанский собор":Vector2(-49,-408), "Гостиный двор":Vector2(30,-399.38),
 	"Аничков мост":Vector2(104,-415), "Биржа":Vector2(-289,-597),
 	"Петропавловский собор":Vector2(-159.53,-720.51), "Николаевский вокзал":Vector2(166,-360),
 	"Исаакиевский сквер":Vector2(-269,-354), "Александровский сад":Vector2(-208,-500),
-	"Сенная площадь":Vector2(-59,-316), "Летний сад":Vector2(37,-605),
+	"Сенная площадь":Vector2(-57,-334.8), "Летний сад":Vector2(37,-605),
 	"Марсово поле":Vector2(-5,-618), "Мраморный дворец":Vector2(-31.5,-615.5),
 	"Эрмитажный мост":Vector2(-45.4,-636), "Зимний мост":Vector2(-45.4,-587.22),
 	"Полицейский мост":Vector2(-88.58,-459.44), "Казанский мост":Vector2(-12,-441.77),
 	"Михайловская площадь":Vector2(18.9,-489),
+	"1-й Инженерный мост":Vector2(46.5,-577.37), "Пантелеймоновский мост":Vector2(67.78,-583.22),
+	"Прачечный мост":Vector2(61,-647), "Симеоновский мост":Vector2(97.07,-519.7),
 	"Летний дворец Петра I":Vector2(41,-630), "Инженерный замок":Vector2(49,-540)
 }
 const POSITIONS := {"WinterPalace":Vector2(-125,-584),"GeneralStaff":Vector2(-102,-503),
@@ -42,6 +45,9 @@ const STREET_LABELS := {
 	"набережная Екатерининского канала":Vector2(3,-545), "Сенатская площадь":Vector2(-275,-467),
 	"Галерная улица":Vector2(-324,-420), "Ново-Исакиевская улица":Vector2(-314,-386),
 	"Тучкова набережная":Vector2(-330,-650),
+	"Пантелеймоновская улица":Vector2(115,-559), "Симеоновская улица":Vector2(122,-521.2),
+	"Гагаринская набережная":Vector2(102,-642.08), "Литейный проспект":Vector2(136,-581),
+	"1-я линия В.О.":Vector2(-392.1,-578), "Кадетская линия В.О.":Vector2(-388.4,-578),
 	"Миллионная улица":Vector2(-28,-603), "Думская улица":Vector2(7,-410),
 	"Почтамтская улица":Vector2(-309,-365), "Малая Морская улица":Vector2(-225,-365),
 	"Конногвардейский бульвар":Vector2(-322,-403), "Исаакиевская площадь":Vector2(-269,-369),
@@ -194,6 +200,7 @@ func _ground_plan() -> void:
 		_edge(line,true)
 	for line in survey.timber_rails:
 		_edge(line,true,true)
+	ChainBridge.new(self).build()
 
 
 func _sheet(key: String,y: float,mat: Material,ink: int) -> void:
@@ -262,17 +269,18 @@ func _edge(line: Array,bridge: bool,timber := false) -> void:
 				var pos := span*(float(j)/posts-.5)
 				_piece("boards",Vector3(0,.52,pos),Vector3(.21,1.08,.21),false,Vector3.ZERO,"box",115)
 			continue
+		var chain := bridge and span>13 and ChainBridge.is_chain_rail(survey.garden_spans[1],frame.origin)
 		var lower := .58 if bridge else 3.25
-		_piece("stone",Vector3.DOWN*lower*.5,Vector3(.54,lower,span+.18),true)
-		_piece("flags",Vector3.UP*.13,Vector3(.66,.27,span+.12))
+		_piece("boards" if chain else "stone",Vector3.DOWN*lower*.5,Vector3(.54,lower,span+.18),true)
+		_piece("boards" if chain else "flags",Vector3.UP*.13,Vector3(.66,.27,span+.12))
 		_piece("iron",Vector3.UP*.92,Vector3(.14,.11,span+.05),true)
 		var count := ceili(span/2.5)
 		for j in count:
 			var z := span*(float(j)/count-.5)
-			_piece("stone",Vector3(0,.52,z),Vector3(.41,1.08,.41),false,Vector3.ZERO,"box",110)
+			_piece("iron" if chain else "stone",Vector3(0,.52,z),Vector3(.41,1.08,.41),false,Vector3.ZERO,"box",110)
 			for k in range(1,5):
 				_piece("iron",Vector3(0,.58,z+span*k/(count*5.)),Vector3(.047,.69,.047),false,Vector3.ZERO,"box",62)
-		if bridge and span>13:
+		if bridge and span>13 and not chain:
 			for j in range(1,ceili(span/14)):
 				_piece("stone",Vector3(0,-1.7,j*14-span*.5),Vector3(1.7,3.2,2.4))
 	frame = Transform3D.IDENTITY
@@ -290,10 +298,13 @@ func _court(lot: Array, castle := false) -> void:
 	var tint: String = "rose" if castle else ["pearl","celadon","brick","cream"][kind]
 	var gap := 4.4
 	var wing := (w-gap)*.5
+	# Refit a street wing without changing its seeded sign draw or the
+	# finishes of all the following houses in the generation stream.
+	var sign_span := (float(lot[7])-gap)*.5 if lot.size()>7 else wing
 	var z := (d-thickness)*.5
 	for signum in [-1,1]:
 		var start := yard * Vector3(signum*(w+gap)*.25,0,z)
-		_house([start.x,start.z,wing,thickness,yaw,floors],tint,Facade.STREET_WING)
+		_house([start.x,start.z,wing,thickness,yaw,floors],tint,Facade.STREET_WING,"",sign_span)
 		var side := yard * Vector3(signum*(w-thickness)*.5,0,0)
 		_house([side.x,side.z,d-2*thickness,thickness,yaw-signum*PI/2,floors],tint,Facade.INNER_WING)
 	var back := yard * Vector3(0,0,-z)
@@ -378,7 +389,7 @@ func _court(lot: Array, castle := false) -> void:
 	frame = Transform3D.IDENTITY
 
 
-func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "") -> void:
+func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "", sign_span := 0.) -> void:
 	var monument := facade == Facade.MONUMENT
 	var wing := facade == Facade.STREET_WING or facade == Facade.INNER_WING
 	var x: float = lot[0]
@@ -402,7 +413,7 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "") ->
 		# Advance the original facade RNG even though the island work is
 		# selected by coordinates. Houses beyond the survey stay identical.
 		var sign_title := ""
-		if shop or (frontage and w>15 and rng.randf()<.32):
+		if shop or (frontage and maxf(w,sign_span)>15 and rng.randf()<.32):
 			sign_title = ["КНИГИ","ЧАЙ И КОФЕ","БУЛОЧНАЯ","МОДЫ","СУКНА","АПТЕКА"][rng.randi()%6]
 		wall = island_residential.shell(island,lot,wall,not wing)
 		_piece(wall,Vector3.UP*(h*.5-.09),Vector3(w,h+.27,d),true,Vector3.ZERO,"box",310)
@@ -466,7 +477,7 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "") ->
 					_piece("iron",Vector3(cx+s*2.08,4.99,face+.7),Vector3(.09,.09,1.44),false,Vector3.ZERO,"box",85)
 					_piece("stone",Vector3(cx+s*1.52,3.62,face+.68),Vector3(.31,.28,1.3),false,Vector3(-.44,0,0),"box",85)
 			_piece("iron",Vector3(-w*.5+.38,h*.5,face+.29),Vector3(.13,h,.13),false,Vector3.ZERO,"tube",85)
-			if shop or (frontage and w>15 and rng.randf()<.32):
+			if shop or (frontage and maxf(w,sign_span)>15 and rng.randf()<.32):
 				var title: String = ["КНИГИ","ЧАЙ И КОФЕ","БУЛОЧНАЯ","МОДЫ","СУКНА","АПТЕКА"][rng.randi()%6]
 				_sign(title if shop_title.is_empty() else shop_title,Vector3(0,3.37,face+.37),6)
 			if not wall in ["brick","burnt"]:
@@ -570,16 +581,16 @@ func _monuments() -> void:
 	shapes.statue = sculpture.roof_figure()
 	preload("res://scripts/world/capital1899/historic_architecture.gd").new(self).build()
 	# Gostiny Dvor has a walkable two-storey gallery.
-	_house([36,-398,43,21,PI-atan(3.0/13),2],"",Facade.MONUMENT)
-	_site(36,-398,PI-atan(3.0/13))
+	_house([30,-399.38,34,21,PI-atan(3.0/13),2],"",Facade.MONUMENT)
+	_site(30,-399.38,PI-atan(3.0/13))
 	for i in range(-7,8):
-		var x := i*3.
+		var x := i*2.4
 		_column(Vector3(x,0,14.4),6.6,.6)
 		for y in [3.23,6.6]:
-			_piece("cream",Vector3(x,y,12.58),Vector3(3.04,.34,4.85))
+			_piece("cream",Vector3(x,y,12.58),Vector3(2.42,.34,4.85))
 		for j in 9:
 			var a := (j+.5)*PI/9
-			_piece("trim",Vector3(x-1.5+cos(a)*1.48,1.79+sin(a)*1.42,14.4),Vector3(.58,.36,.63),false,Vector3(0,0,a+PI/2))
+			_piece("trim",Vector3(x-1.2+cos(a)*1.18,1.79+sin(a)*1.42,14.4),Vector3(.58,.36,.63),false,Vector3(0,0,a+PI/2))
 	_sign("ГОСТИНЫЙ ДВОРЪ",Vector3(0,6.84,15.1),11)
 	# Exchange and paired rostral columns.
 	# Keep the original monument wall-colour draw in the city seed stream.
@@ -626,12 +637,19 @@ func _southern_links() -> void:
 	for lot in [[-59,-235.8,20,6.6,PI,3],[76,-269,5,14,0,2],[-49,-163,39,13,0,3],[-48,-128,35,12,PI,2],[-11,-271,35,14,0,3],[46,-271,33,14,0,3],
 			[-8,-237,27,11,0,2],[43,-236,21,12,PI,2],[-9,-203,25,11,0,2],[45,-204,24,10,0,3]]:
 		_house(lot)
-	for x in [-87,-79,-71]:
-		_site(x,-310)
+	for z in [-349.,-345.6,-342.2]:
+		_site(-59.6,z)
 		_piece("boards",Vector3.UP*.56,Vector3(5,1.14,1.7),true)
-		_piece("green",Vector3.UP*2.72,Vector3(5.8,.2,3.23),false,Vector3(.19,0,0))
+		# A compact market row: paired sheet-metal pitches and a glazed
+		# transom above the open stalls, not copies of Kitner's full halls.
 		for side in [-1,1]:
-			_piece("bark",Vector3(side*2.33,1.6,0),Vector3(.12,2.86,.13))
+			_piece("iron",Vector3(side*2.33,1.43,0),Vector3(.12,2.86,.13))
+			_piece("green",Vector3(0,2.99,side*.77),Vector3(5.8,.12,1.63),false,Vector3(side*.27,0,0))
+			_piece("panes",Vector3(0,2.52,side*1.18),Vector3(5.14,.6,.04))
+			for y in [2.21,2.84]:
+				_piece("iron",Vector3(0,y,side*1.18),Vector3(5.36,.1,.11))
+			for j in range(-4,5):
+				_piece("iron",Vector3(j*.645,2.52,side*1.18),Vector3(.055,.65,.085),false,Vector3.ZERO,"box",85)
 		for j in 6:
 			_piece("boards",Vector3(j*.76-1.9,1.33,0),Vector3(.72,.47,1.33))
 	frame = Transform3D.IDENTITY
@@ -687,7 +705,7 @@ func _street_life() -> void:
 		[-40,-442,-20,-437],[0,-446,35,-438],[41,-423,83,-413],[123,-417,154,-410],
 		[-222,-450,-220,-413],[-144,-420,-116,-389],[-232,-365,-269,-365],
 		[-6,-604,-6,-628],[143,-518,143,-547],[-403,-558,-356,-578],
-		[-90,-307,-69,-307],[162,-372,179,-376]]
+		[-63.4,-347.9,-63.4,-338.5],[162,-372,179,-376]]
 	lines.append_array(survey.pedestrians)
 	lines.append_array([[125,-168,125,-137],[130,-127,157,-127],[193,-98,193,-135],
 		[150,-88,182,-88],[148,-99,148,-124],[130,-151,157,-151],[-268,-359,-270,-368],
@@ -765,6 +783,9 @@ func map_directory() -> Dictionary:
 		"Благовещенский мост":Vector2(-362,-474.5), "Канал Грибоедова":Vector2(1,-502),
 		"Набережная реки Фонтанки":Vector2(89,-539),
 		"Литейный мост":entries["Александровский мост"],
+		"улица Пестеля":STREET_LABELS["Пантелеймоновская улица"],
+		"улица Белинского":STREET_LABELS["Симеоновская улица"],
+		"мост Белинского":entries["Симеоновский мост"],
 		"Петровский остров":Vector2(-483,-786), "Артиллерийский остров":Vector2(-150,-785),
 		"Тучков буян":Vector2(-404,-719), "Заячий остров":Vector2(-154,-714),
 		"Васильевский остров":Vector2(-408,-611), "Петербургский остров":Vector2(-224,-804),
