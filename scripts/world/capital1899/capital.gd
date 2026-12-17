@@ -11,6 +11,9 @@ const ChainBridge = preload("res://scripts/world/capital1899/panteleimonovsky.gd
 const IslandLandmarks = preload("res://scripts/world/capital1899/island_landmarks.gd")
 const AddressBook = preload("res://scripts/world/capital1899/addresses.json")
 const DESTINATIONS := {
+	"Типография Академии наук":Vector2(-573.026,-499.329),
+	"Банный мост":Vector2(-403,-326.2), "Матисов остров":Vector2(-444,-344),
+	"Матисовы бани":Vector2(-431,-325), "Франко-Русский завод":Vector2(-484,-349),
 	"Николаевский мост":Vector2(-362,-474.5), "Знаменская площадь":Vector2(166,-378),
 	"Синий мост":Vector2(-269,-333), "Троицкая площадь":Vector2(-26,-764),
 	"Троицкий собор":Vector2(-12,-761), "Домик Петра I":Vector2(6,-733),
@@ -41,6 +44,17 @@ const POSITIONS := {"WinterPalace":Vector2(-125,-584),"GeneralStaff":Vector2(-10
 enum Facade { HOUSE, STREET_WING, INNER_WING, MONUMENT }
 const SHELLS := ["ochre","celadon","rose","chalk","pearl","cream"]
 const STREET_LABELS := {
+	"Калашниковский проспект":Vector2(313,-360.99),
+	"Матисов переулок":Vector2(-429.5,-332.5), "Заводская улица":Vector2(-453,-346),
+	"Перевозная улица":Vector2(-467,-318), "набережная реки Пряжки":Vector2(-418,-336),
+	"9-я линия В.О.":Vector2(-563.602,-530.024), "8-я линия В.О.":Vector2(-560.167,-531.398),
+	"11-я линия В.О.":Vector2(-607.241,-512.569), "10-я линия В.О.":Vector2(-603.805,-513.943),
+	"Большой проспект В.О.":Vector2(-570.426,-492.829),
+	"Средний проспект В.О.":Vector2(-596.840,-558.864),
+	"Малый проспект В.О.":Vector2(-620.564,-618.174),
+	"Невский проспект · за Знаменской площадью":Vector2(256,-356.5),
+	"Гончарная улица":Vector2(276,-320.09), "Полтавская улица":Vector2(311.5,-330),
+	"1-я Рождественская улица":Vector2(245,-372.88), "2-я Рождественская улица":Vector2(269,-394.11),
 	"Университетская набережная":Vector2(-359,-528), "Биржевая площадь":Vector2(-290,-599),
 	"набережная Екатерининского канала":Vector2(3,-545), "Сенатская площадь":Vector2(-275,-467),
 	"Галерная улица":Vector2(-324,-420), "Ново-Исакиевская улица":Vector2(-314,-386),
@@ -81,7 +95,8 @@ func _ready() -> void:
 	for key in AddressBook.data.nevsky:
 		var point: Array = AddressBook.data.nevsky[key].center
 		addresses[Vector2i(roundi(point[0]),roundi(point[1]))] = key
-	for lot in survey.lots:
+	for i in int(survey.core_lots):
+		var lot: Array = survey.lots[i]
 		if lot.slice(0,2) == survey.replaced_island_house:
 			# Consume the original 15 m non-shop house's palette and
 			# sign draws so unrelated facades retain their seeded finishes.
@@ -94,17 +109,40 @@ func _ready() -> void:
 			_house(lot,"rose",Facade.MONUMENT)
 		else:
 			_house(lot,"",Facade.HOUSE,"АПТЕКА" if osm == "102305449" else "")
-	for lot in survey.courts:
-		_court(lot)
+	for i in int(survey.core_courts):
+		_court(survey.courts[i])
 	_summer_quarter()
 	_monuments()
 	_modern_sites()
 	preload("res://scripts/world/capital1899/delta_architecture.gd").new(self).build()
 	_southern_links()
 	_east_courts()
+	_expand_quarters()
 	_street_life()
 	frame = Transform3D.IDENTITY
 	_flush()
+
+
+# Retain the original RNG sequence through the last campaign courtyard.
+# The expanded districts have their own per-coordinate palette: a later
+# extension cannot reshuffle either its neighbours or the southern town.
+func _expand_quarters() -> void:
+	var core_seed := rng.seed
+	var core_state := rng.state
+	preload("res://scripts/world/capital1899/center_extension.gd").new().build(self)
+	for i in range(int(survey.core_lots),survey.lots.size()):
+		var lot: Array = survey.lots[i]
+		rng.seed = hash(Vector2i(roundi(lot[0]*1000),roundi(lot[1]*1000)))
+		if lot.size()>6 and lot[6] == "academy_press":
+			preload("res://scripts/world/capital1899/academy_press.gd").build(self,lot)
+			continue
+		_house(lot,lot[6] if lot.size()>6 else "",Facade.HOUSE,lot[7] if lot.size()>7 else "")
+	for i in range(int(survey.core_courts),survey.courts.size()):
+		var lot: Array = survey.courts[i]
+		rng.seed = hash(Vector2i(roundi(lot[0]*1000),roundi(lot[1]*1000)))
+		_court(lot)
+	rng.seed = core_seed
+	rng.state = core_state
 
 
 func _prepare_palette() -> void:
@@ -151,8 +189,9 @@ func _ground_plan() -> void:
 	var river := MeshInstance3D.new()
 	river.name = "NevaBasin"
 	river.mesh = PlaneMesh.new()
-	river.mesh.size = Vector2(918,585)
-	river.position = Vector3(-106,-2.65,-582.5)
+	var west: float = survey.basin_west
+	river.mesh.size = Vector2(353-west,585)
+	river.position = Vector3((west+353)*.5,-2.65,-582.5)
 	var water := ShaderMaterial.new()
 	water.shader = preload("res://materials/canal_water.gdshader")
 	water.set_shader_parameter("river_exposure",.78)
@@ -303,13 +342,21 @@ func _court(lot: Array, castle := false) -> void:
 	# finishes of all the following houses in the generation stream.
 	var sign_span := (float(lot[7])-gap)*.5 if lot.size()>7 else wing
 	var z := (d-thickness)*.5
+	var side_floors := int(lot[8]) if lot.size()>8 else floors
+	var rear_floors := int(lot[9]) if lot.size()>9 else floors
+	var ratkov: bool = lot.size()>10 and lot[10]=="ratkov"
 	for signum in [-1,1]:
 		var start := yard * Vector3(signum*(w+gap)*.25,0,z)
-		_house([start.x,start.z,wing,thickness,yaw,floors],tint,Facade.STREET_WING,"",sign_span)
+		var street_lot := [start.x,start.z,wing,thickness,yaw,floors]
+		var shop := ""
+		if ratkov:
+			street_lot.append_array(["ratkov",signum])
+			shop = "ПОЛОТНО" if signum<0 else "МОДЫ"
+		_house(street_lot,tint,Facade.STREET_WING,shop,sign_span)
 		var side := yard * Vector3(signum*(w-thickness)*.5,0,0)
-		_house([side.x,side.z,d-2*thickness,thickness,yaw-signum*PI/2,floors],tint,Facade.INNER_WING)
+		_house([side.x,side.z,d-2*thickness,thickness,yaw-signum*PI/2,side_floors],tint,Facade.INNER_WING)
 	var back := yard * Vector3(0,0,-z)
-	_house([back.x,back.z,w,thickness,yaw,floors],tint,Facade.INNER_WING)
+	_house([back.x,back.z,w,thickness,yaw,rear_floors],tint,Facade.INNER_WING)
 	frame = yard
 	var h := floors*3.23+.52
 	_piece(tint,Vector3(0,(h+3.45)*.5,z),Vector3(gap,h-3.45,thickness),true)
@@ -415,6 +462,8 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "", si
 		wall = tint
 	var frontage := facade == Facade.HOUSE or facade == Facade.STREET_WING
 	var shop := frontage and absf(z+487-(x+208)*.23077)<27 and x>-190 and x<182 and w>=7 and w<27
+	if frontage and lot.size()>7 and not shop_title.is_empty():
+		shop = true
 	var island: String = "" if monument else island_residential.district(Vector2(x,z))
 	if not island.is_empty():
 		# Advance the original facade RNG even though the island work is
@@ -424,7 +473,7 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "", si
 			sign_title = ["КНИГИ","ЧАЙ И КОФЕ","БУЛОЧНАЯ","МОДЫ","СУКНА","АПТЕКА"][rng.randi()%6]
 		wall = island_residential.shell(island,lot,wall,not wing)
 		_piece(wall,Vector3.UP*(h*.5-.09),Vector3(w,h+.27,d),true,Vector3.ZERO,"box",310)
-		island_residential.build(self,lot,island,wall,frontage,wing,sign_title)
+		island_residential.build(self,lot,island,wall,frontage,wing,shop_title if not shop_title.is_empty() else sign_title)
 		return
 	_piece(wall,Vector3.UP*(h*.5-.09),Vector3(w,h+.27,d),true,Vector3.ZERO,"box",310)
 	_piece("stone",Vector3.UP*.36,Vector3(w+.14,.81,d+.15))
@@ -437,11 +486,19 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "", si
 		if wing and side%2: continue
 		frame = base.rotated_local(Vector3.UP,side*PI/2)
 		var length := w if side%2==0 else d
-		var face := (d if side%2==0 else w)*.5
+		var plane := (d if side%2==0 else w)*.5
+		var face := plane
 		var bays := maxi(2,roundi(length/2.85))
 		for j in bays:
 			var u := (float(j)+.5)*length/bays-length*.5
+			# The bend at the 1874–76 Ratkov-Rozhnov house is flanked
+			# by two projecting rectangular bays beside its arch. Carry
+			# the actual window meshes with them; no relief over glass.
+			var projecting: bool = side==0 and facade==Facade.STREET_WING and lot.size()>7 and lot[6]=="ratkov" and j==(0 if lot[7]>0 else bays-1)
+			if projecting:
+				_ratkov_bay(u,plane,length/bays,h,wall)
 			for floor_no in floors:
+				face = plane+.34 if projecting and floor_no>0 else plane
 				var entry := side==0 and floor_no==0 and j==bays/2
 				var y := 1.94+floor_no*3.23
 				if wing and floor_no>0 and (facade == Facade.INNER_WING or side!=0):
@@ -472,6 +529,7 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "", si
 					_piece("boards",Vector3(u,y+.32,face+.18),Vector3(1.22,.067,.04),false,Vector3.ZERO,"box",76)
 				if side==0:
 					_piece("trim",Vector3(u,y+1.12,face+.16),Vector3(1.7,.14,.35),false,Vector3.ZERO,"box",95)
+		face = plane
 		if side==0:
 			_piece("trim",Vector3(0,3.51,face+.14),Vector3(w,.2,.3))
 			if not monument and floors>=3 and w>14 and not wall in ["brick","burnt"]:
@@ -491,6 +549,23 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "", si
 				for s in [-1,1]:
 					_piece("trim",Vector3(s*(w*.5-.23),h*.5,face+.13),Vector3(.42,h,.25))
 	frame = Transform3D.IDENTITY
+
+
+func _ratkov_bay(x: float, z: float, width: float, height: float, wall: String) -> void:
+	var span := width-.82
+	_piece(wall,Vector3(x,(height+3.62)*.5,z+.155),Vector3(span,height-3.62,.37))
+	_piece("trim",Vector3(x,height-.29,z+.39),Vector3(span+.23,.32,.5))
+	_piece("slate",Vector3(x,height,z+.36),Vector3(span+.3,.27,.54))
+	for side in [-1,1]:
+		_piece("trim",Vector3(x+side*(span*.5-.09),(height+3.62)*.5,z+.38),Vector3(.17,height-3.62,.13))
+	for level in [1,2]:
+		var sill: float = level*3.23+.72
+		_piece("stone",Vector3(x,sill,z+.81),Vector3(span,.16,1.14),false,Vector3.ZERO,"box",106)
+		_piece("iron",Vector3(x,sill+1,z+1.33),Vector3(span,.065,.09),false,Vector3.ZERO,"box",87)
+		for edge in [-1,1]:
+			_piece("iron",Vector3(x+edge*span*.48,sill+1,z+.85),Vector3(.06,.07,1),false,Vector3.ZERO,"box",87)
+		for j in 9:
+			_piece("iron",Vector3(x+(j-4)*span*.12,sill+.5,z+1.33),Vector3(.047,1,.047),false,Vector3.ZERO,"box",64)
 
 
 func _column(at: Vector3,h: float,r: float) -> void:
@@ -691,7 +766,7 @@ func _east_courts() -> void:
 
 
 func _street_life() -> void:
-	for pair in survey.lights:
+	for pair in survey.lights + survey.expanded_lights:
 		var lamp := GasFixture.instantiate()
 		lamp.position = _point(pair[0],pair[1])
 		add_child(lamp)
@@ -704,6 +779,8 @@ func _street_life() -> void:
 	lines.append_array([[125,-168,125,-137],[130,-127,157,-127],[193,-98,193,-135],
 		[150,-88,182,-88],[148,-99,148,-124],[130,-151,157,-151],[-268,-359,-270,-368],
 		[165,-151,191,-151],[196,-178,196,-154],[97,-144,97,-176],[168,-126,187,-126]])
+	# Append after the eleven original campaign routes, not between them.
+	lines.append_array(survey.expanded_walks)
 	for i in lines.size():
 		var pair: Array = lines[i]
 		var path := Path3D.new()
@@ -768,6 +845,11 @@ func map_directory() -> Dictionary:
 			elif key == "49861780":
 				entries["Позднее «Англетер» · "+record.address] = point
 	entries.merge({
+		"Дом Ратьковых-Рожновых · Невский проспект 97":Vector2(264.55,-347.46),
+		"Дом Ратьковых-Рожновых · современный адрес: Невский проспект 95":Vector2(264.55,-347.46),
+		"проспект Бакунина":STREET_LABELS["Калашниковский проспект"],
+		"1-я Советская улица":STREET_LABELS["1-я Рождественская улица"],
+		"2-я Советская улица":STREET_LABELS["2-я Рождественская улица"],
 		"Невский проспект":Vector2(-59,-453), "Садовая улица":Vector2(69,-457),
 		"Екатерининский канал":Vector2(1,-502), "Зимняя канавка":Vector2(-45.4,-613),
 		"Зелёный мост":Vector2(-88.58,-459.44), "улица Якубовича":Vector2(-314,-386),

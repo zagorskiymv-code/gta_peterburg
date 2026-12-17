@@ -92,7 +92,30 @@ func _test_citizen(world: Node) -> void:
 	var citizens := get_nodes_in_group(&"street_citizens")
 	var clerk := world.get_node("PalaceEastQuarter/PalaceEastResidents/BindersClerk")
 	var workers := get_nodes_in_group(&"ap4_courtyard_workers")
-	_expect(workers.size() == 2 and citizens.size() == 96 + 13 + 12 + 16 and get_nodes_in_group(&"capital_residents").size() == 16 and get_nodes_in_group(&"region_residents").size() == 12 and citizens.has(clerk), "96 Petersburg residents, 13 in old Birmenburg 12 regional and 16 central residents")
+	# The original 16-person fixture predates the surveyed streets. Check
+	# against the authored routes, not against the live group's own size.
+	var capital := world.get_node("Capital1899")
+	var plan: Dictionary = capital.survey
+	var extra: Array = plan.get("expanded_walks", [])
+	var expected_extra := 4 + 8 + 6 if plan.has("expansion_areas") else 0 # Matisov, Vasilyevsky, Rozhdestvenskaya
+	_expect(extra.size() == expected_extra, "Authored expansion resident routes")
+	var expected := 15 + 169 + 11 + expected_extra # fixed streets, survey, original approaches, extensions
+	var central := get_nodes_in_group(&"capital_residents")
+	var regional := get_nodes_in_group(&"region_residents")
+	var east := world.get_node("EastBirmingham")
+	var birmenburg := citizens.filter(func(actor: Node): return actor.get_parent() == east)
+	_expect(citizens.size() == 96 + 13 + 12 + expected and birmenburg.size() == 13 and regional.size() == 12,
+			"96 Petersburg, 13 Birmenburg, 12 regional, %d capital residents" % expected)
+	_expect(workers.size() == 2 and citizens.has(clerk), "Both court workers and the binder's clerk are present")
+	for worker_name in ["NevaYardCarrier", "ArtisansErrand"]:
+		var worker := world.get_node_or_null("DistrictCitizenPopulation/CourtyardLanes/" + worker_name)
+		_expect(worker != null and workers.has(worker) and citizens.has(worker), "Named worker %s is alive" % worker_name)
+	_expect(plan.pedestrians.size() == 169 and central.size() == expected, "Original and new capital routes")
+	for i in expected:
+		var actor := capital.get_node_or_null("CapitalWalker%03d" % i) as Citizen
+		_expect(actor != null and actor.variation_seed == 4100+i and central.has(actor)
+				and citizens.has(actor), "Distinct living capital walker %d" % i)
+	print("POPULATION: ",citizens.size()," street citizens including ",central.size()," capital walkers")
 	var citizen: Citizen = world.get_node("CitizenTrial/Resident")
 	var partner: Citizen = world.get_node("CitizenTrial/Noble")
 	citizen._partner = partner
