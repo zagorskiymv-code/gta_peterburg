@@ -49,6 +49,7 @@ const STREET_LABELS := {
 	"Гагаринская набережная":Vector2(102,-642.08), "Литейный проспект":Vector2(136,-581),
 	"1-я линия В.О.":Vector2(-392.1,-578), "Кадетская линия В.О.":Vector2(-388.4,-578),
 	"Миллионная улица":Vector2(-28,-603), "Думская улица":Vector2(7,-410),
+	"Михайловская улица":Vector2(21.85,-460),
 	"Почтамтская улица":Vector2(-309,-365), "Малая Морская улица":Vector2(-225,-365),
 	"Конногвардейский бульвар":Vector2(-322,-403), "Исаакиевская площадь":Vector2(-269,-369),
 	"набережная реки Мойки":Vector2(-248,-337)
@@ -389,6 +390,16 @@ func _court(lot: Array, castle := false) -> void:
 	frame = Transform3D.IDENTITY
 
 
+# All lots, including the station, advance the same palette stream.
+func _register_lot(x: float, z: float, w: float, d: float, angle: float) -> String:
+	_site(x,z,angle)
+	footprints.append(frame.scaled_local(Vector3(w,1,d)))
+	var wall: String = SHELLS[rng.randi()%SHELLS.size()]
+	if (z > -352 or x>145 or z < -740) and rng.randf()<.58:
+		wall = "burnt" if rng.randf()<.5 else "brick"
+	return wall
+
+
 func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "", sign_span := 0.) -> void:
 	var monument := facade == Facade.MONUMENT
 	var wing := facade == Facade.STREET_WING or facade == Facade.INNER_WING
@@ -398,12 +409,8 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "", si
 	var d: float = lot[3]
 	var floors := int(lot[5])
 	var h := 3.23*floors+.52
-	_site(x,z,lot[4])
+	var wall := _register_lot(x,z,w,d,lot[4])
 	var base := frame
-	footprints.append(frame.scaled_local(Vector3(w,1,d)))
-	var wall: String = SHELLS[rng.randi()%SHELLS.size()]
-	if (z > -352 or x>145 or z < -740) and rng.randf()<.58:
-		wall = "burnt" if rng.randf()<.5 else "brick"
 	if not tint.is_empty():
 		wall = tint
 	var frontage := facade == Facade.HOUSE or facade == Facade.STREET_WING
@@ -598,13 +605,7 @@ func _monuments() -> void:
 		_site(-273,z)
 		footprints.append(frame.scaled_local(Vector3(3.5,1,3.5)))
 		island_landmarks.build_rostral_column()
-	_house([166,-360,28,13,PI,3],"",Facade.MONUMENT)
-	_site(166,-360,PI)
-	_piece("ochre",Vector3.UP*11,Vector3(5,9,5),true)
-	_piece("slate",Vector3.UP*15.61,Vector3(6,.5,6))
-	_piece("trim",Vector3(0,13,2.54),Vector3(2.8,.22,2.8),false,Vector3(PI/2,0,0),"tube")
-	_piece("iron",Vector3(.27,13.26,2.7),Vector3(.13,1.34,.08),false,Vector3(0,0,-.7))
-	_sign("НИКОЛАЕВСКІЙ ВОКЗАЛЪ",Vector3(0,4,6.86),13)
+	preload("res://scripts/world/capital1899/nikolaevsky_station.gd").new(self).build()
 	for s in [-1,1]:
 		for t in [-1,1]:
 			var p: Vector3 = Vector3(104,0,-415)+Vector3(1,0,.231).normalized()*s*10.8+Vector3(-.231,0,1).normalized()*t*11.85
@@ -786,6 +787,7 @@ func map_directory() -> Dictionary:
 		"Казанский остров":Vector2(-49,-430), "Спасский остров":Vector2(18.9,-489),
 		"остров Летний Сад":Vector2(37,-605)
 	})
+	entries["Николаевский вокзал · современный адрес: Невский проспект 85"] = entries["Николаевский вокзал"]
 	for title in STREET_LABELS:
 		entries[title] = STREET_LABELS[title]
 	var addresses := {"Зимний дворец":"Дворцовая набережная 38", "Адмиралтейство":"Адмиралтейский проезд 1",
