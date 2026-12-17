@@ -1,0 +1,58 @@
+name: 1899 expansion QA
+on:
+  push:
+    branches: [qa/expand1899-r1-readback-86cc3ee]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [optics_base,optics_game]
+    env:
+      SET: ${{ matrix.set }}
+      PAIR: "1"
+      BASE_SHA: "ea9b057f7f96638019c9d05b7e44f666739692cf"
+      BASE_TREE: "86377549d5244696aee452cfb1eb5be5d505edd4"
+      GAME_SHA: "86cc3eee4881e0d0cf0de13f81ddfe7685a17dad"
+      GAME_TREE: "3e5d966227fd5566a9b563950daabb2993633394"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          path: probe
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ env.BASE_SHA }}
+          path: base
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        if: env.PAIR == '1'
+        with:
+          persist-credentials: false
+          ref: ${{ env.GAME_SHA }}
+          path: game
+      - name: Install official Godot, verify pinned download
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          sudo apt-get -q update
+          sudo apt-get install -y --no-install-recommends xvfb xauth mesa-vulkan-drivers libvulkan1 python3-pil
+          curl -fLSs --retry 3 'https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip' -o godot.zip
+          echo '9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65  godot.zip' | sha512sum -c
+          unzip -q godot.zip
+          mv Godot_v4.7.2-stable_linux.x86_64 godot
+          chmod +x godot
+      - name: Matched compressed-map workload
+        run: bash probe/qa/run.sh
+      - name: Store paired measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mainmap-${{ matrix.set }}
+          retention-days: 2
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/measure/
