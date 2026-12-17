@@ -7,6 +7,7 @@ from shapely.ops import unary_union
 from historic_sites import outline
 from northern_islands import OBOLENSKY_ID
 from street_links import GOSTINY, MARKET, STALL_Z
+from peski_extension import ACCESS, EDGE_DOOR, audit as audit_peski
 
 root = Path(__file__).parent
 plan = json.loads((root / "plan.json").read_text())
@@ -36,6 +37,8 @@ fixed = [
 ]
 replaced, = [lot for lot in plan["lots"] if lot[:2] == plan["replaced_island_house"]]
 fixed.extend(plan['matisov_works'])
+fixed.extend(plan['admiralty_works'])
+fixed.extend(plan['alexandrinsky'])
 plots = [outline(lot) for lot in [house for house in houses if house != replaced] + plan["palaces"] + plan["fort_houses"]
          + plan["arsenal"] + plan["kaz_parts"] + plan["vatny_works"] + plan["trinity"] + fixed]
 occupied = unary_union(plots)
@@ -61,9 +64,15 @@ for i, (x,z,w,d,yaw,*_) in enumerate(houses):
     assert approach.disjoint(occupied), ("blocked front", i, x, z)
     ray = LineString([outward(.04),outward(5.5)])
     if not ray.intersects(streets):
-        assert ray.intersects(land.boundary), ("no public frontage", i, x, z)
-        quay_count += 1
-        continue
+        # The former quay door at the R1/R2 seam retains a continuous
+        # footway to the street, without moving the house or its entrance.
+        if (x,z) == EDGE_DOOR:
+            assert ACCESS.difference(walks.buffer(.002).union(streets.buffer(.002))).area < .001
+            assert ray.intersection(walks).length > ray.length-.15
+        else:
+            assert ray.intersects(land.boundary), ("no public frontage", i, x, z)
+            quay_count += 1
+            continue
     # Compare distance to road edges, not centerlines of unequal widths.
     front = Point(outward(.04))
     best = min(range(len(paths)),key=lambda j: front.distance(paths[j])-plan["widths"][j]/2)
@@ -253,9 +262,15 @@ print(f"{len(named)} named axes, two garden crossings, dry Sadovaya and paired V
 # No hidden sidewalk, quay or gas post interruption on a new resident path.
 from center_extension import audit as audit_center
 from mainland_extension import audit as audit_mainland
+from audit_island_mid import audit as audit_island_mid
 
 audit_center(plan,land,streets,walks,occupied,barriers)
-audit_mainland(plan,land,streets,walks,control)
+crossing = surface("peski_crossings")
+assert crossing.area > 8 and streets.buffer(.002).covers(crossing)
+assert not crossing.intersects(occupied) and land.covers(crossing)
+audit_mainland(plan,land,streets,walks,control,crossing)
+audit_peski(plan,land,streets,walks,control)
+audit_island_mid(plan,land,streets,walks,occupied,barriers)
 lamps = [Point(p) for p in plan["expanded_lights"]]
 for pole in lamps:
     assert land.contains(pole) and pole.distance(streets) > .6, ("wet or driving lane",pole)
@@ -266,3 +281,7 @@ for x,z,u,v in plan["expanded_walks"]:
     assert min(line.distance(obstacle) for obstacle in [barriers,occupied,*lamps]) > .45, line
 assert plan["basin_west"] <= land.bounds[0], "Land extends off the atlas"
 print(f"{len(lamps)} additional dry lights, {len(plan['expanded_walks'])} clear routes")
+
+from novo_admiralty import audit as audit_admiralty
+audit_admiralty(plan, land, streets, walks, occupied, barriers)
+print("New Admiralty: separate dry island, original river belt, bridge, works and pedestrian clearances")

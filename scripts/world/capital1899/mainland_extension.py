@@ -92,7 +92,7 @@ WALKS = [route(WEST,12,27,-5.92),route(EAST,31,12,5.93),
          route(FIRST,31,12,3.98),route(SECOND,51,80,-4.44)]
 
 
-def audit(plan,land,streets,walks,control):
+def audit(plan,land,streets,walks,control,crossing=None):
     """Test shipped geometry; don't infer navigability from painted labels."""
     from math import dist
     from shapely.geometry import LineString, Point
@@ -116,7 +116,12 @@ def audit(plan,land,streets,walks,control):
     for row in WALKS:
         rounded = [round(x,3) for x in row]
         assert rounded in plan["expanded_walks"]
-        assert walks.covers(LineString([rounded[:2],rounded[2:]])), row
+        path = LineString([rounded[:2],rounded[2:]])
+        if crossing is not None and row == WALKS[-1]:
+            assert path.intersection(crossing).length > 3, "Missing crossing of Slonovaya"
+            assert walks.union(crossing).buffer(.002).covers(path), row
+        else:
+            assert walks.covers(path), row
     for pole in LAMPS:
         rounded = [round(x,3) for x in pole]
         assert rounded in plan["expanded_lights"] and walks.covers(Point(rounded)), pole
