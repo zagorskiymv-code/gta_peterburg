@@ -31,6 +31,7 @@ func _palette() -> void:
 	palette_ready = true
 	city.finishes.quay_roof = Finish.make(Color("66736b"), Finish.Finish.SHEET_METAL)
 	city.finishes.quay_dark_roof = Finish.make(Color("4a5351"), Finish.Finish.SHEET_METAL)
+	city.finishes.rostral = Finish.make(Color("a5503b"), Finish.Finish.PLASTER)
 	city.finishes.quay_sash = Finish.make(Color("584c3e"), Finish.Finish.WOOD)
 	var order := CylinderMesh.new()
 	order.height = 1.0
@@ -82,6 +83,14 @@ func build(parent: Node3D, key: String, data: Dictionary) -> void:
 			var normal := Vector3(edge.y,0,-edge.x).normalized()
 			var front: bool = ring_index == 0 and normal.dot(forward) > .67
 			_wall(group, mid, -edge.angle(), edge.length(), h, int(data.levels), color_key, style, front, ring_index > 0)
+			if front and style == "collegia" and edge.length() >= .01:
+				# Detect the twelve forward projections from the two
+				# returns of each OSM bay, even on the skewed street wall.
+				var outward := Vector2(forward.x,forward.z)
+				var projection := (a-ring[i-2]).dot(outward)>.2 and (b-ring[(i+1)%ring.size()]).dot(outward)>.2
+				var local := basis.inverse()*(Vector3(mid.x,0,mid.y)-center)
+				var portal: bool = projection and local.z>0 and local.z<data.quay_span[1]/12.
+				_college_bay(mid,-edge.angle(),edge.length(),h,projection,portal)
 
 	# Profile-specific classical orders use low relief where the map is
 	# compressed. Cornices stay above apertures and columns sit between bays.
@@ -103,11 +112,6 @@ func build(parent: Node3D, key: String, data: Dictionary) -> void:
 			_drum(Vector3(-.03,h+.17,-.81),2.62,1.62,.76,"ochre",true)
 		"216655164":
 			_order(Vector3(-.1,0,3.15),2.5,.29,4,2.2,h-.48,.84,false)
-		"3170387":
-			for block in 12:
-				var z := (block-5.5)*1.62
-				city._piece("trim",Vector3(1.87,h-.065,z),Vector3(1.38,.58,.31),false,Vector3(0,PI/2,0),"gable",225)
-				city._piece("quay_dark_roof",Vector3(0,h+pitch+.19,z),Vector3(1.88,.21,1.32),false,Vector3.ZERO,"box",225)
 		"3296328":
 			# The tower rebuilt in 1948–49 would be anachronistic here.
 			# In 1899 only the squat drum and shallow cap were visible.
@@ -147,7 +151,7 @@ func _wall(group: Node3D, mid: Vector2, yaw: float, wide: float, h: float,
 	city._piece("stone",Vector3(0,.27,.005),Vector3(wide+.125,.54,.19),false,Vector3.ZERO,"box",310)
 	city._piece("trim",Vector3(0,h-.12,-.012),Vector3(wide+.14,.24,.35),false,Vector3.ZERO,"box",310)
 	city._piece("quay_roof",Vector3(0,h-.007,-.014),Vector3(wide+.18,.12,.43),false,Vector3.ZERO,"box",290)
-	if wide < 1.46:
+	if wide < 1.46 or (front and style == "collegia"):
 		return
 	var count := maxi(1,roundi(wide/(2.2 if courtyard else 1.72)))
 	if style == "obolensky" and front and wide > 12.0:
@@ -182,8 +186,39 @@ func _wall(group: Node3D, mid: Vector2, yaw: float, wide: float, h: float,
 						for row in [-1,0,1]:
 							city._piece("trim",Vector3(u+side*(bay-remaining)*.5,y+row*step*.24,-.055),
 									Vector3(remaining-.022,.061,.14),false,Vector3.ZERO,"box",93)
-			if front and style in ["academy","collegia"] and bay>1.45 and j>0 and level>0:
+			if front and style == "academy" and bay>1.45 and j>0 and level>0:
 				city._piece("trim",Vector3(u-bay*.5,y,-.021),Vector3(.22,step*.86,.31),false,Vector3.ZERO,"box",124)
+
+
+func _college_bay(mid: Vector2, yaw: float, width: float, h: float, projection: bool, portal: bool) -> void:
+	# The compressed eastern wall is 25 segments of only 0.58–1.1 m.
+	# Apply one reduced bay to each actual wall, not a row across its returns.
+	city._site(mid.x,mid.y,yaw)
+	var step := (h-.90)/3.
+	for level in 3:
+		var y := .64+step*(level+.5)
+		if portal and level == 0:
+			# One university entrance, not twelve eighteenth-century porches.
+			# Model the existing wall in relief; do not promise a new interior.
+			_entry(0,2.1,.72)
+			city._piece("trim",Vector3(0,2.24,-.113),Vector3(1.15,.17,.35))
+		else:
+			var pane := minf(width*.50,.49)
+			_window(0,y,pane,step*(.51 if level != 1 else .59),false,false)
+		if level > 0:
+			city._piece("trim",Vector3(0,y-step*.5,0),Vector3(width+.025,.095,.2),
+					false,Vector3.ZERO,"box",142)
+	if not projection:
+		return
+	for side in [-1,1]:
+		city._piece("trim",Vector3(side*(width*.5-.034),4.4,-.038),
+				Vector3(.089,3.71,.23),false,Vector3.ZERO,"box",180)
+	city._piece("trim",Vector3(0,h-.015,-.03),Vector3(1.23,1.1,.29),
+			false,Vector3.ZERO,"baroque_attic",225)
+	city._piece("quay_dark_roof",Vector3(0,h-.019,1.64),Vector3(1.51,1.16,2.56),
+			false,Vector3.ZERO,"gable",225)
+	city._piece("stone",Vector3(0,h+.458,-.179),Vector3(.34,.42,.074),
+			false,Vector3.ZERO,"sack",142)
 
 
 func _window(x: float, y: float, w: float, h: float, arched: bool, service: bool) -> void:
@@ -312,6 +347,47 @@ func build_exchange() -> void:
 func _doric(at: Vector3) -> void:
 	city._piece("trim",at+Vector3.UP*3.94,Vector3(.77,7.88,.77),true,Vector3.ZERO,"quay_shaft",315)
 	city._piece("trim",at+Vector3.UP*7.76,Vector3(1.02,.37,1.02),false,Vector3.ZERO,"box",230)
+
+
+func build_rostral_column() -> void:
+	# Two seated figures face north and south within the existing plinth.
+	# Keep the dimensions / collision and never add a modern gas flame.
+	var base: Transform3D = city.frame
+	city._piece("stone",Vector3.UP*1.26,Vector3(3.5,2.52,3.5),true)
+	city._piece("rostral",Vector3.UP*8,Vector3(2.45,12,2.45),false,Vector3.ZERO,"stack",300)
+	for i in 2:
+		city.frame = base.rotated_local(Vector3.UP,i*PI)
+		city._piece("trim",Vector3(0,2.52,1.455),Vector3(1.34,1.32,1.11),
+				false,Vector3.ZERO,"river_figure")
+	# Four opposing pairs: the first points to the Exchange and the Neva.
+	# Reduce the length and alternate the axis on each higher tier.
+	for tier in 4:
+		var y := 4.18+tier*2.52
+		var scale := 1.-tier*.126
+		var radius := 1.225-(y-2.)*(.19*2.45/12.)
+		for side in 2:
+			var yaw := (tier+1)*PI/2+side*PI
+			city.frame = base.rotated_local(Vector3.UP,yaw)
+			city._piece("copper",Vector3(0,y,radius-.16),Vector3(1.12,.99,1.77)*scale,
+					false,Vector3.ZERO,"rostrum")
+			# Applied anchors on the free faces, not running through the bows.
+			city.frame = base.rotated_local(Vector3.UP,yaw+PI/2)
+			city._piece("copper",Vector3(0,y,radius+.025),Vector3(.082,1.05,.08)*scale,
+					false,Vector3(-.039,0,0))
+			city._piece("copper",Vector3(0,y+.34*scale,radius+.02),Vector3(.66,.09,.08)*scale)
+			for k in [-1,1]:
+				city._piece("copper",Vector3(k*.169*scale,y-.37*scale,radius+.018),
+						Vector3(.47,.092,.084)*scale,false,Vector3(0,0,k*.63))
+	city.frame = base
+	city._piece("iron",Vector3.UP*14.25,Vector3(2.6,.7,2.6),false,Vector3.ZERO,"tube")
+	# The historical braziers sat on tripods, not on solid drums.
+	for leg in 3:
+		city.frame = base.rotated_local(Vector3.UP,leg*TAU/3.)
+		city._piece("copper",Vector3(0,14.91,.598),Vector3(.106,.701,.106),
+				false,Vector3(-.25,0,0),"tube")
+	city.frame = base
+	city._piece("copper",Vector3.UP*15.42,Vector3(1.61,.46,1.61),false,Vector3(PI,0,0),"stack")
+	city._piece("iron",Vector3.UP*15.68,Vector3(1.79,.13,1.79),false,Vector3.ZERO,"tube")
 
 
 func build_brick_hall(lot: Array, furnace: bool) -> void:

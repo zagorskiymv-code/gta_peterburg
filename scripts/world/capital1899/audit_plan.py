@@ -6,6 +6,7 @@ from shapely.geometry import Polygon, Point, LineString
 from shapely.ops import unary_union
 from historic_sites import outline
 from northern_islands import OBOLENSKY_ID
+from street_links import GOSTINY, MARKET, STALL_Z
 
 root = Path(__file__).parent
 plan = json.loads((root / "plan.json").read_text())
@@ -25,11 +26,13 @@ houses = plan["lots"] + plan["courts"]
 
 # Additional principal masonry envelopes authored in Godot (x,z,w,d,yaw).
 # Auxiliary decoration, stairs and overhanging cornices are not plot boundaries.
+gostiny = (*GOSTINY,-math.atan(3/13))
+station = (166,-360,28,13,0)
 fixed = [
     (-273,-610,3.5,3.5,0), (-273,-587,3.5,3.5,0),  # Rostral columns
     (-125,-584,102,25,0), (-59,-605,20,19,0), (-208,-513,44,9,0),
     (-270,-405,39,42,0), (-289,-597,27,17,math.pi/2),
-    (36,-398,43,21,-math.atan(3/13)), (166,-360,28,13,0),
+    gostiny, station,
 ]
 replaced, = [lot for lot in plan["lots"] if lot[:2] == plan["replaced_island_house"]]
 plots = [outline(lot) for lot in [house for house in houses if house != replaced] + plan["palaces"] + plan["fort_houses"]
@@ -105,6 +108,49 @@ for key, site in records['nevsky'].items():
     assert (z > -487+(x+208)*3/13) == (number%2 == 1), key
     assert any(Point(lot[:2]).distance(Point(x,z))<.002 and lot[5]==site['levels'] for lot in houses)
 
+# A single scale cannot fit these blocks. Preserve the order and side
+# of each frontage instead. In the bundled OSM survey, use the line
+# parallel to Nos 5 -> 41 through the midpoint of the opposite Duma /
+# Engelhardt frontages. Avoid the modern station annex as a bearing.
+# The campaign has its own rotated centreline from the rays.
+def osm_center(key):
+    rings = [list(zip(raw[::2], raw[1::2])) for raw in source[key][5]]
+    return Polygon(rings[0], rings[1:]).centroid.coords[0]
+
+
+def coordinates(point, origin, direction):
+    dx,dz = direction
+    x,z = point[0]-origin[0], point[1]-origin[1]
+    return (x*dx+z*dz, z*dx-x*dz)
+
+
+def vector(a, b):
+    return b[0]-a[0], b[1]-a[1]
+
+
+def street_order(points, origin, direction):
+    chain = [coordinates(p,origin,direction) for p in points]
+    assert all(a[0]<b[0] for a,b in zip(chain,chain[1:])), chain
+    return [side>0 for _,side in chain]
+
+
+reference = tuple((a+b)*.5 for a,b in zip(osm_center("16774540"),osm_center("7034614")))
+bearing = vector(osm_center("1027334"),osm_center("1588865"))
+start,corner = plan["rays"][0][:2]
+sites = {k:v["center"] for layer in records.values() for k,v in layer.items()}
+sites.update({"1147588":gostiny[:2], "2404499":station[:2]})
+assert source["1147588"][2] == "Невский проспект 35"
+assert source["2404499"][2] == "Невский проспект 85 литА"
+chains = [
+    ["1027334","419768","1028087","1268114","16774540","1147588","3798383","1588865","2404499"],
+    ["102305449","7034614","2873195","60203061","16655507"],
+]
+for group, ids in enumerate(chains):
+    reference_side = street_order(map(osm_center,ids), reference, bearing)
+    game_side = street_order([sites[key] for key in ids], start, vector(start,corner))
+    assert reference_side == game_side == [group==0]*len(ids), ids
+print(f"{sum(map(len,chains))} Nevsky landmarks in street order and on the correct side (OSM)")
+
 # The Moika continues under Blue Bridge, with a deck but no land fill.
 assert not land.contains(Point(-269,-333)) and streets.contains(Point(-269,-333))
 for lane in plan["moat_walks"]:
@@ -145,3 +191,59 @@ for a,b in rounds:
                for row in plan["pedestrians"]), (a,b)
 print(f"{len(anchors)} distinct northern banks, {len(plan['north_links'])} links, "
       f"{len(rounds)} open island itineraries")
+
+# Recheck relative ordering against named OSM controls. The input survey
+# uses the rotated metre grid; only relative positions, not absolute scale,
+# are carried across to the compressed campaign map.
+
+
+def control(key, address):
+    row = source[key]
+    assert row[2] == address, (key, row[2])
+    raw = row[5][0]
+    c = Polygon(list(zip(raw[::2],raw[1::2]))).centroid
+    ca, sa = math.cos(.679), math.sin(.679)
+    return Point(c.x*ca+c.y*sa, -c.x*sa+c.y*ca)
+
+
+castle = control("238571", "Садовая улица 2")
+axis = [control(key, "Садовая улица "+number) for key,number in
+        [("1502558","12"),("66519271","22"),("66519293","26"),("66696073","29")]]
+assert all(a.x > b.x and a.y < b.y for a,b in zip([castle]+axis,axis))
+assert (control("1147588","Невский проспект 35").x < axis[1].x
+        < control("3798383","Невский проспект 39").x)
+assert (control("60203061","Невский проспект 48").x < axis[0].x
+        < control("16655507","Невский проспект 56").x)
+assert (control("96827444","улица Пестеля 2А").x >
+        control("97257516","улица Пестеля 1/12").x > castle.x)
+for prefix, group in [("Кадетская", [("14768756","3"),("28691306","5"),("28691441","9")]),
+                      ("1-я", [("1257272","4"),("84046088","6"),("84046012","8")])]:
+    side = [control(key,prefix+" линия В.О. "+number) for key,number in group]
+    assert side[0].y > side[1].y > side[2].y, prefix
+
+named = {row[0]:LineString(row[2]) for row in plan["street_names"]}
+for title, line in named.items():
+    assert streets.buffer(.003).covers(line) and line.distance(barriers) > 3, title
+sad = named["Садовая улица"]
+cadet = named["1-я линия В.О."]
+assert land.covers(sad) and land.covers(cadet) and land.covers(MARKET)
+assert surface("plazas").buffer(.002).covers(MARKET)
+assert sad.intersects(MARKET) and sad.distance(paths[16]) < .01
+assert sad.intersects(paths[0]) and sad.distance(Point(GOSTINY[:2])) > 17
+assert sad.buffer(2.6,cap_style=2).within(streets)
+assert cadet.intersects(paths[35]) and cadet.intersects(paths[36]) and cadet.distance(paths[67]) < .002
+for z in STALL_Z:
+    roof = outline([-59.6,z,5.8,3.2,0])
+    assert land.covers(roof) and roof.disjoint(occupied.union(walks).union(streets))
+assert len(plan["garden_spans"]) == 2
+for span in plan["garden_spans"]:
+    axis = LineString([span[:2],span[2:]])
+    assert axis.intersection(land).length < .002
+    assert all(land.boundary.distance(Point(p)) < .002 for p in axis.coords)
+    assert axis.buffer(4.4,cap_style=2).within(streets.union(walks).buffer(.002))
+    assert axis.distance(barriers) > 4.7
+assert paths[76].distance(streets.boundary) > 3
+assert not streets.union(walks).union(land).covers(Point(76,-559))
+assert surface("timber_streets").contains(Point(67.78,-583.22))
+assert all(Point(p).distance(barriers) > .4 for p in plan["lights"])
+print(f"{len(named)} named axes, two garden crossings, dry Sadovaya and paired V.O. lines")

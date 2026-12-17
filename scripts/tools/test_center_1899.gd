@@ -73,6 +73,15 @@ func _run() -> void:
 			[-88.58,-459.44,"Полицейский мост"],[-12,-441.77,"Казанский мост"],
 			[18.9,-491,"Михайловская площадь"],[69,-457,"Садовая улица"],[165,-378,"Знаменская площадь"]]:
 		_check(hud._area_at(Vector3(sample[0],0,sample[1])) == sample[2],sample[2])
+	for sample in [[60,-517.82,"Садовая улица"],[55.65,-407,"Садовая улица"],
+			[21,-364.6,"Садовая улица"],[-57,-334.8,"Сенная площадь"],
+			[-392.1,-578,"1-я линия В.О."],[-388.4,-578,"Кадетская линия В.О."],
+			[46.5,-577.37,"1-й Инженерный мост"],[67.78,-583.22,"Пантелеймоновский мост"],
+			[61,-647,"Прачечный мост"],[97,-519.7,"Симеоновский мост"],
+			[115,-559,"Пантелеймоновская улица"],[122,-521,"Симеоновская улица"],
+			[136,-581,"Литейный проспект"],[102,-642,"Гагаринская набережная"]]:
+		_check(hud._area_at(Vector3(sample[0],0,sample[1])) == sample[2],"Street at "+str(sample))
+	_check(hud._area_at(Vector3(-59,0,-316)) != "Сенная площадь","Old market on the wrong bank")
 	_check("Екатерининского" in city.address_at(Vector2(13.3,-538.2)),"Period canal name")
 	_check("Ново-Исакиевская" in city.address_at(Vector2(-315,-380)),"Period street name")
 	var book: Dictionary = city.map_directory()
@@ -97,14 +106,16 @@ func _run() -> void:
 		var label: String = menu._map.search(entry[0],book)
 		_check(entry[1] in label,"%s returned %s" % [entry[0],label])
 	for pair in [["Знаменская площадь","Площадь Восстания"],["Николаевский вокзал","Московский вокзал"],
-			["Екатерининский канал","Канал Грибоедова"]]:
+			["Екатерининский канал","Канал Грибоедова"],["Пантелеймоновская улица","улица Пестеля"],
+			["Симеоновская улица","улица Белинского"],["Симеоновский мост","мост Белинского"]]:
 		_check(book.has(pair[0]) and book.has(pair[1]) and book[pair[0]] == book[pair[1]],str(pair))
 	menu._resume()
 	await physics_frame
 	var space: PhysicsDirectSpaceState3D = current_scene.get_world_3d().direct_space_state
 	# Two traversable bridges, no hidden ground or third bridge at the mouth.
 	for pair in [[-45.4,-636,true],[-45.4,-627,false],[-45.4,-607,false],[-45.4,-587.22,true],
-			[-40.44,-580.74,false],[-34.24,-577.29,false]]:
+			[-40.44,-580.74,false],[-34.24,-577.29,false],
+			[46.5,-577.37,true],[67.78,-583.22,true],[76,-559,false],[-57,-334.8,true]]:
 		var v := Vector3(pair[0],0,pair[1])
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(v+Vector3.UP,v-Vector3.UP,1))
 		_check(hit.is_empty() != pair[2],"Deck/water at "+str(v))
@@ -133,5 +144,20 @@ func _run() -> void:
 			_check(clear and floor_hit and absf(floor_hit.position.y)<.2,"Passage at "+str(p))
 			if not clear:
 				break
+	# Inspect both pavements under both portals. A walkable road centre
+	# alone would miss chains or piers blocking the narrow paths.
+	for span in city.survey.garden_spans:
+		var a := Vector3(span[0],0,span[1])
+		var b := Vector3(span[2],0,span[3])
+		var right := a.direction_to(b).cross(Vector3.UP)
+		for offset: float in [-3.91,3.91]:
+			for i in range(-4,105):
+				var p := a.lerp(b,i/100.)+right*offset+Vector3.UP*1.14
+				query.transform = Transform3D(Basis.IDENTITY,p)
+				var clear := space.intersect_shape(query,1).is_empty()
+				var ground := space.intersect_ray(PhysicsRayQueryParameters3D.create(p,p-Vector3.UP*1.6,1,exclude))
+				_check(clear and ground and absf(ground.position.y)<.2,"Bridge path at "+str(p))
+				if not clear:
+					break
 	print("CENTER 1899: ",checks," checks, ",failures," failures")
 	quit(int(failures > 0))

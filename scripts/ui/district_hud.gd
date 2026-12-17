@@ -27,10 +27,10 @@ const AREAS := [
 	[Rect2(-244,-553,65,58), "Адмиралтейство и Александровский сад"],
 	[Rect2(-339,-490,73,53), "Сенатская площадь"],
 	[Rect2(-314,-439,85,101), "Исаакиевская площадь"],
-	[Rect2(-85,-340,64,43), "Сенная площадь"],
 	[Rect2(91,-426,28,23), "Аничков мост"],
 	[Rect2(-74,-439,53,49), "Казанский собор"],
 	[Rect2(3,-421,64,45), "Гостиный двор"],
+	[Rect2(152,-370,28,16.5), "Николаевский вокзал"],
 	[Rect2(150,-387,49,46), "Знаменская площадь"],
 	[Rect2(12,-511,13,35), "Михайловская площадь"],
 	[Rect2(-410,-359,249,69), "Коломна"],
@@ -95,6 +95,7 @@ var _capital: Node
 var _hare_shore := PackedVector2Array()
 var _delta_shores: Array = []
 var _delta_spans: Array = []
+var _street_sections: Array = []
 var _area_announced_at: Dictionary[String, float] = {}
 var _clock := 0.0
 var _hint_fade: Tween
@@ -126,6 +127,18 @@ func configure(player: CharacterBody3D, driving: Node, riding: Node, atmosphere:
 	_delta_spans.clear()
 	for link in survey.north_links:
 		_delta_spans.append([Vector2(link[1],link[2]),Vector2(link[3],link[4]),link[5]*.5,link[0]])
+
+	_street_sections.clear()
+	for i in survey.garden_spans.size():
+		var span: Array = survey.garden_spans[i]
+		var name := "1-й Инженерный мост" if i == 0 else "Пантелеймоновский мост"
+		_street_sections.append([Vector2(span[0],span[1]),Vector2(span[2],span[3]),4.8,name,name])
+	for section in survey.street_names:
+		var points: Array = section[2]
+		for i in range(1,points.size()):
+			var a := Vector2(points[i-1][0],points[i-1][1])
+			var b := Vector2(points[i][0],points[i][1])
+			_street_sections.append([a,b,section[1],section[0],section[3] if section.size()>3 else section[0]])
 
 	var health_card := _card(Period.DARK, Period.BRASS, Vector4(12, 9, 12, 10))
 	health_card.name = "Health"
@@ -422,8 +435,17 @@ func _area_at(world: Vector3) -> String:
 		if absf(point.x+12)<5:
 			return "Казанский мост"
 		return "Аничков мост" if absf(point.x-104)<13 else "Невский проспект"
-	if point.distance_to(Geometry2D.get_closest_point_to_segment(point,Vector2(74.29,-480.45),Vector2(61.45,-424.88))) < 4.8:
-		return "Садовая улица"
+	if Rect2(-70,-350,34,21).has_point(point):
+		return "Сенная площадь"
+	if point.y < -325:
+		for section in _street_sections:
+			var start: Vector2 = section[0]
+			var end: Vector2 = section[1]
+			var closest := Geometry2D.get_closest_point_to_segment(point,start,end)
+			if point.distance_squared_to(closest) < section[2]*section[2]:
+				# The two numbered sides of a single V.O. street have
+				# separate addresses. Face north: Cadet Line is on the right.
+				return section[4] if (end-start).cross(point-start)>0 else section[3]
 	if point.x >= 162 and point.x <= 207 and point.y < -290 and (absf(point.y+400-(point.x-162))<12 or (point.x>188 and point.y>-373)):
 		return "Невский проспект"
 	if point.x < -215 and point.y > -290:

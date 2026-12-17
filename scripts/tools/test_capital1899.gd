@@ -182,6 +182,11 @@ func _run() -> void:
 			[-2,-799.273,58,-794.909],[136,-638,122,-741]])
 	# Winter Canal: Embankment and Millionnaya; Sadovaya between the two arches.
 	lines.append_array([[-60,-634.24,-31,-637.82],[-53.5,-584.2,-39,-589.6],[74.29,-480.45,61.45,-424.88]])
+	# Compressed city: approach the castle, cross both rivers from the
+	# Summer Garden and continue from First Line to the Tuchkov approach.
+	lines.append_array([[60,-517.82,74.29,-480.45],[61.45,-424.88,50.5,-383],
+			[-32,-339,-69,-332.8],[-367,-522,-430,-673.8],[-438,-681.7,-458.35,-684.732],
+			[46.5,-558.45,46.5,-588],[46.5,-588,85,-579.35],[85,-579.35,93.4,-559]])
 	for reverse in [false,true]:
 		await _drive(lines,reverse)
 	print("CAPITAL: ",failures," failures")
