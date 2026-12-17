@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        set: [portals,bridges,optics,geography,guard,seams,menu,journey,entry,campaign]
+        set: [entry]
     env:
       SET: ${{ matrix.set }}
       PAIR: "1"

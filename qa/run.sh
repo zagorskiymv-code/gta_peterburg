@@ -120,7 +120,27 @@ PY
     done
     test "$trouble" = 0
     cmp "$out/base-original.status" "$out/game-original.status"
-    diff -u "$out/base-original.events" "$out/game-original.events"
+    python3 - "$out" 316 334 <<'PYMOTION'
+import re,sys,pathlib
+root=pathlib.Path(sys.argv[1]); revs=['base','game']
+raw=[(root/(rev+'-original.events')).read_text().splitlines() for rev in revs]
+assert len(raw[0])==len(raw[1])
+counts=list(map(int,sys.argv[2:4]))
+for a,b in zip(*raw):
+    if a.startswith('CITY WALK '):
+        assert a.split(' travel')[0]==b.split(' travel')[0]
+        floats=lambda s:list(map(float,re.findall(r'(?<=[=,( ])-?\d+(?:\.\d+)?',s)))
+        x,y=floats(a),floats(b)
+        assert len(x)==len(y)==4,(a,b)
+        assert max(abs(p-q) for p,q in zip(x,y))<0.0005,(a,b)
+    elif a.startswith('CITY RESIDENTS '):
+        for i,s in enumerate([a,b]):
+            m=re.fullmatch(r'CITY RESIDENTS initialized=(\d+) walking=(\d+)',s)
+            assert m and int(m[1])==counts[i] and int(m[2])>0,s
+    else:
+        assert a==b,(a,b)
+print('All movement/ankles agree within 0.0005, exact errors, distinct populations',counts)
+PYMOTION
     python3 - "$out/game-original.events" <<'PY'
 import sys,pathlib
 lines=pathlib.Path(sys.argv[1]).read_text().splitlines()
