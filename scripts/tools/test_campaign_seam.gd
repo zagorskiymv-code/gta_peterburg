@@ -83,19 +83,33 @@ func _run() -> void:
 
 
 func _cross_seam(player: CharacterBody3D) -> void:
-	# Leave the old approach under normal input, then step back across it.
-	player.respawn_at(Vector3(20,.12,-289.05))
-	for direction in [0.,PI]:
-		player.camera_yaw = direction
-		for i in 16:
-			await physics_frame
-		Input.action_press(&"move_forward")
-		for i in 86:
-			await physics_frame
-		Input.action_release(&"move_forward")
-		var pos := player.global_position
-		var reached := pos.z < -290.35 if direction==0. else pos.z > -289.65
-		_check(player.is_on_floor() and reached,"Crossing at X=20: "+str(pos))
+	# Start just before each junction, then cross it on foot under normal
+	# input. The ramp is oblique; the other five mouths are north/south.
+	var mouths: Array[Vector3] = [LANDING]
+	for street_x in STREET_X:
+		mouths.append(Vector3(street_x,0,-290))
+	for mouth: Vector3 in mouths:
+		for direction: float in [1.0,-1.0]:
+			var axis := (Vector3(-33,0,-12).normalized() if mouth == LANDING else Vector3.FORWARD) * direction
+			var start := mouth - axis * .95
+			var query := PhysicsRayQueryParameters3D.create(start + Vector3.UP*2.,start - Vector3.UP*.2,1,[player.get_rid()])
+			var road := player.get_world_3d().direct_space_state.intersect_ray(query)
+			_check(not road.is_empty(),"Start has a real floor "+str(start))
+			if road.is_empty():
+				continue
+			start.y = road.position.y + .10
+			player.respawn_at(start)
+			player.camera_yaw = atan2(-axis.x,-axis.z)
+			for i in 16:
+				await physics_frame
+			_check(player.is_on_floor() and (player.global_position-mouth).dot(axis) < -.65,"Before seam "+str(mouth))
+			Input.action_press(&"move_forward")
+			for i in 120:
+				await physics_frame
+			Input.action_release(&"move_forward")
+			var position := player.global_position
+			var crossed := player.is_on_floor() and (position-mouth).dot(axis) > .65
+			_check(crossed,"Cross under input "+str(mouth)+" direction "+str(direction)+": "+str(position))
 
 
 func _clearance(player: CharacterBody3D) -> void:

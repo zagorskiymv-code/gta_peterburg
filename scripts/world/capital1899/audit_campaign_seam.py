@@ -49,7 +49,8 @@ def surface(plan, layer):
 
 def inventory(plan):
     items = Counter()
-    for key in ("lots", "courts", "palaces", "vatny_works", "fort_houses", "trinity", "arsenal", "kaz_parts", "matisov_works"):
+    for key in ("lots", "courts", "palaces", "vatny_works", "fort_houses", "trinity", "arsenal",
+                "kaz_parts", "matisov_works", "admiralty_works", "alexandrinsky"):
         for lot in plan.get(key, ()):
             if GUARD.intersects(outline(lot)):
                 items[key, tuple(lot)] += 1

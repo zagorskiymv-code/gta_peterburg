@@ -11,6 +11,7 @@ const ChainBridge = preload("res://scripts/world/capital1899/panteleimonovsky.gd
 const IslandLandmarks = preload("res://scripts/world/capital1899/island_landmarks.gd")
 const AddressBook = preload("res://scripts/world/capital1899/addresses.json")
 const DESTINATIONS := {
+	"Александринский приют для женщин · Большой проспект В.О. 49–51":Vector2(-673.487,-483.916),
 	"Типография Академии наук":Vector2(-573.026,-499.329),
 	"Банный мост":Vector2(-403,-326.2), "Матисов остров":Vector2(-444,-344),
 	"Матисовы бани":Vector2(-431,-325), "Франко-Русский завод":Vector2(-484,-349),
@@ -49,6 +50,12 @@ const STREET_LABELS := {
 	"Перевозная улица":Vector2(-467,-318), "набережная реки Пряжки":Vector2(-418,-336),
 	"9-я линия В.О.":Vector2(-563.602,-530.024), "8-я линия В.О.":Vector2(-560.167,-531.398),
 	"11-я линия В.О.":Vector2(-607.241,-512.569), "10-я линия В.О.":Vector2(-603.805,-513.943),
+	"12-я линия В.О.":Vector2(-653.228,-511.406),
+	"13-я линия В.О.":Vector2(-656.979,-509.906),
+	"14-я линия В.О.":Vector2(-700.580,-503.236),
+	"15-я линия В.О.":Vector2(-704.331,-501.735),
+	"Николаевская набережная":Vector2(-647.676,-427.465),
+	"Камская улица":Vector2(-721.211,-611.303),
 	"Большой проспект В.О.":Vector2(-570.426,-492.829),
 	"Средний проспект В.О.":Vector2(-596.840,-558.864),
 	"Малый проспект В.О.":Vector2(-620.564,-618.174),
@@ -130,6 +137,9 @@ func _expand_quarters() -> void:
 	var core_seed := rng.seed
 	var core_state := rng.state
 	preload("res://scripts/world/capital1899/center_extension.gd").new().build(self)
+	preload("res://scripts/world/capital1899/novo_admiralty.gd").new().build(self)
+	rng.seed = core_seed
+	rng.state = core_state
 	for i in range(int(survey.core_lots),survey.lots.size()):
 		var lot: Array = survey.lots[i]
 		rng.seed = hash(Vector2i(roundi(lot[0]*1000),roundi(lot[1]*1000)))
@@ -140,7 +150,11 @@ func _expand_quarters() -> void:
 	for i in range(int(survey.core_courts),survey.courts.size()):
 		var lot: Array = survey.courts[i]
 		rng.seed = hash(Vector2i(roundi(lot[0]*1000),roundi(lot[1]*1000)))
-		_court(lot)
+		if lot.size()>10 and lot[10]=="maslennikov":
+			preload("res://scripts/world/capital1899/maslennikov_house.gd").build(self,lot)
+		else:
+			_court(lot)
+	preload("res://scripts/world/capital1899/alexandrinsky.gd").build(self,survey.alexandrinsky)
 	rng.seed = core_seed
 	rng.state = core_state
 
@@ -209,6 +223,7 @@ func _ground_plan() -> void:
 	_sheet("lawns",.011,finishes.lawn,Map.Ink.PARK)
 	_sheet("plazas",.004,finishes.flags,Map.Ink.SQUARE)
 	_sheet("streets",.026,get_parent().paving,Map.Ink.STREET)
+	_sheet("peski_crossings",.029,finishes.setts,Map.Ink.STREET,false)
 	_sheet("timber_streets",.026,finishes.boards,Map.Ink.STREET)
 	_sheet("timber_walks",.105,finishes.boards,Map.Ink.WALK)
 	for pier in survey.piers:
@@ -243,7 +258,7 @@ func _ground_plan() -> void:
 	ChainBridge.new(self).build()
 
 
-func _sheet(key: String,y: float,mat: Material,ink: int) -> void:
+func _sheet(key: String,y: float,mat: Material,ink: int,collide := true) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for polygon in survey[key]:
@@ -265,7 +280,7 @@ func _sheet(key: String,y: float,mat: Material,ink: int) -> void:
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	part.set_meta(&"map_ink",ink)
 	add_child(part)
-	if key == "horizon":
+	if key == "horizon" or not collide:
 		return
 	var hit := CollisionShape3D.new()
 	hit.shape = part.mesh.create_trimesh_shape()
@@ -872,6 +887,8 @@ func map_directory() -> Dictionary:
 	entries["Николаевский вокзал · современный адрес: Невский проспект 85"] = entries["Николаевский вокзал"]
 	for title in STREET_LABELS:
 		entries[title] = STREET_LABELS[title]
+	for label in survey.expansion_destinations:
+		entries[label[0]] = Vector2(label[1][0],label[1][1])
 	var addresses := {"Зимний дворец":"Дворцовая набережная 38", "Адмиралтейство":"Адмиралтейский проезд 1",
 			"Главный штаб":"Дворцовая площадь 10","Казанский собор":"Казанская площадь 2",
 			"Гостиный двор":"Невский проспект 35",

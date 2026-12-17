@@ -1,0 +1,92 @@
+"""Compare two *successive* releases of the compressed city (Shapely 2.x).
+
+New homes, courts, street axes and real accessible land are counted once. A
+total for the whole city is not enough: each of the three districts must grow.
+Role areas are explicit exported polygons, not arbitrary coordinate cut-offs.
+For the southern campaign proof also run audit_campaign_seam.py against #40.
+"""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
+
+ROOT = Path(__file__).resolve().parents[3]
+PLAN = "scripts/world/capital1899/plan.json"
+
+
+def polygon(ring):
+    return Polygon(ring).buffer(0)
+
+
+def land(plan):
+    return unary_union([polygon(ring) for ring in plan["land"]])
+
+
+def coverage(old, new, tags):
+    before, after = land(old), land(new)
+    extra = after.difference(before)
+    assert extra.area > 0, "no additional dry land"
+    regions = dict(new["estate_shores"])
+    regions.update(dict(new["expansion_areas"]))
+    cells = []
+    for group in tags:
+        assert group and all(key in regions for key in group), group
+        cells.append(unary_union([polygon(regions[key]) for key in group]))
+    for i, area in enumerate(cells):
+        for other in cells[:i]:
+            assert area.intersection(other).area < .01, "overlapping district definitions"
+    # Difference is measured from the shipped polygons rounded to millimetres,
+    # not from a guessed width or the overseas distance of an actual street.
+    added = [extra.intersection(s) for s in cells]
+    assert all(geom.area > 1 for geom in added), [(tags[i], g.area) for i, g in enumerate(added)]
+    residual = extra.difference(unary_union(cells)).area
+    # Allow sub-millimetre polygon / constrained-triangulation roundoff, not
+    # a fourth block or a street surface claimed by no district's evidence.
+    assert residual < max(1., extra.area*0.00005), ("unattributed land",residual)
+    for name in ("paths","widths","pedestrians","expanded_walks","trees"):
+        prefix = old.get(name, [])
+        assert prefix == new[name][:len(prefix)], ("non-additive release", name)
+    for name in ("core_paths","core_lots","core_courts"):
+        extent = old.get(name,len(old[name.removeprefix("core_")]))
+        assert extent == new[name], ("changed original extent",name)
+    rows=[]
+    for group,zone,gain in zip(tags,cells,added):
+        count=lambda key:sum(zone.covers(Point(*row[:2])) for row in new[key][len(old.get(key,[])):])
+        paths=new["paths"][len(old["paths"]):]
+        axes=sum(LineString(path).intersection(zone).length>2. for path in paths)
+        dwellings,courts,routes = (count(k) for k in ("lots","courts","expanded_walks"))
+        assert axes and routes, (group,"new street or resident paths missing")
+        rows.append({"zone":group,"added_land_m2":round(gain.area,2),
+                     "new_street_axes_touching_zone":axes,"new_lots":dwellings,
+                     "new_courts":courts,"new_resident_routes":routes})
+    return {"aggregate_area_before_m2":round(before.area,2),
+            "aggregate_area_after_m2":round(after.area,2),
+            "unassigned_area_m2":round(residual,4),"zones":rows}
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    source=parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--base",help="Git revision of the immediately previous main")
+    source.add_argument("--base-plan",type=Path,help="plan.json from the immediately previous release")
+    parser.add_argument("--plan",type=Path,default=ROOT/PLAN,help="candidate plan.json (default: current game)")
+    parser.add_argument("--zone",action="append",required=True,nargs="+",
+                        help="one or more exact surveyed area names; repeat for center, island, mainland")
+    args=parser.parse_args()
+    if len(args.zone)!=3:
+        parser.error("supply exactly three independently surveyed sectors")
+    if args.base_plan:
+        old=json.loads(args.base_plan.read_bytes())
+    else:
+        sha=subprocess.check_output(["git","rev-parse","--verify","--end-of-options",args.base+"^{commit}"],
+                                    cwd=ROOT,text=True).strip()
+        old=json.loads(subprocess.check_output(["git","show",sha+":"+PLAN],cwd=ROOT))
+    new=json.loads(args.plan.read_bytes())
+    print(json.dumps(coverage(old,new,args.zone),ensure_ascii=False,indent=2))
+
+
+if __name__=="__main__":
+    main()
