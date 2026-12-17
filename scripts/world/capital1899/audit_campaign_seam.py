@@ -23,6 +23,8 @@ MOUTHS = [(-214, -260.09), (-72, -290), (-39, -290), (20, -290), (68, -290), (19
 GUARD = unary_union([box(-214, -290, 265, 140), *(Point(p).buffer(8) for p in MOUTHS)])
 LAYERS = ("land", "streets", "walks", "timber_walks", "timber_streets", "gardens",
           "quays", "plazas", "yardstone", "lawns", "avenue", "trunk")
+# The decorative crossings were added after the original twelve ground sheets.
+OVERLAYS = ("peski_crossings",)
 CORE = [
     "scenes/world/petersburg_district.tscn", "scenes/world/new_game.tscn",
     "scenes/world/district/main_street_block.tscn",
@@ -40,7 +42,8 @@ CORE = [
 
 def surface(plan, layer):
     parts = []
-    for ring in plan[layer]:
+    rings = plan.get(layer, ()) if layer in OVERLAYS else plan[layer]
+    for ring in rings:
         poly = Polygon(ring)
         if GUARD.intersects(poly):
             parts.append(poly.buffer(0).intersection(GUARD))
@@ -50,10 +53,26 @@ def surface(plan, layer):
 def inventory(plan):
     items = Counter()
     for key in ("lots", "courts", "palaces", "vatny_works", "fort_houses", "trinity", "arsenal",
-                "kaz_parts", "matisov_works", "admiralty_works", "alexandrinsky"):
+                "kaz_parts", "matisov_works", "admiralty_works", "alexandrinsky", "fire_station",
+                "salny_wings", "salny_annexes", "salny_piers"):
         for lot in plan.get(key, ()):
             if GUARD.intersects(outline(lot)):
                 items[key, tuple(lot)] += 1
+    if "salny_portal" in plan and GUARD.intersects(outline(plan["salny_portal"])):
+        items["salny_portal", tuple(plan["salny_portal"])] += 1
+    if "salny_bridge" in plan:
+        bridge = plan["salny_bridge"]
+        _, x, z, end_x, end_z, width = bridge
+        deck = LineString([(x, z), (end_x, end_z)]).buffer(width / 2, cap_style=2)
+        if GUARD.intersects(deck):
+            items["salny_bridge", tuple(bridge)] += 1
+    for span in plan.get("peski_church_fence", ()):
+        if GUARD.intersects(LineString(span)):
+            items["peski_church_fence", tuple(map(tuple, span))] += 1
+    if "peski_church_bounds" in plan:
+        bounds = plan["peski_church_bounds"]
+        if GUARD.intersects(Polygon(bounds)):
+            items["peski_church_bounds", tuple(map(tuple, bounds))] += 1
     for key in ("trees", "lights", "expanded_lights"):
         for point in plan.get(key, ()):
             if GUARD.covers(Point(point)):
@@ -88,7 +107,7 @@ def audit(read_base, files):
     old, new = inventory(before), inventory(after)
     if old != new:
         failures.append(f"campaign inventory removed: {old-new}; added: {new-old}")
-    for layer in LAYERS:
+    for layer in LAYERS + OVERLAYS:
         # A remeshed street can be split into different rings without changing
         # its coverage. Compare occupied area, not ring or triangle indices.
         diff = surface(before, layer).symmetric_difference(surface(after, layer))
@@ -97,7 +116,7 @@ def audit(read_base, files):
     if failures:
         raise SystemExit("\n".join(failures))
     print(f"Campaign seam OK: {len(files)} unchanged files, {len(MOUTHS)} approaches, "
-          f"{len(LAYERS)} surface layers, {sum(old.values())} nearby lots/props/routes")
+          f"{len(LAYERS)} surface layers, visual overlays: {len(OVERLAYS)}; {sum(old.values())} nearby lots/props/routes")
 
 
 def main():

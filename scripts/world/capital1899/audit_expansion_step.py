@@ -25,7 +25,32 @@ def land(plan):
     return unary_union([polygon(ring) for ring in plan["land"]])
 
 
-def coverage(old, new, tags):
+# Owners, people and lighting retain their save/load and generation ordinals.
+# Polygon lists for shared surfaces must *not* be compared by index: a valid
+# neighbouring parcel may retriangulate the same old street or quay.
+ANCHORED = (
+    "lots", "courts", "lights", "expanded_lights", "paths", "widths", "trees",
+    "pedestrians", "expanded_walks", "matisov_works", "vatny_works", "palaces",
+    "arsenal", "fort_houses", "north_links", "piers", "admiralty_works",
+    "alexandrinsky", "expansion_destinations",
+)
+
+
+def anchored_prefixes(old, new):
+    """Report retained rows, naming the exact first changed owner on failure."""
+    counts = {}
+    for key in ANCHORED:
+        if key not in old:  # an address book can start in a later release
+            continue
+        past, now = old[key], new.get(key)
+        assert isinstance(now,list) and len(now) >= len(past), ("truncated records",key)
+        for index,row in enumerate(past):
+            assert row == now[index], ("moved or reordered record",key,index)
+        counts[key] = len(past)
+    return counts
+
+
+def coverage(old, new, tags, preserve_existing=False):
     before, after = land(old), land(new)
     extra = after.difference(before)
     assert extra.area > 0, "no additional dry land"
@@ -62,7 +87,14 @@ def coverage(old, new, tags):
         rows.append({"zone":group,"added_land_m2":round(gain.area,2),
                      "new_street_axes_touching_zone":axes,"new_lots":dwellings,
                      "new_courts":courts,"new_resident_routes":routes})
-    return {"aggregate_area_before_m2":round(before.area,2),
+    retained = {}
+    if preserve_existing:
+        lost = before.difference(after).area
+        # Land coordinates in the actual game are rounded to millimetres.
+        # A re-triangulated junction may shed a sliver, not an old plot.
+        assert lost <= max(.01, before.length*.0005), ("old shoreline cut away",lost)
+        retained = {"removed_old_land_m2":round(lost,4),"anchored_records":anchored_prefixes(old,new)}
+    return {**retained,"aggregate_area_before_m2":round(before.area,2),
             "aggregate_area_after_m2":round(after.area,2),
             "unassigned_area_m2":round(residual,4),"zones":rows}
 
@@ -75,6 +107,9 @@ def main():
     parser.add_argument("--plan",type=Path,default=ROOT/PLAN,help="candidate plan.json (default: current game)")
     parser.add_argument("--zone",action="append",required=True,nargs="+",
                         help="one or more exact surveyed area names; repeat for center, island, mainland")
+    parser.add_argument("--preserve-existing",action="store_true",
+                        help="also require previous land, parcels, recorded houses, lamps and population identities "
+                             "to survive in place (second and later additive releases)")
     args=parser.parse_args()
     if len(args.zone)!=3:
         parser.error("supply exactly three independently surveyed sectors")
@@ -85,7 +120,7 @@ def main():
                                     cwd=ROOT,text=True).strip()
         old=json.loads(subprocess.check_output(["git","show",sha+":"+PLAN],cwd=ROOT))
     new=json.loads(args.plan.read_bytes())
-    print(json.dumps(coverage(old,new,args.zone),ensure_ascii=False,indent=2))
+    print(json.dumps(coverage(old,new,args.zone,args.preserve_existing),ensure_ascii=False,indent=2))
 
 
 if __name__=="__main__":
