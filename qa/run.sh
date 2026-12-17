@@ -73,6 +73,22 @@ case "$SET" in
       test "$(find "$out/$rev" -name '*.png' | wc -l)" = "$expected"
     done
     ;;
+  f2)
+    # This optional quest exists in the campaign only. Make the save and
+    # the complete warm cache in stock before each of two identical launches.
+    for rev in "${revs[@]}"; do
+      isolate "$rev-f2"
+      for phase in seed visit reload complete; do
+        tree="$rev"
+        if [[ $phase == seed ]]; then tree=base; fi
+        log="$out/$rev-$phase.log"
+        echo "Running $rev: petersburg_walk ($phase, source $tree)"
+        timeout 190 "$engine" --headless --path "$tree" --fixed-fps 60 --audio-driver Dummy --script res://scripts/tools/test_petersburg_walk.gd -- "$phase" > "$log" 2>&1 || { tail -50 "$log"; exit 1; }
+        check_log "$log"
+        grep -Fx "PETERSBURG WALK ($phase): 0 failures" "$log"
+      done
+    done
+    ;;
   entry)
     cmp base/scripts/tools/test_city_walking.gd game/scripts/tools/test_city_walking.gd
     trouble=0
