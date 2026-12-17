@@ -77,8 +77,13 @@ DESTINATIONS = [
 
 def audit(plan,land,streets,walks,control):
     assert walks.union(streets).buffer(.002).covers(ACCESS)
-    names = {row[0]:LineString(row[2]) for row in plan["street_names"]}
-    axes = [names[title] for title,*_ in NAMES]
+    # Later surveys append extensions with the same period names.
+    # Check each original section, not the last result of a name lookup.
+    axes = []
+    for title,_,axis in NAMES:
+        shipped, = [LineString(row[2]) for row in plan["street_names"] if row[0]==title and
+                    LineString(row[2]).hausdorff_distance(LineString(axis))<.002]
+        axes.append(shipped)
     greek, elephant, third, fourth = axes
     assert min(len(axis.coords) for axis in axes)>=2
     for (_,want), actual in zip(ROADS,axes):

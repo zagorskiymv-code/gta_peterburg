@@ -8,6 +8,7 @@ from historic_sites import outline
 from northern_islands import OBOLENSKY_ID
 from street_links import GOSTINY, MARKET, STALL_Z
 from peski_extension import ACCESS, EDGE_DOOR, audit as audit_peski
+from parish_extension import audit as audit_parish
 
 root = Path(__file__).parent
 plan = json.loads((root / "plan.json").read_text())
@@ -38,9 +39,13 @@ fixed = [
 replaced, = [lot for lot in plan["lots"] if lot[:2] == plan["replaced_island_house"]]
 fixed.extend(plan['matisov_works'])
 fixed.extend(plan['admiralty_works'])
+for key in ('salny_wings','salny_annexes','salny_piers'):
+    fixed.extend(plan[key])
 fixed.extend(plan['alexandrinsky'])
+fixed.extend(plan['fire_station'])
 plots = [outline(lot) for lot in [house for house in houses if house != replaced] + plan["palaces"] + plan["fort_houses"]
          + plan["arsenal"] + plan["kaz_parts"] + plan["vatny_works"] + plan["trinity"] + fixed]
+plots.append(Polygon(plan['peski_church_bounds']))
 occupied = unary_union(plots)
 # Allow only sub-centimetre discrepancies where rounded parts of one building meet.
 assert abs(sum(p.area for p in plots) - occupied.area) < .02
@@ -270,7 +275,10 @@ assert crossing.area > 8 and streets.buffer(.002).covers(crossing)
 assert not crossing.intersects(occupied) and land.covers(crossing)
 audit_mainland(plan,land,streets,walks,control,crossing)
 audit_peski(plan,land,streets,walks,control)
+audit_parish(plan,land,streets,walks,barriers,control)
 audit_island_mid(plan,land,streets,walks,occupied,barriers)
+from audit_island_west import audit as audit_west
+audit_west(plan,land,streets,walks,occupied,barriers)
 lamps = [Point(p) for p in plan["expanded_lights"]]
 for pole in lamps:
     assert land.contains(pole) and pole.distance(streets) > .6, ("wet or driving lane",pole)
@@ -285,3 +293,7 @@ print(f"{len(lamps)} additional dry lights, {len(plan['expanded_walks'])} clear 
 from novo_admiralty import audit as audit_admiralty
 audit_admiralty(plan, land, streets, walks, occupied, barriers)
 print("New Admiralty: separate dry island, original river belt, bridge, works and pedestrian clearances")
+
+from salny_buyan import audit as audit_salny
+audit_salny(plan,land,streets,walks,occupied,barriers,surface("horizon"))
+print("Salny Buyan: separate historical loading island, cast-iron crossing and three open portals")
