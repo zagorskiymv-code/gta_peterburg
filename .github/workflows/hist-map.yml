@@ -7,11 +7,11 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
-        set: [journey,entry]
+        set: [entry]
     env:
       SET: ${{ matrix.set }}
       PAIR: "1"

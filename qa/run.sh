@@ -74,6 +74,7 @@ case "$SET" in
     ;;
   entry)
     cmp base/scripts/tools/test_city_walking.gd game/scripts/tools/test_city_walking.gd
+    trouble=0
     for rev in "${revs[@]}"; do
       isolate "$rev-original"
       log="$out/$rev-original.log"
@@ -97,18 +98,26 @@ import sys
 src=(Path(sys.argv[1])/"scripts/tools/test_city_walking.gd").read_text()
 mark='\t\tfor tick in 20:'
 assert src.count(mark)==1
-p={"duma":"14, .26, -436","station":"143, .26, -405.98"}[sys.argv[2]]
+p,bearing={"duma":("9.4, .26, -418","11.,-43."),"station":("165, .26, -378","-1.,0.")}[sys.argv[2]]
 start=f"""\t\t_player.respawn_at(Vector3({p}))
-\t\t_player.camera_yaw = atan2(-13.,-3.)
+\t\t_player.camera_yaw = atan2({bearing})
 \t\t_player._update_camera_pivot()
 """
+extra="""\t\tif tick % 10 == 0:
+\t\t\tfor j in _player.get_slide_collision_count():
+\t\t\t\tvar hit := _player.get_slide_collision(j)
+\t\t\t\tif absf(hit.get_normal().y) < 0.9:
+\t\t\t\t\tprint("BLOCKER ", label," at ", tick," player=", _player.global_position," collider=", hit.get_collider().get_path(), " norm=",hit.get_normal())
+"""
+src=src.replace('\t\t_sample(_player)',extra+'\t\t_sample(_player)')
 Path(sys.argv[3]).write_text(src.replace(mark,start+mark))
 PY
-        timeout 190 "$engine" --headless --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$tmp" > "$log" 2>&1 || { cat "$log"; exit 1; }
-        check_log "$log"
+        timeout 190 "$engine" --headless --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$tmp" > "$log" 2>&1 || trouble=1
+        check_log "$log" || trouble=1
         cat "$log"
       done
     done
+    test "$trouble" = 0
     cmp "$out/base-original.status" "$out/game-original.status"
     diff -u "$out/base-original.events" "$out/game-original.events"
     python3 - "$out/game-original.events" <<'PY'
