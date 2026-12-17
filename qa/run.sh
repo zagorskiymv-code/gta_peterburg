@@ -59,7 +59,7 @@ case "$SET" in
       done
     done
     ;;
-  optics|bridges)
+  optics|bridges|portals)
     for rev in "${revs[@]}"; do
       isolate "$rev-optics"
       mkdir -p "$out/$rev"
@@ -68,6 +68,7 @@ case "$SET" in
         --script "$probe/optics.gd" -- --out="$out/$rev" 2>&1 | tee "$out/$rev.log"
       check_log "$out/$rev.log"
       expected=11
+      if [[ $SET == portals ]]; then expected=6; fi
       if [[ $SET == optics ]]; then expected=16; fi
       test "$(find "$out/$rev" -name '*.png' | wc -l)" = "$expected"
     done

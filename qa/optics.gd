@@ -65,7 +65,14 @@ func _run() -> void:
 	paused = true
 	if rendered:
 		_require(RenderingServer.get_current_rendering_method() == "forward_plus", "Forward+ required")
-	if OS.get_environment("SET") == "optics":
+	if OS.get_environment("SET") == "portals":
+		await _scene("Portal", Vector3(50.4,3.8,-587.1), Vector3(76,4.7,-581.37), 720, false)
+		await _scene("PortalOpposite", Vector3(85.1,2.1,-579.4), Vector3(64,3.2,-584.2), 720, false)
+		await _scene("StationOblique", Vector3(153,4,-382), Vector3(163,7,-365), 720, false)
+		await _scene("IsaacFront", Vector3(-269,5,-361), Vector3(-270,18,-405), 720, false)
+		await _scene("PalaceFront", Vector3(-112,4,-523), Vector3(-125,10,-584), 720, false)
+		await _scene("StaffFront", Vector3(-126,4,-563), Vector3(-102,8,-503), 720, false)
+	elif OS.get_environment("SET") == "optics":
 		await _scene("Duma", Vector3(16,3.8,-435), Vector3(1,7,-422), 720, false)
 		await _scene("DumaProfile", Vector3(-9,6,-437), Vector3(3,8,-420), 720, false)
 		await _scene("Gostiny", Vector3(37,3.2,-430), Vector3(30,4,-411), 720, false)

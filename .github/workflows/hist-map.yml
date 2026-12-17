@@ -7,18 +7,18 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 24
     strategy:
       fail-fast: false
       matrix:
-        set: [entry]
+        set: [portals,bridges,optics,geography,guard,seams,menu,journey,entry]
     env:
       SET: ${{ matrix.set }}
       PAIR: "1"
       BASE_SHA: "09e6fb746b8702cfcebde4826954bd9ca8d7c54c"
       BASE_TREE: "7edb89261eb7a4d0d14bc1f0d5331a3a2e690d17"
-      GAME_SHA: "4d033211799a8e226c1380eb7aba6007e935a65a"
-      GAME_TREE: "97bfde265abd027047719b9abbe373ab63009e5a"
+      GAME_SHA: "da07f5fa4da0b7a2af8c60de495a2d6858e90f4b"
+      GAME_TREE: "86377549d5244696aee452cfb1eb5be5d505edd4"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
