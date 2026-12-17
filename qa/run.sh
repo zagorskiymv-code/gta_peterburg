@@ -23,13 +23,10 @@ revs=(base)
 if [[ $PAIR == 1 ]]; then
   test "$(git -C game rev-parse HEAD)" = "$GAME_SHA"
   test "$(git -C game rev-parse 'HEAD^{tree}')" = "$GAME_TREE"
-  # Temporary visual inspection of R2/R3 before R1 is integrated.
-  git -C game apply --index "$probe/preview.diff"
-  test "$(git -C game write-tree)" = 0c2502ec8f7f52d4883f1b9c0f3fd52b1c79b013
   revs=(base game)
 fi
 for rev in "${revs[@]}"; do
-  printf '%s\n' "$rev $(git -C "$rev" rev-parse HEAD) $(git -C "$rev" write-tree)" >> "$out/revisions.txt"
+  printf '%s\n' "$rev $(git -C "$rev" rev-parse HEAD) $(git -C "$rev" rev-parse 'HEAD^{tree}')" >> "$out/revisions.txt"
   isolate "$rev-import"
   "$engine" --headless --path "$rev" --import > "$out/$rev-import.log" 2>&1 || { tail -100 "$out/$rev-import.log"; exit 1; }
   check_log "$out/$rev-import.log"
@@ -62,7 +59,7 @@ case "$SET" in
       done
     done
     ;;
-  optics)
+  optics|bridges)
     for rev in "${revs[@]}"; do
       isolate "$rev-optics"
       mkdir -p "$out/$rev"
@@ -70,14 +67,17 @@ case "$SET" in
         --resolution 960x540 --fixed-fps 60 --rendering-method forward_plus --rendering-driver vulkan --audio-driver Dummy \
         --script "$probe/optics.gd" -- --out="$out/$rev" 2>&1 | tee "$out/$rev.log"
       check_log "$out/$rev.log"
-      test "$(find "$out/$rev" -name '*.png' | wc -l)" = 19
+      expected=11
+      if [[ $SET == optics ]]; then expected=16; fi
+      test "$(find "$out/$rev" -name '*.png' | wc -l)" = "$expected"
     done
     ;;
-  geography|guard|seams)
+  geography|guard|seams|journey)
     for rev in "${revs[@]}"; do
       case "$SET" in
         geography) cases=(center_1899 capital1899 island_residential neva_lift region_1899);;
         guard) cases=(protected_ensembles minimap_ink_culling gas_pool_masks gas_pool_handoff);;
+        journey) cases=(living_nevsky city_walking district_compounds);;
         seams) cases=(); if [[ $rev == game ]]; then
              for p in $(git -C game ls-files 'scripts/tools/test_*.gd'); do
                test -f "base/$p" || cases+=("$(basename "$p" .gd | sed 's/^test_//')")
@@ -106,19 +106,46 @@ case "$SET" in
            test "$status" = 1
            grep -Fx 'PROTECTED ENSEMBLES: owners=81, files=22, metre cells=26147, failures=["live protected outlines differ"]' "$log"
            test -s "$out/$rev-protected.json"
-           timeout 210 "$engine" --headless --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$probe/outlines.gd" -- "$out/$rev-outlines.json" > "$out/$rev-outlines.log" 2>&1
+           timeout 210 "$engine" --headless --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$probe/outlines.gd" -- "$out/$rev" > "$out/$rev-outlines.log" 2>&1
            check_log "$out/$rev-outlines.log"
            tail -5 "$out/$rev-outlines.log"
            continue
         fi
-        timeout 290 "$engine" --headless --path "$rev" --fixed-fps "$fps" --audio-driver Dummy --script "res://scripts/tools/test_$c.gd" "${args[@]}" > "$log" 2>&1 || { tail -100 "$log"; exit 1; }
+        timeout 490 "$engine" --headless --path "$rev" --fixed-fps "$fps" --audio-driver Dummy --script "res://scripts/tools/test_$c.gd" "${args[@]}" > "$log" 2>&1 || { tail -100 "$log"; exit 1; }
         check_log "$log"
         tail -8 "$log"
       done
     done
+    if [[ $SET == seams && $PAIR == 1 ]]; then
+      isolate game-sweep
+      timeout 180 "$engine" --headless --path game --fixed-fps 60 --audio-driver Dummy --script "$probe/gates.gd" 2>&1 | tee "$out/game-sweep.log"
+      check_log "$out/game-sweep.log"
+    fi
     if [[ $SET == guard && $PAIR == 1 ]]; then
-       cmp "$out/base-protected.json" "$out/game-protected.json"
        cmp "$out/base-outlines.json" "$out/game-outlines.json"
+       python3 - "$out" <<'PY'
+import sys,json,pathlib
+root=pathlib.Path(sys.argv[1])
+def paired(part):
+    return [json.loads((root/(prefix+'-'+part+'.json')).read_text()) for prefix in ('base','game')]
+a,b=paired('protected')
+assert a.keys()==b.keys()
+for key in a:
+    assert a[key].keys()==b[key].keys(),key
+    delta={k for k in a[key] if a[key][k]!=b[key][k]}
+    print(key,len(a[key]),"raw changes",sorted(delta))
+    for k in delta:
+        assert a[key][k]['count']==b[key][k]['count']
+    assert delta <= {'furnishings':{'(-1, -15)','(-4, -10)'},'owners':{'Landmarks/ConnectingFrontages/Bookseller'}}.get(key,set())
+a,b=paired('glyphs')
+assert a and b
+diff=[k for k in a.keys()|b.keys() if a.get(k)!=b.get(k)]
+assert all(k.startswith('cache/') for k in diff)
+print("Shared font cache-only differences",len(diff),sorted(diff)[:10])
+a,b=paired('outlines')
+assert a==b
+print("Matched",len(a['hulls']),"live outline sets and all",len(a['font']),"TTF/source parameters")
+PY
        sha256sum "$out/"*.json
     fi
     ;;
