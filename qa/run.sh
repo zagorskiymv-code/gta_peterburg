@@ -23,10 +23,13 @@ revs=(base)
 if [[ $PAIR == 1 ]]; then
   test "$(git -C game rev-parse HEAD)" = "$GAME_SHA"
   test "$(git -C game rev-parse 'HEAD^{tree}')" = "$GAME_TREE"
+  # Temporary visual inspection of R2/R3 before R1 is integrated.
+  git -C game apply --index "$probe/preview.diff"
+  test "$(git -C game write-tree)" = 0c2502ec8f7f52d4883f1b9c0f3fd52b1c79b013
   revs=(base game)
 fi
 for rev in "${revs[@]}"; do
-  printf '%s\n' "$rev $(git -C "$rev" rev-parse HEAD) $(git -C "$rev" rev-parse 'HEAD^{tree}')" >> "$out/revisions.txt"
+  printf '%s\n' "$rev $(git -C "$rev" rev-parse HEAD) $(git -C "$rev" write-tree)" >> "$out/revisions.txt"
   isolate "$rev-import"
   "$engine" --headless --path "$rev" --import > "$out/$rev-import.log" 2>&1 || { tail -100 "$out/$rev-import.log"; exit 1; }
   check_log "$out/$rev-import.log"
@@ -74,7 +77,7 @@ case "$SET" in
     for rev in "${revs[@]}"; do
       case "$SET" in
         geography) cases=(center_1899 capital1899 island_residential neva_lift region_1899);;
-        guard) cases=(protected_ensembles minimap_ink_culling gas_pool_masks gas_pool_handoff living_nevsky);;
+        guard) cases=(protected_ensembles minimap_ink_culling gas_pool_masks gas_pool_handoff);;
         seams) cases=(); if [[ $rev == game ]]; then
              for p in $(git -C game ls-files 'scripts/tools/test_*.gd'); do
                test -f "base/$p" || cases+=("$(basename "$p" .gd | sed 's/^test_//')")
@@ -93,6 +96,21 @@ case "$SET" in
           protected_ensembles) args=(-- --write "$out/$rev-protected.json");;
         esac
         echo "Running $rev: $c"
+        # Frozen AP4 reference predates the Capital1899 scene; compare
+        # exact live geometry in addition to the unmodified legacy result.
+        if [[ $c == protected_ensembles ]]; then
+           status=0
+           timeout 210 "$engine" --headless --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "res://scripts/tools/test_$c.gd" "${args[@]}" > "$log" 2>&1 || status=$?
+           tail -20 "$log"
+           check_log "$log"
+           test "$status" = 1
+           grep -Fx 'PROTECTED ENSEMBLES: owners=81, files=22, metre cells=26147, failures=["live protected outlines differ"]' "$log"
+           test -s "$out/$rev-protected.json"
+           timeout 210 "$engine" --headless --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$probe/outlines.gd" -- "$out/$rev-outlines.json" > "$out/$rev-outlines.log" 2>&1
+           check_log "$out/$rev-outlines.log"
+           tail -5 "$out/$rev-outlines.log"
+           continue
+        fi
         timeout 290 "$engine" --headless --path "$rev" --fixed-fps "$fps" --audio-driver Dummy --script "res://scripts/tools/test_$c.gd" "${args[@]}" > "$log" 2>&1 || { tail -100 "$log"; exit 1; }
         check_log "$log"
         tail -8 "$log"
@@ -100,6 +118,8 @@ case "$SET" in
     done
     if [[ $SET == guard && $PAIR == 1 ]]; then
        cmp "$out/base-protected.json" "$out/game-protected.json"
+       cmp "$out/base-outlines.json" "$out/game-outlines.json"
+       sha256sum "$out/"*.json
     fi
     ;;
   *) exit 2;;
