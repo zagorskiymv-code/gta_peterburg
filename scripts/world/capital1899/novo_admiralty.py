@@ -1,5 +1,5 @@
 """Playable Galernaya approach and New Admiralty, on the compressed 1899 map."""
-from math import cos, sin, pi
+from math import cos, sin, pi, floor
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
@@ -43,7 +43,7 @@ HALLS = [
     [*xy(21.3,11.95),7.05,13.78,YAW,"1838"],
     [*xy(34.15,13.07),9.35,16.26,YAW,"1893"],
     [*xy(31,-9.6),24.8,8.6,YAW,"office"],
-    [*xy(23,-17.5),10.0,3.8,YAW,"store"],
+    [*xy(23,-18.35),10.0,3.8,YAW,"store"],
     [*xy(63,-3.),3.3,6.45,YAW-pi/2,"store"],
 ]
 PINS = [
@@ -106,3 +106,14 @@ def audit(plan, land, streets, walks, occupied, barriers):
     # intentional separate bridge that joins Galernaya to the island.
     preserved = LineString([(-434,-425),(-389,-390),(-345,-353)]).buffer(22)
     assert preserved.disjoint(here)
+
+    # The stores face the rear passage. In addition to non-overlapping
+    # polygons, a player needs space out of the doorway and to turn.
+    for x,z,w,d,yaw,_ in HALLS[2:]:
+        bays = max(2,floor(w/2.85+.5))
+        u = 0 if bays%2 else w/(2*bays)
+        def door(r):
+            return (x+u*cos(yaw)+(d/2+r)*sin(yaw),
+                    z-u*sin(yaw)+(d/2+r)*cos(yaw))
+        clear = LineString([door(.36),door(2.16)]).buffer(.29,cap_style=2)
+        assert land.covers(clear) and occupied.disjoint(clear) and barriers.disjoint(clear), (x,z)

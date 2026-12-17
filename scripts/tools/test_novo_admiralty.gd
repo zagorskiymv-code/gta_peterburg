@@ -46,6 +46,11 @@ func _run() -> void:
 	for npc in get_nodes_in_group(&"street_citizens"):
 		excluded.append(npc.get_rid())
 	var world := hero.get_world_3d().direct_space_state
+	_store_approaches(city,world)
+	if "doors" in OS.get_cmdline_user_args():
+		print("NOVO-ADMIRALTY doors: ",checks," checks, ",failures," failures.")
+		quit(int(failures>0))
+		return
 	for k in 47:
 		var u := 1.+k*.5
 		for v in [-4.18,-2.61,0.,2.61,4.18]:
@@ -88,6 +93,23 @@ func _run() -> void:
 		await _walk(hero,point)
 	print("NOVO-ADMIRALTY: ",checks," checks, ",failures," failures. Closed yard loop and both bridge approaches with stock hero.")
 	quit(int(failures>0))
+
+
+func _store_approaches(city: Node, world: PhysicsDirectSpaceState3D) -> void:
+	for lot: Array in city.survey.admiralty_works.slice(2):
+		var pose := Transform3D(Basis(Vector3.UP,lot[4]),Vector3(lot[0],0,lot[1]))
+		var visited := 0
+		for door: Transform3D in city.front_doors:
+			var at := pose.affine_inverse()*door.origin
+			if absf(at.x)>lot[2]*.49 or absf(at.z-lot[3]*.5)>.08:
+				continue
+			visited += 1
+			for dx in [-.27,0.,.27]:
+				var from := door*Vector3(dx,1.1,.4)
+				var to := door*Vector3(dx,1.1,2.16)
+				_check(world.intersect_ray(PhysicsRayQueryParameters3D.create(from,to,1,excluded)).is_empty(),
+						"Door clearance at "+str(from))
+		_check(visited==1,"Missing or duplicate front door for "+str(pose.origin))
 
 
 func _walk(hero: CharacterBody3D, point: Vector3) -> void:
