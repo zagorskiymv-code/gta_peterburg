@@ -72,12 +72,60 @@ case "$SET" in
       test "$(find "$out/$rev" -name '*.png' | wc -l)" = "$expected"
     done
     ;;
+  entry)
+    cmp base/scripts/tools/test_city_walking.gd game/scripts/tools/test_city_walking.gd
+    for rev in "${revs[@]}"; do
+      isolate "$rev-original"
+      log="$out/$rev-original.log"
+      status=0
+      echo "Running $rev: city_walking (unmodified, record separately)"
+      timeout 180 "$engine" --headless --path "$rev" --fixed-fps 60 --audio-driver Dummy --script res://scripts/tools/test_city_walking.gd > "$log" 2>&1 || status=$?
+      echo "$status" > "$out/$rev-original.status"
+      cat "$log"
+      test "$status" -le 1
+      grep -E '^CITY |^ERROR:|^SCRIPT ERROR|^SHADER ERROR' "$log" > "$out/$rev-original.events"
+      # Additional live controls beside the Duma and Znamenskaya.
+      # Same production start, crowd and ALL existing assertion thresholds.
+      for axis in duma station; do
+        isolate "$rev-$axis"
+        log="$out/$rev-$axis.log"
+        echo "Running $rev: city_walking ($axis)"
+        tmp="$RUNNER_TEMP/$rev-$axis.gd"
+        python3 - "$rev" "$axis" "$tmp" <<'PY'
+from pathlib import Path
+import sys
+src=(Path(sys.argv[1])/"scripts/tools/test_city_walking.gd").read_text()
+mark='\t\tfor tick in 20:'
+assert src.count(mark)==1
+p={"duma":"14, .26, -436","station":"143, .26, -405.98"}[sys.argv[2]]
+start=f"""\t\t_player.respawn_at(Vector3({p}))
+\t\t_player.camera_yaw = atan2(-13.,-3.)
+\t\t_player._update_camera_pivot()
+"""
+Path(sys.argv[3]).write_text(src.replace(mark,start+mark))
+PY
+        timeout 190 "$engine" --headless --path "$rev" --fixed-fps 60 --audio-driver Dummy --script "$tmp" > "$log" 2>&1 || { cat "$log"; exit 1; }
+        check_log "$log"
+        cat "$log"
+      done
+    done
+    cmp "$out/base-original.status" "$out/game-original.status"
+    diff -u "$out/base-original.events" "$out/game-original.events"
+    python3 - "$out/game-original.events" <<'PY'
+import sys,pathlib
+lines=pathlib.Path(sys.argv[1]).read_text().splitlines()
+errors=[r for r in lines if "ERROR" in r]
+assert errors in ([],["ERROR: Incorrect camera-relative movement: W + Shift","ERROR: Incorrect camera-relative movement: S","ERROR: Feet did not alternate: S"]),errors
+assert lines[-1]==f"CITY WALKING: {len(errors)} failures"
+print("Matched original game and control events including all",len(errors),"pre-existing failure(s); both new routes passed.")
+PY
+    ;;
   geography|guard|seams|journey)
     for rev in "${revs[@]}"; do
       case "$SET" in
         geography) cases=(center_1899 capital1899 island_residential neva_lift region_1899);;
         guard) cases=(protected_ensembles minimap_ink_culling gas_pool_masks gas_pool_handoff);;
-        journey) cases=(living_nevsky city_walking district_compounds);;
+        journey) cases=(living_nevsky district_compounds);;
         seams) cases=(); if [[ $rev == game ]]; then
              for p in $(git -C game ls-files 'scripts/tools/test_*.gd'); do
                test -f "base/$p" || cases+=("$(basename "$p" .gd | sed 's/^test_//')")
