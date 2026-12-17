@@ -579,19 +579,16 @@ func _monuments() -> void:
 	_piece("stone",Vector3.UP*1.45,Vector3(7,4.84,4.9),true,Vector3(0,0,.24),"sack")
 	shapes.angel = sculpture.angel()
 	shapes.statue = sculpture.roof_figure()
+	var profiles := preload("res://scripts/world/capital1899/elevation_profiles.gd").new()
+	shapes.nevsky_arch = profiles.arcade()
+	shapes.baroque_attic = profiles.attic()
+	shapes.rostrum = profiles.prow()
+	shapes.river_figure = profiles.river_figure()
 	preload("res://scripts/world/capital1899/historic_architecture.gd").new(self).build()
-	# Gostiny Dvor has a walkable two-storey gallery.
+	# Two tiers over the walkable Sukhonnaya Line.
 	_house([30,-399.38,34,21,PI-atan(3.0/13),2],"",Facade.MONUMENT)
 	_site(30,-399.38,PI-atan(3.0/13))
-	for i in range(-7,8):
-		var x := i*2.4
-		_column(Vector3(x,0,14.4),6.6,.6)
-		for y in [3.23,6.6]:
-			_piece("cream",Vector3(x,y,12.58),Vector3(2.42,.34,4.85))
-		for j in 9:
-			var a := (j+.5)*PI/9
-			_piece("trim",Vector3(x-1.2+cos(a)*1.18,1.79+sin(a)*1.42,14.4),Vector3(.58,.36,.63),false,Vector3(0,0,a+PI/2))
-	_sign("ГОСТИНЫЙ ДВОРЪ",Vector3(0,6.84,15.1),11)
+	preload("res://scripts/world/capital1899/central_places.gd").new(self).build_gostiny(2.4)
 	# Exchange and paired rostral columns.
 	# Keep the original monument wall-colour draw in the city seed stream.
 	rng.randi()
@@ -600,11 +597,7 @@ func _monuments() -> void:
 	for z in [-610,-587]:
 		_site(-273,z)
 		footprints.append(frame.scaled_local(Vector3(3.5,1,3.5)))
-		_piece("stone",Vector3.UP*1.26,Vector3(3.5,2.52,3.5),true)
-		_piece("burnt",Vector3.UP*8,Vector3(2.45,12,2.45),false,Vector3.ZERO,"stack",300)
-		for y in [4,7,10]:
-			_piece("copper",Vector3.UP*y,Vector3(5,.83,1.2),false,Vector3(0,y,0),"sack")
-		_piece("iron",Vector3.UP*14.25,Vector3(2.6,.7,2.6),false,Vector3.ZERO,"tube")
+		island_landmarks.build_rostral_column()
 	_house([166,-360,28,13,PI,3],"",Facade.MONUMENT)
 	_site(166,-360,PI)
 	_piece("ochre",Vector3.UP*11,Vector3(5,9,5),true)
