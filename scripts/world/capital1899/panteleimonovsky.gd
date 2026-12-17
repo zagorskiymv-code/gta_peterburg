@@ -48,7 +48,7 @@ func _portal(z: float) -> void:
 		for i in 7:
 			var angle := (i+.5)*PI/14
 			city._piece("iron",Vector3(side*(2.07+cos(angle)),4.45+sin(angle),z),
-					Vector3(.26,.12,.32),false,Vector3(0,0,-side*angle+PI/2))
+					Vector3(.26,.12,.32),false,Vector3(0,0,side*angle+PI/2))
 		var x: float = side*1.55
 		city._piece("iron",Vector3(x,5.09,z),Vector3(.045,.72,.045))
 		city._piece("gold",Vector3(x,4.55,z),Vector3(.29,.38,.29),false,Vector3.ZERO,"tube")

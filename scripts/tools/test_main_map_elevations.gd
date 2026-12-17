@@ -40,6 +40,8 @@ func _initialize() -> void:
 	_check_tower(city,places)
 	city.batches.clear()
 	_check_university(city)
+	city.batches.clear()
+	_check_portal(city)
 	city.free()
 	print("MAIN MAP ELEVATIONS: ",checks," checks, ",failures," failures")
 	quit(int(failures>0))
@@ -166,3 +168,26 @@ func _check_university(city) -> void:
 			doors += 1
 	_expect(doors==1,"Single public university portal in 1899")
 	_expect(windows==74,"All 25 short edges carry openings across three levels: "+str(windows))
+
+
+func _check_portal(city) -> void:
+	# A brace rotated across, not along, its arc leaves gaps between
+	# individual lengths of iron. Sample both real quarter-circle braces.
+	city.frame = Transform3D.IDENTITY
+	Capital.ChainBridge.new(city)._portal(0.)
+	var ribs := _parts(city,"box","iron")
+	for side in [-1,1]:
+		var continuous := true
+		for i in 57:
+			var angle := i*PI/112
+			var at := Vector3(side*(2.07+cos(angle)),4.45+sin(angle),0)
+			var covered := false
+			for rib in ribs:
+				var p := (rib.affine_inverse()*at).abs()
+				if p[p.max_axis_index()] <= .5001:
+					covered = true
+					break
+			if not covered:
+				continuous = false
+				break
+		_expect(continuous,"Unbroken Fontanka portal brace "+str(side))
