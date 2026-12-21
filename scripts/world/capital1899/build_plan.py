@@ -23,6 +23,7 @@ import island_1899_west as vo_west
 import mainland_extension as east
 import peski_extension as peski
 import parish_extension as parish
+import mytninskaya as myt
 from modern_sites import compile_sites, nevsky_frontages, quay_reserve, read_lots
 
 rng = random.Random(1899)
@@ -282,7 +283,7 @@ paving.append(vo_mid.COURT_COBBLES)
 # Only after both prior releases: recorded plots, schedules, lights and
 # access points retain their previous indices on each public map.
 salny.extend(roads,paving,strip)
-for patch in (vo_west,parish):
+for patch in (vo_west,parish,myt):
     roads.extend(patch.ROADS)
     lots.extend(patch.LOTS)
     courts.extend(patch.COURTS)
@@ -291,10 +292,10 @@ greens.extend(parish.PARKS)
 paving.append(vo_west.FIRE_COURT)
 paving.extend(parish.APRONS)
 spit = unary_union([spit,vo.EXTRA,vo_mid.PATCH,vo_west.PATCH])
-land = unary_union([core_land,center.LAND,vo.EXTRA,east.PATCH,admiralty.LAND,vo_mid.PATCH,peski.PATCH,salny.LAND,vo_west.PATCH,parish.PATCH])
-expanded_lights = [*center.LAMPS,*vo.LAMPS,*east.LAMPS,*admiralty.LAMPS,*vo_mid.LAMPS,*peski.LAMPS,*salny.LAMPS,*vo_west.LAMPS,*parish.LAMPS]
-expanded_walks = [*center.WALKS,*vo.WALKS,*east.WALKS,*admiralty.WALKS,*vo_mid.WALKS,*peski.WALKS,*salny.WALKS,*vo_west.WALKS,*parish.WALKS]
-street_names = vo_mid.names(links.street_names(roads) + [*center.NAMES,*vo.NAMES,*east.NAMES,*admiralty.NAMES,*peski.NAMES,*salny.NAMES,*parish.NAMES])
+land = unary_union([core_land,center.LAND,vo.EXTRA,east.PATCH,admiralty.LAND,vo_mid.PATCH,peski.PATCH,salny.LAND,vo_west.PATCH,parish.PATCH,myt.PATCH])
+expanded_lights = [*center.LAMPS,*vo.LAMPS,*east.LAMPS,*admiralty.LAMPS,*vo_mid.LAMPS,*peski.LAMPS,*salny.LAMPS,*vo_west.LAMPS,*parish.LAMPS,*myt.LAMPS]
+expanded_walks = [*center.WALKS,*vo.WALKS,*east.WALKS,*admiralty.WALKS,*vo_mid.WALKS,*peski.WALKS,*salny.WALKS,*vo_west.WALKS,*parish.WALKS,*myt.WALKS]
+street_names = vo_mid.names(links.street_names(roads) + [*center.NAMES,*vo.NAMES,*east.NAMES,*admiralty.NAMES,*peski.NAMES,*salny.NAMES,*parish.NAMES,*myt.NAMES])
 street_names = vo_west.names(street_names)
 streets=unary_union([boulevard(19).buffer(.15)]+[strip(l,w).buffer(.15) for w,l in roads[1:]])
 # Round the turn between the narrow bridge landing and the wider street;
@@ -517,6 +518,10 @@ assert all(land.contains(Point(p).buffer(.4)) and not built.intersects(Point(p).
            for p in columns)
 # Liteiny is the fixed iron crossing here. Palace and Trinity traffic
 # still used pontoons in 1899. Keep clear of the movable western lift.
+# Name the actual wet polylines. Palace Bridge bends at its first pontoon.
+for title,path in zip(["Дворцовый мост","Троицкий мост"],crossings,strict=True):
+    wet = LineString(path).difference(land)
+    street_names.append([title,6.3,list(wet.coords)])
 north_links = delta.crossings(land)
 timber_spans,timber = delta.deck_geometry(north_links+[center.span(land),admiralty.span(land)],land,crossings)
 garden_spans = links.garden_spans(land)
@@ -531,7 +536,7 @@ for span in parts(LineString(delta.liteiny).difference(land)):
         piers.append([a.x,a.y,math.atan2(b.x-a.x,b.y-a.y)])
     for a,b in zip(span.coords, list(span.coords)[1:]):
         girders.append([*a,*b])
-eastern_land = east.PATCH.union(peski.PATCH).union(parish.PATCH)
+eastern_land = east.PATCH.union(peski.PATCH).union(parish.PATCH).union(myt.PATCH)
 horizon = [ring for bank in horizon for ring in polygons(delta.clip_horizon(Polygon(bank),strip).difference(eastern_land).difference(salny.WATER_APERTURE))]
 islet_banks = [["Тучков буян",coords(delta.buyan)],["Ватный остров",coords(delta.vatny_shore)],
                ["Петровский остров",coords(petrovsky)],["Выборгская сторона",coords(vyborg)]]
@@ -544,7 +549,7 @@ data=dict(islet_banks=islet_banks,estate_shores=estate_shores,
           core_lots=core_lots,core_courts=core_courts,core_paths=core_paths,matisov_works=center.HALLS,
           alexandrinsky=vo_mid.SHELTER, fire_station=vo_west.FIRE_BUILDINGS,
           peski_church=parish.CHURCH,peski_church_fence=parish.FENCE,
-          peski_church_bounds=coords(parish.CHURCH_BOUNDS),peski_church_garden=coords(parish.GARDEN), expansion_destinations=[*admiralty.PINS,*peski.DESTINATIONS,*salny.PINS,*vo_west.PINS,*parish.PINS], peski_crossings=peski_crossings,
+          peski_church_bounds=coords(parish.CHURCH_BOUNDS),peski_church_garden=coords(parish.GARDEN), expansion_destinations=[*admiralty.PINS,*peski.DESTINATIONS,*salny.PINS,*vo_west.PINS,*parish.PINS,*myt.PINS], peski_crossings=peski_crossings,
           admiralty_works=admiralty.HALLS, admiralty_gate=admiralty.GATE,
           salny_wings=salny.WINGS, salny_annexes=salny.ANNEXES, salny_portal=salny.PORTAL,
           salny_piers=salny.PIERS, salny_bridge=salny_bridge,
@@ -553,7 +558,7 @@ data=dict(islet_banks=islet_banks,estate_shores=estate_shores,
                            ["Рождественская часть",coords(east.PATCH)],
                            ["Новое Адмиралтейство",coords(admiralty.LAND)],["Пески",coords(peski.PATCH)],
                            [salny.ISLAND,coords(salny.LAND)], ["Смоленское поле",coords(vo_west.FIELD)],
-                           [parish.REGION,coords(parish.PATCH)]],
+                           [parish.REGION,coords(parish.PATCH)],[myt.REGION,coords(myt.PATCH)]],
           replaced_island_house=income_house[:2],
           north_links=north_links,vatny_works=delta.vatny_works,trinity=delta.trinity,
           timber_spans=timber_spans,timber_rails=list(lines(rails.intersection(timber))),

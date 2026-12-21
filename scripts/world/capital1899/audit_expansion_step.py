@@ -1,7 +1,7 @@
 """Compare two *successive* releases of the compressed city (Shapely 2.x).
 
 New homes, courts, street axes and real accessible land are counted once. A
-total for the whole city is not enough: each of the three districts must grow.
+total for the whole city is not enough: each specified district must grow.
 Role areas are explicit exported polygons, not arbitrary coordinate cut-offs.
 For the southern campaign proof also run audit_campaign_seam.py against #40.
 """
@@ -110,9 +110,12 @@ def main():
     parser.add_argument("--preserve-existing",action="store_true",
                         help="also require previous land, parcels, recorded houses, lamps and population identities "
                              "to survive in place (second and later additive releases)")
+    parser.add_argument("--single-zone",action="store_true",
+                        help="audit one district instead of a three-district release")
     args=parser.parse_args()
-    if len(args.zone)!=3:
-        parser.error("supply exactly three independently surveyed sectors")
+    expected = 1 if args.single_zone else 3
+    if len(args.zone)!=expected:
+        parser.error(f"supply exactly {expected} independently surveyed sector(s)")
     if args.base_plan:
         old=json.loads(args.base_plan.read_bytes())
     else:

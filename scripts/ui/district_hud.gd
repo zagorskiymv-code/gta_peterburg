@@ -422,10 +422,6 @@ func _area_at(world: Vector3) -> String:
 			if Geometry2D.is_point_in_polygon(point,site[1]):
 				return site[0]
 	if point.y < -550:
-		for span in [[Vector2(-259,-597),Vector2(-231,-581),"Дворцовый мост"],
-				[Vector2(-19,-652),Vector2(-34,-722),"Троицкий мост"]]:
-			if point.distance_to(Geometry2D.get_closest_point_to_segment(point,span[0],span[1])) < 6:
-				return span[2]
 		if not _hare_shore.is_empty() and Geometry2D.is_point_in_polygon(point,_hare_shore):
 			return "Заячий остров · Петропавловская крепость"
 	if point.distance_to(Geometry2D.get_closest_point_to_segment(point,Vector2(-304,-443),Vector2(-420,-506)))<11:
