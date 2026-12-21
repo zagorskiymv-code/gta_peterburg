@@ -84,6 +84,7 @@ def street_names(roads):
 
     # The alignment changes once beyond Gostiny Dvor: the playable map
     # already has three short connectors; avoid superimposing extra roads.
+    liteiny_end = axis(18).intersection(axis(0)).coords[0]
     crossing = axis(17).intersection(axis(24)).coords[0]
     middle = [roads[23][1][3],roads[23][1][2],crossing]
     sadovaya = SADOVAYA_NORTH + roads[71][1][1:] + SADOVAYA_SOUTH[1:] + middle + SENNAYA
@@ -95,7 +96,10 @@ def street_names(roads):
         ["Пантелеймоновская улица",6.3,[(85,-579.35),(93.4,-559),(136,-559)]],
         ["Симеоновская улица",5.8,[(109.1,-520.43),(135,-522)]],
         ["Гагаринская набережная",5.8,[(72.05,-645.67),(136,-638)]],
-        ["Литейный проспект",6.8,roads[18][1][:3]],
+        ["Литейный проспект",6.8,roads[18][1][:3]+[liteiny_end]],
+        ["Владимирский проспект",6.8,[liteiny_end,(139,-361)]],
+        ["Знаменская улица",5.8,roads[19][1]],
+        ["Верхний Лебяжий мост",5.6,[(15.5,-643.57),(19,-644),(22.5,-644.25)]],
         ["Думская улица",4,[(14,-436),(3,-393)]],
         ["Михайловская улица",4,[(14,-436),(25,-469.65)]],
     ]

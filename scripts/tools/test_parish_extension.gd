@@ -23,7 +23,8 @@ func _run() -> void:
 	var hero := current_scene.get_node("PlayerSpawn/Player") as CharacterBody3D
 	var book: Dictionary = city.map_directory()
 	for title in ["5-я Рождественская улица","6-я Рождественская улица","7-я Рождественская улица",
-			"Рождественский переулок","Дегтярная улица"]:
+			"Рождественский переулок","Дегтярная улица","8-я Рождественская улица",
+			"9-я Рождественская улица","Мытнинская улица"]:
 		_check(book.has(title),"Missing atlas pin "+title)
 		if book.has(title):
 			var pin: Vector2 = book[title]
@@ -33,20 +34,26 @@ func _run() -> void:
 	await process_frame
 	_check(CHURCH in menu._map.search("Храм Рождества Христова",book),"Church atlas search")
 	_check(CHURCH in menu._map.search("6-я Советская, 19А",book),"Modern atlas alias")
+	for n in [8,9]:
+		var alias := "%d-я Советская улица" % n
+		_check(book.get(alias)==book["%d-я Рождественская улица" % n],"Modern atlas alias "+alias)
 	menu._resume()
 	await physics_frame
 
 	var parts: Array = []
-	var east: Array = []
+	var sixth: Array = []
 	for row in city.survey.street_names:
 		if row[0]==SLON:
 			parts.append(row[2])
 		if row[0]=="6-я Рождественская улица" and row[2][0][0]>350:
-			east = row[2]
-	_check(parts.size()==2,"Slonovaya extension must retain the R2 segment")
-	if parts.size()!=2 or east.size()!=2:
+			sixth.append(row[2])
+	_check(parts.size()==3 and sixth.size()==2,"Slonovaya and Sixth must keep their older sections")
+	if parts.size()!=3 or sixth.size()!=2:
 		quit(1)
 		return
+	var east: Array = sixth[0]
+	for pair in [[parts[1],parts[2]],sixth]:
+		_check(pair[0][-1]==pair[1][0],"Disconnected extension "+str(pair))
 	var join := Vector3(parts[0][-1][0],0,parts[0][-1][1])
 	_check(join.distance_to(Vector3(parts[1][0][0],0,parts[1][0][1]))<.002,"Disconnected R2 end")
 	var axis := (Vector3(parts[1][1][0],0,parts[1][1][1])-join).normalized()

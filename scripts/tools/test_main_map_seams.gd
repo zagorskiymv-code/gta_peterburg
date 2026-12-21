@@ -42,7 +42,9 @@ func _run() -> void:
 			"The station address and its marker must agree")
 	menu._resume()
 	await physics_frame
-	for name in ["Думская улица","Михайловская улица","Знаменская площадь","Николаевский вокзал"]:
+	for name in ["Думская улица","Михайловская улица","Знаменская площадь",
+			"Знаменская улица","Владимирский проспект","Верхний Лебяжий мост",
+			"Дворцовый мост","Троицкий мост","Николаевский вокзал"]:
 		var at: Vector2 = book[name]
 		_check(hud._area_at(Vector3(at.x,0,at.y))==name,"Map/HUD disagreement at "+name)
 	for item in [[14,-436,"Невский проспект"],[55.65,-407,"Садовая улица"],[18.9,-489,"Михайловская площадь"],
@@ -61,6 +63,20 @@ func _run() -> void:
 	shape.shape = capsule
 	shape.collision_mask = 1
 	shape.exclude = omit
+
+	_check(book["Наплавной Дворцовый мост"]==book["Дворцовый мост"],"Palace Bridge search")
+	for name in ["Дворцовый мост","Троицкий мост","Верхний Лебяжий мост"]:
+		for row in city.survey.street_names:
+			if row[0]!=name:
+				continue
+			for i in range(1,row[2].size()):
+				var start: Array = row[2][i-1]
+				var end: Array = row[2][i]
+				var a := Vector3(start[0],0,start[1])
+				var b := Vector3(end[0],0,end[1])
+				var side := a.direction_to(b).cross(Vector3.UP)
+				for offset in [-2.,0.,2.]:
+					_walk(a+side*offset,b+side*offset)
 
 	# Walk from north of Nevsky into the Sukhonnaya gallery from both
 	# directions. Sweep through every bay, not just between two piers.
@@ -87,6 +103,9 @@ func _run() -> void:
 	var doors := 0
 	for door: Transform3D in city.front_doors:
 		var at := Vector2(door.origin.x,door.origin.z)
+		# Sweep the same body through every street and courtyard approach.
+		var entry := Vector3(at.x,0,at.y)
+		_walk(entry+door.basis.z*.48,entry+door.basis.z*1.25)
 		if absf(at.x-station.x)>2 or absf(at.y-(station.y-6.5))>.01:
 			continue
 		doors += 1

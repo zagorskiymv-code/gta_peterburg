@@ -208,7 +208,14 @@ func build(world: Node3D, font: Font, clip_hud_ink := false) -> void:
 		var landmark := world.get_node(path) as Node3D
 		_sites.append(project(landmark.global_position))
 	if capital:
-		_labels = capital.STREET_LABELS
+		_labels = capital.STREET_LABELS.duplicate()
+		# Reuse the same period names as the HUD. Exclude modern search aliases.
+		var streets := {}
+		for section in capital.survey.street_names:
+			streets[section[0]] = true
+		for pin in capital.survey.expansion_destinations:
+			if streets.has(pin[0]):
+				_labels[pin[0]] = Vector2(pin[1][0],pin[1][1])
 		for section in [capital.AddressBook.data.sites,capital.AddressBook.data.nevsky]:
 			for site in section.values():
 				if site.title:

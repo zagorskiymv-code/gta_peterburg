@@ -2,6 +2,7 @@
 import json
 import math
 from pathlib import Path
+from shapely import get_parts
 from shapely.geometry import Polygon, Point, LineString
 from shapely.ops import unary_union
 from historic_sites import outline
@@ -22,6 +23,8 @@ def surface(key):
 land = surface("land")
 walks = surface("walks").union(surface("timber_walks"))
 streets = surface("streets").union(surface("timber_streets")).union(LineString(plan["bridge"]).buffer(11, cap_style=2))
+street_sheet = streets.buffer(.003)
+street_sheet_wide = streets.buffer(.01)
 paths = [LineString(line) for line in plan["paths"]]
 assert len(paths) == len(plan["widths"])
 houses = plan["lots"] + plan["courts"]
@@ -87,7 +90,7 @@ print(f"{len(plots)} envelopes, {sum(fronts)} street and {quay_count} quay front
 assert len(houses) == sum(fronts)+quay_count
 for i, path in enumerate(paths):
     assert path.distance(occupied) >= 1.65, ("lane obstruction",i)
-    assert path.difference(streets.buffer(.01)).length < .02, ("broken deck",i)
+    assert path.difference(street_sheet_wide).length < .02, ("broken deck",i)
     print(f"{i:02} | {path.length:.1f} | {path.difference(land).length:.1f} | {fronts[i]}")
 
 # Surveyed buildings use polygon walls with courtyards, independent of the
@@ -199,6 +202,20 @@ for name,x0,z0,x1,z1,width in plan["north_links"]:
 
 barriers = unary_union([LineString(ring) for key in ["banks","rails","timber_rails"]
                         for ring in plan[key]])
+# A car must be able to get to each axis from Nevsky or the original
+# campaign abutment (the southern bridge is built separately in Godot).
+# Erode first so a point contact or a narrow sliver cannot count as a road.
+usable = [part for part in get_parts(streets.buffer(-1.25))
+          if part.intersects(paths[0]) or part.intersects(paths[25])]
+over_water = 0
+for index,path in enumerate(paths):
+    assert path.distance(barriers)>1.5, ("quay/rail obstruction",index)
+    assert any(piece.intersects(path) for piece in usable), ("isolated road",index)
+    span = path.difference(land)
+    if span.length>.01:
+        over_water += 1
+        assert street_sheet.covers(span.buffer(1.25,cap_style=2)), ("narrow deck",index)
+print(f"{len(paths)} connected axes, including {over_water} over water")
 for a,b in rounds:
     lane = LineString([a,b])
     assert lane.distance(barriers) > .85 and lane.distance(occupied) > .85
@@ -237,8 +254,17 @@ for prefix, group in [("Кадетская", [("14768756","3"),("28691306","5"),
     assert side[0].y > side[1].y > side[2].y, prefix
 
 named = {row[0]:LineString(row[2]) for row in plan["street_names"]}
-for title, line in named.items():
-    assert streets.buffer(.003).covers(line) and line.distance(barriers) > 3, title
+# A street can have multiple sections (e.g. Sixth on both sides of the
+# church). A last-value dictionary alone silently drops earlier sections.
+for title,_,points,*_ in plan["street_names"]:
+    line = LineString(points)
+    assert street_sheet.covers(line) and line.distance(barriers) > 3, title
+for title in ["Дворцовый мост","Троицкий мост","Верхний Лебяжий мост"]:
+    axis = named[title]
+    assert axis.intersection(land).length < .003, ("dry span",title)
+    assert all(land.boundary.distance(Point(pt)) < .002 for pt in
+               [axis.coords[0],axis.coords[-1]]), ("missed landing",title)
+    assert street_sheet.covers(axis.buffer(3.5,cap_style=2)), title
 sad = named["Садовая улица"]
 cadet = named["1-я линия В.О."]
 assert land.covers(sad) and land.covers(cadet) and land.covers(MARKET)
@@ -261,6 +287,19 @@ assert paths[76].distance(streets.boundary) > 3
 assert not streets.union(walks).union(land).covers(Point(76,-559))
 assert surface("timber_streets").contains(Point(67.78,-583.22))
 assert all(Point(p).distance(barriers) > .4 for p in plan["lights"])
+from mytninskaya import AXES, WALKS as myt_walks, LAMPS as myt_lamps
+for title,width,points in AXES:
+    line = LineString(points)
+    matches = [i for i,path in enumerate(paths) if line.hausdorff_distance(path)<.002]
+    assert len(matches)==1 and plan["widths"][matches[0]]==width, title
+    assert any(name==title and LineString(pts).hausdorff_distance(line)<.002
+               for name,_,pts,*_ in plan["street_names"]), title
+    assert land.covers(line) and street_sheet.covers(line.buffer(2.4,cap_style=2)), title
+for x,z,u,v in myt_walks:
+    assert walks.covers(LineString([(x,z),(u,v)]))
+    assert [round(n,3) for n in (x,z,u,v)] in plan["expanded_walks"]
+for pole in myt_lamps:
+    assert walks.covers(Point(pole)) and [round(n,3) for n in pole] in plan["expanded_lights"]
 print(f"{len(named)} named axes, two garden crossings, dry Sadovaya and paired V.O. lines")
 
 
