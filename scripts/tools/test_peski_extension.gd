@@ -4,7 +4,9 @@ extends "res://scripts/tools/test_center_1899.gd"
 ## godot --headless --fixed-fps 60 --script res://scripts/tools/test_peski_extension.gd -- menu
 const SLONOVAYA := "Слоновая улица"
 const PESKI_STREETS := [SLONOVAYA,"Греческий проспект",
-	"3-я Рождественская улица","4-я Рождественская улица"]
+	"3-я Рождественская улица","4-я Рождественская улица",
+	"Кирилловская улица","Новгородская улица","Старорусская улица",
+	"Евгеньевская улица","10-я Рождественская улица"]
 
 
 func _run() -> void:

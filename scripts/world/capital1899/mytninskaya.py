@@ -14,7 +14,7 @@ PATCH = Polygon([point(u,v) for u,v in [
 MYT = 159
 EAST = [[old[-1],point(MYT,v)] for old,v in zip(
     [THIRD,FOURTH_EAST,FIFTH,SIXTH_EAST,SEVENTH], [28,52,90,114,140], strict=True)]
-EIGHTH = [point(4,167),point(169,167)]
+EIGHTH = [point(4,167),point(MYT,167)]
 # The western arm of Ninth approaches Slonovaya at a shallower angle.
 NINTH = [point(4,188),point(53,194),point(MYT,194)]
 GREEK = [GREEK_NORTH[-1],point(4,201)]
@@ -68,7 +68,7 @@ LOTS = [
     parcel(SLON,30,6.2,10,7,4,"cream","ЧАЙНАЯ"),
     parcel(DEG_N,32,-5.55,12,7,3,"rose",""),
     parcel(EAST[0],31,5.4,10,7,3,"brick",""),
-    parcel(EAST[0],46,5.4,17,7.6,4,"cream",""),
+    parcel(EAST[0],45,5.4,15,7.6,4,"cream",""),
     parcel(EAST[0],39,-5.4,24,8,3,"pearl",""),
     parcel(EAST[2],14,5.5,16,7,3,"celadon",""),
     parcel(EAST[2],15,-5.5,17,7,4,"brick",""),
@@ -76,7 +76,7 @@ LOTS = [
     parcel(EAST[4],18,-5.4,15,7,4,"pearl",""),
 ]
 # The outer row faces back into the district, leaving open corners.
-for s,w,tint in [(12,11,"ochre"),(34,9,"brick"),(46,13,"cream"),(74,12,"chalk"),
+for s,w,tint in [(12,11,"ochre"),(34,9,"brick"),(46,13,"cream"),(77,8,"chalk"),
                  (99,10,"rose"),(125,13,"celadon"),(154,12,"brick")]:
     LOTS.append(parcel(MYTNINSKAYA,s,5.7,w,7.3,3,tint,""))
 
@@ -86,7 +86,7 @@ for axis,a,b,d in [
     (EIGHTH,11,37,4.4),(EIGHTH,63,94,-4.4),(EIGHTH,124,146,4.4),
     (NINTH[:2],11,36,-4.1),(NE,12,46,-4.1),(NE,75,97,4.1),
     (GREEK,26,34,-4.4),(SLON,24,36,4.9),(DEG_N,26,38,-4.2),
-    (MYTNINSKAYA,34,52,4.4),(MYTNINSKAYA,71,79,4.4),(MYTNINSKAYA,122,132,4.4),
+    (MYTNINSKAYA,34,52,4.4),(MYTNINSKAYA,75,79,4.4),(MYTNINSKAYA,122,132,4.4),
     (EAST[0],29,50,4.1),(EAST[1],9,31,-4.4),(EAST[2],6,20,4.2),
     (EAST[3],6,21,-4.1),(EAST[4],6,22,-4.1),
 ]:
