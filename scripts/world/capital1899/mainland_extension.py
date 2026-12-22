@@ -96,7 +96,10 @@ def audit(plan,land,streets,walks,control,crossing=None):
     """Test shipped geometry; don't infer navigability from painted labels."""
     from math import dist
     from shapely.geometry import LineString, Point
-    names = {row[0]:LineString(row[2]) for row in plan["street_names"]}
+    # Select the original segment even where a later district uses the same name.
+    names = {title:next(LineString(row[2]) for row in plan["street_names"]
+                        if row[0]==title and LineString(row[2]).hausdorff_distance(LineString(axis))<.002)
+             for title,_,axis,*_ in NAMES}
     nevsky,gonchar,poltava,first,second,kalash = [names[row[0]] for row in NAMES[:6]]
     for _,axis in ROADS:
         shipped, = [LineString(s) for s in plan["paths"]

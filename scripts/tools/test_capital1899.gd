@@ -37,6 +37,17 @@ func _run() -> void:
 		var district: String = hud._area_at(Vector3(sample[0],0,sample[1]))
 		_expect(district.begins_with(sample[2]),"Area "+district+" at "+str(sample))
 	var directory: Dictionary = city.map_directory()
+	for title in ["Кирилловская улица","Новгородская улица","10-я Рождественская улица"]:
+		_expect(directory.has(title),"Missing destination "+title)
+	var east: Node3D = city.get_node("CentralFrontages/EastPeski")
+	_expect(east.get_child_count() >= 99,"East Peski housing")
+	for key in city.AddressBook.data.peski:
+		var house: Node3D = east.get_node("Peski"+key)
+		var walls := house.find_children("*","StaticBody3D",false,false)
+		_expect(walls.size() >= 3,"Missing collision walls "+key)
+		var center: Array = city.AddressBook.data.peski[key].center
+		for wall in walls:
+			_expect(wall.global_position.distance_to(Vector3(center[0],0,center[1])) < 80,"Misplaced wall "+key)
 	for title in ["Полтавская улица","Гончарная улица","1-я Рождественская улица","2-я Рождественская улица",
 			"8-я линия В.О.","9-я линия В.О.","10-я линия В.О.","11-я линия В.О.","Большой проспект В.О."]:
 		var p: Vector2 = directory[title]

@@ -165,6 +165,21 @@ for key, site in records['sites'].items():
     assert roof.symmetric_difference(footprint).area < .01, key
     occupied = occupied.union(footprint)
 
+# East Peski has common party walls. Shared edges are legitimate, shared
+# floor area is not. Include the rounded shells in all further clearance tests.
+east_blocks = []
+for key, site in records['peski'].items():
+    rings = [list(zip(raw[::2],raw[1::2])) for raw in site['walls']]
+    footprint = Polygon(rings[0],rings[1:])
+    assert footprint.is_valid and land.covers(footprint), key
+    assert footprint.disjoint(streets) and footprint.disjoint(walks), key
+    assert occupied.disjoint(footprint), key
+    east_blocks.append(footprint)
+east_union = unary_union(east_blocks)
+assert abs(east_union.area-sum(p.area for p in east_blocks))<.001
+occupied = occupied.union(east_union)
+print(f"{len(east_blocks)} East Peski footprints clear of old plots and traffic")
+
 for key, site in records['nevsky'].items():
     assert site['address'] == source[key][2], key
     x,z = site['center']

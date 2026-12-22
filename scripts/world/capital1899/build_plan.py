@@ -25,6 +25,7 @@ import mainland_extension as east
 import peski_extension as peski
 import parish_extension as parish
 import mytninskaya as myt
+import kirillovskaya as kir
 from modern_sites import compile_sites, nevsky_frontages, quay_reserve, read_lots
 
 rng = random.Random(1899)
@@ -322,20 +323,28 @@ for patch in (vo_west,parish,myt):
     roads.extend(patch.ROADS)
     lots.extend(patch.LOTS)
     courts.extend(patch.COURTS)
+roads.extend(kir.ROADS)
 greens.append(vo_west.FIELD)
 greens.extend(parish.PARKS)
 paving.append(vo_west.FIRE_COURT)
 paving.extend(parish.APRONS)
 spit = unary_union([spit,vo.EXTRA,vo_mid.PATCH,vo_west.PATCH])
-land = unary_union([core_land,center.LAND,vo.EXTRA,east.PATCH,admiralty.LAND,vo_mid.PATCH,peski.PATCH,salny.LAND,vo_west.PATCH,parish.PATCH,myt.PATCH])
+land = unary_union([core_land,center.LAND,vo.EXTRA,east.PATCH,admiralty.LAND,vo_mid.PATCH,peski.PATCH,salny.LAND,vo_west.PATCH,parish.PATCH,myt.PATCH,kir.PATCH])
 expanded_lights = [*center.LAMPS,*vo.LAMPS,*east.LAMPS,*admiralty.LAMPS,*vo_mid.LAMPS,*peski.LAMPS,*salny.LAMPS,*vo_west.LAMPS,*parish.LAMPS,*myt.LAMPS]
 expanded_walks = [*center.WALKS,*vo.WALKS,*east.WALKS,*admiralty.WALKS,*vo_mid.WALKS,*peski.WALKS,*salny.WALKS,*vo_west.WALKS,*parish.WALKS,*myt.WALKS]
-street_names = vo_mid.names(links.street_names(roads) + [*center.NAMES,*vo.NAMES,*east.NAMES,*admiralty.NAMES,*peski.NAMES,*salny.NAMES,*parish.NAMES,*myt.NAMES])
+street_names = vo_mid.names(links.street_names(roads) + [*center.NAMES,*vo.NAMES,*east.NAMES,*admiralty.NAMES,*peski.NAMES,*salny.NAMES,*parish.NAMES,*myt.NAMES,*kir.NAMES])
 street_names = vo_west.names(street_names)
 streets=unary_union([boulevard(19).buffer(.15)]+[strip(l,w).buffer(.15) for w,l in roads[1:]])
 # Round the turn between the narrow bridge landing and the wider street;
 # flat caps on the two axes alone leave a kerb 27 cm from the driving line.
 streets = streets.union(Point(links.GARDEN_LINK[-1]).buffer(3.15))
+# Fill junction gaps between the two carriageways of divided streets.
+for x,z in [(453,-537),(458.6,-449),(513,-462),(408,-370)]:
+    streets = streets.union(Point(x,z).buffer(2.6))
+east_sites = kir.buildings(streets,unary_union([outline(l) for l in lots+courts]))
+extra_houses = [site.pop("polygon") for site in east_sites.values()]
+extra_blocks = unary_union(extra_houses)
+print("East Peski",len(extra_houses))
 # Reserve the garden's south edge for the Engineer's Bridge approach.
 summer = summer.difference(streets.buffer(1.95))
 print("courts",len(courts),"greens",len(greens))
@@ -396,6 +405,7 @@ decks=streets.difference(land).difference(box(-92,-290,205,-250))
 # The former wharf remains a public walk from bridge to bridge.
 promenade = strip(old_quay,5).intersection(land)
 walks = footprint.union(promenade).intersection(land.union(central)).union(footbridges).union(peski.ACCESS).difference(streets)
+walks = walks.difference(extra_blocks.buffer(.14))
 assert not streets.intersects(summer) and not streets.intersects(footbridges)
 assert walks.covers(LineString([(14.1,-592),(29,-592)]))
 bridge_edges = streets.union(walks).boundary.difference(land.buffer(.4))
@@ -459,6 +469,7 @@ horizon = [
  center.HORIZON,
  [(basin_west,-875),(353,-875),(353,-842),(311,-825),(250,-803),(191,-754),(168,-758),(127,-837),(-498,-837),(-498,-773),(-565,-786),(basin_west,-797)],
  [(213,-290),(353,-290),(353,-748),(320,-723),(271,-709),(236,-672),(203,-623),(203,-511),(229,-473),(236,-379),(229,-318)],
+ [(353,-748),(810,-748),(810,-290),(353,-290)],
  vo_west.HORIZON]
 # Never leave a flat collision sheet across the moving leaves.
 cut=strip(bridge,25).difference(Point(bridge[0]).buffer(1)).difference(Point(bridge[1]).buffer(1))
@@ -531,7 +542,28 @@ for i,(width,path) in enumerate(seed_roads):
 # Only uninterrupted quay sections with room between parapet and first frontage.
 envelopes=[outline(lot) for lot in lots+courts+palaces+fort_houses+kaz_parts+arsenal+vatny_works+trinity+admiralty.HALLS+vo_mid.SHELTER+salny.WINGS+salny.ANNEXES+salny.PIERS+vo_west.FIRE_BUILDINGS]
 envelopes.append(parish.CHURCH_BOUNDS)
+envelopes.extend(extra_houses)
 built=unary_union(envelopes)
+for width,path in kir.ROADS:
+    axis = LineString(path)
+    for distance in range(13,int(axis.length)-6,24):
+        a,b = axis.interpolate(distance),axis.interpolate(distance+1)
+        for side in (-1,1):
+            d = side*(width/2+1.1)
+            pole = Point(a.x+(b.y-a.y)*d,a.y-(b.x-a.x)*d)
+            if (walks.covers(pole.buffer(.35)) and built.distance(pole)>1.1
+                    and streets.distance(pole)>.75 and MultiPoint(expanded_lights).distance(pole)>9
+                    and all(LineString([r[:2],r[2:]]).distance(pole)>1 for r in expanded_walks)):
+                expanded_lights.append((pole.x,pole.y))
+                break
+# Landscape undeveloped yards, leaving a continuous path around the grass.
+orchards = kir.PATCH.buffer(-6).difference(streets.buffer(5)).difference(built.buffer(3))
+for lawn in parts(orchards.buffer(-3).buffer(3,quad_segs=3)):
+    if lawn.area < 80:
+        continue
+    greens.append(lawn)
+    trees.extend((x,z) for x in range(368,570,8) for z in range(-600,-350,8)
+                 if lawn.contains(Point(x,z).buffer(1.6)))
 clear=pavement.difference(built.buffer(.65)).difference(reserved)
 for segment in seed_banks.geoms:
     segment = relief.patch(segment)
@@ -588,7 +620,7 @@ for span in parts(LineString(liteiny).difference(land)):
         piers.append([a.x,a.y,math.atan2(b.x-a.x,b.y-a.y)])
     for a,b in zip(span.coords, list(span.coords)[1:]):
         girders.append([*a,*b])
-eastern_land = east.PATCH.union(peski.PATCH).union(parish.PATCH).union(myt.PATCH)
+eastern_land = east.PATCH.union(peski.PATCH).union(parish.PATCH).union(myt.PATCH).union(kir.PATCH)
 horizon = [delta.clip_horizon(Polygon(bank),strip) for bank in horizon]
 horizon[1] = shifted(horizon[1])
 horizon = [ring for bank in horizon for ring in polygons(bank.difference(eastern_land).difference(salny.WATER_APERTURE))]
@@ -603,7 +635,7 @@ data=dict(basin_north=-875-NORTH,islet_banks=islet_banks,estate_shores=estate_sh
           core_lots=core_lots,core_courts=core_courts,core_paths=core_paths,matisov_works=center.HALLS,
           alexandrinsky=vo_mid.SHELTER, fire_station=vo_west.FIRE_BUILDINGS,
           peski_church=parish.CHURCH,peski_church_fence=parish.FENCE,
-          peski_church_bounds=coords(parish.CHURCH_BOUNDS),peski_church_garden=coords(parish.GARDEN), expansion_destinations=[*admiralty.PINS,*peski.DESTINATIONS,*salny.PINS,*vo_west.PINS,*parish.PINS,*myt.PINS], peski_crossings=peski_crossings,
+          peski_church_bounds=coords(parish.CHURCH_BOUNDS),peski_church_garden=coords(parish.GARDEN), expansion_destinations=[*admiralty.PINS,*peski.DESTINATIONS,*salny.PINS,*vo_west.PINS,*parish.PINS,*myt.PINS,*kir.PINS], peski_crossings=peski_crossings,
           admiralty_works=admiralty.HALLS, admiralty_gate=admiralty.GATE,
           salny_wings=salny.WINGS, salny_annexes=salny.ANNEXES, salny_portal=salny.PORTAL,
           salny_piers=salny.PIERS, salny_bridge=salny_bridge,
@@ -612,7 +644,7 @@ data=dict(basin_north=-875-NORTH,islet_banks=islet_banks,estate_shores=estate_sh
                            ["Рождественская часть",coords(east.PATCH)],
                            ["Новое Адмиралтейство",coords(admiralty.LAND)],["Пески",coords(peski.PATCH)],
                            [salny.ISLAND,coords(salny.LAND)], ["Смоленское поле",coords(vo_west.FIELD)],
-                           [parish.REGION,coords(parish.PATCH)],[myt.REGION,coords(myt.PATCH)]],
+                           [parish.REGION,coords(parish.PATCH)],[myt.REGION,coords(myt.PATCH)],["Кирилловская часть Песков",coords(kir.PATCH)]],
           replaced_island_house=income_house[:2],
           north_links=north_links,vatny_works=vatny_works,trinity=trinity,
           timber_spans=timber_spans,timber_rails=list(lines(rails.intersection(timber))),
@@ -632,5 +664,5 @@ source = read_lots()
 sites = compile_sites(source, land, streets, walks, built.difference(outline(income_house)), income_house)
 frontages = nevsky_frontages(source, lots+courts)
 Path(__file__).with_name('addresses.json').write_text(json.dumps(
-    dict(sites=sites,nevsky=frontages),ensure_ascii=False,separators=(',',':')))
+    dict(sites=sites,nevsky=frontages,peski=east_sites),ensure_ascii=False,separators=(',',':')))
 Path(__file__).with_name('plan.json').write_text(json.dumps({k:rounded(v) for k,v in data.items()},separators=(',',':')))

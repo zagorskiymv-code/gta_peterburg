@@ -863,9 +863,11 @@ func map_directory() -> Dictionary:
 	for span in survey.north_links:
 		if not entries.has(span[0]):
 			entries[span[0]] = Vector2(span[1]+span[3],span[2]+span[4])*.5
-	for section in [AddressBook.data.sites, AddressBook.data.nevsky]:
+	for section in [AddressBook.data.sites, AddressBook.data.nevsky, AddressBook.data.peski]:
 		for key in section:
 			var record: Dictionary = section[key]
+			if record.address.is_empty():
+				continue
 			var point := Vector2(record.center[0],record.center[1])
 			var title: String = record.title
 			if key == "102305449":
@@ -927,7 +929,8 @@ func map_directory() -> Dictionary:
 
 
 func _period_address(address: String) -> String:
-	return address.replace("канала Грибоедова","Екатерининского канала") \
+	return address.replace("Советская улица","Рождественская улица").replace("проспект Бакунина","Калашниковский проспект") \
+			.replace("канала Грибоедова","Екатерининского канала") \
 			.replace("улица Якубовича","Ново-Исакиевская улица") \
 			.replace("набережная Макарова","Тучкова набережная")
 
@@ -935,6 +938,21 @@ func _period_address(address: String) -> String:
 func _modern_sites() -> void:
 	var builder := Frontages.new()
 	var quarter := G.group(self,"CentralFrontages")
+	# Keep the new quarter in local coordinates inside the frontage renderer's
+	# detail bounds. Addresses and the atlas still use global X/Z.
+	var east := G.group(quarter,"EastPeski",Vector3(450,0,-480))
+	for key in AddressBook.data.peski:
+		var house: Dictionary = AddressBook.data.peski[key]
+		var local := house.duplicate(true)
+		var rings: Array = local.walls.duplicate()
+		rings.append(local.roof)
+		for ring in rings:
+			for i in range(0,ring.size(),2):
+				ring[i] -= east.position.x
+				ring[i+1] -= east.position.z
+		builder.build_house(east,"Peski"+key,local,2.75*house.levels+.6,house.levels,Color(house.color),true)
+		if not house.address.is_empty():
+			_address_outline(Frontages.points(house.walls[0]),_period_address(house.address))
 	for key in AddressBook.data.sites:
 		var record: Dictionary = AddressBook.data.sites[key]
 		var height := 3.2*float(record.levels)+.6
