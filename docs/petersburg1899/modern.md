@@ -8,7 +8,9 @@
 
 [Предыдущая очередь Песков до Мытнинской](mytninskaya.md)
 
-[Дома, дворы и своды](architecture-audit.md) · [Сверка 45 объектов с OpenStreetMap](buildings.tsv)
+[Дома, дворы и своды](architecture-audit.md) · [Сверка 47 объектов с OpenStreetMap](buildings.tsv)
+
+[Исаакиевская площадь, Галерная и Эрмитаж](palace-quarter.md)
 
 [Ширина рек и новые набережные](rivers.md) · [18 измерений у мостов](rivers.tsv)
 

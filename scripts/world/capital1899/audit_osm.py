@@ -14,6 +14,7 @@ from shapely.geometry import LineString
 from shapely.ops import nearest_points, unary_union
 
 ALIASES = {
+    "Ново-Исакиевская улица": "улица Якубовича",
     "Знаменская улица": "улица Восстания",
     "Слоновая улица": "Суворовский проспект",
     "Рождественский переулок": "Красноборский переулок",

@@ -18,6 +18,7 @@ const DESTINATIONS := {
 	"Банный мост":Vector2(-403,-326.2), "Матисов остров":Vector2(-444,-344),
 	"Матисовы бани":Vector2(-431,-325), "Франко-Русский завод":Vector2(-484,-349),
 	"Николаевский мост":Vector2(-362,-474.5), "Знаменская площадь":Vector2(166,-378),
+	"Висячий сад Малого Эрмитажа":Vector2(-74,-613.6),
 	"Синий мост":Vector2(-269,-333), "Троицкая площадь":Vector2(-26,-804),
 	"Троицкий собор":Vector2(-12,-801), "Домик Петра I":Vector2(6,-773),
 	"Петровский парк":Vector2(-483,-826), "Ватный остров":Vector2(-346,-745),
@@ -197,10 +198,9 @@ func _prepare_palette() -> void:
 func _relocate() -> void:
 	var city := get_parent()
 	var group := city.get_node("Landmarks")
-	for entry in [["SaintIsaacsCathedral",39,42],["Admiralty",44,9]]:
-		var center: Vector2 = POSITIONS[entry[0]]
-		_site(center.x,center.y)
-		footprints.append(frame.scaled_local(Vector3(entry[1],1,entry[2])))
+	var admiralty: Vector2 = POSITIONS.Admiralty
+	_site(admiralty.x,admiralty.y)
+	footprints.append(frame.scaled_local(Vector3(44,1,9)))
 	for entry in POSITIONS.keys():
 		var target: Vector2 = POSITIONS[entry]
 		group.get_node(entry).position = _point(target.x,target.y)
@@ -975,23 +975,63 @@ func _modern_sites() -> void:
 		_address_outline(outline,_period_address(record.address))
 	var profiles := preload("res://scripts/world/capital1899/historic_architecture.gd").new(self)
 	profiles.resurrection_domes(self,Vector3(17.45,10.2,-537.5),Vector3(.208,.31,.208))
-	# Upper storey over Galernaya. The carriageway stays clear below.
-	_site(-312,-420)
-	_piece("ochre",Vector3.UP*8.15,Vector3(6,3.8,13),true)
-	_piece("trim",Vector3.UP*10.1,Vector3(6.6,.5,13.3))
+	# Galernaya runs through the Senate and Synod arch on the local Z axis.
+	_site(-312,-420,PI/2)
+	Vault.build(self,"senate_vault","ochre",0,11.4,6,3.2,3.15,9.95)
 	for side in [-1,1]:
-		for i in 16:
-			var a := PI*(i+.5)/16.
-			_piece("trim",Vector3(side*3.1,3.1+3.45*sin(a),3.45*cos(a)),Vector3(.34,.48,.7),false,Vector3(-a,0,0))
-	_site(-307.4,-394.5,PI/2)
-	for i in 6:
-		_column(Vector3((i-2.5)*.95,0,0),7.8,.47)
-	_pediment(6.2,7.8,0)
+		_piece("ochre",Vector3(side*6.13,4.975,0),Vector3(.86,9.95,6),true)
+		for face in [-1,1]:
+			_piece("trim",Vector3(side*6.13,1.58,face*3.06),Vector3(.86,3.16,.22))
+		# Pilasters flank the opening without narrowing the footways.
+		_piece("trim",Vector3(side*6.13,6.36,3.12),Vector3(.65,6.3,.32))
+		_piece("chalk",Vector3(side*6.13,9.43,3.17),Vector3(.9,.35,.55))
+		_piece("copper",Vector3(side*1.04,10.94,2.1),Vector3.ONE*1.16,false,Vector3(0,-side*.38,0),"statue")
+	_piece("trim",Vector3.UP*10.1,Vector3(13.45,.42,6.45))
+	_piece("trim",Vector3(0,10.61,2.14),Vector3(5.1,.64,1.64))
+	_piece("chalk",Vector3(0,9.57,3.09),Vector3(13.1,.18,.38))
+	_piece("trim",Vector3(0,6.62,3.16),Vector3(.64,.56,.24))
+	for i in 23:
+		_piece("chalk",Vector3((i-11)*.54,9.78,3.12),Vector3(.28,.26,.28))
+	for i in 5:
+		var x := (i-2)*2.12
+		_piece("trim",Vector3(x,8.15,3.04),Vector3(1.7,1.86,.19))
+		_piece("panes",Vector3(x,8.15,3.15),Vector3(1.36,1.57,.08))
+		_piece("chalk",Vector3(x,8.15,3.21),Vector3(.065,1.58,.08))
+		_piece("chalk",Vector3(x,8.4,3.21),Vector3(1.39,.07,.08))
+	# Follow the oblique eastern end of the riding hall.
+	_site(-307.55,-393.49,PI/2+.12)
+	for i in 8:
+		_column(Vector3((i-3.5)*.51,0,0),7.8,.26)
+	_piece("trim",Vector3(0,7.88,-.36),Vector3(4.3,.36,1.32))
+	_pediment(4.25,8.05,0)
 	_site(-269,-318.5,PI)
 	for i in 8:
 		_column(Vector3((i-3.5)*1.44,0,0),9.8,.72)
 	_piece("trim",Vector3.UP*10,Vector3(12,.6,1.4))
+	_hanging_garden()
 	preload("res://scripts/world/capital1899/central_places.gd").new(self).build()
+
+
+# OSM way 67548566 shares the four corners of the Small Hermitage court.
+# The planted terrace spans the lower gallery, below the surrounding roofs.
+func _hanging_garden() -> void:
+	var record: Dictionary = AddressBook.data.sites["1067948"]
+	var ring := Frontages.points(record.walls[1])
+	var ends := [Vector2.ZERO,Vector2.ZERO]
+	for pt in ring:
+		ends[0 if pt.y < record.center[1] else 1] += pt*.5
+	var south: Vector2 = ends[1]-ends[0]
+	var center: Vector2 = (ends[0]+ends[1])*.5
+	_site(center.x,center.y,atan2(south.x,south.y))
+	var span := south.length()
+	_piece("flags",Vector3(0,4.1,0),Vector3(2.58,.36,span+.06),true)
+	for side in [-1,1]:
+		for i in 4:
+			var z := (i-1.5)*span/4
+			_piece("lawn",Vector3(side*.62,4.32,z),Vector3(.73,.09,span/4-.42))
+			for j in 3:
+				_piece("lawn",Vector3(side*.62,4.57,z+j-.99),Vector3(.52,.56,.52),false,Vector3.ZERO,"tube")
+	frame = Transform3D.IDENTITY
 
 
 func _address_outline(outline: PackedVector2Array, address: String) -> void:

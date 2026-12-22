@@ -100,6 +100,8 @@ func build(world: Node3D, font: Font, clip_hud_ink := false) -> void:
 	for color in COLORS:
 		layers.append(PackedVector3Array())
 	for mesh: MeshInstance3D in world.find_children("*", "MeshInstance3D", true, false):
+		if capital and mesh.name == &"WinterPalaceMasonry":
+			continue # Replaced by the surveyed outline with six inner rings below.
 		var layer := _ink(mesh)
 		if mesh.name == &"DistantNeva" and capital:
 			# The background plane stretches beyond the chart, including under the islands.
@@ -139,6 +141,10 @@ func build(world: Node3D, font: Font, clip_hud_ink := false) -> void:
 	if capital:
 		map_bounds = Rect2(west,capital.survey.basin_north,963-west,320-capital.survey.basin_north)
 		var unit := BoxMesh.new()
+		for landmark in capital.survey.landmark_chart:
+			for triangle in landmark[1]:
+				for p in triangle:
+					layers[Ink.BUILDING].append(Vector3(p[0]*SCALE,p[1]*SCALE,0))
 		for kind in ["trunk","avenue"]:
 			for polygon in capital.survey[kind]:
 				var ring := PackedVector2Array()
