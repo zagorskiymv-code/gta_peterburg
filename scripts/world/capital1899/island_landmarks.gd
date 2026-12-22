@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Vault = preload("res://scripts/world/capital1899/masonry_vault.gd")
 ## Waterfront elevations of the actual campaign city. Use the same footprint
 ## for masonry, collision, address outlines and the pause map. Finish and
 ## roof shape belong to the 1899 reconstruction, not the OSM data.
@@ -226,14 +227,9 @@ func _window(x: float, y: float, w: float, h: float, arched: bool, service: bool
 	if arched and w>.5:
 		var radius := w*.5
 		var spring := h*.24
-		for i in 7:
-			var a := PI*(i+.5)/7.
-			city._piece(surround,Vector3(x+radius*cos(a),y+spring+radius*.59*sin(a),-.122),
-					Vector3(maxf(.12,radius*.53),.134,.2),false,Vector3(0,0,a-PI*.5),"box",105)
+		Vault.fanlight(city,Vector3(x,y+spring,-.105),radius*.94,radius*.57)
 		var rectangular := h*.5+spring
 		city._piece("panes",Vector3(x,y+spring-rectangular*.5,-.075),Vector3(w*.94,rectangular,.067),false,Vector3.ZERO,"box",180)
-		# Inset fanlight, inside the smaller radius of the stone arch.
-		city._piece("panes",Vector3(x,y+spring+radius*.105,-.077),Vector3(w*.64,radius*.21,.068),false,Vector3.ZERO,"box",128)
 		for side in [-1,1]:
 			city._piece(surround,Vector3(x+side*radius,y+spring-rectangular*.5,-.099),Vector3(.095,rectangular+.04,.21),false,Vector3.ZERO,"box",110)
 		city._piece("quay_sash",Vector3(x,y+spring-rectangular*.5,-.116),Vector3(.045,rectangular,.08),false,Vector3.ZERO,"box",86)

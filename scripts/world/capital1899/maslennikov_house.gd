@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Vault = preload("res://scripts/world/capital1899/masonry_vault.gd")
 ## The earlier three-storey version at Slonovaya / 4th Rozhdestvenskaya.
 ## The archival plan is fitted to the compressed road grid. All pieces
 ## use the same material/cell batches as the surrounding campaign houses.
@@ -21,10 +22,12 @@ static func build(city: Node3D, lot: Array) -> void:
 	var shoulder := (w-GAP)*.5
 	for signum in [-1,1]:
 		var x: float = signum*(w+GAP)*.25
-		_range(city,Vector3(x,0,front-THICK*.5),shoulder,THICK)
+		_range(city,Vector3(x,0,front-THICK*.5),shoulder,THICK,true)
 		_range(city,Vector3(signum*(w-THICK)*.5,0,0),THICK,side_span)
 	_range(city,Vector3(0,0,-front+THICK*.5),w,THICK)
 	_arch(city,front-THICK*.5)
+	city._piece("slate",Vector3(0,EAVE,front-THICK*.5),Vector3(w+.25,.79,THICK+.23),
+			false,Vector3.ZERO,"island_hip",310)
 	# The survey drawings show 13 bays on Slonovaya. The six outer
 	# bays have restrained relief, with each window face moved with it.
 	_facade(city,w,front,13,true)
@@ -50,33 +53,21 @@ static func build(city: Node3D, lot: Array) -> void:
 	city.frame = Transform3D.IDENTITY
 
 
-static func _range(city: Node3D, at: Vector3, w: float, d: float) -> void:
+static func _range(city: Node3D, at: Vector3, w: float, d: float, shared_roof := false) -> void:
 	city.footprints.append(city.frame.translated_local(at).scaled_local(Vector3(w,1,d)))
 	city._piece("cream",at+Vector3.UP*(EAVE*.5-.05),Vector3(w,EAVE+.12,d),true,Vector3.ZERO,"box",310)
 	city._piece("stone",at+Vector3.UP*.31,Vector3(w+.065,.65,d+.075))
 	city._piece("trim",at+Vector3.UP*(EAVE-.32),Vector3(w+.26,.25,d+.25))
-	city._piece("slate",at+Vector3.UP*(EAVE+.01),Vector3(w+.25,.20,d+.23),false,Vector3.ZERO,"box",310)
-	for signum in [-1,1]:
-		city._piece("slate",at+Vector3(0,EAVE+.34,d*.25*signum),Vector3(w+.21,.13,d*.55),
-			false,Vector3(.30*signum,0,0),"box",250)
+	if not shared_roof:
+		city._piece("slate",at+Vector3.UP*EAVE,Vector3(maxf(w,d)+.25,.79,minf(w,d)+.23),
+				false,Vector3.UP*(PI*.5 if d>w else 0.),"island_hip",310)
 
 
 static func _arch(city: Node3D, z: float) -> void:
-	# Leave the clearance under the arch genuinely hollow. The solid
-	# crown is 15 short strips rather than a collision box across it.
-	var step := GAP/15.
 	var crown := SPRING+RISE+.30
 	city._piece("cream",Vector3(0,(EAVE+crown)*.5,z),Vector3(GAP,EAVE-crown,THICK),true,
 		Vector3.ZERO,"box",310)
-	city._piece("slate",Vector3(0,EAVE+.09,z),Vector3(GAP,.32,THICK+.19))
-	for i in 15:
-		var x := -GAP*.5+(i+.5)*step
-		var t := minf(1.,(absf(x)+step*.5)/(GAP*.5))
-		var y := SPRING+RISE*sqrt(1.-t*t)
-		city._piece("cream",Vector3(x,(crown+y)*.5,z),Vector3(step,crown-y,THICK),true)
-		var a := PI/15.*(i+.5)
-		city._piece("trim",Vector3(-cos(a)*GAP*.5,SPRING+sin(a)*RISE,z),
-			Vector3(.20,.39,THICK+.19),false,Vector3(0,0,PI*.5-a),"box",124)
+	Vault.build(city,"maslennikov_vault","cream",z,GAP,THICK,SPRING,RISE,crown)
 
 
 static func _facade(city: Node3D, span: float, face: float, bays: int, gateway: bool) -> void:

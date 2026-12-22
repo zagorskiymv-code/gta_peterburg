@@ -1,5 +1,7 @@
 extends "res://scripts/world/birmenburg_approach.gd"
 
+const Residential = preload("res://scripts/world/capital1899/island_residential.gd")
+const Vault = preload("res://scripts/world/capital1899/masonry_vault.gd")
 ## World-space survey. Existing landmark nodes keep their original paths and local doors.
 const Survey = preload("res://scripts/world/capital1899/plan.json")
 const Map = preload("res://scripts/ui/district_map_plan.gd")
@@ -88,7 +90,7 @@ const STREET_LABELS := {
 var address_edges: Array = []
 var survey: Dictionary = Survey.data
 @onready var island_landmarks := IslandLandmarks.new(self)
-@onready var island_residential = preload("res://scripts/world/capital1899/island_residential.gd").new(survey.get("estate_shores",[]))
+@onready var island_residential = Residential.new(survey.get("estate_shores",[]))
 var front_doors: Array[Transform3D] = []
 var court_floors: Array[Transform3D] = []
 var southern_roads: Array[Transform3D] = []
@@ -174,11 +176,14 @@ func _prepare_palette() -> void:
 	rng.seed = 189705
 	_begin_compound()
 	_palette()
+	Residential.prepare_roof(self)
 	for spec in [["ochre","d3ae77"],["celadon","92a69a"],["rose","c39580"],["chalk","dfd6bf"],
 			["pearl","a7ada9"],["cream","e2ca95"]]:
 		finishes[spec[0]] = Finish.make(Color(spec[1]),Finish.Finish.PLASTER)
 	finishes.trim = Finish.make(Color("e5dac0"),Finish.Finish.CUT_STONE)
 	finishes.gold = G.solid_material(Color("d3a449"))
+	finishes.boat_gray = Finish.make(Color("b4b1a7"),Finish.Finish.PLASTER)
+	finishes.terracotta = G.solid_material(Color("ae684c"))
 	finishes.copper = G.solid_material(Color("486960"))
 	finishes.panes = Finish.glazing()
 	finishes.gravel = Finish.make(Color("918577"),Finish.Finish.GRAVEL)
@@ -386,19 +391,14 @@ func _court(lot: Array, castle := false) -> void:
 	frame = yard
 	var h := floors*3.23+.52
 	_piece(tint,Vector3(0,(h+3.45)*.5,z),Vector3(gap,h-3.45,thickness),true)
-	_piece("slate",Vector3(0,h+.25,z),Vector3(gap,.55,thickness+.2))
+	# The two street wings and the intervening vault share one ridge.
+	_piece("slate",Vector3(0,h,z),Vector3(w+.24,.84,thickness+.24),false,Vector3.ZERO,Residential.ROOF,310)
 	_piece("trim",Vector3(0,h-.29,z),Vector3(gap,.32,thickness+.3))
 	for level in range(1,floors):
 		for face in [d*.5+.09,d*.5-thickness-.09]:
 			_piece("trim",Vector3(0,1.94+level*3.23,face),Vector3(1.66,2.1,.17),false,Vector3.ZERO,"box",115)
 			_piece("panes",Vector3(0,1.94+level*3.23,face),Vector3(1.4,1.88,.21),false,Vector3.ZERO,"box",115)
-	# Segmental arch with an unobstructed central passage.
-	for i in 15:
-		var a := PI*(i+.5)/15.
-		var top := 1.94+1.52*sin(a)
-		var x := 2.19*cos(a)
-		_piece("stone",Vector3(x,top,z),Vector3(.52,.3,thickness+.48),false,Vector3(0,0,a-PI*.5),"box",110)
-		_piece(tint,Vector3(x,(top+3.61)*.5,z),Vector3(.49,3.62-top,thickness),false,Vector3.ZERO,"box",130)
+	Vault.build(self,"court_vault",tint,z,gap,thickness,1.98,1.38,3.45)
 	for side in [-1,1]:
 		_piece("stone",Vector3(side*2.15,1,z),Vector3(.31,2,thickness+.34),true)
 	var floor_pose := yard.scaled_local(Vector3(w-.2,1,d-.2))
@@ -464,9 +464,10 @@ func _court(lot: Array, castle := false) -> void:
 
 
 # All lots, including the station, advance the same palette stream.
-func _register_lot(x: float, z: float, w: float, d: float, angle: float) -> String:
+func _register_lot(x: float, z: float, w: float, d: float, angle: float, stamp := true) -> String:
 	_site(x,z,angle)
-	footprints.append(frame.scaled_local(Vector3(w,1,d)))
+	if stamp:
+		footprints.append(frame.scaled_local(Vector3(w,1,d)))
 	var wall: String = SHELLS[rng.randi()%SHELLS.size()]
 	if (z > -352 or x>145 or z < -740) and rng.randf()<.58:
 		wall = "burnt" if rng.randf()<.5 else "brick"
@@ -499,14 +500,18 @@ func _house(lot: Array, tint := "", facade := Facade.HOUSE, shop_title := "", si
 			sign_title = ["КНИГИ","ЧАЙ И КОФЕ","БУЛОЧНАЯ","МОДЫ","СУКНА","АПТЕКА"][rng.randi()%6]
 		wall = island_residential.shell(island,lot,wall,not wing)
 		_piece(wall,Vector3.UP*(h*.5-.09),Vector3(w,h+.27,d),true,Vector3.ZERO,"box",310)
-		island_residential.build(self,lot,island,wall,frontage,wing,shop_title if not shop_title.is_empty() else sign_title)
+		island_residential.build(self,lot,island,wall,frontage,wing,shop_title if not shop_title.is_empty() else sign_title,facade==Facade.STREET_WING)
 		return
 	_piece(wall,Vector3.UP*(h*.5-.09),Vector3(w,h+.27,d),true,Vector3.ZERO,"box",310)
 	_piece("stone",Vector3.UP*.36,Vector3(w+.14,.81,d+.15))
 	_piece("trim",Vector3.UP*(h-.29),Vector3(w+.44,.32,d+.48))
-	_piece("slate",Vector3.UP*h,Vector3(w+.47,.27,d+.55),false,Vector3.ZERO,"box",300)
-	for side in [-1,1]:
-		_piece("slate",Vector3(0,h+d*.088,side*d*.25),Vector3(w+.43,.19,d*.54),false,Vector3(side*.31,0,0),"box",250)
+	if facade!=Facade.STREET_WING:
+		var short := minf(w,d)
+		var rise := minf(1.95,short*.18)
+		var overhang := .19 if wing else .39
+		var size := Vector3(maxf(w,d)+overhang,rise,short+overhang)
+		var turn := PI*.5 if d>w else 0.
+		_piece("slate",Vector3.UP*(h+.01),size,false,Vector3.UP*turn,Residential.ROOF,300)
 	_piece("brick",Vector3(.29*w,h+1.14,0),Vector3(.88,2.8,.72))
 	for side in 4:
 		if wing and side%2: continue
@@ -849,6 +854,11 @@ func _street_life() -> void:
 
 func map_directory() -> Dictionary:
 	var entries := DESTINATIONS.duplicate()
+	for spec in survey.fort_buildings:
+		var lot: Array = survey.fort_houses[spec[0]]
+		entries[spec[2]] = Vector2(lot[0],lot[1])
+	var depot: Array = survey.fort_houses[7]
+	entries["Артиллерийский цейхгауз · манеж"] = Vector2(depot[0],depot[1])
 	for span in survey.north_links:
 		if not entries.has(span[0]):
 			entries[span[0]] = Vector2(span[1]+span[3],span[2]+span[4])*.5

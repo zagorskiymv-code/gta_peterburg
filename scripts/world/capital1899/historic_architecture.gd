@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Vault = preload("res://scripts/world/capital1899/masonry_vault.gd")
 ## Shared survey poses keep the silhouette, physics, and chart in registration.
 ## The host owns the material palette and the sector MultiMesh batches.
 const G = preload("res://scripts/world/district_geometry.gd")
@@ -259,7 +260,14 @@ func _fortress() -> void:
 		var gate: Array = plan.gates[i]
 		city._site(gate[0],gate[1],gate[2])
 		_gate(i == 0)
+	var ranges := preload("res://scripts/world/capital1899/fort_ranges.gd").new(city)
+	var fitted := {}
+	for spec in plan.fort_buildings:
+		fitted[int(spec[0])] = spec
 	for i in range(1,plan.fort_houses.size()):
+		if fitted.has(i):
+			ranges.build(fitted[i])
+			continue
 		city._house(plan.fort_houses[i],"cream" if i%2 else "ochre",city.Facade.MONUMENT)
 	for range_lot in plan.arsenal:
 		city._house(range_lot,"brick",city.Facade.MONUMENT)
@@ -271,13 +279,9 @@ func _gate(petrovsky: bool) -> void:
 		_block("ochre",Vector3(side*3.52,2.9,0),Vector3(2.04,5.9,3.8),true)
 		for face in [-1,1]:
 			city._column(Vector3(side*3.2,0,face*2.08),5.66,.61)
-	_block("cream",Vector3.UP*5.41,Vector3(9.2,1.69,3.86))
+	_block("cream",Vector3.UP*5.69,Vector3(9.2,1.18,3.86),true)
 	_block("trim",Vector3.UP*6.28,Vector3(9.62,.35,4.55))
-	for j in 17:
-		var a := PI*(j+.5)/17
-		var point := Vector3(2.48*cos(a),2.93+1.86*sin(a),0)
-		city._piece("trim",point,Vector3(.55,.4,4.02),false,Vector3(0,0,a-PI*.5))
-		_block("cream",Vector3(point.x,(point.y+5.1)*.5,0),Vector3(.47,5.1-point.y,3.76))
+	Vault.build(city,"fort_gate","cream",0,5.,3.8,2.93,1.82,5.1)
 	if petrovsky:
 		_block("ochre",Vector3.UP*7.52,Vector3(6,2.2,2.4))
 		_block("stone",Vector3(0,7.53,1.22),Vector3(4.72,1.5,.25))
