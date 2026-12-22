@@ -80,7 +80,7 @@ def paths(strip):
 
 # The original programme retains road and pavement collisions. Wet portions
 # only get a named location and supports; nothing spans the movable lift.
-def crossings(land):
+def crossings(land,relief):
     records = []
     for name, line, width in [
         ("Тучков мост", tuchkov_road, 10),
@@ -94,7 +94,7 @@ def crossings(land):
         ("Мост на Ватный остров", distillery, 0),
         (LITEINY, liteiny, 10),
     ]:
-        wet = LineString(line).difference(land)
+        wet = LineString(relief.line(line)).difference(land)
         assert wet.geom_type == "LineString" and not wet.is_empty, (name, wet)
         assert len(wet.coords) == 2, (name, wet)
         a,b = wet.coords
@@ -120,7 +120,8 @@ def deck_geometry(links, land, floating):
         wet = LineString(line).difference(land)
         for a,b in zip(wet.coords, list(wet.coords)[1:]):
             section(a,b,12.6,1)
-    section(*nursery_walk, 4.2, 0)
+    from river_scale import north_line
+    section(*north_line(nursery_walk), 4.2, 0)
     mask = unary_union(deck_mask).difference(land.buffer(-.25))
     return supports, mask
 

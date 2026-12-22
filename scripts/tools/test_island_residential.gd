@@ -58,10 +58,10 @@ func _initialize() -> void:
 	var renderer := Residential.new(regions)
 	_expect(regions.size()==2,"Two distinct surveyed residential districts")
 	_expect(renderer.district(Vector2(-404,-580))=="vasily","Vasilyevsky frontage")
-	_expect(renderer.district(Vector2(-218,-808))=="petersburg","Petersburg Side frontage")
+	_expect(renderer.district(Vector2(-218,-848))=="petersburg","Petersburg Side frontage")
 	_expect(renderer.district(Vector2(-125,-584)).is_empty(),"Mainland unchanged")
-	_expect(renderer.district(Vector2(-140,-716)).is_empty(),"Fortress not a residential district")
-	_expect(renderer.district(Vector2(-346,-705)).is_empty(),"Industrial island not a residential district")
+	_expect(renderer.district(Vector2(-140,-756)).is_empty(),"Fortress not a residential district")
+	_expect(renderer.district(Vector2(-346,-745)).is_empty(),"Industrial island not a residential district")
 	for floors in range(1,6):
 		for extent: Vector2 in [Vector2(5.18,4.1),Vector2(6.446,7.8),Vector2(24,16),Vector2(38,4.1)]:
 			for sample in [["vasily","ochre",true,false],["petersburg","brick",true,false],

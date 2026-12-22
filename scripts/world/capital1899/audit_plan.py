@@ -100,6 +100,9 @@ for index,osm_id,title,outer,inner,gate in plan["fort_buildings"]:
 # than using the nearest street (which may be behind a corner building).
 fronts = [0]*len(paths)
 quay_count = 0
+promenade = LineString([(-525,-711),(-404,-686),(-335,-661),(-300,-644),(-276,-634),(-263,-630)])
+assert walks.union(streets).buffer(.003).covers(promenade)
+assert all(promenade.intersects(paths[i]) for i in [43,67])
 for i, (x,z,w,d,yaw,*_) in enumerate(houses):
     bays = max(2,math.floor(w/2.85+.5))
     u = 0 if i >= len(plan["lots"]) or bays%2 else w/(2*bays)
@@ -112,6 +115,11 @@ for i, (x,z,w,d,yaw,*_) in enumerate(houses):
     if not ray.intersects(streets):
         # The former quay door at the R1/R2 seam retains a continuous
         # footway to the street, without moving the house or its entrance.
+        if ray.intersects(promenade) and not ray.intersects(land.boundary):
+            assert ray.intersection(walks).length > 2
+            assert land.covers(ray) and ray.disjoint(occupied), ("blocked promenade", i)
+            quay_count += 1
+            continue
         if (x,z) == EDGE_DOOR:
             assert ACCESS.difference(walks.buffer(.002).union(streets.buffer(.002))).area < .001
             assert ray.intersection(walks).length > ray.length-.15
@@ -207,6 +215,22 @@ for group, ids in enumerate(chains):
     assert reference_side == game_side == [group==0]*len(ids), ids
 print(f"{sum(map(len,chains))} Nevsky landmarks in street order and on the correct side (OSM)")
 
+# Measure exposed water independently of bridge meshes. Avoid false
+# positives from narrow cuts between separate polygons at rounded seams.
+def wet_span(index):
+    spans = [part for part in get_parts(paths[index].difference(land)) if part.length>.01]
+    assert len(spans)==1, ("interrupted river crossing", index)
+    return spans[0].length
+
+
+assert min(wet_span(66),wet_span(68)) > 105
+assert 70 < min(wet_span(43),wet_span(67)) <= max(wet_span(43),wet_span(67)) < 90
+assert wet_span(33)>70 and wet_span(65)>35 and wet_span(44)>36
+assert land.bounds[1] > plan["basin_north"]
+for x in (-200,-180,-160,-140,-120,-100):
+    reach = LineString([(x,-740),(x,-580)]).difference(land)
+    assert max(g.length for g in get_parts(reach)) > 80, ("fortress narrows",x)
+
 # The Moika continues under Blue Bridge, with a deck but no land fill.
 assert not land.contains(Point(-269,-333)) and streets.contains(Point(-269,-333))
 for lane in plan["moat_walks"]:
@@ -216,9 +240,10 @@ print(f"{len(records['sites'])} surveyed footprints and {len(records['nevsky'])}
 # Round-trip topology of the northern delta: do not infer dry land from
 # the road polygons. Each industrial island has its own encircling water.
 from northern_islands import quay_sites, rounds
+from river_scale import north_line, NORTH
 
 dry = [piece for piece in land.buffer(.002).geoms if piece.area > 1]
-anchors = [(-289,-597),(-159,-721),(-151,-789),(-218,-808)]
+anchors = [(-289,-597),(-159,-721-NORTH),(-151,-789-NORTH),(-218,-808-NORTH)]
 anchors.extend(Polygon(ring).representative_point().coords[0]
                for _,ring in plan["islet_banks"])
 island_ids = []
@@ -254,7 +279,7 @@ for index,path in enumerate(paths):
         over_water += 1
         assert street_sheet.covers(span.buffer(1.25,cap_style=2)), ("narrow deck",index)
 print(f"{len(paths)} connected axes, including {over_water} over water")
-for a,b in rounds:
+for a,b in map(north_line, rounds):
     lane = LineString([a,b])
     assert lane.distance(barriers) > .85 and lane.distance(occupied) > .85
     assert any(all(abs(u-v)<.001 for u,v in zip(row,(*a,*b)))
