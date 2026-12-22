@@ -46,17 +46,20 @@ QUAY = [
 ]
 
 
-def quay_plots():
+def quay_plots(*, seed=False):
     for key,name,x,z,dx,dz,u,v,w,h,color,levels in QUAY + quay_sites:
         angle = math.atan2(dz,dx)
         cx = x+u*math.cos(angle)+v*math.sin(angle)
         cz = z+u*math.sin(angle)-v*math.cos(angle)
+        if key == "30352025" and not seed:
+            from river_scale import NORTH
+            cz -= NORTH
         yield (key,name,(cx-w/2,cz-h/2,cx+w/2,cz+h/2),color,levels,angle)
 
 
 def quay_reserve():
     return geo.union_all([rotate(geo.box(*bounds),angle,use_radians=True)
-                          for _,_,bounds,_,_,angle in quay_plots()]).buffer(1)
+                          for _,_,bounds,_,_,angle in quay_plots(seed=True)]).buffer(1)
 
 
 def read_lots():

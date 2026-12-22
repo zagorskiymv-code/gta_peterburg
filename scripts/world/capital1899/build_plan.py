@@ -13,6 +13,7 @@ from historic_sites import (hare, fort, arsenal, moat, moat_walks, fort_building
 
 from central_survey import fit_central_blocks, SADOVAYA
 import northern_islands as delta
+from river_scale import Delta, NORTH, north, north_line, shifted
 import street_links as links
 import center_extension as center
 import novo_admiralty as admiralty
@@ -103,8 +104,8 @@ street(11,(-420,-506),(-442,-518),(-493,-532))
 # Lines on Vasilyevsky run across two longitudinal prospects.
 street(11,(-505,-519),(-321,-596),(-314,-625),(-270,-626),(-262,-617),(-261,-604))
 street(9,(-504,-596),(-370,-646),(-323,-607),(-300,-571))
-for x,z,north in [(-458,-481,-627),(-442,-518,-677),(-414,-534,-661),(-367,-522,-638),(-332,-547,-612)]:
-    street(8,(x,z),(x+round((north-z)*.415,2),north))
+for x,z,north_end in [(-458,-481,-627),(-442,-518,-677),(-414,-534,-661),(-367,-522,-638),(-332,-547,-612)]:
+    street(8,(x,z),(x+round((north_end-z)*.415,2),north_end))
 street(9,(-414,-534),(-390,-506),(-367,-522),(-332,-547),(-296,-574))
 street(10,*delta.birzhevoy)
 street(8,*delta.sampson)
@@ -265,7 +266,41 @@ water = unary_union([strip(line,w) for w,line in links.bend_fontanka(channels)+d
 # Add playable land only after the old parcel and street surveys are
 # frozen. Keep the original route seeds separate from the new shores.
 core_lots, core_courts, core_paths = len(lots),len(courts),len(roads)
-core_land = islands.difference(water)
+# Preserve local footprints and room between houses. Only the four
+# crossing axes between the two groups of banks change length.
+relief = Delta(unary_union([side,hare,*delta.islets]))
+# Pull back the tip of the Spit and the University quay. The first
+# subdivision above stays fixed so the waterfront retains its houses.
+# Keep the Little Neva narrower than the main stem. Taper the extra
+# foreland to zero at the western seam and at the Exchange.
+north_quay = [(-525,-711),(-485,-728),(-444,-726),(-394,-707),
+              (-343,-688),(-303,-674),(-276,-642),(-263,-630)]
+old_quay = list(spit.exterior.coords)[:6]
+foreland = Polygon(north_quay+old_quay[-2:0:-1])
+spit = Polygon([*north_quay,(-258,-615),(-259,-602),
+                (-265,-589),(-294,-568),(-331,-539),(-372,-511),(-405,-482),(-525,-451)])
+reserved = reserved.difference(relief.land).union(shifted(reserved.intersection(relief.land)))
+# Widen the Admiralty reach without moving the Galernaya approach.
+main = main.difference(Polygon([(-364,-440),(-345,-440),(-330,-456),
+                               (-317,-477),(-302,-508),(-343,-517)]))
+# The Great Nevka opens out at Sampson Bridge and narrows again at
+# the cabin garden. Keep the 30 m mouth in the original street grid.
+nevka_reach = Polygon([(-1,-830),(14,-780),(19,-772),(50,-784),(37,-830)])
+north_water = water.union(nevka_reach)
+core_land = unary_union([main,spit]).difference(water).union(shifted(relief.land.difference(north_water)))
+roads = [(w,relief.line(path)) for w,path in roads]
+seed_roads = [(w,relief.line(path)) for w,path in seed_roads]
+crossings = [relief.line(path) for path in crossings]
+lots = [list(relief.point(r)) for r in lots]
+courts = [list(relief.point(r)) for r in courts]
+greens,paving,plazas = [[relief.patch(p) for p in layer] for layer in (greens,paving,plazas)]
+side,hare,petrovsky,vyborg,north_paths,moat_paths,wall_blocks,arsenal_green,alexander_park = map(
+    shifted,(side,hare,petrovsky,vyborg,north_paths,moat_paths,wall_blocks,arsenal_green,alexander_park))
+fort_houses,arsenal,fort_trees,gates = map(north_line,(fort_houses,arsenal,fort_trees,gates))
+fort_buildings = [[i,k,title,north_line(a),north_line(b),gate] for i,k,title,a,b,gate in fort_buildings]
+fort_lawns,fort_paving = shifted(fort_lawns),shifted(fort_paving)
+vatny_works,trinity = north_line(delta.vatny_works),north_line(delta.trinity)
+liteiny = relief.line(delta.liteiny)
 center.survey(roads,lots,courts,plazas,greens,paving,strip)
 vo.extend(roads,lots,courts,greens,paving,strip)
 roads.extend(east.ROADS)
@@ -320,8 +355,8 @@ def rounded(x):
     if isinstance(x,(list,tuple)):return [rounded(i) for i in x]
     return round(x,3)
 # Widen the mouths in the parapet where bridge sidewalks continue on land.
-central = box(-294,-348,-244,-317).union(box(-70,-783,126,-337)).union(box(-286,-619,-175,-530))
-central = central.union(unary_union([strip(path,16) for path in
+central = box(-294,-348,-244,-317).union(box(-70,-783-NORTH,126,-337)).union(box(-286,-619,-175,-530))
+central = central.union(unary_union([strip(relief.line(path),16) for path in
          [delta.birzhevoy, delta.sampson, delta.ioannovsky, *[path for _,path in delta.added_roads]]]))
 central = central.union(center.APPROACH).union(admiralty.APPROACH).union(salny.APPROACH)
 footprint = streets.buffer(1.65,join_style=2).union(strip(rays[0],26))
@@ -337,7 +372,7 @@ seed_banks = quay_edges(seed_land, seed_streets, seed_streets.buffer(1.65,join_s
 # Break only the parapet at stone boat landings. Orient the stairs outwards.
 landings_plan=[]
 for a,b in [(a,b) for line in lines(banks) for a,b in zip(line,line[1:])]:
-    if not any(math.dist(a,p)<.01 for p in [(-315.376,-346.546),(-68,-644),(-159,-615),(-331,-534),(-134.796,-416.738)]):
+    if not any(math.dist(a,p)<.01 for p in [(-315.376,-346.546),(-68,-644),(-159,-615),(-331,-539),(-134.796,-416.738)]):
         # The Panteleimonovsky bridge now clips the south end of this
         # segment. Keep the existing stair at the exact same quay position.
         shore = LineString([a,b])
@@ -354,11 +389,13 @@ for a,b in [(a,b) for line in lines(banks) for a,b in zip(line,line[1:])]:
     banks=banks.difference(Point(x,z).buffer(2.1))
     seed_banks=seed_banks.difference(Point(x,z).buffer(2.1))
     landings_plan.append([x,z,yaw])
-assert len(landings_plan)==6
+assert len(landings_plan)==6,landings_plan
 # Short abutments meet the quay. Never cut the old town at the southern seam.
 decks=streets.difference(land).difference(box(-92,-290,205,-250))
 # Continue the footways and railings across the central fixed bridges.
-walks = footprint.intersection(land.union(central)).union(footbridges).union(peski.ACCESS).difference(streets)
+# The former wharf remains a public walk from bridge to bridge.
+promenade = strip(old_quay,5).intersection(land)
+walks = footprint.union(promenade).intersection(land.union(central)).union(footbridges).union(peski.ACCESS).difference(streets)
 assert not streets.intersects(summer) and not streets.intersects(footbridges)
 assert walks.covers(LineString([(14.1,-592),(29,-592)]))
 bridge_edges = streets.union(walks).boundary.difference(land.buffer(.4))
@@ -404,7 +441,7 @@ for i,(width,path) in enumerate(seed_roads):
         if not isaac.contains(pole) and not doors.contains(pole) and land.contains(pole) and streets.distance(pole)>.75 and all(pole.distance(p)>8 for p in lights):
             lights.append(pole)
 # A raised granite apron follows the water even between the radial streets.
-quays=land.difference(land.buffer(-3.4,join_style=2)).difference(streets.buffer(2.1))
+quays=land.difference(land.buffer(-3.4,join_style=2)).difference(streets.buffer(2.1)).difference(promenade)
 # The two banks connect via the existing movable span and southern street grid.
 assert len(list(parts(streets))) == 2, "Detached street"
 # The connected carriageway must survive a 1.65 m inset on both sides.
@@ -429,19 +466,23 @@ cut=strip(bridge,25).difference(Point(bridge[0]).buffer(1)).difference(Point(bri
 alleys = unary_union([strip([(x,-640),(x,-582)],2.8) for x in (29,37,45)] +
                      [strip([(22,z),(64,z)],2.6) for z in (-622,-605,-592)])
 parterres = summer.difference(alleys).difference(box(33,-638,50,-623))
-parks.extend([islet.buffer(-1.25) for islet in delta.nursery])
-parks.extend([petrovsky.buffer(-2),delta.cabin_garden.difference(outline(delta.trinity[1]).buffer(2)),parterres,box(12,-552,21,-524).difference(box(11,-546,22,-530)),west_garden,*cathedral_lawns,
+parks.extend([shifted(islet).buffer(-1.25) for islet in delta.nursery])
+parks.extend([petrovsky.buffer(-2),shifted(delta.cabin_garden).difference(outline(trinity[1]).buffer(2)),parterres,box(12,-552,21,-524).difference(box(11,-546,22,-530)),west_garden,*cathedral_lawns,
               alexander_park.intersection(side).intersection(land.buffer(-3.6)).difference(arsenal_green).difference(moat_paths)])
+quay_green = foreland.buffer(-4).difference(streets.buffer(4))
+parks.append(quay_green)
 gardens=unary_union(parks).intersection(land).difference(streets.buffer(3.2)).difference(north_paths)
 trees=[(x,z) for x in range(-460,182,6) for z in range(-606,-410,6) if not summer.contains(Point(x,z)) and gardens.contains(Point(x,z).buffer(1.7)) and not (-244<x<-230 and -509<z<-499)]
 trees.extend((x,z) for x in (27,33,41,47,52) for z in (-634,-628,-618,-613,-609,-601,-597)
              if gardens.contains(Point(x,z).buffer(.55)))
-trees.extend((x,z) for x in range(-242,-56,6) for z in range(-806,-730,6)
+trees.extend((x,z) for x in range(-242,-56,6) for z in range(-806-NORTH,-730-NORTH,6)
              if gardens.contains(Point(x,z).buffer(1.6)))
-trees.extend((x,z) for x in range(-494,-355,5) for z in range(-816,-720,5)
+trees.extend((x,z) for x in range(-494,-355,5) for z in range(-816-NORTH,-720-NORTH,5)
              if gardens.contains(Point(x,z).buffer(1.25)))
-trees.extend((x,z) for x in range(-4,16,4) for z in range(-739,-723,4)
+trees.extend((x,z) for x in range(-4,16,4) for z in range(-739-NORTH,-723-NORTH,4)
              if gardens.contains(Point(x,z).buffer(1.3)))
+trees.extend((x,z) for x in range(-510,-280,7) for z in range(-724,-639,7)
+             if quay_green.contains(Point(x,z).buffer(1.6)))
 trees = [pt for pt in trees if footbridges.distance(Point(pt)) > 1]
 fort_trees = [pt for pt in fort_trees if footbridges.distance(Point(pt)) > 1]
 # Walk on the dry side of the kerb, clear of railings, trees, shops and lamp bases.
@@ -455,7 +496,7 @@ def walk(a,b):
 for a,b in [fort.line((-43,0),(-16,0)),fort.line((9,0),(40,0)),
             fort.line((16,4),(16,25)),fort.line((53,0),(72,0)),
             kazan.line((-8,-21),(8,-21)), kazan.line((0,-26),(0,-14))]:
-    walk(a,b)
+    walk(relief.point(a),relief.point(b))
 walk((18.9,-475.8),(18.9,-498.7))  # Mikhailovskaya Square, open central promenade
 for x in (29,37,45):
     walk((x,-620),(x,-592))
@@ -488,11 +529,12 @@ for i,(width,path) in enumerate(seed_roads):
                 if pavement.covers(leg) and not reserved.intersects(leg):
                     walk(*list(leg.coords))
 # Only uninterrupted quay sections with room between parapet and first frontage.
-envelopes=[outline(lot) for lot in lots+courts+palaces+fort_houses+kaz_parts+arsenal+delta.vatny_works+delta.trinity+admiralty.HALLS+vo_mid.SHELTER+salny.WINGS+salny.ANNEXES+salny.PIERS+vo_west.FIRE_BUILDINGS]
+envelopes=[outline(lot) for lot in lots+courts+palaces+fort_houses+kaz_parts+arsenal+vatny_works+trinity+admiralty.HALLS+vo_mid.SHELTER+salny.WINGS+salny.ANNEXES+salny.PIERS+vo_west.FIRE_BUILDINGS]
 envelopes.append(parish.CHURCH_BOUNDS)
 built=unary_union(envelopes)
 clear=pavement.difference(built.buffer(.65)).difference(reserved)
 for segment in seed_banks.geoms:
+    segment = relief.patch(segment)
     if segment.length<22: continue
     for side in [-2.1,2.1]:
         path=segment.offset_curve(side)
@@ -502,7 +544,17 @@ for segment in seed_banks.geoms:
 for x,z,w,d,yaw,*_ in courts[:core_courts:6]:
     walk((x,z),(x+math.sin(yaw)*(d/2+.5),z+math.cos(yaw)*(d/2+.5)))
 for a,b in delta.rounds:
-    walk(a,b)
+    walk(north(a),north(b))
+# Retain the four original residents whose seed lines no longer fit
+# the changed banks. Keep their place in the campaign population.
+for index,route in [
+    (74,[-384.787,-505.073,-367.533,-517.076]),
+    (83,[52.35,-790.68-NORTH,76.285,-788.937-NORTH]),
+    (93,[-389.361,-753.128-NORTH,-373.166,-747.959-NORTH]),
+    (107,[-260,-605,-262,-619]),
+]:
+    assert land.covers(LineString([route[:2],route[2:]]).buffer(.55)), route
+    pedestrians.insert(index,route)
 print("walkers",len(pedestrians))
 # Check all oriented lots before rounding to millimetres.
 assert abs(sum(b.area for b in envelopes)-built.area)<.001
@@ -522,14 +574,14 @@ assert all(land.contains(Point(p).buffer(.4)) and not built.intersects(Point(p).
 for title,path in zip(["Дворцовый мост","Троицкий мост"],crossings,strict=True):
     wet = LineString(path).difference(land)
     street_names.append([title,6.3,list(wet.coords)])
-north_links = delta.crossings(land)
+north_links = delta.crossings(land,relief)
 timber_spans,timber = delta.deck_geometry(north_links+[center.span(land),admiralty.span(land)],land,crossings)
 garden_spans = links.garden_spans(land)
 # A timber carriage deck, but with iron railings and no midstream pier.
 chain_deck = strip([garden_spans[1][:2],garden_spans[1][2:]],9.6)
 piers = []
 girders = []
-for span in parts(LineString(delta.liteiny).difference(land)):
+for span in parts(LineString(liteiny).difference(land)):
     for i in range(1,6):
         distance = i*span.length/6
         a,b = span.interpolate(distance), span.interpolate(distance+1)
@@ -537,14 +589,16 @@ for span in parts(LineString(delta.liteiny).difference(land)):
     for a,b in zip(span.coords, list(span.coords)[1:]):
         girders.append([*a,*b])
 eastern_land = east.PATCH.union(peski.PATCH).union(parish.PATCH).union(myt.PATCH)
-horizon = [ring for bank in horizon for ring in polygons(delta.clip_horizon(Polygon(bank),strip).difference(eastern_land).difference(salny.WATER_APERTURE))]
-islet_banks = [["Тучков буян",coords(delta.buyan)],["Ватный остров",coords(delta.vatny_shore)],
+horizon = [delta.clip_horizon(Polygon(bank),strip) for bank in horizon]
+horizon[1] = shifted(horizon[1])
+horizon = [ring for bank in horizon for ring in polygons(bank.difference(eastern_land).difference(salny.WATER_APERTURE))]
+islet_banks = [["Тучков буян",coords(shifted(delta.buyan))],["Ватный остров",coords(shifted(delta.vatny_shore))],
                ["Петровский остров",coords(petrovsky)],["Выборгская сторона",coords(vyborg)]]
-islet_banks.extend(["Питомник у Тучкова буяна", coords(islet)] for islet in delta.nursery)
+islet_banks.extend(["Питомник у Тучкова буяна", coords(shifted(islet))] for islet in delta.nursery)
 estate_shores = [["vasily",coords(spit)],
-                 ["petersburg",coords(next(p for p in land.geoms if p.contains(Point(-218,-808))))]]
-income_house, = [l for l in lots if math.dist(l[:2],delta.OBOLENSKY) < .001]
-data=dict(islet_banks=islet_banks,estate_shores=estate_shores,
+                 ["petersburg",coords(next(p for p in land.geoms if p.contains(Point(-218,-808-NORTH))))]]
+income_house, = [l for l in lots if math.dist(l[:2],north(delta.OBOLENSKY)) < .001]
+data=dict(basin_north=-875-NORTH,islet_banks=islet_banks,estate_shores=estate_shores,
           garden_spans=garden_spans,street_names=street_names,basin_west=basin_west,
           core_lots=core_lots,core_courts=core_courts,core_paths=core_paths,matisov_works=center.HALLS,
           alexandrinsky=vo_mid.SHELTER, fire_station=vo_west.FIRE_BUILDINGS,
@@ -560,11 +614,11 @@ data=dict(islet_banks=islet_banks,estate_shores=estate_shores,
                            [salny.ISLAND,coords(salny.LAND)], ["Смоленское поле",coords(vo_west.FIELD)],
                            [parish.REGION,coords(parish.PATCH)],[myt.REGION,coords(myt.PATCH)]],
           replaced_island_house=income_house[:2],
-          north_links=north_links,vatny_works=delta.vatny_works,trinity=delta.trinity,
+          north_links=north_links,vatny_works=vatny_works,trinity=trinity,
           timber_spans=timber_spans,timber_rails=list(lines(rails.intersection(timber))),
           timber_walks=list(polygons(walks.intersection(timber))),timber_streets=list(polygons(streets.intersection(timber.union(chain_deck)))),
-          hare=coords(hare),piers=piers,girders=girders,arsenal=arsenal,moat_walks=moat_walks+delta.lanes,fort=fort.pose, walls=walls, gates=gates, fort_houses=fort_houses,
-          fort_buildings=fort_buildings,fort_lanes=fort_lanes, fort_trees=fort_trees,
+          hare=coords(hare),piers=piers,girders=girders,arsenal=arsenal,moat_walks=list(map(north_line,moat_walks+delta.lanes)),fort=north(fort.pose), walls=list(map(north_line,walls)), gates=gates, fort_houses=fort_houses,
+          fort_buildings=fort_buildings,fort_lanes=list(map(north_line,fort_lanes)), fort_trees=fort_trees,
           fort_grass=list(polygons(fort_lawns)),fort_paving=list(polygons(fort_paving)),
           kazan=kazan.pose,kaz_parts=kaz_parts,columns=columns,
           widths=[w for w,_ in roads],palaces=palaces,kerbs=list(lines(kerbs.simplify(.025))),stairs=landings_plan,pedestrians=pedestrians,courts=courts,yardstone=list(polygons(unary_union(paving))),lawns=list(polygons(unary_union(greens))),trees=trees,bridge=bridge,gardens=list(polygons(gardens)),horizon=horizon,avenue=list(polygons(avenue)),trunk=list(polygons(trunk.difference(cut))),quays=list(polygons(quays)),lights=[(p.x,p.y) for p in lights],walks=list(polygons(walks.difference(timber))),land=list(polygons(land)),streets=list(polygons(streets.difference(cut).difference(timber.union(chain_deck)))),plazas=list(polygons(unary_union(plazas).intersection(land))),
