@@ -26,7 +26,8 @@ import peski_extension as peski
 import parish_extension as parish
 import mytninskaya as myt
 import kirillovskaya as kir
-from modern_sites import compile_sites, nevsky_frontages, quay_reserve, read_lots
+import palace_survey
+from modern_sites import compile_sites, fit_shape, nevsky_frontages, quay_reserve, read_lots
 
 rng = random.Random(1899)
 main = Polygon([(-90,-290),(-104,-281),(-126,-274),(-148,-274),(-173,-280),(-204,-302),(-223,-302),(-242,-283),(-230,-274),(-213,-258),(-232,-241),(-244,-203),(-315,-218),(-366,-254),(-405,-290),(-383,-381),(-343,-459),(-292,-520),(-227,-585),(-159,-615),(-68,-644),(49,-663),(147,-660),(203,-623),(203,-511),(229,-473),(236,-379),(229,-318),(213,-290)])
@@ -630,7 +631,7 @@ islet_banks.extend(["Питомник у Тучкова буяна", coords(shif
 estate_shores = [["vasily",coords(spit)],
                  ["petersburg",coords(next(p for p in land.geoms if p.contains(Point(-218,-808-NORTH))))]]
 income_house, = [l for l in lots if math.dist(l[:2],north(delta.OBOLENSKY)) < .001]
-data=dict(basin_north=-875-NORTH,islet_banks=islet_banks,estate_shores=estate_shores,
+data=dict(landmark_chart=list(palace_survey.chart(fit_shape).items()),basin_north=-875-NORTH,islet_banks=islet_banks,estate_shores=estate_shores,
           garden_spans=garden_spans,street_names=street_names,basin_west=basin_west,
           core_lots=core_lots,core_courts=core_courts,core_paths=core_paths,matisov_works=center.HALLS,
           alexandrinsky=vo_mid.SHELTER, fire_station=vo_west.FIRE_BUILDINGS,

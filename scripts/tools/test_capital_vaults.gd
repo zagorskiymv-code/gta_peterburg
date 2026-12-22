@@ -47,6 +47,9 @@ func _run() -> void:
 			omit.append(npc.get_rid())
 	var plan: Dictionary = city.survey
 	_check_shells(city)
+	_vault("Galernaya",Transform3D(Basis(Vector3.UP,PI/2),Vector3(-312,0,-420)),11.4,6.,3.2,3.15)
+	var terrace := _ray(Vector3(-74,8,-614),Vector3(-74,0,-614))
+	_check(not terrace.is_empty() and absf(terrace.position.y-4.28)<.03,"Small Hermitage terrace")
 	for lot in plan.courts+[plan.palaces[2]]:
 		var yard := Transform3D(Basis(Vector3.UP,lot[4]),_point(lot))
 		var special: bool = lot.size()>10 and lot[10]=="maslennikov"
@@ -90,7 +93,7 @@ func _run() -> void:
 		var center := _point(lot)+Vector3.UP
 		_check(_ray(center,center+Vector3.UP*18).is_empty(),name+" filled yard")
 		_check(_ray(pose*Vector3(0,1.,depth*.5+.4),pose*Vector3(0,1.,-depth*.5-1.)).is_empty(),name+" closed")
-	_check(passages==plan.courts.size()+8,"Missing passage")
+	_check(passages==plan.courts.size()+9,"Missing passage")
 	print("VAULTS: ",passages," passages, ",checks," checks, ",failures," failures")
 	quit(int(failures>0))
 

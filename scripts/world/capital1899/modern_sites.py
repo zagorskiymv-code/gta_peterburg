@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 from central_survey import FRONTS
+import palace_survey as palace
 
 import shapely as geo
 from northern_islands import OBOLENSKY_ID, front_angles, quay_sites
@@ -110,11 +111,14 @@ def compile_sites(lots, land, streets, walks, built, income_house):
         _, title, address, floors, height, rings, _ = lots[key]
         paths = [list(zip(raw[::2],raw[1::2])) for raw in rings]
         shape = geo.Polygon(paths[0], paths[1:])
+        if key in palace.SOURCE:
+            shape = palace.metric(key)
         p = fit_shape(shape,key,(x,z,r,b),angle)
         island = key in island_ids
         # The coarse first-pass outline erased gateway recesses and rounded
         # academic courts. Preserve them on the already reserved plots.
-        p = orient(geo.set_precision(p.simplify(.04 if island else .075),.001))
+        tolerance = .006 if key in palace.SOURCE else (.04 if island else .075)
+        p = orient(geo.set_precision(p.simplify(tolerance),.001))
         assert not p.is_empty and p.is_valid and address, key
         for kind,other in [('street',streets),('walk',walks),('overlap',occupied)]:
             if p.distance(other)<.3:
