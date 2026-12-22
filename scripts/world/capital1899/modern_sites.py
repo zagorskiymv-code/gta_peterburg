@@ -82,6 +82,18 @@ def _hipped_roof(poly):
     return triangles
 
 
+def fit_shape(shape,key,bounds,angle):
+    x,z,r,b = bounds
+    # Align the long embankment facades before fitting their block.
+    correction = {"3296328":6,"28566714":-5,"3170387":-9,"216655164":-9,"2001070":-13,
+                  "1067948":-3,"270634":-3,"1084724":-3,
+                  "1502547":-52,"3798383":-52,"16774540":-69}
+    shape = rotate(shape,correction.get(key,front_angles.get(key,0)))
+    x0,z0,x1,z1 = shape.bounds
+    p = translate(scale(shape,(r-x)/(x1-x0),(b-z)/(z1-z0),origin=(x0,z0)),x-x0,z-z0)
+    return rotate(p,angle,use_radians=True)
+
+
 def compile_sites(lots, land, streets, walks, built, income_house):
     result = {}
     occupied = built
@@ -95,18 +107,11 @@ def compile_sites(lots, land, streets, walks, built, income_house):
         _, title, address, floors, height, rings, _ = lots[key]
         paths = [list(zip(raw[::2],raw[1::2])) for raw in rings]
         shape = geo.Polygon(paths[0], paths[1:])
-        # Align the long embankment facades before fitting their block.
-        correction = {"3296328":6,"28566714":-5,"3170387":-9,"216655164":-9,"2001070":-13,
-                      "1067948":-3,"270634":-3,"1084724":-3,
-                      "1502547":-52,"3798383":-52,"16774540":-69}
-        shape = rotate(shape,correction.get(key,front_angles.get(key,0)))
-        x0,z0,x1,z1 = shape.bounds
-        p = translate(scale(shape,(r-x)/(x1-x0),(b-z)/(z1-z0),origin=(x0,z0)),x-x0,z-z0)
-        p = rotate(p,angle,use_radians=True)
+        p = fit_shape(shape,key,(x,z,r,b),angle)
         island = key in island_ids
         # The coarse first-pass outline erased gateway recesses and rounded
         # academic courts. Preserve them on the already reserved plots.
-        p = orient(geo.set_precision(p.simplify(.095 if island else .21),.001))
+        p = orient(geo.set_precision(p.simplify(.04 if island else .075),.001))
         assert not p.is_empty and p.is_valid and address, key
         for kind,other in [('street',streets),('walk',walks),('overlap',occupied)]:
             if p.distance(other)<.3:

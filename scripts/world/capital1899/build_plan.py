@@ -6,7 +6,7 @@ from shapely.geometry import Polygon, LineString, Point, box
 from shapely.ops import unary_union, triangulate
 from shapely.affinity import rotate
 
-from historic_sites import (hare, fort, arsenal, moat, moat_walks, fort_houses, fort_lanes, fort_paving,
+from historic_sites import (hare, fort, arsenal, moat, moat_walks, fort_buildings, fort_houses, fort_lanes, fort_paving,
                             fort_lawns, fort_trees, gates, walls, wall_blocks,
                             kazan, kazan_square, kaz_parts, columns, outline,
                             parterres as cathedral_lawns, west_garden)
@@ -564,7 +564,7 @@ data=dict(islet_banks=islet_banks,estate_shores=estate_shores,
           timber_spans=timber_spans,timber_rails=list(lines(rails.intersection(timber))),
           timber_walks=list(polygons(walks.intersection(timber))),timber_streets=list(polygons(streets.intersection(timber.union(chain_deck)))),
           hare=coords(hare),piers=piers,girders=girders,arsenal=arsenal,moat_walks=moat_walks+delta.lanes,fort=fort.pose, walls=walls, gates=gates, fort_houses=fort_houses,
-          fort_lanes=fort_lanes, fort_trees=fort_trees,
+          fort_buildings=fort_buildings,fort_lanes=fort_lanes, fort_trees=fort_trees,
           fort_grass=list(polygons(fort_lawns)),fort_paving=list(polygons(fort_paving)),
           kazan=kazan.pose,kaz_parts=kaz_parts,columns=columns,
           widths=[w for w,_ in roads],palaces=palaces,kerbs=list(lines(kerbs.simplify(.025))),stairs=landings_plan,pedestrians=pedestrians,courts=courts,yardstone=list(polygons(unary_union(paving))),lawns=list(polygons(unary_union(greens))),trees=trees,bridge=bridge,gardens=list(polygons(gardens)),horizon=horizon,avenue=list(polygons(avenue)),trunk=list(polygons(trunk.difference(cut))),quays=list(polygons(quays)),lights=[(p.x,p.y) for p in lights],walks=list(polygons(walks.difference(timber))),land=list(polygons(land)),streets=list(polygons(streets.difference(cut).difference(timber.union(chain_deck)))),plazas=list(polygons(unary_union(plazas).intersection(land))),

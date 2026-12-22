@@ -58,6 +58,44 @@ for i, p in enumerate(plots):
 for x,z in plan["trees"] + plan["fort_trees"]:
     assert occupied.disjoint(Point(x,z)), ("tree inside structure",x,z)
 
+for lot in houses:
+    assert lot[5] > 0 and lot[5] == int(lot[5]), ("invalid storeys", lot)
+for court in plan["courts"]:
+    assert min(court[2:4]) > 2*4.1 + 3.2, ("no open yard", court)
+    assert all(f > 0 and f == int(f) for f in court[8:10]), court
+
+# Check the actual fitted ranges *inside* the reserved fort lots. Opposite
+# eaves must form non-crossing wings. The gate must span a paved route.
+fort_lots = plan["fort_houses"]
+assert [lot[5] for lot in fort_lots[4:8]] == [1,2,1,1]
+ramparts = unary_union([LineString(w).buffer(1.7) for w in plan["walls"]])
+for lot in fort_lots:
+    assert outline(lot).disjoint(ramparts), ("rampart overlap", lot)
+paving = surface("fort_paving").buffer(.002)
+assert paving.geom_type == "Polygon", "disconnected courtyard paving"
+assert [row[0] for row in plan["fort_buildings"]] == [4,5,6]
+for index,osm_id,title,outer,inner,gate in plan["fort_buildings"]:
+    shell = Polygon(outer,[inner] if inner else [])
+    assert shell.is_valid and shell.exterior.is_ccw, title
+    assert outline(fort_lots[index]).buffer(.01).covers(shell), title
+    if not inner:
+        assert gate == -1 and index == 4
+        continue
+    assert len(outer) == len(inner) and 0 <= gate < len(inner)
+    yard = Polygon(inner)
+    assert yard.exterior.is_ccw and paving.covers(yard), title
+    wings = [Polygon([outer[i-1],outer[i],inner[i],inner[i-1]]) for i in range(len(outer))]
+    assert all(w.is_valid and w.area>0 for w in wings), title
+    assert abs(sum(w.area for w in wings)-shell.area) < .001, title
+    nxt = (gate+1)%len(outer)
+    front = LineString([outer[gate],outer[nxt]])
+    back = LineString([inner[gate],inner[nxt]])
+    center = front.interpolate(.5, normalized=True)
+    offset = back.project(center)
+    assert 1.6 < offset < back.length-1.6, title
+    passage = LineString([center,back.interpolate(offset)])
+    assert passage.length > 1.8 and paving.covers(passage.buffer(1.6, cap_style=2)), title
+
 # For every ordinary entrance/arch, cast outwards along local +Z, rather
 # than using the nearest street (which may be behind a corner building).
 fronts = [0]*len(paths)

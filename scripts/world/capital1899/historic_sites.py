@@ -85,15 +85,32 @@ fort_houses = [
     fort.lot(-3,-8,22,7.6,0),
     fort.lot(-38,-7,13,5.5,2), fort.lot(-38,7,13,5.5,2,pi),
     fort.lot(-38,15,12,5,2,pi), fort.lot(-20,-8,6,6,1),
-    fort.lot(3,10,14,9,2,pi), fort.lot(29,9,18,6,2,pi),
-    fort.lot(29,-8,19,6,2), fort.lot(-4,-18,24,5,2),
+    fort.lot(3,11,14,11,2), fort.lot(29,11,18,12,1),
+    fort.lot(29,-7,22,3.8,1), fort.lot(-4,-18,24,5,2),
     fort.lot(18,-16,13,4,2), fort.lot(-21,17,9,6,2,pi),
+]
+# Fitted polygons on the local fort grid. The envelope remains the
+# clearance reservation for trees and other ranges, not a solid block.
+# index, OSM relation, name, exterior, courtyard, edge with the open gate.
+# Both rings run in the same order so their eaves can share a ridge.
+fort_buildings = [
+    [4,8857004,"Ботный дом",fort.line(
+        (-23,-9.49),(-22.50,-9.49),(-21.8,-10.24),(-21.8,-11),
+        (-18.15,-11),(-18.15,-10.14),(-17.59,-9.48),(-17,-9.48),
+        (-17,-6.64),(-17.61,-6.64),(-18.16,-6.05),(-18.16,-5),
+        (-21.8,-5),(-21.8,-5.87),(-22.47,-6.64),(-23,-6.64)),[],-1],
+    [5,227970,"Комендантский дом",fort.line((-4,5.5),(10,5.5),(10,16.5),(-4,16.5)),
+     fort.line((-1.4,8.1),(6.6,8.1),(6.6,13.9),(-1.4,13.9)),0],
+    [6,227971,"Инженерный дом",fort.line((20,5),(38,5),(36.64,12.93),(20,17)),
+     fort.line((23.76,6.97),(34.79,7.07),(34.12,11.55),(23.65,14.111)),2],
 ]
 fort_lanes = [
     fort.line((-89,0),(84,0)), fort.line((16,-11),(16,30)),
-    fort.line((-28,-15),(-28,17)), fort.line((-23,8),(-7,8)),
+    fort.line((-28,-15),(-28,17)), fort.line((3,0),(3,11)),
+    fort.line((16,18.6),(29.21,18.6),(27.45,11.4)),
 ]
 fort_paving = unary_union([LineString(line).buffer(1.76) for line in fort_lanes] +
+                          [Polygon(inner) for *_,inner,gate in fort_buildings if inner] +
                           [Polygon(fort.line((-27,-4),(14,-4),(14,4),(-27,4)))])
 wall_blocks = unary_union([LineString(w).buffer(1.7) for w in walls])
 assert hare.covers(wall_blocks) and hare.covers(fort_paving)

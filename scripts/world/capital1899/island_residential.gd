@@ -42,23 +42,24 @@ func shell(home: String, lot: Array, wall: String, is_house: bool) -> String:
 	return SHELLS[choice % SHELLS.size()]
 
 
-func build(city, lot: Array, home: String, wall: String, front: bool, wing: bool, sign_title: String) -> void:
+func build(city, lot: Array, home: String, wall: String, front: bool, wing: bool, sign_title: String, shared_roof := false) -> void:
 	var pose: Transform3D = city.frame
 	var width: float = lot[2]
 	var depth: float = lot[3]
 	var floors := int(lot[5])
 	var height := STORY*floors+.52
 	var style := _style(home,lot,wall,front)
-	if not city.shapes.has(ROOF):
-		city.shapes[ROOF] = StaticDepth.architectural_part(_hip())
+	prepare_roof(city)
+	if not city.shapes.has(SURROUND):
 		var unit := BoxMesh.new()
 		city.shapes[SURROUND] = StaticDepth.architectural_part(_surround(unit,false))
 		city.shapes[FLAT_SURROUND] = StaticDepth.architectural_part(_surround(unit,true))
 		city.shapes[LINTEL] = StaticDepth.architectural_part(_lintel(unit))
 	var roof_rise := minf(1.9,depth * (.155 if style == Style.PLAIN else .19))
 	var overhang := .18 if wing else .34
-	city._piece("slate",Vector3.UP*(height+.01),Vector3(width+overhang,roof_rise,depth+overhang),
-			false,Vector3.ZERO,ROOF,300)
+	if not shared_roof:
+		city._piece("slate",Vector3.UP*(height+.01),Vector3(width+overhang,roof_rise,depth+overhang),
+				false,Vector3.ZERO,ROOF,300)
 	city._piece("brick",Vector3(width*.23,height+roof_rise+.1,0),Vector3(.54,1.3,.54),
 			false,Vector3.ZERO,"box",185)
 	city._piece("stone",Vector3(width*.23,height+roof_rise+.8,0),Vector3(.67,.14,.67),
@@ -221,7 +222,12 @@ func _lintel(unit: BoxMesh) -> ArrayMesh:
 	return st.commit()
 
 
-func _hip() -> ArrayMesh:
+static func prepare_roof(city) -> void:
+	if not city.shapes.has(ROOF):
+		city.shapes[ROOF] = StaticDepth.architectural_part(_hip())
+
+
+static func _hip() -> ArrayMesh:
 	# Four joined slopes, rather than two floating roof boards over a flat
 	# slab. Shapes are shared across islands and scaled in sector batches.
 	var st := SurfaceTool.new()
